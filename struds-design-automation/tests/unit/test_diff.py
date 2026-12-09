@@ -35,7 +35,7 @@ def test_added_element(con):
 
 
 def test_removed_mark_is_breaking(con):
-    rep = diff.against_file(con, "P-1", "R1", parser.parse(BASE.splitlines()[1] + "\n"))
+    rep = diff.against_file(con, "P-1", "R1", parser.parse(BASE.splitlines()[2] + "\n"))
     assert [d.mark for d in rep.removed] == ["C1"]
     assert rep.breaking
 

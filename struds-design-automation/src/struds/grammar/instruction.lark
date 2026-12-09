@@ -25,7 +25,7 @@ GRIDREF:  /[A-Z]{1,2}[0-9]{1,3}/
 ZONE:     /Z[1-5]/
 GRADE:    "M20"i | "M25"i | "M30"i | "M35"i | "M40"i | "M45"i | "M50"i
 STEEL:    "Fe415"i | "Fe500"i | "Fe550"i | "Fe600"i
-LEVEL:    /[+-]\d{1,3}\.\d{3}/
+LEVEL:    /[+-]\d{1,3}\.\d{1,3}/
 DIM2:     /\d{3,4}x\d{3,4}/
 DIM3:     /\d{3,4}x\d{3,4}x\d{2,4}/
 SPAN:     /\d{3,5}x\d{3,5}/

@@ -13,7 +13,7 @@ class Sev(str, Enum):
     WARN = "WARN"
 
 
-@dataclass(slots=True)
+@dataclass
 class Diag:
     code: str
     sev: Sev
@@ -61,18 +61,18 @@ def level(tok: Token) -> int:
     s = str(tok)
     sign = -1 if s.startswith("-") else 1
     whole, frac = s.lstrip("+-").split(".")
-    return sign * (int(whole) * 1000 + int(frac))
+    return sign * (int(whole) * 1000 + int((frac + "000")[:3]))
 
 
 # ---------- nodes ----------
-@dataclass(slots=True)
+@dataclass
 class Base:
     mark: str
     line: int
     flags: dict[str, str | bool] = field(default_factory=dict)
 
 
-@dataclass(slots=True)
+@dataclass
 class Column(Base):
     b: int = 0
     d: int = 0
@@ -85,7 +85,7 @@ class Column(Base):
     zone: str = "Z3"
 
 
-@dataclass(slots=True)
+@dataclass
 class Beam(Base):
     b: int = 0
     d: int = 0
@@ -98,7 +98,7 @@ class Beam(Base):
     group: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class Slab(Base):
     way: Literal["1WAY", "2WAY"] = "2WAY"
     span_a: int = 0
@@ -112,7 +112,7 @@ class Slab(Base):
     group: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class Footing(Base):
     l: int = 0
     w: int = 0
@@ -125,7 +125,7 @@ class Footing(Base):
     group: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class GroupOp(Base):
     kind: str = ""
     tol: int = 0
@@ -137,7 +137,7 @@ class GroupOp(Base):
     target: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class OptOp(Base):
     target_kind: str = ""
     target: str = ""
@@ -148,7 +148,7 @@ class OptOp(Base):
     seed: int = 0
 
 
-@dataclass(slots=True)
+@dataclass
 class SheetOp(Base):
     verb: str = ""
     type: str = ""
@@ -159,7 +159,7 @@ class SheetOp(Base):
     after: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class BinderOp(Base):
     verb: str = ""
     code: str = ""
@@ -170,21 +170,21 @@ class BinderOp(Base):
     sign: bool = True
 
 
-@dataclass(slots=True)
+@dataclass
 class CheckOp(Base):
     project: str = ""
     ruleset: list[str] = field(default_factory=list)
     fail_on: str = "ERROR"
 
 
-@dataclass(slots=True)
+@dataclass
 class ReviewOp(Base):
     project: str = ""
     required: str = ""
     status: str = "HOLD"
 
 
-@dataclass(slots=True)
+@dataclass
 class IssueOp(Base):
     project: str = ""
     rev: str = ""
@@ -192,7 +192,7 @@ class IssueOp(Base):
     stamp: bool = True
 
 
-@dataclass(slots=True)
+@dataclass
 class UndoOp(Base):
     txid: str = ""
 

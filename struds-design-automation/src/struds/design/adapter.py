@@ -128,7 +128,7 @@ def build(nodes: list, project: str, rev: str, approver: str,
             raise AdapterError(f"footing {f.mark} under unknown column {f.under}")
         pu = f.sbc * 0.9
         mu = pu * (f.l - col.b) ** 2 / 8
-        ast_req = moment.ast_required(mu * 1e3, 1000, f.depth - 60, f.grade)
+        ast_req = moment.ast_required(mu, 1000, f.depth - 60, f.grade)
         mm1 = rebar.mesh(ast_req, f.depth, dia_max=20)
         mm2 = rebar.mesh(ast_req, f.depth, dia_max=20)
 

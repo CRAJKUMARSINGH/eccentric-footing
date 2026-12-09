@@ -75,7 +75,7 @@ def _refs(con: sqlite3.Connection, marks: list[str]) -> list[tuple[str, str, boo
 
 def _downstream(kind: str) -> list[str]:
     stem = {"Column": "COL", "Beam": "BEAM", "Slab": "SLAB", "Footing": "FOOT"}[kind]
-    return sorted(t for t in RENDER if stem in t)
+    return sorted(t for t in RENDER if stem in t or t == "BBS_SUMMARY")
 
 
 def explain(con: sqlite3.Connection, node) -> Explanation:
@@ -94,19 +94,21 @@ def explain(con: sqlite3.Connection, node) -> Explanation:
         ex.steps.append(Step("design load", f"{w:.2f} kN/m2"))
         mu = moment.mu_udl(w, max(node.span_a, node.span_b))
         ex.steps.append(Step("moment Mu", f"{mu / 1e6:.2f} kNm/m"))
+        ast_req = None
+        m = None
         try:
             ast_req = moment.ast_required(mu, 1000, d_eff, node.grade)
         except ValueError as e:
-            ex.error = str(e)
-            return ex
-        ex.steps.append(Step("Ast required", f"{ast_req:.0f} mm2/m"))
-        try:
-            m = rebar.mesh(ast_req, node.thick)
-        except rebar.NoRebar as e:
-            ex.error = str(e)
-            return ex
-        ex.steps.append(Step("bar selection", f"T{m.dia}@{m.spacing} = {m.ast:.0f} mm2/m"))
-        ex.steps += _slab_checks(node, d_eff, ast_req, m)
+            ex.steps.append(Step("section capacity", str(e), ok=False))
+        if ast_req is not None:
+            ex.steps.append(Step("Ast required", f"{ast_req:.0f} mm2/m"))
+            try:
+                m = rebar.mesh(ast_req, node.thick)
+            except rebar.NoRebar as e:
+                ex.steps.append(Step("bar selection", str(e), ok=False))
+            else:
+                ex.steps.append(Step("bar selection", f"T{m.dia}@{m.spacing} = {m.ast:.0f} mm2/m"))
+        ex.steps += _slab_checks(node, ast_req, m)
 
     elif isinstance(node, Beam):
         ex.refs = _refs(con, node.support)
@@ -154,14 +156,18 @@ def explain(con: sqlite3.Connection, node) -> Explanation:
     return ex
 
 
-def _slab_checks(node, d_eff, ast_req, m) -> list[Step]:
+def _slab_checks(node, ast_req, m) -> list[Step]:
     lim = 26 if node.way == "1WAY" else 30
-    r = max(node.span_a, node.span_b) / d_eff
-    out = [Step("span/effective depth", f"{r:.1f} vs limit {lim}", "23.2.1", r <= lim)]
+    r = max(node.span_a, node.span_b) / node.thick
+    out = [Step("span/depth ratio", f"{r:.1f} vs limit {lim}", "23.2.1", r <= lim)]
     need = 0.0012 * 1000 * node.thick
-    out.append(Step("minimum steel", f"{ast_req:.0f} vs {need:.0f} mm2/m", "26.5.2.1", ast_req >= need))
-    sp_max = min(3 * node.thick, 300)
-    out.append(Step("maximum spacing", f"{m.spacing} vs {sp_max:.0f}", "26.5.2.2", m.spacing <= sp_max))
+    if ast_req is None:
+        out.append(Step("minimum steel", "no valid section", "26.5.2.1", False))
+    else:
+        out.append(Step("minimum steel", f"{ast_req:.0f} vs {need:.0f} mm2/m", "26.5.2.1", ast_req >= need))
+    if m is not None:
+        sp_max = min(3 * node.thick, 300)
+        out.append(Step("maximum spacing", f"{m.spacing} vs {sp_max:.0f}", "26.5.2.2", m.spacing <= sp_max))
     return out
 
 

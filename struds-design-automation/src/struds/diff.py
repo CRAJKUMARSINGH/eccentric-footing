@@ -45,7 +45,8 @@ class Delta:
 
     @property
     def breaking(self) -> bool:
-        return self.status is Status.REMOVE or any(f.breaking for f in self.fields)
+        return self.status is Status.REMOVE or (
+            self.status is Status.CHANGE and any(f.breaking for f in self.fields))
 
 
 @dataclass(slots=True)

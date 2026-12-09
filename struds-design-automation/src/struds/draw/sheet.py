@@ -43,6 +43,8 @@ class Sheet:
     landscape: bool = True
     w: float = 0.0
     h: float = 0.0
+    fig: object = None
+    ax: object = None
     _leaders: list[tuple[float, float, float, float]] = field(default_factory=list)
     _bubbles: list[tuple[float, float, float]] = field(default_factory=list)
 

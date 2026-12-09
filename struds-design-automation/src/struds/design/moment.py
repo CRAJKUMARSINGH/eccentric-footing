@@ -7,7 +7,7 @@ FY = 500.0
 
 def mu_udl(w_kn_m: float, span_mm: float) -> float:
     """N·mm. w includes the 1.5 factor already."""
-    return w_kn_m * span_mm ** 2 / 8 * 1e3
+    return w_kn_m * span_mm ** 2 / 8
 
 
 def ast_required(mu: float, b: int, d: int, grade: str) -> float:

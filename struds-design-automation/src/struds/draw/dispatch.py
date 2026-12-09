@@ -62,8 +62,10 @@ def _scope(rec: SheetRecord, m: Model) -> list[dict]:
     if key is None:
         return []
     if rec.scope.upper() == "ALL":
-        return pool[key]
-    return [r for r in pool[key] if r.get("group") == rec.scope or r.get("mark") == rec.scope]
+        rows = pool[key]
+    else:
+        rows = [r for r in pool[key] if r.get("group") == rec.scope or r.get("mark") == rec.scope]
+    return [r if isinstance(r, Row) else Row(r) for r in rows]
 
 
 def _new(rec: SheetRecord, m: Model) -> Sheet:

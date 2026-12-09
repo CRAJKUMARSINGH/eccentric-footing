@@ -93,8 +93,10 @@ def _first_line_delta(a: str, b: str) -> str:
 
 
 def accept(expected: Path, actual: Path) -> None:
+    import shutil
     expected.parent.mkdir(parents=True, exist_ok=True)
-    actual.replace(expected)
+    shutil.copyfile(actual, expected)
+    actual.unlink(missing_ok=True)
 
 
 def index(root: Path) -> dict:
