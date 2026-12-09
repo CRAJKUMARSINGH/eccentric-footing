@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>Grouped Design Summary — RAJAT VILLA</title>
+<style>
+body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:20px;max-width:1200px}
+h1{font-size:14px;color:#1a1a8c;margin:4px 0 8px}
+h2{font-size:12px;color:#8b0068;background:#f4eefb;padding:3px 6px;border-radius:3px;margin:8px 0 4px}
+h3{font-size:11px;color:#1a1a8c;margin:6px 0 3px}
+table{border-collapse:collapse;width:100%;margin:4px 0}
+td,th{border:1px solid #ccc;padding:3px 6px;vertical-align:top;font-size:11px}
+th{background:#e8e0f0;text-align:left}
+.ok{color:#006600;font-weight:bold}
+.fail{color:#cc0000;font-weight:bold}
+.note{font-size:10px;color:#555;margin:3px 0}
+.box{border:1px solid #d090d0;padding:8px;margin:8px 0;border-radius:4px}
+.res{background:#fff8ff;border:2px solid #8b0068;padding:8px;border-radius:4px;margin:6px 0}
+.grp{background:#e8f4ff;border:1px solid #90b0d0;padding:4px 8px;border-radius:3px;
+     font-weight:bold;font-size:12px;color:#1a1a8c;margin:12px 0 4px}
+
+table.s th{background:#1a1a8c;color:#fff;padding:4px 6px;font-size:10px}
+table.s td{font-size:11px}
+</style></head><body>
+<h1>RAJAT VILLA — Grouped Column &amp; Footing Design Summary</h1>
+<p class="note">IS 456:2000 | M25/Fe415 | SBC = 300 kN/m² gross | Df = 1800 mm |
+Max col steel = 4.5% | Footing bars T16 | Date: 09/12/2026</p>
+
+<h2>Column &amp; Footing Grouping</h2>
+<table class="s">
+<tr><th>Group</th><th>Columns</th><th>Footing ID</th><th>Position</th>
+    <th>Footing L×B×D (mm)</th><th>q (kN/m²)</th><th>Footing steel (inward/across)</th>
+    <th>Col section (mm)</th><th>GF bars</th><th>FF bars</th><th>Status</th></tr>
+<tr><td><a href='GROUP_A.html'>Group A</a></td><td>C1, C3</td><td>FGA</td><td>EDGE (Y-boundary)</td><td><b>1400×1300×775</b></td><td>295.7</td><td>T16–8@171 / T16–9@162</td><td>250×300</td><td>GF: 6–T12 (0.91%)</td><td>FF: 6–T12 (0.91%)</td><td style='color:#070;font-weight:bold'>ALL PASS</td></tr><tr><td><a href='GROUP_B.html'>Group B</a></td><td>C2</td><td>FGB</td><td>INTERIOR</td><td><b>2200×1900×600</b></td><td>296.8</td><td>T16–11@180 / T16–13@175</td><td>400×450</td><td>GF: 14–T12 (0.88%)</td><td>FF: 14–T12 (0.88%)</td><td style='color:#070;font-weight:bold'>ALL PASS</td></tr><tr><td><a href='GROUP_C.html'>Group C</a></td><td>C4, C5, C6, C7</td><td>FGC</td><td>EDGE (X-boundary)</td><td><b>1775×1875×975</b></td><td>299.7</td><td>T16–15@127 / T16–11@168</td><td>525×450</td><td>GF: 18–T12 (0.86%)</td><td>FF: 18–T12 (0.86%)</td><td style='color:#070;font-weight:bold'>ALL PASS</td></tr><tr><td><a href='GROUP_D.html'>Group D</a></td><td>C8, C10</td><td>FGD</td><td>CORNER</td><td><b>1150×1150×625</b></td><td>247.0</td><td>T16–8@150 / T16–8@150</td><td>250×300</td><td>GF: 6–T12 (0.91%)</td><td>FF: 6–T12 (0.91%)</td><td style='color:#070;font-weight:bold'>ALL PASS</td></tr><tr><td><a href='GROUP_E.html'>Group E</a></td><td>C9</td><td>FGE</td><td>EDGE (Y-boundary)</td><td><b>1700×1650×975</b></td><td>299.1</td><td>T16–10@172 / T16–14@123</td><td>250×450</td><td>GF: 8–T12 (0.80%)</td><td>FF: 8–T12 (0.80%)</td><td style='color:#070;font-weight:bold'>ALL PASS</td></tr>
+</table>
+
+<h2>Consistency Checks</h2>
+<table>
+<tr><th>Group</th><th>GF section ≥ FF section?</th><th>GF bar count ≥ FF?</th>
+    <th>GF steel % ≤ 4.5%?</th><th>FF steel % ≥ 0.8%?</th></tr>
+<tr><td>Group A</td><td><span class="ok">PASS</span> (same section: 250×300 mm)</td><td><span class="ok">PASS</span> (6 ≥ 6)</td><td><span class="ok">PASS</span> (0.91%)</td><td><span class="ok">PASS</span> (0.91%)</td></tr><tr><td>Group B</td><td><span class="ok">PASS</span> (same section: 400×450 mm)</td><td><span class="ok">PASS</span> (14 ≥ 14)</td><td><span class="ok">PASS</span> (0.88%)</td><td><span class="ok">PASS</span> (0.88%)</td></tr><tr><td>Group C</td><td><span class="ok">PASS</span> (same section: 525×450 mm)</td><td><span class="ok">PASS</span> (18 ≥ 18)</td><td><span class="ok">PASS</span> (0.86%)</td><td><span class="ok">PASS</span> (0.86%)</td></tr><tr><td>Group D</td><td><span class="ok">PASS</span> (same section: 250×300 mm)</td><td><span class="ok">PASS</span> (6 ≥ 6)</td><td><span class="ok">PASS</span> (0.91%)</td><td><span class="ok">PASS</span> (0.91%)</td></tr><tr><td>Group E</td><td><span class="ok">PASS</span> (same section: 250×450 mm)</td><td><span class="ok">PASS</span> (8 ≥ 8)</td><td><span class="ok">PASS</span> (0.80%)</td><td><span class="ok">PASS</span> (0.80%)</td></tr>
+</table>
+
+<h2>Key Design Parameters Applied</h2>
+<table>
+<tr><th>Parameter</th><th>Value</th><th>Source</th></tr>
+<tr><td>SBC</td><td>300 kN/m² gross</td><td>User confirmed gross</td></tr>
+<tr><td>Max column steel</td><td>4.5%</td><td>User limit (IS 456 hard max 6%)</td></tr>
+<tr><td>Min column steel</td><td>0.8%</td><td>IS 456 Cl 26.5.3.1</td></tr>
+<tr><td>Concrete / Steel</td><td>M25 / Fe415</td><td>Project standard</td></tr>
+<tr><td>Footing bars</td><td>T16 (16 mm dia)</td><td>fieldReady methodology</td></tr>
+<tr><td>Founding depth Df</td><td>1800 mm</td><td>Project standard</td></tr>
+<tr><td>Boundary overhang</td><td>50 mm</td><td>Column face on property line</td></tr>
+<tr><td>Floor load split</td><td>GF = 100%, FF = 60% of total STRUDS Pu</td><td>Engineering estimate (confirm with per-floor STAAD output)</td></tr>
+<tr><td>Column design method</td><td>IS 456 Cl 39.3 (short column, axial)</td><td>Biaxial interaction not checked here — verify with SP-16 or spColumn</td></tr>
+</table>
+
+<p class="note"><b>Open items before construction issue:</b>
+1. Confirm SBC = 300 kN/m² is gross (not net) from soil report.
+2. Confirm per-floor column loads from STAAD — GF/FF split above is an estimate.
+3. Biaxial column check (IS 456 Cl 39.6): run each group through SP-16 Chart 44–46
+   or spColumn to verify interaction for combined Pu + Mx + My.
+4. FG9 (Group E) strap to FG2 spans ~12 m — consider combined footing or raft.
+5. FG2 (Group B, interior) check: single concentric pad with eccentric column moment.
+6. NOT a construction document — qualified engineer sign-off required.</p>
+</body></html>

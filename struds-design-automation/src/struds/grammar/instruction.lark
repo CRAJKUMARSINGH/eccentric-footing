@@ -1,0 +1,144 @@
+// STRUDS instruction grammar — v1.0
+// One line = one intent. Frozen at 40 verbs.
+
+start: line*
+
+line: (comment | instruction) _NL?
+comment: /#[^\n]*/
+instruction: elem | group | opt | sheet | binder | check | review | issue | undo
+
+_NL: /\r?\n/
+
+// ---------- flags ----------
+flag: DRYRUN | EXPLAIN | DIFF | note
+DRYRUN:  "--dry-run"
+EXPLAIN: "--explain"
+DIFF:    "--diff"
+note:    "--note=" ESCSTR
+
+// ---------- shared ----------
+MARK:     /[CBSF][0-9]{1,4}/
+GROUPID:  /[A-Z]{2}-[0-9]{1,3}/
+PROJID:   /P-[0-9]{3,6}/
+REVID:    /R[0-9]{1,2}/
+GRIDREF:  /[A-Z]{1,2}[0-9]{1,3}/
+ZONE:     /Z[1-5]/
+GRADE:    "M20"i | "M25"i | "M30"i | "M35"i | "M40"i | "M45"i | "M50"i
+STEEL:    "Fe415"i | "Fe500"i | "Fe550"i | "Fe600"i
+LEVEL:    /[+-]\d{1,3}\.\d{3}/
+DIM2:     /\d{3,4}x\d{3,4}/
+DIM3:     /\d{3,4}x\d{3,4}x\d{2,4}/
+SPAN:     /\d{3,5}x\d{3,5}/
+INT:      /\d{1,5}/
+ESCSTR:   /"[^"\n]*"/
+SHEETTYPE: "GEN_NOTES"i | "DESIGN_BASIS"i | "COL_SCHEDULE"i | "BEAM_SCHEDULE"i
+         | "SLAB_SCHEDULE"i | "FOOTING_SCHEDULE"i | "BBS_SUMMARY"i
+         | "COL_PLAN"i | "BEAM_PLAN"i | "SLAB_PLAN"i | "FOOTING_PLAN"i
+         | "COL_SECTION"i | "BEAM_SECTION"i | "SLAB_SECTION"i | "FOOTING_SECTION"i
+         | "COL_DETAIL"i | "BEAM_DETAIL"i | "SLAB_DETAIL"i | "FOOTING_DETAIL"i
+SCOPE:    "ALL"i | /FLOOR:[A-Z0-9]+/ | GROUPID | MARK
+INC:      /[AB](,[AB])*/
+
+// ---------- element authoring ----------
+elem: column | beam | slab | footing
+
+column: "COLUMN"i MARK col_kv+ flag*
+col_kv: "size"i  "=" DIM2
+      | "grade"i "=" GRADE
+      | "steel"i "=" STEEL
+      | "from"i  "=" LEVEL
+      | "to"i    "=" LEVEL
+      | "grid"i  "=" GRIDREF
+      | "group"i "=" GROUPID
+      | "zone"i  "=" ZONE
+
+beam: "BEAM"i MARK beam_kv+ flag*
+beam_kv: "size"i    "=" DIM2
+       | "grade"i   "=" GRADE
+       | "steel"i   "=" STEEL
+       | "from"i    "=" GRIDREF
+       | "to"i      "=" GRIDREF
+       | "load"i    "=" /UDL\d{1,3}(\.\d)?/
+       | "support"i "=" MARK ("," MARK)*
+       | "group"i   "=" GROUPID
+
+slab: "SLAB"i MARK slab_kv+ flag*
+slab_kv: "type"i    "=" ("1WAY"i | "2WAY"i)
+       | "span"i    "=" SPAN
+       | "thick"i   "=" INT
+       | "grade"i   "=" GRADE
+       | "steel"i   "=" STEEL
+       | "support"i "=" MARK ("," MARK)+
+       | "load"i    "=" /DL\d+(\.\d)?,LL\d+(\.\d)?/
+       | "group"i   "=" GROUPID
+
+footing: "FOOTING"i MARK foot_kv+ flag*
+foot_kv: "size"i  "=" DIM3
+       | "grade"i "=" GRADE
+       | "steel"i "=" STEEL
+       | "under"i "=" MARK
+       | "sbc"i   "=" INT
+       | "depth"i "=" LEVEL
+       | "group"i "=" GROUPID
+
+// ---------- grouping ----------
+group: "@GROUP"i GROUP_KIND "auto" group_kv+ flag*
+GROUP_KIND: "SLABS"i | "COLUMNS"i | "FOOTINGS"i
+group_kv: "tol"i      "=" INT
+        | "maxspan"i  "=" INT
+        | "tiers"i    "=" /[2-5]/
+        | "by"i       "=" ("load_band"i | "span"i | "sbc"i)
+        | "drift"i    "=" /\d\.\d{2}/
+        | "sbc_band"i "=" INT
+        | "group"i    "=" /[A-Z]{2}-\*/
+
+// ---------- optimisation ----------
+opt: "@OPTIMISE"i opt_target opt_kv+ flag*
+opt_target: GROUP_KIND "group"i "=" /[A-Z]{2}-[0-9]{1,3}/
+          | "FOOTING"i MARK
+opt_kv: "objective"i "=" OBJ
+      | "constraint"i "=" CONST ("," CONST)*
+      | "allow_thick_var"i "=" INT
+      | "allow_grade_up"i  "=" BOOL
+      | "seed"i "=" INT
+OBJ: "min_steel"i | "min_types"i | "min_plan"i
+CONST: "IS456:23.2"i | "IS456:25"i | "IS456:26.5"i | "IS456:34"i
+     | "gap"i | "splice"i | "deflection"i | "punching"i | "one_way_shear"i
+     | "min_bars"i | "max_ratio"i
+BOOL: "true"i | "false"i
+
+// ---------- sheets & binders ----------
+sheet: "@SHEET"i SHEET_VERB sheet_kv+ flag*
+SHEET_VERB: "ADD"i | "ORDER"i | "DROP"i
+sheet_kv: "type"i       "=" SHEETTYPE
+        | "scope"i      "=" SCOPE
+        | "project"i    "=" PROJID
+        | "include_in"i "=" INC
+        | "scale"i      "=" /1:\d{1,3}/
+        | "after"i      "=" SHEETTYPE
+
+binder: "@BINDER"i BINDER_VERB binder_kv+ flag*
+BINDER_VERB: "BUILD"i | "MANIFEST"i
+binder_kv: "A"i | "B"i
+         | "project"i "=" PROJID
+         | "rev"i     "=" REVID
+         | "title"i   "=" ESCSTR
+         | "pdfa"i    "=" ("2b"i | "off"i)
+         | "sign"i    "=" BOOL
+         | "sha256"i  "=" BOOL
+
+// ---------- governance ----------
+check:  "@CHECK"i "RUN"i check_kv+ flag*
+check_kv: "project"i "=" PROJID | "ruleset"i "=" CONST ("," CONST)* | "fail_on"i "=" ("ERROR"i|"WARN"i)
+
+review: "@REVIEW"i "GATE"i review_kv+ flag*
+review_kv: "project"i "=" PROJID | "required"i "=" /PE_[0-9]/ | "status"i "=" ("HOLD"i|"CLEAR"i)
+
+issue:  "@ISSUE"i issue_kv+ flag*
+issue_kv: "project"i "=" PROJID | "rev"i "=" REVID | "approver"i "=" ESCSTR | "stamp"i "=" BOOL
+
+undo:   "@UNDO"i UNDOID flag*
+UNDOID: /TX-[0-9a-f]{8}/
+
+%import common.WS
+%ignore WS

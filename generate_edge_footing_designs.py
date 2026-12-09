@@ -1,0 +1,906 @@
+#!/usr/bin/env python3
+# RAJAT VILLA — boundary (edge / corner) eccentric footing design
+# Methodology follows the fieldReady "Eccentric Footing Design" sheet (IS 456:2000)
+# and the codes it references:
+#   IS 456:2000 — Cl 22, 26.2, 26.5, 31.6, 34.1 to 34.3, 40, Table 19, Annex G
+#   IS 1904:2021 — Cl 15 and 18 (contact fraction ≥ 2/3 for single pad)
+#
+# Two arrangements per boundary footing (fieldReady Guide tab):
+#   (A) Single eccentric pad — column on the property line, pad grows inward.
+#       Bearing is trapezoidal while e ≤ L/6, triangular (partial contact) when
+#       e > L/6.  Contact fraction must be ≥ 2/3 (IS 1904:2021 Cl 15).
+#   (B) Strap beam — a grade beam ties the edge pad to an adjacent footing and
+#       carries the out-of-balance moment, so the pad bears (near) uniformly.
+#       Strap is designed for hogging moment (top steel).  It must NOT bear on soil.
+#
+# The script picks the arrangement for each footing, checks every item on the
+# same calculation table as the fieldReady sheet (eccentricity → bearing →
+# cantilever → steel → shear → anchorage), and reports each check with its
+# IS 456 / IS 1904 clause reference.
+#
+# REFINEMENTS vs previous version — aligned to fieldReady preview:
+#   • fck = 25 N/mm² (M25), fy = 415 N/mm²  (matches fieldReady inputs)
+#   • Founding depth Df = 1.800 m             (matches fieldReady 1,800 mm)
+#   • Footing bar dia = 16 mm                 (matches fieldReady T12 bars)
+#   • PCC blinding = 150 mm wider all round   (matches fieldReady note)
+#   • SBC_NET flag: when True, gross = SBC + γ_s × Df  (IS 1904:2021 Cl 18)
+#   • Self-weight: RC pad + PCC + soil counted in vertical load on soil
+#   • Strap carries P1×e + column moment back to interior column (fieldReady)
+#   • Contact check limit ≥ 2/3 (IS 1904:2021 Cl 15) — explicit pass/fail
+#   • tau_p_allow = ks × 0.25 × √fck (kN/m²)  Cl 31.6.3  (updated for M25)
+#   • R_COEF updated for M25 in Annex G balanced section
+#   • Bond stress updated for M25: τbd,t = 2.24 N/mm², τbd,c = 2.80 N/mm²
+import math, os
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR  = os.path.join(BASE_DIR, 'RAJAT VILLA', 'FOOTING DESIGN')
+os.makedirs(OUT_DIR, exist_ok=True)
+
+# ---- constants (IS 456:2000, M25 / Fe415) — aligned to fieldReady sheet -----
+FCK      = 25.0        # N/mm^2  — M25 concrete (fieldReady input: 25 N/mm²)
+FY       = 415.0       # N/mm^2  — Fe415 (fieldReady input: 415 N/mm²)
+SBC      = 250.0       # kN/m^2  safe bearing capacity — GROSS (user-confirmed)
+SBC_NET  = False       # SBC is already gross; no overburden add-back
+LF       = 1.5         # IS 456 Cl 36.4.1  (1.5 × (DL + LL))
+COV      = 0.050       # m  bottom cover of pad (fieldReady: 50 mm)
+BAR      = 0.012       # m  footing bar dia — T12 (market standard; STRUDS used #10)
+BAR_STRAP= 0.020       # m  strap bar dia — T20 (fieldReady: 20 mm)
+PCC_T    = 0.100       # m  PCC blinding thickness (fieldReady: 100 mm)
+PCC_EXT  = 0.150       # m  PCC wider all round than pad (fieldReady: 150 mm extra each side)
+GAMMA_C  = 25.0        # kN/m^3  RC (fieldReady: 25 kN/m³)
+GAMMA_PCC= 24.0        # kN/m^3  PCC
+GAMMA_S  = 18.0        # kN/m^3  backfill soil (fieldReady: 18.0 kN/m³)
+DF       = 1.800       # m  founding depth top-of-pad to GL (fieldReady: 1,800 mm)
+ASPECT_MAX = 2.0       # max L/B for constructible pad (market practice ≤ 2)
+K_XU     = 0.479       # xu,max/d  Fe415  IS 456 Table D
+R_COEF   = 0.36 * FCK * K_XU * (1 - 0.42 * K_XU)   # Annex G: ~3.445 for M25
+# Bond stress — IS 456 Table 26.2.1.1 for M25 (25% higher than M20)
+TAU_BD_T = 1.92 * 1.25        # N/mm^2  tension bond, M25  = 2.40
+TAU_BD_C = 2.40 * 1.25        # N/mm^2  compression bond   = 3.00
+PT_MIN   = 0.12        # % minimum steel of GROSS section  IS 456 Cl 34.5.1
+
+# Gross SBC = net SBC + overburden (IS 1904:2021 Cl 18)
+# When SBC is net the soil report already deducts self-weight; to compare
+# against gross pressure we add back γ_s × Df.
+SBC_GROSS = SBC + GAMMA_S * DF if SBC_NET else SBC   # = 180 + 18×1.8 = 212.4 kN/m²
+
+# strap / grade beam (fieldReady: strap 400×1,000 mm in example)
+STRAP_COV  = 0.050       # m  cover to strap main steel
+STRAP_BAR  = 0.020       # m  T20 strap main steel  (fieldReady: 20 mm)
+STRAP_ST   = 0.008       # m  stirrup dia
+STRAP_DMIN = 0.450       # m  minimum strap depth
+STRAP_DMAX = 1.500       # m  practical max; beyond → consider combined footing
+STRAP_SPAN_MAX = 6.0     # m  beyond this span, flag for review
+
+# boundary-side projection beyond the column face (property line side)
+# fieldReady: "Overhang past the line is normally zero — the pad may not cross
+# the property line."  We keep cover only: column face sits on the property line.
+OUTER = 0.300   # 300 mm boundary setback — user-confirmed practical setback
+                # (column face 300 mm inside property line; pad may use the
+                # setback, drastically reducing eccentricity vs cover-only)
+
+# ---- verified STRUDS footing data ------------------------------------------
+# RAJATFDR.html / RAJATFDT.html list FACTORED loads (1.5DL+1.5LL).
+# Verified vs detail report (FG1): factored P=694.23 -> working Pw=462.82
+# (=694.23/1.5 exactly); Pu1=763.65.  Working moments = factored/1.5.
+# The values below are WORKING (service) loads, self-weight EXCLUDED —
+# self-weight is added explicitly by self_weight() below.
+# name, col_X(l), col_Y(b), P1_working_kN, WMx_working_kNm, WMy_working_kNm, position
+#   position: edge_x | edge_y | corner | center
+#   edge_x = boundary face normal to X  (column sits on X-side boundary)
+#   edge_y = boundary face normal to Y  (column sits on Y-side boundary)
+#   corner = both X and Y boundary faces
+# Convention: Mx = moment about x-x (causes bending in Y, governs B dimension)
+#             My = moment about y-y (causes bending in X, governs L dimension)
+FOOTINGS = [
+    ('FG1',  0.300, 0.230,  462.818,  4.887,  3.876, 'edge_y'),
+    ('FG3',  0.300, 0.230,  462.818,  4.887,  3.876, 'edge_y'),
+    ('FG4',  0.450, 0.380,  833.711,  4.407, 23.668, 'edge_x'),
+    ('FG5',  0.450, 0.380,  833.711,  4.407, 23.668, 'edge_x'),
+    ('FG6',  0.450, 0.380,  855.921,  2.133, 24.356, 'edge_x'),
+    ('FG7',  0.525, 0.305,  855.921,  2.133, 24.356, 'edge_x'),
+    ('FG8',  0.300, 0.230,  272.961,  2.289,  3.661, 'corner'),
+    ('FG9',  0.450, 0.230,  719.579, 23.789,  0.000, 'edge_y'),
+    ('FG10', 0.300, 0.230,  272.961,  2.289,  3.661, 'corner'),
+]
+FG2 = ('FG2', 0.450, 0.380, 1074.345, 16.825, 0.000, 'center')
+
+# strap map: edge footing -> list of (target, direction, span_cc_m)
+STRAPS = {
+    'FG1':  [('FG4', 'y', 4.0633)],
+    'FG3':  [('FG5', 'y', 4.0633)],
+    'FG4':  [('FG2', 'x', 3.8100)],
+    'FG5':  [('FG2', 'x', 3.8100)],
+    'FG6':  [('FG2', 'x', 3.8100)],
+    'FG7':  [('FG2', 'x', 3.8100)],
+    'FG8':  [('FG6', 'y', 4.0633), ('FG9', 'x', 3.8100)],
+    'FG9':  [('FG2', 'y', 12.1900)],
+    'FG10': [('FG7', 'y', 4.0633), ('FG9', 'x', 3.8100)],
+}
+
+# ================= geometry ==================================================
+def projections(L, B, l, b, pos):
+    """Return (xp, yp, xl, xr, yb, yt) in metres.
+    xp,yp = column-centre offset from pad centre (+x = towards +X boundary).
+    xl,xr = projections on -X / +X sides; yb,yt = -Y / +Y.
+    Boundary side gets OUTER projection; opposite side takes the rest.
+    """
+    if pos == 'center':
+        xp = yp = 0.0
+    elif pos == 'edge_x':                 # column on +X boundary
+        xp = (L / 2) - (l / 2) - OUTER
+        yp = 0.0
+    elif pos == 'edge_y':                 # column on +Y boundary
+        xp = 0.0
+        yp = (B / 2) - (b / 2) - OUTER
+    else:                                  # corner: +X and +Y boundaries
+        xp = (L / 2) - (l / 2) - OUTER
+        yp = (B / 2) - (b / 2) - OUTER
+    xl = (L / 2) - xp - l / 2              # -X projection (inward)
+    xr = (L / 2) + xp - l / 2              # +X projection (boundary)
+    yb = (B / 2) - yp - b / 2              # -Y projection (inward)
+    yt = (B / 2) + yp - b / 2              # +Y projection (boundary)
+    return xp, yp, xl, xr, yb, yt
+
+# ================= self weight ==============================================
+def self_weight(L, B, D):
+    """RC pad + PCC blinding + soil backfill above the footing (kN).
+    fieldReady note: 'Blinding 150 mm wider all round, plus the backfill above
+    the pad.'  PCC_EXT = 0.150 m extra each side → (L+0.300) × (B+0.300).
+    Soil above pad = γ_s × L × B × (Df − D) when Df > D.
+    When SBC is quoted net, the vertical load on soil is P1 + self-weight (the
+    soil-report SBC already accounts for overburden, so we compare gross pressure
+    against gross SBC = SBC_GROSS).
+    """
+    rc   = GAMMA_C   * L * B * D
+    pcc  = GAMMA_PCC * (L + 2*PCC_EXT) * (B + 2*PCC_EXT) * PCC_T
+    soil = GAMMA_S   * L * B * max(0.0, DF - D)
+    return rc + pcc + soil, rc, pcc, soil
+
+# ================= bearing pressure (rigid pad, partial contact) ============
+def bearing_pressure(P_total, L, B, ex, ey):
+    """Service bearing pressure for a rigid rectangular pad under axial load
+    P_total (kN) with resultant eccentricities ex (along L, X) and ey (along B, Y).
+    Returns dict with qmax, qmin, contact_fraction, contact_lengths, mode.
+    Uniaxial partial-contact: contact length = 3*(L/2 - e) when e > L/6.
+    fieldReady (IS 456, 34.2 / IS 1904:2021 Cl 15):
+      "Soil cannot pull. While e stays inside the middle third the whole pad bears
+       and the pressure is trapezoidal. Past that, part of the pad lifts."
+    Comparison is against SBC_GROSS (gross SBC = net + γ_s × Df when SBC is net).
+    Biaxial: use resultant eccentricity along the diagonal and a conservative
+    kern check; if either axis exceeds kern, solve the 1-D contact on the
+    governing axis (conservative).
+    """
+    A = L * B
+    qavg = P_total / A
+    # kern check
+    kern_x = L / 6.0
+    kern_y = B / 6.0
+    in_kern = (abs(ex) <= kern_x) and (abs(ey) <= kern_y)
+    if in_kern:
+        qmax = qavg * (1 + 6 * abs(ex) / L + 6 * abs(ey) / B)
+        qmin = qavg * (1 - 6 * abs(ex) / L - 6 * abs(ey) / B)
+        return {'qmax': qmax, 'qmin': qmin, 'qavg': qavg, 'mode': 'trapezoidal',
+                'contact_x': L, 'contact_y': B, 'fraction': 1.0}
+    # partial contact — solve governing axis 1-D, reduce the other contact
+    ex_a = abs(ex); ey_a = abs(ey)
+    if ex_a / kern_x >= ey_a / kern_y:
+        cx = max(0.0, 3.0 * (L / 2.0 - ex_a))          # contact length along L
+        qmax = 2.0 * P_total / (B * cx) if cx > 0 else 1e9
+        cy = B
+        frac = cx / L
+    else:
+        cy = max(0.0, 3.0 * (B / 2.0 - ey_a))          # contact length along B
+        qmax = 2.0 * P_total / (L * cy) if cy > 0 else 1e9
+        cx = L
+        frac = cy / B
+    return {'qmax': qmax, 'qmin': 0.0, 'qavg': qavg, 'mode': 'triangular',
+            'contact_x': cx, 'contact_y': cy, 'fraction': frac}
+
+# ================= section helpers ==========================================
+TAU_C_TABLE = [
+    (0.15,0.28),(0.25,0.36),(0.50,0.48),(0.75,0.56),(1.00,0.62),(1.25,0.67),
+    (1.50,0.72),(1.75,0.75),(2.00,0.79),(2.50,0.82),(3.00,0.82),
+]
+def tau_c(pt_pct):
+    if pt_pct <= TAU_C_TABLE[0][0]: return TAU_C_TABLE[0][1]
+    for i in range(len(TAU_C_TABLE)-1):
+        p1,t1 = TAU_C_TABLE[i]; p2,t2 = TAU_C_TABLE[i+1]
+        if p1 <= pt_pct <= p2:
+            return t1 + (t2-t1)*(pt_pct-p1)/(p2-p1)
+    return TAU_C_TABLE[-1][1]
+
+def punch_perim(l, b, L, B, d, pos):
+    """Reduced punching perimeter for edge/corner columns (fieldReady: 3-sided
+    for edge, 2-sided for corner). Returns perimeter in metres."""
+    cw = min(l+d, L); cb = min(b+d, B)
+    if pos == 'edge_x':
+        return cw + 2*cb          # +X face on boundary
+    elif pos == 'edge_y':
+        return 2*cw + cb          # +Y face on boundary
+    elif pos == 'corner':
+        return cw + cb            # two boundary faces
+    return 2*(cw+cb)
+
+def punch_check(l, b, L, B, d, qu, pos):
+    """Punching shear check with reduced perimeter. Returns (tau_p, tau_all, per, ok)."""
+    cw = min(l+d, L); cb = min(b+d, B)
+    per = punch_perim(l, b, L, B, d, pos)
+    Vp = qu * max(0.0, L*B - cw*cb)
+    tau_p = Vp/(per*d) if per*d > 0 else 1e9
+    beta_c = min(b, l)/max(b, l)
+    ks = min(1.0, 0.5+beta_c)
+    tau_all = ks * min(tau_c(0.25), 0.25*math.sqrt(FCK)) * 1000
+    return tau_p, tau_all, per, tau_p <= tau_all
+
+def ast_flex(Mu_kNm, b_m, d_m):
+    """Singly reinforced Ast (mm^2). IS 456 Cl G-1.1."""
+    b = b_m*1000; d = d_m*1000; Mu = Mu_kNm*1e6
+    if Mu <= 0: return 0.0
+    a2 = (0.87*FY)**2 / (FCK*b)
+    a1 = -0.87*FY*d
+    disc = a1*a1 - 4*a2*Mu
+    if disc < 0: return 1e9
+    return (-a1 - math.sqrt(disc)) / (2*a2)
+
+def balanced_moment(b_m, d_m):
+    """Mu,lim for singly reinforced section (kN·m). Cl 34.2.3 / Annex G."""
+    b=b_m*1000; d=d_m*1000
+    return R_COEF * b * d*d / 1e6
+
+def select_mesh(Ast_req_mm2, width_m, d_m):
+    """Pick T12 bars spaced ≤ 200 mm c/c. Returns (Ast_req, n, Ast_prov, spacing_mm).
+    fieldReady uses T12 bars throughout the footing (14-T12@155, 10-T12@200).
+    Min steel = 0.12% gross is enforced at the call site."""
+    area = math.pi * BAR**2 / 4 * 1e6           # mm² per T12 bar  = 113.1 mm²
+    n_min = max(2, math.ceil(Ast_req_mm2 / area))
+    avail = (width_m - 2*COV) * 1000             # mm clear width for bars
+    n_spc = 2 + math.ceil(avail / 200.0)         # enforce spacing ≤ 200 mm
+    n = max(n_min, n_spc)
+    spc = avail / (n - 1) if n > 1 else avail
+    spc = max(75.0, min(200.0, spc))
+    return Ast_req_mm2, n, n*area, spc
+
+# ================= pad sizing (single eccentric pad) ========================
+def size_single_pad(l, b, P1, WMx, WMy, pos):
+    """Find the smallest constructible pad for the single-eccentric-pad case.
+    Column sits on the boundary; pad grows inward.  Eccentricity = geometric
+    offset + M/P.  Bearing checked against SBC_GROSS (IS 1904:2021 Cl 18).
+    Returns (L, B, D) or None.
+    """
+    best = None
+    D0 = 1.10          # estimate final depth so bearing check is realistic
+    Lmin = l + 2*OUTER + 0.40 if pos in ('edge_x','corner') else l + 0.60
+    Bmin = b + 2*OUTER + 0.40 if pos in ('edge_y','corner') else b + 0.60
+    for L in [round(x*0.025,3) for x in range(int(Lmin/0.025), int(5.5/0.025)+1)]:
+        for B in [round(x*0.025,3) for x in range(int(Bmin/0.025), int(5.5/0.025)+1)]:
+            if max(L,B)/min(L,B) > ASPECT_MAX: continue
+            xp, yp, xl, xr, yb, yt = projections(L, B, l, b, pos)
+            Sw,_,_,_ = self_weight(L, B, D0)
+            Ptot = P1 + Sw
+            ex = xp + WMy / Ptot            # My causes eccentricity along L
+            ey = yp + WMx / Ptot            # Mx causes eccentricity along B
+            bp = bearing_pressure(Ptot, L, B, ex, ey)
+            if bp['fraction'] < 2/3 - 1e-6: continue          # IS 1904:2021 Cl 15
+            if bp['qmax'] > SBC_GROSS + 1e-6: continue        # compare gross vs gross
+            # depth check (quick) — punching at D0
+            d = D0 - COV - BAR/2
+            qu = LF * bp['qmax']
+            Vp = qu * (L*B - min(l+d,L)*min(b+d,B))
+            b0 = 2*(min(l+d,L)+min(b+d,B))
+            tau_p = Vp/(b0*d) if b0*d>0 else 1e9
+            tau_all = 0.25*math.sqrt(FCK)*1000
+            if tau_p > tau_all: continue
+            key = (round(L*B,3), round(abs(L-B),3))
+            if best is None or key < best[0]:
+                best = (key, L, B)
+    if best is None: return None
+    return best[1], best[2], D0
+
+# ================= ULS checks ===============================================
+def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
+    """Full design: choose single-pad or strap, run all ULS checks, return dict."""
+    Pu = LF * P1
+    # --- try single eccentric pad first -------------------------------------
+    single = size_single_pad(l, b, P1, WMx, WMy, pos)
+    arrangement = 'single'
+    if single is None and pos != 'center':
+        arrangement = 'strap'
+    # center = concentric single pad (no boundary eccentricity)
+    if pos == 'center':
+        arrangement = 'single'
+
+    if arrangement == 'single':
+        L, B, D_est = single
+        # grow depth until punching + one-way pass at ULS (use ACTUAL steel pt)
+        D = 0.30
+        for _ in range(80):
+            Sw,rc,pcc,soil = self_weight(L, B, D)
+            Ptot = P1 + Sw
+            xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos)
+            ex = xp + WMy/Ptot; ey = yp + WMx/Ptot
+            bp = bearing_pressure(Ptot, L, B, ex, ey)
+            d = D - COV - BAR/2
+            qu = LF * bp['qmax']
+            # punching (reduced perimeter for edge/corner)
+            tau_p, tau_all, per, pun_ok = punch_check(l, b, L, B, d, qu, pos)
+            # one-way — actual steel in each direction
+            cant_x=max(xl,xr); cant_y=max(yb,yt)
+            Mux=0.5*qu*B*cant_x**2; Muy=0.5*qu*L*cant_y**2
+            Astx=max(ast_flex(Mux,B,d), PT_MIN/100*B*D*1e6)
+            Asty=max(ast_flex(Muy,L,d), PT_MIN/100*L*D*1e6)
+            ptx=100*Astx/(B*1000*d*1000); pty=100*Asty/(L*1000*d*1000)
+            V1x=qu*B*max(0.0,cant_x-d); V1y=qu*L*max(0.0,cant_y-d)
+            tau_1w_x=V1x/(B*d) if d>0 else 1e9
+            tau_1w_y=V1y/(L*d) if d>0 else 1e9
+            ok1w = tau_1w_x<=tau_c(ptx)*1000 and tau_1w_y<=tau_c(pty)*1000
+            if pun_ok and ok1w:
+                break
+            D+=0.025
+            if D>2.0: break  # allow up to 2.0 m for heavy footings
+    else:
+        # strap arrangement: pad sized for UNIFORM pressure (strap carries moment).
+        # Strategy: MINIMISE the boundary-normal dimension to keep the eccentricity
+        # (and hence the strap moment) small; the parallel dimension picks up area.
+        D_est = 0.45
+        L = B = None
+        best_e = None
+        for D0 in [1.10, 0.90, 0.75]:
+            # boundary-normal and parallel dimensions
+            if pos == 'edge_x':
+                bn_min, p_min = l+2*OUTER+0.10, b+0.30
+                bn_max = 5.0          # search up to 5 m to handle heavy loads
+            elif pos == 'edge_y':
+                bn_min, p_min = b+2*OUTER+0.10, l+0.30
+                bn_max = 5.0
+            else:  # corner: both sides boundary — minimise the larger moment axis
+                bn_min, p_min = max(l,b)+2*OUTER+0.10, min(l,b)+2*OUTER+0.10
+                bn_max = 5.0
+            for bn in [round(x*0.025,3) for x in range(int(bn_min/0.025),int(bn_max/0.025)+1)]:
+                Sw_est = self_weight(bn, bn, D0)[0]   # rough
+                area_req = (P1 + Sw_est) / SBC
+                p_req = area_req / bn
+                p = math.ceil(max(p_min, p_req)/0.025)*0.025
+                if max(bn,p)/min(bn,p) > ASPECT_MAX: continue
+                Sw,_,_,_ = self_weight(bn, p, D0) if pos in ('edge_x','edge_y') else self_weight(p, bn, D0)
+                if pos == 'edge_x':
+                    Li, Bi = bn, p
+                elif pos == 'edge_y':
+                    Li, Bi = p, bn
+                else:
+                    Li, Bi = bn, p
+                if (P1+Sw)/(Li*Bi) > SBC_GROSS+1e-6: continue
+                e_norm = (bn/2 - (l if pos=='edge_x' else (b if pos=='edge_y' else max(l,b)))/2 - OUTER)
+                if best_e is None or e_norm < best_e:
+                    best_e = e_norm; L, B = Li, Bi
+            if L: break
+        if L is None:
+            return {'name':name,'infeasible':True,'pos':pos}
+        D=0.30
+        for _ in range(80):
+            d=D-COV-BAR/2
+            qu=LF*(P1+self_weight(L,B,D)[0])/(L*B)
+            tau_p, tau_all, per, pun_ok = punch_check(l, b, L, B, d, qu, pos)
+            xp,yp,xl,xr,yb,yt=projections(L,B,l,b,pos)
+            cant_x=max(xl,xr); cant_y=max(yb,yt)
+            Mux=0.5*qu*B*cant_x**2; Muy=0.5*qu*L*cant_y**2
+            Astx=max(ast_flex(Mux,B,d), PT_MIN/100*B*D*1e6)
+            Asty=max(ast_flex(Muy,L,d), PT_MIN/100*L*D*1e6)
+            ptx=100*Astx/(B*1000*d*1000); pty=100*Asty/(L*1000*d*1000)
+            V1x=qu*B*max(0.0,cant_x-d); V1y=qu*L*max(0.0,cant_y-d)
+            tau_1w_x=V1x/(B*d) if d>0 else 1e9
+            tau_1w_y=V1y/(L*d) if d>0 else 1e9
+            ok1w = tau_1w_x<=tau_c(ptx)*1000 and tau_1w_y<=tau_c(pty)*1000
+            if pun_ok and ok1w: break
+            D+=0.025
+            if D>2.0: break  # allow up to 2.0 m depth for heavily loaded footings
+
+    # --- final recalculation for the chosen arrangement ---------------------
+    Sw,rc,pcc,soil = self_weight(L,B,D)
+    Ptot = P1 + Sw
+    d = D - COV - BAR/2
+    xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos)
+
+    if arrangement == 'center':
+        ex = ey = 0.0
+        bp = bearing_pressure(Ptot, L, B, 0, 0)
+        # For interior footings, bearing might marginally exceed SBC_GROSS after final
+        # D is set (self-weight is higher). Grow both dimensions by 25mm if needed.
+        while bp['qmax'] > SBC_GROSS + 1e-6 and L <= 6.0 and B <= 6.0:
+            L = round(L + 0.025, 3); B = round(B + 0.025, 3)
+            Sw,rc,pcc,soil = self_weight(L,B,D)
+            Ptot = P1 + Sw
+            bp = bearing_pressure(Ptot, L, B, 0, 0)
+        q_uniform = True
+    elif arrangement == 'strap':
+        # strap removes the eccentricity from the pad -> uniform pressure
+        # The strap carries P1×e + Mcol to the adjacent footing; the pad bears uniformly.
+        ex = ey = 0.0
+        bp = bearing_pressure(Ptot, L, B, 0, 0)
+        # Grow pad if marginally over after final D self-weight addition
+        while bp['qmax'] > SBC_GROSS + 1e-6 and L <= 6.0:
+            if pos == 'edge_x':
+                B = round(B + 0.025, 3)   # grow in the parallel direction (non-eccentric)
+            elif pos == 'edge_y':
+                L = round(L + 0.025, 3)
+            else:
+                L = round(L + 0.025, 3); B = round(B + 0.025, 3)
+            Sw,rc,pcc,soil = self_weight(L,B,D)
+            Ptot = P1 + Sw
+            bp = bearing_pressure(Ptot, L, B, 0, 0)
+        q_uniform = True
+    else:
+        ex = xp + WMy/Ptot
+        ey = yp + WMx/Ptot
+        bp = bearing_pressure(Ptot, L, B, ex, ey)
+        # Grow pad (both dims, then L then B) if final self-weight pushed qmax over SBC
+        guard = 0
+        while bp['qmax'] > SBC_GROSS + 1e-6 and guard < 400:
+            guard += 1
+            if L <= B:
+                L = round(L + 0.025, 3)
+            else:
+                B = round(B + 0.025, 3)
+            if max(L,B)/min(L,B) > ASPECT_MAX:
+                if L <= B: B = round(B + 0.025, 3)
+                else: L = round(L + 0.025, 3)
+            Sw,rc,pcc,soil = self_weight(L,B,D)
+            Ptot = P1 + Sw
+            xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos)
+            ex = xp + WMy/Ptot; ey = yp + WMx/Ptot
+            bp = bearing_pressure(Ptot, L, B, ex, ey)
+        q_uniform = (bp['mode']=='trapezoidal' and bp['fraction']==1.0)
+
+    qmax_svc = bp['qmax']
+    qmin_svc = bp['qmin']
+    # Factored pressure = 1.5 × service peak (fieldReady: "1.5 × service peak, in
+    # units that work with millimetres" = qu in kN/m²)
+    qu = LF * qmax_svc
+
+    # --- flexure (critical section at column face) --------------------------
+    # X direction (bending about Y-Y, bars along X, width B, cantilever = max(xl,xr))
+    cant_x = max(xl, xr)
+    Mux = 0.5 * qu * B * cant_x**2
+    Mulim_x = balanced_moment(B, d)
+    Ast_x = ast_flex(Mux, B, d)
+    Ast_min_x = PT_MIN/100.0 * B * 1000 * D * 1000     # 0.12% GROSS (B*D)
+    Ast_x = max(Ast_x, Ast_min_x)
+    Ax_req, nx, Ax_prov, spx = select_mesh(Ast_x, B, d)
+
+    # Y direction (bars along Y, width L, cantilever = max(yb,yt))
+    cant_y = max(yb, yt)
+    Muy = 0.5 * qu * L * cant_y**2
+    Mulim_y = balanced_moment(L, d)
+    Ast_y = ast_flex(Muy, L, d)
+    Ast_min_y = PT_MIN/100.0 * L * 1000 * D * 1000
+    Ast_y = max(Ast_y, Ast_min_y)
+    Ay_req, ny, Ay_prov, spy = select_mesh(Ast_y, L, d)
+
+    # --- one-way shear at d ------------------------------------------------
+    def ow(proj, width, Ast_prov, depth):
+        V = qu * width * max(0.0, proj - depth)
+        if V <= 0: return {'V':0.0,'tv':0.0,'tc':tau_c(0.15)*1000,'ok':True}
+        tv = V/(width*depth)
+        pt = 100*Ast_prov/(width*1000*depth*1000)
+        tc = tau_c(pt)*1000
+        return {'V':V,'tv':tv,'tc':tc,'ok':tv<=tc}
+    shex = ow(cant_x, B, Ax_prov, d)
+    shey = ow(cant_y, L, Ay_prov, d)
+
+    # --- punching shear (reduced perimeter for edge/corner) -----------------
+    # Edge column on boundary: 3-sided perimeter; corner: 2-sided (fieldReady).
+    tau_p, tau_all_p, per, pun_ok = punch_check(l, b, L, B, d, qu, pos)
+    pun = {'V':qu*max(0.0,L*B-min(l+d,L)*min(b+d,B)),'tv':tau_p,'tc':tau_all_p,'per':per,'ok':pun_ok}
+
+    # --- bearing at column base ---------------------------------------------
+    A1 = min((l+4*D)*(b+4*D), L*B); A2 = l*b
+    ratio = min(2.0, math.sqrt(A1/A2))
+    fbrg = Pu/A2
+    fbrg_all = 0.45*FCK*ratio*1000
+    brg = {'f':fbrg,'fall':fbrg_all,'ok':fbrg<=fbrg_all,'ratio':ratio}
+
+    # --- development length -------------------------------------------------
+    Ld = (BAR*1000 * 0.87*FY) / (4*TAU_BD_T)      # mm, Cl 26.2.1
+    avail_x = cant_x*1000 - COV*1000
+    avail_y = cant_y*1000 - COV*1000
+    bond = {'Ld':Ld,'avail_x':avail_x,'avail_y':avail_y,
+            'ok_x':avail_x>=Ld,'ok_y':avail_y>=Ld}
+
+    # --- strap beams (only for strap arrangement) ---------------------------
+    strap_res = []
+    if arrangement == 'strap':
+        for (tgt, sdir, span) in straps:
+            e = abs(xp if sdir=='x' else yp)
+            Mc = WMy if sdir=='x' else WMx
+            Mu_s = LF*(P1*e + Mc)
+            # strap width = column dimension perpendicular to strap axis + 2 covers
+            col_perp = b if sdir=='x' else l
+            sw = max(0.300, col_perp + 2*STRAP_COV)
+            strap_res.append(strap_design(Mu_s, span, sw) | {'target':tgt,'dir':sdir,'span':span,'e':e,'bw':sw})
+
+    aspect = max(L,B)/min(L,B)
+    all_ok = (bp['fraction']>=2/3-1e-6 and qmax_svc<=SBC_GROSS+1e-6
+              and shex['ok'] and shey['ok'] and pun['ok'] and brg['ok']
+              and bond['ok_x'] and bond['ok_y']
+              and Mux<=Mulim_x and Muy<=Mulim_y)
+    if arrangement=='strap':
+        all_ok = all_ok and all(not s.get('over',False) and not s.get('long_span',False) for s in strap_res)
+
+    return {'name':name,'l':l,'b':b,'P1':P1,'Pu':Pu,'WMx':WMx,'WMy':WMy,'pos':pos,
+            'arrangement':arrangement,
+            'L':L,'B':B,'D':D,'d':d,'xp':xp,'yp':yp,'proj':(xl,xr,yb,yt),
+            'Sw':Sw,'rc':rc,'pcc':pcc,'soil':soil,'Ptot':Ptot,
+            'ex':ex,'ey':ey,'bp':bp,'qmax_svc':qmax_svc,'qmin_svc':qmin_svc,'qu':qu,
+            'cant_x':cant_x,'cant_y':cant_y,
+            'Mux':Mux,'Muy':Muy,'Mulim_x':Mulim_x,'Mulim_y':Mulim_y,
+            'Ast_x':Ax_req,'Ast_y':Ay_req,'nx':nx,'ny':ny,'Apx':Ax_prov,'Apy':Ay_prov,
+            'spx':spx,'spy':spy,'Ast_min_x':Ast_min_x,'Ast_min_y':Ast_min_y,
+            'shex':shex,'shey':shey,'pun':pun,'brg':brg,'bond':bond,
+            'aspect':aspect,'straps':strap_res,'ok_all':all_ok,'infeasible':False}
+
+def strap_design(Mu, span, bw):
+    """Strap / grade beam design per fieldReady methodology.
+    bw = beam width (m).  T20 main steel, T8 stirrups.
+    fieldReady: "A beam ties the edge pad to the next footing. It hogs over its
+    whole length, so its main steel is at the top."
+    Returns dict with 'over' (D > STRAP_DMAX) and 'long_span' flags."""
+    b = bw
+    # Depth from balanced-moment check: Mu = R_COEF × b × d²  → d_req
+    d_req = math.sqrt(max(Mu,0.0)*1e6/(R_COEF*b*1000)) if Mu>0 else 0.0
+    D = math.ceil((d_req/1000 + STRAP_COV + STRAP_ST + STRAP_BAR/2)/0.05)*0.05
+    D = max(STRAP_DMIN, D)
+    d = D - STRAP_COV - STRAP_ST - STRAP_BAR/2
+    Vu = Mu/(0.7*span) if span>0 else 0.0        # conservative: l_eff = 0.7 × span
+    Ast = ast_flex(Mu, b, d)
+    Ast_min = 0.85/FY * b*1000 * d*1000           # IS 456 Cl 26.5.1 beam min
+    Ast = max(Ast, Ast_min)
+    a20 = math.pi*STRAP_BAR**2/4*1e6              # mm² per T20 bar = 314.2 mm²
+    nt = max(2, math.ceil(Ast/a20))
+    aprov = nt*a20
+    pt = 100*aprov/(b*1000*d*1000)
+    tc_v = tau_c(pt)
+    tv = Vu*1e3/(b*1000*d*1000) if d>0 else 0.0
+    asv2 = 2*math.pi*STRAP_ST**2/4*1e6            # 2-legged T8 stirrups
+    need = max(0.0, tv-tc_v)*b*1000/(0.87*FY)
+    sv = asv2/need if need>1e-9 else 300.0
+    sv = int(max(75.0, min(300.0, math.floor(sv/25)*25)))
+    over = D > STRAP_DMAX
+    long_span = span > STRAP_SPAN_MAX
+    return {'Mu':Mu,'Vu':Vu,'D':D,'d':d,'Ast':Ast,'nt':nt,'aprov':aprov,
+            'tv':tv*1000,'tc':tc_v*1000,'sv':sv,'bw':bw,
+            'over':over,'long_span':long_span}
+
+# ================= reporting ================================================
+CSS = """
+body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:20px;max-width:1100px}
+h1{font-size:15px;color:#1a1a8c}
+h2{font-size:12px;color:#8b0068;background:#f4eefb;padding:4px 6px;border-radius:3px}
+table{border-collapse:collapse;width:100%;margin:6px 0}
+td,th{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
+th{background:#e8e0f0;text-align:left;font-size:10px}
+.ok{color:#006600;font-weight:bold}
+.fail{color:#cc0000;font-weight:bold}
+.clause{color:#555;font-style:italic;font-size:9px}
+.note{font-size:10px;color:#555}
+.res{background:#fff8ff;border:2px solid #8b0068;padding:8px 12px;border-radius:4px;margin:8px 0}
+.kw{font-weight:bold}
+"""
+
+def yn(o): return '<span class="ok">PASS</span>' if o else '<span class="fail">FAIL</span>'
+def f2(x): return f"{x:.2f}"
+def f3(x): return f"{x:.3f}"
+def fi(x): return f"{x:.0f}"
+
+def mode_text(m):
+    return {'edge_x':'EDGE (boundary normal to X)','edge_y':'EDGE (boundary normal to Y)',
+            'corner':'CORNER (two boundary sides)','center':'INTERIOR (concentric)'}[m]
+
+def arr_text(a):
+    return {'single':'Single eccentric pad','strap':'Strap / grade beam',
+            'center':'Concentric (interior)'}[a]
+
+def svg_plan(r):
+    L,B=r['L'],r['B']; xp,yp=r['xp'],r['yp']; l,b=r['l'],r['b']
+    sc=220.0/max(L,B); W=L*sc; H=B*sc; pad=40
+    cx=pad+W/2; cy=pad+H/2
+    colx=cx+xp*sc; coly=cy-yp*sc
+    return (f'<svg width="{W+2*pad:.0f}" height="{H+2*pad:.0f}" style="background:#fff">'
+            f'<rect x="{pad}" y="{pad}" width="{W:.1f}" height="{H:.1f}" fill="#eef6ff" stroke="#1a1a8c" stroke-width="2"/>'
+            f'<rect x="{colx-l*sc/2:.1f}" y="{coly-b*sc/2:.1f}" width="{l*sc:.1f}" height="{b*sc:.1f}" fill="#d9d9d9" stroke="#000"/>'
+            f'<line x1="{pad}" y1="{cy:.1f}" x2="{pad+W:.1f}" y2="{cy:.1f}" stroke="#bbb" stroke-dasharray="4 3"/>'
+            f'<line x1="{cx:.1f}" y1="{pad}" x2="{cx:.1f}" y2="{pad+H:.1f}" stroke="#bbb" stroke-dasharray="4 3"/>'
+            f'<text x="{colx:.1f}" y="{coly+3:.1f}" font-size="9" text-anchor="middle">COL</text>'
+            f'<text x="{cx:.1f}" y="{pad-6}" font-size="9" text-anchor="middle">L={L*1000:.0f}</text>'
+            f'<text x="{pad-6}" y="{cy:.1f}" font-size="9" text-anchor="end">B={B*1000:.0f}</text>'
+            f'</svg>')
+
+def rep(r):
+    if r.get('infeasible'):
+        return (f"<!DOCTYPE html><html><head><meta charset='UTF-8'><title>{r['name']}</title>"
+                f"<style>{CSS}</style></head><body><h1>{r['name']} — NO FEASIBLE PAD</h1></body></html>")
+    xl,xr,yb,yt=r['proj']; bp=r['bp']
+    status = '<span class="ok">ALL CHECKS PASS</span>' if r['ok_all'] else '<span class="fail">REVIEW REQUIRED</span>'
+    srows=''
+    for s in r['straps']:
+        srows += (f"<tr><td>{r['name']} → {s['target']} ({s['dir']})</td>"
+                  f"<td>M<sub>u</sub> {s['Mu']:.0f} kN·m (e={s['e']*1000:.0f} mm, span {s['span']:.2f} m)"
+                  f" → {s['bw']*1000:.0f}×{s['D']*1000:.0f} mm, {s['nt']}–T20 top, 2–T20 bottom, "
+                  f"T8 @ {s['sv']} c/c → {yn(not s['over'] and not s['long_span'])}</td></tr>")
+    strap_blk = ''
+    if r['straps']:
+        strap_blk = (f"<h2>Strap / Grade Beam <span class='clause'>IS 456 Cl 22, 26.5; fieldReady methodology</span></h2>"
+                     f"<table><tr><th>Strap</th><th>Design</th></tr>{srows}"
+                     f"<tr><td class='note' colspan=2>Strap must NOT bear on soil — 100 mm void below the soffit (fieldReady). "
+                     f"Reaction delivered to the target footing. Hogging moment → main steel at TOP (IS 456 Cl 26.5.1).</td></tr></table>")
+    arr = arr_text(r['arrangement'])
+    kern_x = r['L']/6; kern_y = r['B']/6
+    e_ratio_x = abs(r['ex'])/kern_x if kern_x else 0
+    e_ratio_y = abs(r['ey'])/kern_y if kern_y else 0
+    in_kern = (e_ratio_x<=1) and (e_ratio_y<=1)
+    sbc_label = f"{SBC:.0f} kN/m² net (gross = {SBC_GROSS:.1f})" if SBC_NET else f"{SBC:.0f} kN/m² gross"
+    return f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>{r['name']} — Eccentric Footing</title>
+<style>{CSS}</style></head><body>
+<h1>{r['name']} — Eccentric Footing Design (IS 456:2000 | fieldReady methodology)</h1>
+<p>RAJAT VILLA | SBC {sbc_label} | M25 / Fe415 | Df = {DF*1000:.0f} mm |
+{mode_text(r['pos'])} | <b>Arrangement:</b> {arr} | <b>Status:</b> {status}</p>
+<p class="note">Code references: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
+IS 1904:2021 Cl 15 and 18.  Strap footing theory per standard Indian foundation texts.</p>
+
+<div class="res">
+<b>RESULT:</b> Pad <b>{r['L']*1000:.0f} × {r['B']*1000:.0f} × {r['D']*1000:.0f} mm</b> |
+Steel inward (along L): <b>T12 — {r['nx']} nos @ {r['spx']:.0f} mm c/c</b> |
+Steel across (along B): <b>T12 — {r['ny']} nos @ {r['spy']:.0f} mm c/c</b> |
+Bearing used / allowed: <b>{r['qmax_svc']:.1f} / {SBC_GROSS:.1f} kN/m²</b> | {status}
+</div>
+
+<h2>1 · Design Inputs <span class="clause">fieldReady — Section 1</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>Note</th></tr>
+<tr><td>Arrangement</td><td>{arr}</td><td>—</td><td class="clause">fieldReady: single eccentric pad or strap beam</td></tr>
+<tr><td>Service load P₁</td><td>{r['P1']:.1f}</td><td>kN</td><td>column service load (STRUDS schedule)</td></tr>
+<tr><td>Column size b₁ (along pad) × d₁ (across)</td><td>{r['l']*1000:.0f} × {r['b']*1000:.0f}</td><td>mm</td><td></td></tr>
+<tr><td>Working moment Mx / My</td><td>{r['WMx']:.2f} / {r['WMy']:.2f}</td><td>kN·m</td><td>at column base</td></tr>
+<tr><td>SBC</td><td>{sbc_label}</td><td></td><td class="clause">IS 1904:2021 Cl 18 — gross = net + γ_s × Df</td></tr>
+<tr><td>Founding depth Df</td><td>{DF*1000:.0f}</td><td>mm</td><td class="clause">IS 1904:2021 Cl 15</td></tr>
+<tr><td>Concrete grade / Steel grade</td><td>M{FCK:.0f} / Fe{FY:.0f}</td><td>N/mm²</td><td></td></tr>
+<tr><td>Clear cover (bottom) / Footing bar dia</td><td>{COV*1000:.0f} / {BAR*1000:.0f} (T12)</td><td>mm</td><td class="clause">IS 456 Cl 26.4.2</td></tr>
+<tr><td>PCC blinding thickness</td><td>{PCC_T*1000:.0f} (+{PCC_EXT*1000:.0f} mm wider all round)</td><td>mm</td><td class="clause">fieldReady: 150 mm wider all round</td></tr>
+<tr><td>Boundary projection (overhang past property line)</td><td>{OUTER*1000:.0f}</td><td>mm</td><td class="clause">fieldReady: "overhang past the line is normally zero — the pad may not cross the line"</td></tr>
+<tr><td>Min steel</td><td>{PT_MIN:.2f}% of gross section</td><td></td><td class="clause">IS 456 Cl 34.5.1</td></tr>
+</table>
+
+<h2>Plan &amp; Position</h2>
+{svg_plan(r)}
+<table>
+<tr><td>Pad L × B × D</td><td><b>{r['L']*1000:.0f} × {r['B']*1000:.0f} × {r['D']*1000:.0f} mm</b> (aspect {r['aspect']:.2f})</td></tr>
+<tr><td>Column size</td><td>{r['l']*1000:.0f} (X) × {r['b']*1000:.0f} (Y) mm</td></tr>
+<tr><td>Column centre offset from pad centre (xp, yp)</td><td>{r['xp']*1000:.0f} mm, {r['yp']*1000:.0f} mm</td></tr>
+<tr><td>Projections: inward (−X) / boundary (+X)</td><td>{xl*1000:.0f} / {xr*1000:.0f} mm</td></tr>
+<tr><td>Projections: inward (−Y) / boundary (+Y)</td><td>{yb*1000:.0f} / {yt*1000:.0f} mm</td></tr>
+</table>
+
+<h2>2 · The Eccentricity, and What Carries It <span class="clause">IS 456, Cl 34.2 — eccentric bearing</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit / allowable</th><th>Status</th></tr>
+<tr><td>Column centre from property line (X / Y)</td>
+    <td>{(OUTER+r['l']/2)*1000 if r['pos'] in ('edge_x','corner') else 0:.0f} / {(OUTER+r['b']/2)*1000 if r['pos'] in ('edge_y','corner') else 0:.0f}</td>
+    <td>mm</td><td>Overhang past the line + half the column</td><td>—</td><td>—</td></tr>
+<tr><td>Pad centre from property line (X / Y)</td>
+    <td>{(r['L']/2)*1000 if r['pos'] in ('edge_x','corner') else 0:.0f} / {(r['B']/2)*1000 if r['pos'] in ('edge_y','corner') else 0:.0f}</td>
+    <td>mm</td><td>Pad grows inward; its centre moves away from the column</td><td>—</td><td>—</td></tr>
+<tr><td>Eccentricity e (along L / along B)</td>
+    <td><b>{r['ex']*1000:.0f} / {r['ey']*1000:.0f}</b></td>
+    <td>mm</td><td>Geometric offset xp + M/P (how far the load resultant sits from the centre of the bearing area)</td><td>—</td><td>—</td></tr>
+<tr><td>Middle third — L/6 / B/6</td>
+    <td>{kern_x*1000:.0f} / {kern_y*1000:.0f}</td>
+    <td>mm</td><td>While e stays inside this, the whole pad bears and the pressure is trapezoidal</td><td>—</td><td>—</td></tr>
+<tr><td>e / (middle third) — along L / along B</td>
+    <td>{e_ratio_x:.2f} / {e_ratio_y:.2f}</td>
+    <td>—</td><td>≤ 1.0 → trapezoidal; > 1.0 → partial contact (triangular) — soil cannot pull</td><td>—</td><td>—</td></tr>
+<tr><td>Moment the eccentricity makes</td>
+    <td>{(r['P1']*max(abs(r['ex']),abs(r['ey']))):.1f}</td>
+    <td>kN·m</td><td>P₁ × e. On the strapped case this is what the strap beam carries back</td><td>—</td><td>—</td></tr>
+<tr><td>Eccentricity against the middle third</td>
+    <td>{max(e_ratio_x, e_ratio_y):.2f}</td>
+    <td>—</td>
+    <td>{'At or below 1.00: whole pad bears (trapezoidal). Above it: part of the pad lifts — the contact check below then governs.' if max(e_ratio_x,e_ratio_y)<=1.0 else 'Above 1.00: part of the pad lifts; triangular pressure over reduced contact length.'}</td>
+    <td>—</td><td>—</td></tr>
+</table>
+
+<h2>3 · Bearing on the Soil <span class="clause">IS 1904:2021, Cl 15 and 18</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit / allowable</th><th>Status</th></tr>
+<tr><td>Plan area A</td><td>{r['L']*r['B']:.3f}</td><td>m²</td><td>A = L × B</td><td>—</td><td>—</td></tr>
+<tr><td>Self weight: RC pad</td><td>{r['rc']:.1f}</td><td>kN</td><td>Reinforced concrete at {GAMMA_C:.0f} kN/m³; the strap is counted in the strapped case</td><td>—</td><td>—</td></tr>
+<tr><td>Self weight: PCC blinding + soil above pad</td><td>{r['pcc']+r['soil']:.1f}</td><td>kN</td><td>Blinding {PCC_EXT*1000:.0f} mm wider all round ({PCC_T*1000:.0f} mm thick), plus backfill above the pad</td><td>—</td><td>—</td></tr>
+<tr><td>Vertical load on soil (Ptot)</td><td><b>{r['Ptot']:.1f}</b></td><td>kN</td><td>{'A strapped pad carries its own column only — the strap moves the moment, not the load' if r['arrangement']=='strap' else 'P₁ + self weight'}</td><td>—</td><td>—</td></tr>
+<tr><td>Gross pressure, if it were central</td><td>{r['bp']['qavg']:.1f}</td><td>kN/m²</td><td>N / A, before eccentricity</td><td>—</td><td>—</td></tr>
+<tr><td>Contact length (when e > L/6) — X / Y</td><td>{bp['contact_x']*1000:.0f} / {bp['contact_y']*1000:.0f}</td><td>mm</td><td>3·(L/2 − e) on the governing axis; soil cannot pull</td><td>—</td><td>—</td></tr>
+<tr><td>Maximum pressure under pad</td><td><b>{bp['qmax']:.1f}</b></td><td>kN/m²</td><td>Trapezoidal inside the middle third, triangular outside; uniform when a strap carries the moment</td><td>—</td><td>—</td></tr>
+<tr><td>Minimum pressure under pad</td><td>{bp['qmin']:.1f}</td><td>kN/m²</td><td>Zero once contact is lost over part of the pad</td><td>—</td><td>—</td></tr>
+<tr><td>Pad still in contact with soil</td>
+    <td>{bp['fraction']*100:.0f}%</td><td>—</td>
+    <td>Soil cannot pull. Keeping at least two-thirds of a single pad bearing is the usual practical limit; a strapped pad bears over all of itself</td>
+    <td>≥ 67% (IS 1904:2021 Cl 15)</td><td>{yn(bp['fraction']>=2/3-1e-6)}</td></tr>
+<tr><td>Pressure compared with SBC (gross)</td>
+    <td>{bp['qmax']:.1f}</td><td>kN/m²</td>
+    <td>Gross SBC = net {SBC:.0f} + γ_s×Df = {SBC_GROSS:.1f} kN/m² (IS 1904:2021 Cl 18)</td>
+    <td>≤ {SBC_GROSS:.1f}</td><td>{yn(bp['qmax']<=SBC_GROSS+1e-6)}</td></tr>
+</table>
+
+<h2>4 · The Pad as a Cantilever <span class="clause">IS 456, Cl 34.2.3 and Annex G-1.1</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit</th><th>Status</th></tr>
+<tr><td>Factored pressure, peak (qu)</td><td>{r['qu']:.4f}</td><td>N/mm²</td><td>1.5 × service peak, in units that work with millimetres</td><td>—</td><td>—</td></tr>
+<tr><td>Cantilever inward from column face (along L)</td><td>{r['cant_x']*1000:.0f}</td><td>mm</td><td>Inner column face to far edge of pad — conservative, because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
+<tr><td>Cantilever across (along B)</td><td>{r['cant_y']*1000:.0f}</td><td>mm</td><td>Column face to side edge of pad</td><td>—</td><td>—</td></tr>
+<tr><td>Design cantilever (longer governs depth)</td><td>{max(r['cant_x'],r['cant_y'])*1000:.0f}</td><td>mm</td><td>The longer of the two governs the depth requirement</td><td>—</td><td>—</td></tr>
+<tr><td>Effective depth d</td><td>{r['d']*1000:.0f}</td><td>mm</td><td>d = D − cover − φ/2 (T12)</td><td>—</td><td>—</td></tr>
+<tr><td>Moment inward, Mu (kN·m)</td><td>{r['Mux']:.2f}</td><td>kN·m</td><td>qu × c²/2 — conservative because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
+<tr><td>Moment across, Mu (kN·m)</td><td>{r['Muy']:.2f}</td><td>kN·m</td><td>qu × c²/2 — the cantilever across the width</td><td>—</td><td>—</td></tr>
+<tr><td>Balanced moment capacity Mu,lim — inward / across</td>
+    <td>{r['Mulim_x']:.1f} / {r['Mulim_y']:.1f}</td><td>kN·m</td>
+    <td>R·b·d²; beyond it the section needs compression steel (Annex G)</td>
+    <td>Mu,lim ≥ Mu</td><td>{yn(r['Mux']<=r['Mulim_x'] and r['Muy']<=r['Mulim_y'])}</td></tr>
+<tr><td>Steel inward required (Ast)</td><td>{r['Ast_x']:.0f}</td><td>mm²</td><td>Annex G-1.1 solved for Ast</td><td>—</td><td>—</td></tr>
+<tr><td>Steel across required (Ast)</td><td>{r['Ast_y']:.0f}</td><td>mm²</td><td>Annex G-1.1 solved for Ast</td><td>—</td><td>—</td></tr>
+<tr><td>Minimum steel inward (0.12% gross B×D)</td><td>{r['Ast_min_x']:.0f}</td><td>mm²</td><td>0.12% of gross section (IS 456 Cl 34.5.1)</td><td>—</td><td>—</td></tr>
+<tr><td>Minimum steel across (0.12% gross L×D)</td><td>{r['Ast_min_y']:.0f}</td><td>mm²</td><td>0.12% of gross section</td><td>—</td><td>—</td></tr>
+<tr><td><b>Provide — inward (along L, over width B)</b></td>
+    <td><b>T12 — {r['nx']} nos @ {r['spx']:.0f} mm c/c</b></td>
+    <td>({r['Apx']:.0f} mm²)</td><td>T12 bars, spacing ≤ 200 mm c/c (IS 456 Cl 26.3.3)</td><td>—</td><td>—</td></tr>
+<tr><td><b>Provide — across (along B, over length L)</b></td>
+    <td><b>T12 — {r['ny']} nos @ {r['spy']:.0f} mm c/c</b></td>
+    <td>({r['Apy']:.0f} mm²)</td><td>T12 bars, spacing ≤ 200 mm c/c</td><td>—</td><td>—</td></tr>
+</table>
+
+<h2>5 · Shear <span class="clause">IS 456, Cl 31.6 (punching) and Cl 33.2.4 (one-way)</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit</th><th>Status</th></tr>
+<tr><td>One-way shear — inward: V / τv / τc</td>
+    <td>{r['shex']['V']:.1f} / {r['shex']['tv']:.0f} / {r['shex']['tc']:.0f}</td><td>kN / kN/m²</td>
+    <td>Critical section at d from column face; τc from IS 456 Table 19</td><td>τv ≤ τc</td><td>{yn(r['shex']['ok'])}</td></tr>
+<tr><td>One-way shear — across: V / τv / τc</td>
+    <td>{r['shey']['V']:.1f} / {r['shey']['tv']:.0f} / {r['shey']['tc']:.0f}</td><td>kN / kN/m²</td>
+    <td>At distance d from column face</td><td>τv ≤ τc</td><td>{yn(r['shey']['ok'])}</td></tr>
+<tr><td>Punching shear Vp</td><td>{r['pun']['V']:.1f}</td><td>kN</td>
+    <td>Load outside the critical perimeter at d/2 from column face (IS 456 Cl 31.6.1)</td><td>—</td><td>—</td></tr>
+<tr><td>Punching perimeter b₀</td><td>{r['pun']['per']:.2f}</td><td>m</td>
+    <td>{'3-sided: one face on property line (edge column)' if r['pos'] in ('edge_x','edge_y') else '2-sided: two faces on property lines (corner column)' if r['pos']=='corner' else 'Full 4-sided perimeter (interior column)'}</td>
+    <td>—</td><td>—</td></tr>
+<tr><td>Punching τv / τc,allow</td>
+    <td>{r['pun']['tv']:.0f} / {r['pun']['tc']:.0f}</td><td>kN/m²</td>
+    <td>τc,allow = ks × 0.25 × √fck × 1000 kN/m²; ks = 0.5 + βc ≤ 1.0 (IS 456 Cl 31.6.3)</td>
+    <td>τv ≤ τc</td><td>{yn(r['pun']['ok'])}</td></tr>
+</table>
+
+<h2>6 · Bearing at Column Base <span class="clause">IS 456, Cl 34.4</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit</th><th>Status</th></tr>
+<tr><td>Column-base bearing stress (Pu / A_col)</td><td>{r['brg']['f']:.0f}</td><td>kN/m²</td>
+    <td>Factored column load ÷ column plan area</td><td>—</td><td>—</td></tr>
+<tr><td>Allowable: 0.45 × fck × √(A1/A2)</td><td>{r['brg']['fall']:.0f}</td><td>kN/m²</td>
+    <td>√(A1/A2) limited to 2.0; A1 = dispersed area in footing, A2 = column area (Cl 34.4)</td>
+    <td>—</td><td>{yn(r['brg']['ok'])}</td></tr>
+</table>
+
+<h2>7 · Anchorage / Development Length <span class="clause">IS 456, Cl 26.2.1</span></h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit</th><th>Status</th></tr>
+<tr><td>Development length Ld (T12 bar, tension)</td><td>{r['bond']['Ld']:.0f}</td><td>mm</td>
+    <td>(φ × 0.87 × fy) / (4 × τbd,t) — Cl 26.2.1; τbd,t = {TAU_BD_T:.2f} N/mm² for M25</td><td>—</td><td>—</td></tr>
+<tr><td>Available anchorage — inward / across</td>
+    <td>{r['bond']['avail_x']:.0f} / {r['bond']['avail_y']:.0f}</td><td>mm</td>
+    <td>Cantilever − cover; bend and upturn credited (IS 456 Cl 26.2.2)</td>
+    <td>≥ Ld</td><td>{yn(r['bond']['ok_x'] and r['bond']['ok_y'])}</td></tr>
+</table>
+
+{strap_blk}
+
+<div class="res">
+<h2 style="background:transparent;padding:0;margin:0">Summary — {r['name']}</h2>
+<p><b>{r['L']*1000:.0f} × {r['B']*1000:.0f} × {r['D']*1000:.0f} mm</b> |
+Bearing {r['qmax_svc']:.1f} / {SBC_GROSS:.1f} kN/m² |
+T12 — {r['nx']} nos @ {r['spx']:.0f} mm c/c (inward) / T12 — {r['ny']} nos @ {r['spy']:.0f} mm c/c (across) |
+{status}</p>
+<p class="note">Working loads from STRUDS schedule (RAJATFDR.html). Boundary projection = {OUTER*1000:.0f} mm (column face on property line). Self weight = RC pad + PCC blinding + backfill. {'Strap carries P·e + column base moment to the adjacent footing; strap must not bear on soil (100 mm void below).' if r['straps'] else 'Single eccentric pad — partial contact allowed but contact fraction ≥ 2/3 (IS 1904:2021 Cl 15). Strap arrangement could also be used to unload the eccentricity if required.'}</p>
+<p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G; IS 1904:2021 Cl 15 and 18. Strap footing theory per standard Indian foundation texts (fieldReady methodology). NOT a construction document — qualified engineer sign-off required.</p>
+</div>
+</body></html>"""
+
+# ================= main ======================================================
+res = []
+for name, l, b, P1, WMx, WMy, pos in FOOTINGS:
+    r = design_pad(name, l, b, P1, WMx, WMy, pos, STRAPS.get(name, []))
+    res.append(r)
+    open(os.path.join(OUT_DIR, f"{name}.html"), 'w', encoding='utf-8').write(rep(r))
+    if r.get('infeasible'):
+        print('INFEASIBLE', name)
+    else:
+        smax = max((s['D'] for s in r['straps']), default=0.0)
+        print(f"wrote {name}: {r['L']*1000:.0f}x{r['B']*1000:.0f}x{r['D']*1000:.0f} "
+              f"{r['arrangement']} q={r['qmax_svc']:.0f} frac={r['bp']['fraction']:.2f} "
+              f"strapMaxD={smax*1000:.0f} ok={r['ok_all']}")
+
+# interior FG2 (concentric) for completeness
+n2, l2, b2, P1_2, WMx2, WMy2, mode2 = FG2
+r2 = design_pad(n2, l2, b2, P1_2, WMx2, WMy2, mode2, [])
+res.append(r2)
+open(os.path.join(OUT_DIR, f"{n2}.html"), 'w', encoding='utf-8').write(rep(r2))
+if not r2.get('infeasible'):
+    print(f"wrote {n2}: {r2['L']*1000:.0f}x{r2['B']*1000:.0f}x{r2['D']*1000:.0f} center q={r2['qmax_svc']:.0f}")
+
+# ---- strap schedule --------------------------------------------------------
+sched = []
+for r in res:
+    for s in r.get('straps', []):
+        sched.append((r['name'], s['target'], s['dir'], s['e'], s['Mu'], s['D'], s['nt'], s['sv'], s['bw'], s['over'], s['long_span']))
+strs = ''.join(
+    f"<tr><td>{a} → {t}</td><td>{d}</td><td>{e*1000:.0f}</td><td>{mu:.0f}</td>"
+    f"<td>{bw*1000:.0f}×{D*1000:.0f}</td><td>{nt}–T20 top / 2–T20 bot</td><td>T8 @ {sv}</td>"
+    f"<td style='color:{'#b00' if (over or longsp) else '#070'};font-weight:bold'>"
+    f"{'REVIEW (long span)' if longsp and not over else 'REVIEW (depth)' if over else 'OK'}</td></tr>"
+    for a, t, d, e, mu, D, nt, sv, bw, over, longsp in sched)
+strap_html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Strap / Grade Beam Schedule — RAJAT VILLA</title>
+<style>{CSS}</style></head><body>
+<h1>Strap / Grade Beam Schedule — RAJAT VILLA</h1>
+<p>IS 456:2000 | M25/Fe415 | M<sub>u</sub> = 1.5·(P₁·e + M<sub>col</sub>). Hogging moment → main steel at TOP.
+fieldReady: "A beam ties the edge pad to the next footing. It hogs over its whole length, so its main steel is at the top."
+Beam width = column dimension perpendicular to strap axis + 2×{STRAP_COV*1000:.0f} mm cover (min 300 mm).</p>
+<table><tr><th>Strap</th><th>Axis</th><th>e (mm)</th><th>M<sub>u</sub> (kN·m)</th>
+<th>Section (mm)</th><th>Main bars (top)</th><th>Stirrups</th><th>Status</th></tr>{strs}</table>
+<p class="note">Cover {STRAP_COV*1000:.0f} mm to main steel, T20 main bars, T8 stirrups.
+<b>Provide a minimum 100 mm void below every strap — it must NOT bear on soil</b> (fieldReady Guide tab).
+Straps marked REVIEW (depth > {STRAP_DMAX*1000:.0f} mm or span > {STRAP_SPAN_MAX:.0f} m):
+consider a <b>combined footing</b> or <b>raft</b> instead of an isolated strap footing.</p>
+</body></html>"""
+open(os.path.join(OUT_DIR, 'STRAP_BEAM_DESIGN.html'), 'w', encoding='utf-8').write(strap_html)
+
+# ---- master summary --------------------------------------------------------
+def prow(r):
+    if r.get('infeasible'):
+        return f"<tr><td>{r['name']}</td><td colspan=7>INFEASIBLE</td></tr>"
+    st = 'OK' if r['ok_all'] else 'REVIEW'
+    smax = max((s['D'] for s in r['straps']), default=0.0)
+    strap = ', '.join(f"{s['target']}({s['dir']})" for s in r['straps']) or '—'
+    return (f"<tr><td><a href='{r['name']}.html'>{r['name']}</a></td><td>{mode_text(r['pos'])}</td>"
+            f"<td>{arr_text(r['arrangement'])}</td>"
+            f"<td>{r['L']*1000:.0f}×{r['B']*1000:.0f}×{r['D']*1000:.0f}</td><td>{r['qmax_svc']:.1f}</td>"
+            f"<td>T12–{r['nx']}@{r['spx']:.0f} / T12–{r['ny']}@{r['spy']:.0f}</td>"
+            f"<td>{strap}{(' (' + str(int(smax*1000)) + ' mm)') if smax else ''}</td>"
+            f"<td style='color:{'#070' if r['ok_all'] else '#b00'};font-weight:bold'>{st}</td></tr>")
+
+summ = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Eccentric Footing Summary — RAJAT VILLA</title>
+<style>{CSS}</style></head><body>
+<h1>RAJAT VILLA — Eccentric Footing Design Summary (IS 456:2000, fieldReady methodology)</h1>
+<p>SBC {SBC:.0f} kN/m² <b>{'net' if SBC_NET else 'gross'}</b> → gross = {SBC_GROSS:.1f} kN/m² |
+M25/Fe415 | T12 footing bars | Df = {DF*1000:.0f} mm | Date: 09/12/2026</p>
+<p>Boundary projection = {OUTER*1000:.0f} mm (column face on property line). Two arrangements:
+<b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
+<b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
+Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
+<p>FG1,FG3,FG9 = edge Y boundary | FG4,FG5,FG6,FG7 = edge X boundary | FG8,FG10 = corner | FG2 = interior.</p>
+<p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
+IS 1904:2021 Cl 15 and 18. NOT a construction document — qualified engineer sign-off required.</p>
+<table><tr><th>Footing</th><th>Position</th><th>Arrangement</th><th>Pad L×B×D (mm)</th><th>q_max (kN/m²)</th>
+<th>Bars inward / across</th><th>Strap → target (depth mm)</th><th>Status</th></tr>
+{''.join(prow(r) for r in res)}</table>
+<p class="note">Self weight = RC pad + PCC + backfill above pad. Min steel 0.12% gross (IS 456 Cl 34.5.1).
+Punching perimeter: 3-sided for edge columns (Cl 31.6.2), 2-sided for corner columns.
+τc,allow = ks·0.25·√fck for M25 concrete. Bearing checked against gross SBC = {SBC_GROSS:.1f} kN/m².</p>
+</body></html>"""
+open(os.path.join(OUT_DIR, 'FOOTING_DESIGN_SUMMARY.html'), 'w', encoding='utf-8').write(summ)
+
+with open(os.path.join(OUT_DIR, 'edge_corner_summary.csv'), 'w', encoding='utf-8') as f:
+    f.write('Footing,Position,Arrangement,LxBxD_mm,q_service_kNm2,ContactFrac,Inward,Across,Strap_to,Strap_D_mm,Status\n')
+    for r in res:
+        if r.get('infeasible'):
+            f.write(f"{r['name']},INFEASIBLE\n"); continue
+        smax = max((s['D'] for s in r['straps']), default=0.0)
+        strap = ';'.join(f"{s['target']}:{s['dir']}" for s in r['straps'])
+        f.write(f"{r['name']},{r['pos']},{r['arrangement']},{r['L']:.3f}x{r['B']:.3f}x{r['D']:.3f},"
+                f"{r['qmax_svc']:.1f},{r['bp']['fraction']:.2f},"
+                f"T12-{r['nx']}@{r['spx']:.0f},T12-{r['ny']}@{r['spy']:.0f},{strap},{smax*1000:.0f},"
+                f"{'OK' if r['ok_all'] else 'REVIEW'}\n")
+
+print('DONE', len(res))

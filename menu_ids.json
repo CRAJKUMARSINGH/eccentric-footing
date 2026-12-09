@@ -1,0 +1,4636 @@
+{
+ "": [
+  {
+   "text": "",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "File",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "View",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Create",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Modify",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Load",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Display",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Inquire",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Analysis",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Mode",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Results",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "RCC Design",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Steel Design",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Drafting",
+   "id": 19999,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Tools",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Help",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 61472,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 61728,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 61536,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/": [
+  {
+   "text": "Restore",
+   "id": 61728,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Move",
+   "id": 61456,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Size",
+   "id": 61440,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Minimize",
+   "id": 61472,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Maximize",
+   "id": 61488,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Close\tCtrl+F4",
+   "id": 61536,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Next\tCtrl+F6",
+   "id": 61504,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/File": [
+  {
+   "text": "New",
+   "id": 57600,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Open",
+   "id": 57601,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Retrieve",
+   "id": 14521,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Close",
+   "id": 40503,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Building Information",
+   "id": 40680,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Save\tCtrl+S",
+   "id": 57603,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save As...",
+   "id": 57604,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Import",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Export",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Delete Project Files",
+   "id": 40172,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Print...\tCtrl+P",
+   "id": 57607,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Print Settings...",
+   "id": 40659,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Set Print Area",
+   "id": 40361,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Print Preview",
+   "id": 57609,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Print Setup...",
+   "id": 57606,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Exit",
+   "id": 39999,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/File/Import": [
+  {
+   "text": "QE-PRO( .bxf) file",
+   "id": 40423,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "STAAD.Pro (.std) File",
+   "id": 40365,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "ETAB (.$ET) File",
+   "id": 40420,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/File/Export": [
+  {
+   "text": "Staad file (*.std)",
+   "id": 40262,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Etab file (*.$et)",
+   "id": 40422,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View": [
+  {
+   "text": "FloorPlan",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "PlaneFrame",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "SpaceFrame",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Plane Truss",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/FloorPlan": [
+  {
+   "text": "Set Floor",
+   "id": 40524,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Modify Floor data",
+   "id": 40526,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Add Raft Floor",
+   "id": 40165,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Import",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Export",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/FloorPlan/Import": [
+  {
+   "text": "DXF File",
+   "id": 40132,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "ATS File",
+   "id": 40133,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/FloorPlan/Export": [
+  {
+   "text": "DXF File",
+   "id": 40143,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/PlaneFrame": [
+  {
+   "text": "Set Support",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Insert Truss",
+   "id": 40248,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Generate Grids",
+   "id": 40716,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Generate",
+   "id": 40678,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "View",
+   "id": 40679,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "EQ Load",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Base Shear",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Wind Load",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Edit",
+   "id": 45008,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Display PF Grids",
+   "id": 40170,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Select Grid",
+   "id": 108,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/PlaneFrame/Set Support": [
+  {
+   "text": "Fixed",
+   "id": 40259,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Hinge",
+   "id": 40260,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/PlaneFrame/EQ Load": [
+  {
+   "text": "+ve X",
+   "id": 40700,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "-ve X",
+   "id": 40624,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "+ve Y",
+   "id": 40701,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "-ve Y",
+   "id": 40702,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/PlaneFrame/Base Shear": [
+  {
+   "text": "+ve X",
+   "id": 40704,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "-ve X",
+   "id": 40703,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "+ve Y",
+   "id": 40705,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "-ve Y",
+   "id": 40706,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/PlaneFrame/Wind Load": [
+  {
+   "text": "+ve X",
+   "id": 40710,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "-ve X",
+   "id": 40711,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "+ve Y",
+   "id": 40712,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "-ve Y",
+   "id": 40713,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/SpaceFrame": [
+  {
+   "text": "Generate",
+   "id": 40646,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "3D View",
+   "id": 40149,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Settings",
+   "id": 40638,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Property",
+   "id": 14522,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Renumber Footing Nodes",
+   "id": 40082,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Render View",
+   "id": 40304,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Select Floor",
+   "id": 40347,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Rotation",
+   "id": 40360,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Load Pattern Display",
+   "id": 40391,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Active",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/SpaceFrame/Selection": [
+  {
+   "text": "Single Selection",
+   "id": 40397,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Window Selection",
+   "id": 40398,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/SpaceFrame/Active": [
+  {
+   "text": "Active All",
+   "id": 40399,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Active Selected",
+   "id": 40400,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Active Previous",
+   "id": 40403,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "InActive",
+   "id": 40402,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/View/Plane Truss": [
+  {
+   "text": "Define",
+   "id": 40238,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Set",
+   "id": 40239,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create": [
+  {
+   "text": "Building",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Plane Frame",
+   "id": 40677,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Plane Truss",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building": [
+  {
+   "text": "Slab",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Column",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "GridLines",
+   "id": 40419,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Node",
+   "id": 40507,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Duct",
+   "id": 40512,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Properties",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Constraints",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Wall",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Shear Wall",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  }
+ ],
+ "/Create/Building/Slab": [
+  {
+   "text": "Rectangular",
+   "id": 40517,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Triangular",
+   "id": 40685,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Trapezoidal",
+   "id": 40686,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Flat Rectangular",
+   "id": 40001,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "General Slab",
+   "id": 40518,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Create/Building/Element": [
+  {
+   "text": "Straight",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Curved",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Element/Straight": [
+  {
+   "text": "Two Point",
+   "id": 40576,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 40577,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 40578,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Element/Curved": [
+  {
+   "text": "Division of Curved Elements",
+   "id": 40720,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Three Point",
+   "id": 40607,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Start Center End",
+   "id": 40606,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Start Center Angle",
+   "id": 40608,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Start End Radius",
+   "id": 40609,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Column": [
+  {
+   "text": "Set Parameters",
+   "id": 40628,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Auto Add",
+   "id": 40573,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Locate",
+   "id": 40574,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Two Point",
+   "id": 45010,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 45016,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 45013,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Properties": [
+  {
+   "text": "Define",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Attach",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Properties/Define": [
+  {
+   "text": "Material",
+   "id": 40610,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Section",
+   "id": 40619,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Properties/Attach": [
+  {
+   "text": "Material",
+   "id": 40611,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Section",
+   "id": 40612,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Default Flat Slab Section",
+   "id": 40261,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Constraints": [
+  {
+   "text": "Support",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Master-Slave",
+   "id": 40012,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Release ",
+   "id": 40135,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Releases Report",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Constraints/Support": [
+  {
+   "text": "PlaneGrid",
+   "id": 40174,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Planeframe",
+   "id": 40175,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Spaceframe",
+   "id": 40173,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "PlaneTruss",
+   "id": 40229,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Create/Building/Constraints/Releases Report": [
+  {
+   "text": "Current Level",
+   "id": 40130,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Entire Structure",
+   "id": 40148,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Wall": [
+  {
+   "text": "Define",
+   "id": 40547,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Attach",
+   "id": 40557,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Detach",
+   "id": 45003,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Building/Shear Wall": [
+  {
+   "text": "Straight",
+   "id": 40266,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "L Shape",
+   "id": 40267,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "C Shape",
+   "id": 40268,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Plane Truss": [
+  {
+   "text": "Predefined",
+   "id": 40213,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Rafter",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "MainTie",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Struts",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "King Post",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Queen",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Plane Truss/Rafter": [
+  {
+   "text": "Two Point",
+   "id": 40215,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 40216,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 40227,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Plane Truss/MainTie": [
+  {
+   "text": "Two Point",
+   "id": 40218,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 40219,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 40220,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Plane Truss/Struts": [
+  {
+   "text": "Two Point",
+   "id": 40221,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 40222,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 40223,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Plane Truss/King Post": [
+  {
+   "text": "Two Point",
+   "id": 40224,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 40225,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 40226,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Create/Plane Truss/Queen": [
+  {
+   "text": "Two Point",
+   "id": 40037,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, dX, dY",
+   "id": 40039,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Point, Angle, L",
+   "id": 40425,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify": [
+  {
+   "text": "Building",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Truss Element",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Building": [
+  {
+   "text": "Skeleton",
+   "id": 40167,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Slab",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Column",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Node",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Shear Wall",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "All",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Footing Level",
+   "id": 40197,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Modify/Building/Slab": [
+  {
+   "text": "Delete",
+   "id": 40585,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Copy",
+   "id": 40593,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Multiple Copy",
+   "id": 40545,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Mirror",
+   "id": 40595,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Properties",
+   "id": 40588,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Multiple Slabs",
+   "id": 40084,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Convert to Duct",
+   "id": 61279,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Regenerate Slab Id",
+   "id": 40415,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Building/Element": [
+  {
+   "text": "Delete",
+   "id": 40581,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Copy",
+   "id": 40594,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Mirror",
+   "id": 40596,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Convert to Edge/Beam",
+   "id": 40009,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Mark/Unmark Cantilever ",
+   "id": 40127,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Renumber Elements",
+   "id": 40076,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Split Elements",
+   "id": 40134,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Remove Zero Length Elements",
+   "id": 40113,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Drop Depth From Floor Level",
+   "id": 40394,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Building/Column": [
+  {
+   "text": "Delete",
+   "id": 40586,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Copy",
+   "id": 40152,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Mirror",
+   "id": 40153,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Orient",
+   "id": 40582,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Group",
+   "id": 40626,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Regenerate",
+   "id": 40681,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Numbering",
+   "id": 50075,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Get Sizes From Design",
+   "id": 8499,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Delete Column with  node",
+   "id": 40065,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Building/Node": [
+  {
+   "text": "Delete",
+   "id": 40583,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Renumber Nodes",
+   "id": 40550,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Renumber Footing Nodes",
+   "id": 40082,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Building/Shear Wall": [
+  {
+   "text": "Modify",
+   "id": 40269,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Detach",
+   "id": 40270,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Building/All": [
+  {
+   "text": "Copy",
+   "id": 40642,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Mirror",
+   "id": 40639,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Modify/Truss Element": [
+  {
+   "text": "Delete",
+   "id": 40228,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Load": [
+  {
+   "text": "LoadCases",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Create",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Attach",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Detach",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Self Weight",
+   "id": 45009,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Floor Load",
+   "id": 40395,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Slab-Beam Loads...",
+   "id": 40617,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Generate Sec. Beam Loads",
+   "id": 40714,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Generate Pattern Loads",
+   "id": 40421,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Define Soft Storey",
+   "id": 40083,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Unselect Planeframe for EQ",
+   "id": 40176,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Generate EQ Load",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Wind Parameters...",
+   "id": 40699,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Generate Wind Load",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Truss Load Parameters",
+   "id": 40230,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Generate Truss Load",
+   "id": 40231,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Remove EQ Loads",
+   "id": 40159,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Remove Wind Loads",
+   "id": 40160,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Remove CG Wind Load",
+   "id": 40411,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Report",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  }
+ ],
+ "/Load/LoadCases": [
+  {
+   "text": "PlaneGrid",
+   "id": 40630,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "PlaneFrame",
+   "id": 40636,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "SpaceFrame",
+   "id": 40634,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Plane Truss",
+   "id": 14544,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Load/Create": [
+  {
+   "text": "Elemental Loads",
+   "id": 40615,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Nodal Loads",
+   "id": 40614,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Load/Attach": [
+  {
+   "text": "Elemental Loads",
+   "id": 40613,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nodal Loads",
+   "id": 40042,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Load/Detach": [
+  {
+   "text": "Elemental Loads",
+   "id": 40540,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nodal Loads",
+   "id": 14509,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Load/Generate EQ Load": [
+  {
+   "text": "Frame stiffness Basis - Direct Analysis",
+   "id": 40157,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Column Reaction Basis",
+   "id": 40158,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Response Spectrum",
+   "id": 40032,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Load/Generate Wind Load": [
+  {
+   "text": "By Framing Method",
+   "id": 40693,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "By Notional Method",
+   "id": 40410,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Load/Report": [
+  {
+   "text": "EQ Load ",
+   "id": 40694,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Wind Load ",
+   "id": 40719,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Elemental Load ",
+   "id": 40162,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nodal Load ",
+   "id": 40163,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Column Load ",
+   "id": 40081,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Pattern Loads",
+   "id": 40423,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Display": [
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Lists",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Entities...",
+   "id": 40519,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Unique Ids",
+   "id": 40077,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Edge Elements",
+   "id": 40169,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Cantilever Elements",
+   "id": 40072,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Slab Properties",
+   "id": 40062,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Slab Properties Key",
+   "id": 40434,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Truss Loads...",
+   "id": 40237,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Text Orientation...",
+   "id": 40645,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Font Setting",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Use Default Colour",
+   "id": 40060,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Snap",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Render view Settings",
+   "id": 40425,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Display/Lists": [
+  {
+   "text": "Slab",
+   "id": 40598,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Beam",
+   "id": 40043,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Cantilever Elements",
+   "id": 40071,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Node",
+   "id": 40601,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Material",
+   "id": 40602,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Section",
+   "id": 40603,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Load",
+   "id": 40604,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Wall",
+   "id": 40089,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Graphical Plan Layout",
+   "id": 40126,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Architectural Objectwise",
+   "id": 40136,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Wall Quantity Report",
+   "id": 40144,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Slab Quantity Report",
+   "id": 40145,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Abstract Floor Quantity Report",
+   "id": 40146,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Display/Grid": [
+  {
+   "text": "X Constant",
+   "id": 40623,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Y Constant",
+   "id": 40625,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Inclined ",
+   "id": 40622,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Curved ",
+   "id": 40672,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Display/Font Setting": [
+  {
+   "text": "Node",
+   "id": 40529,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 40530,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Slab",
+   "id": 40537,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Shearwall",
+   "id": 40321,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Column",
+   "id": 40539,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Slab properties",
+   "id": 40426,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Section ID",
+   "id": 40427,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Load",
+   "id": 40061,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Display/Snap": [
+  {
+   "text": "Snap To Node",
+   "id": 40377,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Snap To Element",
+   "id": 40378,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Inquire": [
+  {
+   "text": "Count on level",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Details",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "STB Loads From Slab",
+   "id": 40541,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "STB Loads On Element",
+   "id": 40561,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Loads On Elements",
+   "id": 40052,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Zero Length Elements",
+   "id": 40525,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element without sections",
+   "id": 40673,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Edge Elements",
+   "id": 40168,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Drop Elements",
+   "id": 40418,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Coincident Nodes",
+   "id": 40521,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Distance   Angle",
+   "id": 40565,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Slab Icon Colour Table",
+   "id": 40051,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Section Colour Table",
+   "id": 40056,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Material Colour Table",
+   "id": 40053,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Inquire/Count on level": [
+  {
+   "text": "Slabs",
+   "id": 40667,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Elements",
+   "id": 40666,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Columns",
+   "id": 40668,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nodes",
+   "id": 40665,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Inquire/Details": [
+  {
+   "text": "Slab",
+   "id": 40671,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 40670,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Node",
+   "id": 40669,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 40644,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Wall",
+   "id": 45005,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Shear Wall",
+   "id": 40305,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Analysis": [
+  {
+   "text": "Preanalysis Inquiry",
+   "id": 40030,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Analysis options",
+   "id": 40019,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Perform Analysis",
+   "id": 40031,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Front Optimization",
+   "id": 40068,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Mode": [
+  {
+   "text": "Prepro",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Postpro",
+   "id": 40025,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "RCC Design",
+   "id": 40207,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Steel Design",
+   "id": 40244,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Individual Design",
+   "id": 40245,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Results": [
+  {
+   "text": "Structure Type",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Geometry",
+   "id": 32843,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "VectorDigram",
+   "id": 32832,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Elemental Result",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nodal Result",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Reports",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Control",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  }
+ ],
+ "/Results/Structure Type": [
+  {
+   "text": "PlaneGrid",
+   "id": 32803,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "PlaneFrame",
+   "id": 32804,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "SpaceFrame",
+   "id": 32805,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "PlaneTruss",
+   "id": 40241,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result": [
+  {
+   "text": "Sfd",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Bmd",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Axial",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Torsion",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "DefShape",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Fbd",
+   "id": 40389,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Loads",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result/Sfd": [
+  {
+   "text": "Full",
+   "id": 32835,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 32815,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection Set",
+   "id": 40388,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 32834,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result/Bmd": [
+  {
+   "text": "Full",
+   "id": 32775,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 32776,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection\tSet",
+   "id": 32797,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 32777,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result/Axial": [
+  {
+   "text": "Full",
+   "id": 40010,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 40011,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection\tSet",
+   "id": 40387,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 40013,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result/Torsion": [
+  {
+   "text": "Full",
+   "id": 32836,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 32816,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection\tSet",
+   "id": 32799,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 32837,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result/DefShape": [
+  {
+   "text": "Full",
+   "id": 32838,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 32786,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection Set",
+   "id": 32800,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 32787,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Elemental Result/Loads": [
+  {
+   "text": "Full",
+   "id": 32826,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 32827,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection\tSet",
+   "id": 32828,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 32829,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Nodal Result": [
+  {
+   "text": "Deflection",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Reaction",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Loads",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Nodal Result/Deflection": [
+  {
+   "text": "Physical",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Values",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Nodal Result/Deflection/Values": [
+  {
+   "text": "Full",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Node",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Selection Set",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  }
+ ],
+ "/Results/Nodal Result/Reaction": [
+  {
+   "text": "Full",
+   "id": 40033,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Node",
+   "id": 40034,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection Set",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Nodal Result/Loads": [
+  {
+   "text": "Full",
+   "id": 32824,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Particular",
+   "id": 32825,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Reports": [
+  {
+   "text": "Elemental",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nodal ",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Loads",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Elm Results Report-Key",
+   "id": 40016,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Analysis",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Response Spectrum Analysis ",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Shear Wall Analysis Report",
+   "id": 40128,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Results/Reports/Elemental": [
+  {
+   "text": "Full",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Element",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Selection\tSet",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Grid",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Reports/Nodal ": [
+  {
+   "text": "Reaction",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Deflection",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Reports/Loads": [
+  {
+   "text": "Full",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Element",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Selection\tSet",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Grid",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Results/Control": [
+  {
+   "text": "LoadCombinations",
+   "id": 32823,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Define Set",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Value",
+   "id": 32793,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "No Of Divisions",
+   "id": 40079,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Distance",
+   "id": 32794,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Precision",
+   "id": 32839,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Scale Factor",
+   "id": 32795,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Multiplication Factor",
+   "id": 40014,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Physical Deflection Factor",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Font",
+   "id": 32831,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Contour Colours",
+   "id": 32833,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "IDs/Columns/Slabs",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Results/Control/Define Set": [
+  {
+   "text": "Element  Set",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Node Set",
+   "id": 40024,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Load Comb Set",
+   "id": 40024,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design": [
+  {
+   "text": "Set Structure Type",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Design Parameters",
+   "id": 40187,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Design All",
+   "id": 40390,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Slab",
+   "id": -1,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Beam",
+   "id": -1,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Column",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Shear Wall",
+   "id": -1,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Footing",
+   "id": -1,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Display Settings",
+   "id": 40199,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Font Settings",
+   "id": 40205,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Set Structure Type": [
+  {
+   "text": "Planegrid",
+   "id": 40188,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Planeframe",
+   "id": 40189,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Spaceframe",
+   "id": 40190,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab": [
+  {
+   "text": "User Slab",
+   "id": 50172,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "New",
+   "id": 40195,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Open",
+   "id": 40195,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save",
+   "id": 50271,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Modify Design",
+   "id": 50082,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Group",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Inquire",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Section Lines",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Design Sketch",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "HTML Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Drafting",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/Group": [
+  {
+   "text": "Auto",
+   "id": 40017,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Manual",
+   "id": 40018,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/Inquire": [
+  {
+   "text": "Moments All",
+   "id": 50184,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Moments One",
+   "id": 50187,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Properties",
+   "id": 50208,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/Section Lines": [
+  {
+   "text": "Generate Section Lines",
+   "id": 40328,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Modify",
+   "id": 40329,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/Design Sketch": [
+  {
+   "text": "All",
+   "id": 50188,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "One",
+   "id": 50181,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Detail",
+   "id": 50082,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Plan",
+   "id": 50213,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/Reports": [
+  {
+   "text": "Slabs Details",
+   "id": 14529,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Slabs Schedule",
+   "id": 50176,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Slabs Quantity",
+   "id": 50218,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Flat Slabs Details",
+   "id": 60079,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Flat Slabs Schedule",
+   "id": 60078,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Flat Slabs Quantity",
+   "id": 14544,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/HTML Reports": [
+  {
+   "text": "Design Details",
+   "id": 40092,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Slab Schedule ",
+   "id": 40216,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Slab Quantity",
+   "id": 40093,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Flat Slab Schedule",
+   "id": 14555,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Slab/Drafting": [
+  {
+   "text": "Create DXF Slab Plan",
+   "id": 14595,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Create STF SlabPlan",
+   "id": 40114,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create STF Raft Long Sectn",
+   "id": 40217,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam": [
+  {
+   "text": "New",
+   "id": 40198,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Open",
+   "id": 40199,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save",
+   "id": 57603,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Grouping",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Marking",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Tools",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "SelectGrid",
+   "id": 50018,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Plan Layout",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "HTML Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Drafting",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/Grouping": [
+  {
+   "text": "Auto",
+   "id": 50103,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Manual...",
+   "id": 50105,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Group Schedule",
+   "id": 50115,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/Marking": [
+  {
+   "text": "Auto",
+   "id": 50122,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Manual...",
+   "id": 50123,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Dummy",
+   "id": 14472,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/Tools": [
+  {
+   "text": "Numbering of beams",
+   "id": 50009,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Label prefix...",
+   "id": 50118,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Sch Stirrup No.",
+   "id": 40218,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/Plan Layout": [
+  {
+   "text": "Single Line Diagram",
+   "id": 50098,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Double Line Diagram",
+   "id": 50117,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Double Line + Schedule",
+   "id": 50101,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Wall Flushing...",
+   "id": 50099,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Design Diagram",
+   "id": 40219,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load Diagram",
+   "id": 40220,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/Reports": [
+  {
+   "text": "Design Report",
+   "id": 40068,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Group Schedule",
+   "id": 14524,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Beam Schedule",
+   "id": 60085,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Bar Bending",
+   "id": 50094,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Quantity",
+   "id": 50059,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Steel Beam Report",
+   "id": 14536,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/HTML Reports": [
+  {
+   "text": "Detail Report",
+   "id": 40221,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Beam Schedule",
+   "id": 40222,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Beam Capacity",
+   "id": 40141,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Deflection-Factored Loads",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Deflection-Working Loads",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/HTML Reports/Deflection-Factored Loads": [
+  {
+   "text": "Beams exceeding lim deflection",
+   "id": 14607,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "All Beams",
+   "id": 40144,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/RCC Design/Beam/HTML Reports/Deflection-Working Loads": [
+  {
+   "text": "Beams exceeding lim deflection",
+   "id": 40146,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "All Beams",
+   "id": 40147,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Beam/Drafting": [
+  {
+   "text": "Create DXF Double Line",
+   "id": 40245,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create DXF BeamSections",
+   "id": 40150,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Create STF Double Line",
+   "id": 40243,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create STF BeamSections",
+   "id": 40244,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Column": [
+  {
+   "text": "Grouping",
+   "id": 50040,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Numbering",
+   "id": 50075,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "All",
+   "id": 40201,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "One By  One",
+   "id": 40202,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Open",
+   "id": 50299,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save",
+   "id": 50300,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save Sizes",
+   "id": 40223,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Column Plan View",
+   "id": 40242,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "View Design",
+   "id": 40215,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "View Loads",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Center Line",
+   "id": 50058,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Cross Section",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Change Materials",
+   "id": 40070,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "ChangeReference...",
+   "id": 50169,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "HTML Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Drafting",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Column/View Loads": [
+  {
+   "text": "Cumulative Loads...",
+   "id": 14472,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Floor Loads...",
+   "id": 40009,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load Combination...",
+   "id": 40010,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Select Column",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Column/View Loads/Select Column": [
+  {
+   "text": "Design Loads",
+   "id": 50214,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "End Forces",
+   "id": 40224,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Working Loads",
+   "id": 40106,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/RCC Design/Column/Cross Section": [
+  {
+   "text": "Display",
+   "id": 50061,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Close",
+   "id": 40284,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Column/Reports": [
+  {
+   "text": "Schedule",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Quantity",
+   "id": 50107,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Quantity Summary",
+   "id": 50162,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load",
+   "id": 40081,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Detail Report",
+   "id": 50121,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Design Details",
+   "id": 60074,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Column/Reports/Schedule": [
+  {
+   "text": "Groupwise",
+   "id": 50205,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Floorwise",
+   "id": 40626,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Worst Load Combination",
+   "id": 40011,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "All Load Combinations",
+   "id": 40012,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/RCC Design/Column/HTML Reports": [
+  {
+   "text": "Design Details ",
+   "id": 40273,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load Details",
+   "id": 40225,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": " Schedule",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Detail  Report",
+   "id": 40228,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Column/HTML Reports/ Schedule": [
+  {
+   "text": "Groupwise",
+   "id": 40226,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Floorwise",
+   "id": 40227,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/RCC Design/Column/Drafting": [
+  {
+   "text": "Create DXF Center line",
+   "id": 40134,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create STF Center line",
+   "id": 40120,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Shear Wall": [
+  {
+   "text": "All",
+   "id": 40252,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Open",
+   "id": 40254,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save",
+   "id": 40255,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Cross Section",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "HTML Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Drafting",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Shear Wall/Cross Section": [
+  {
+   "text": "Display",
+   "id": 40281,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Close",
+   "id": 40265,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Shear Wall/HTML Reports": [
+  {
+   "text": "Design Details ",
+   "id": 40277,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load Details",
+   "id": 40300,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Schedule",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Shear Wall/HTML Reports/Schedule": [
+  {
+   "text": "Floorwise",
+   "id": 40285,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Shear Wall/Drafting": [
+  {
+   "text": "Create DXF Center line",
+   "id": 40283,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create STF Center line",
+   "id": 40280,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing": [
+  {
+   "text": "New",
+   "id": 40013,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Open",
+   "id": 40014,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Save",
+   "id": 40015,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Grouping",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "View Design",
+   "id": 40230,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "View Loads",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "View Raft Design",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "View Results",
+   "id": 50316,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "View Plan+Elev",
+   "id": 50215,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "CenterLine",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "HTML Reports",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Drafting",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/Grouping": [
+  {
+   "text": "Individual Footing",
+   "id": 40233,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Combined Footing",
+   "id": 40229,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Piles",
+   "id": 4540,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/View Loads": [
+  {
+   "text": "Cumulative Loads...",
+   "id": 14472,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Floor Loads...",
+   "id": 40009,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load Combination...",
+   "id": 40010,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Select Column",
+   "id": 50214,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/View Raft Design": [
+  {
+   "text": "Slab Design",
+   "id": 40211,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Beam Design",
+   "id": 40231,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Pressure Report",
+   "id": 40232,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/CenterLine": [
+  {
+   "text": "DrawCenterLine",
+   "id": 50138,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "ChangeReference...",
+   "id": 50155,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Display Settings",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/CenterLine/Display Settings": [
+  {
+   "text": "Footings",
+   "id": 50143,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "FootingGroups",
+   "id": 50139,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "FootingBarsX",
+   "id": 50146,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "FootingBarsY",
+   "id": 50148,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/RCC Design/Footing/Reports": [
+  {
+   "text": "Schedule",
+   "id": 40235,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Quantity",
+   "id": 40234,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Detail Report",
+   "id": 4538,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Beam Schedule",
+   "id": 40085,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/HTML Reports": [
+  {
+   "text": "Schedule",
+   "id": 40083,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Detail Design",
+   "id": 4543,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Detail Report",
+   "id": 40137,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Load Report",
+   "id": 40140,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/RCC Design/Footing/Drafting": [
+  {
+   "text": "Create DXF Center Line",
+   "id": 40236,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create DXF Sections",
+   "id": 40151,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Create STF Center Line",
+   "id": 40237,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Create STF Sections",
+   "id": 40123,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Steel Design": [
+  {
+   "text": "Plane Truss",
+   "id": -1,
+   "sep": false,
+   "dis": true
+  },
+  {
+   "text": "Beam",
+   "id": 40247,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Steel Design/Plane Truss": [
+  {
+   "text": "Select",
+   "id": 40246,
+   "sep": false,
+   "dis": true
+  }
+ ],
+ "/Tools": [
+  {
+   "text": "Zoom",
+   "id": -1,
+   "sep": true,
+   "dis": false
+  },
+  {
+   "text": "Pan",
+   "id": 40003,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Object Snap",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Snap",
+   "id": 40558,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Drawing Aids",
+   "id": 40620,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "UCS",
+   "id": 40684,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Ortho",
+   "id": 40560,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Unit",
+   "id": 40501,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Change Limits",
+   "id": 40643,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Shift Coordinates",
+   "id": 40709,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Change Pick Box Aperture",
+   "id": 40715,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "DisplayTool Bars",
+   "id": 40206,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "Utilities",
+   "id": -1,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Tools/Zoom": [
+  {
+   "text": "Window",
+   "id": 40002,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Previous",
+   "id": 40006,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "All",
+   "id": 40004,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Scale...",
+   "id": 40005,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Extents",
+   "id": 40177,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Zoom In",
+   "id": 40372,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Zoom Out",
+   "id": 40373,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Zoom Dynamic",
+   "id": 40374,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Pan Dynamic",
+   "id": 40375,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Tools/Object Snap": [
+  {
+   "text": "Mid Point",
+   "id": 40551,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "End Point",
+   "id": 40552,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Nearest",
+   "id": 40553,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Perpendicular",
+   "id": 40554,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Center",
+   "id": 40566,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Node",
+   "id": 40542,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Offset",
+   "id": 40559,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Tools/Utilities": [
+  {
+   "text": "Calculator",
+   "id": 40674,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "AutoCAD",
+   "id": 40096,
+   "sep": false,
+   "dis": false
+  }
+ ],
+ "/Help": [
+  {
+   "text": "Index",
+   "id": 57666,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "Using Help",
+   "id": 57668,
+   "sep": false,
+   "dis": false
+  },
+  {
+   "text": "",
+   "id": 0,
+   "sep": true,
+   "dis": true
+  },
+  {
+   "text": "About Struds...",
+   "id": 57664,
+   "sep": false,
+   "dis": false
+  }
+ ]
+}

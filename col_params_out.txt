@@ -1,0 +1,65 @@
+STRUDS not running — launching...
+Opened: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - Strudw1'
+
+[1] Create > Building > Column > Set Parameters (40628)...
+  Dialog: '      Set Column Dimensions'
+  Controls:
+      2152  Edit                  ''
+      2157  Edit                  ''
+      3133  Button                'Constant'
+      3134  Button                'Increment'
+      2158  Edit                  ''
+      2165  Edit                  ''
+      3130  Button                '&Width'
+      3131  Button                '&Depth'
+      3132  Button                '&Both'
+         1  Button                'OK'
+         2  Button                'Cancel'
+      2161  Static                'mm'
+     65535  Static                'Minimum Width\t:'
+     65535  Static                'Minimum Depth\t:'
+      1944  Static                'mm'
+      3135  Static                'Increment after :'
+      3137  Static                'floors'
+      3138  Button                'Increment'
+     65535  Button                'Column Size'
+     65535  Button                ''
+      3136  Static                'Increment         :'
+      1945  Static                'mm'
+     65535  Button                'Dimensions at top floor'
+  Edit 2152 = '230': True
+  Edit 2157 = '450': True
+  Edit 2158 = '50': True
+  Edit 2165 = '1': True
+  After setting:
+    Edit 2152: ''
+    Edit 2157: ''
+    Edit 2158: ''
+    Edit 2165: ''
+  Clicked btn 1
+  Dialog closed: False
+
+[2] Save...
+  .bld = 65,399 bytes
+
+[3] SpaceFrame Generate...
+
+[4] Analysis...
+  Analysis done
+
+[5] Mode > RCC Design...
+[6] Design All...
+  .bld = 65,399 bytes
+
+[7] Export STAAD...
+
+[8] Verify RAJAT.std...
+  Column lines:
+    3 5 8 10 13 TO 14 19 23 25 30 33 TO 34 PRI YD 0.230 ZD 0.300
+    37 42 44 TO 45 50 57 59 TO 60 63 66 72 TO 73 PRI YD 0.230 ZD 0.300
+    75 77 TO 78 81 91 94 98 TO 99 101 103 105 PRI YD 0.230 ZD 0.300
+    114 117 119 122 126 PRI YD 0.230 ZD 0.300
+
+  PARTIAL/FAIL: Some columns still wrong
+  Try manually: RCC Design > Column > Set Parameters > MinDepth=450 > OK
+EXITCODE=0 

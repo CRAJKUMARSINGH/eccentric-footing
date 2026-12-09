@@ -1,0 +1,20 @@
+.bld: 65,399 bytes
+
+=== CElement occurrences ===
+
+=== CRITICAL INSIGHT ===
+B230x450 and C230x450 have IDENTICAL dimensions: b=0.230, D=0.450
+The only difference is the section NAME and TYPE (beam vs column).
+For ANALYSIS: both give identical stiffness — results are the same.
+For RCC DESIGN: STRUDS uses the section name to determine design type.
+
+Current state (from RAJAT.std analysis output):
+Traceback (most recent call last):
+  File "C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\patch_col_index.py", line 106, in <module>
+    print("  Columns: YD=0.230, ZD=0.300 \u2192 This is WRONG")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2192' in position 30: character maps to <undefined>
+DONE 

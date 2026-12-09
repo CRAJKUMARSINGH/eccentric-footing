@@ -1,0 +1,94 @@
+# AGENTS.md — RAJAT VILLA RCC footing workflow
+
+Purpose: give any agent a deterministic path for RCC building analysis → footing design → drafting/reporting. Do not regenerate construction footings until the open inputs below are confirmed.
+
+## Standing orders (never override)
+1. **Keep folders always, even if empty.** Never delete a project folder just because it contains no files. In particular `ATTACHED ASSETS\` and `CODE-JUNCTION\` must always exist. If tidying is needed, delete files inside a folder but leave the folder itself.
+2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
+
+## Workspace layout
+- Root: `C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING`
+- Building data: `RAJAT VILLA\`
+  - `RAJAT.std` — STAAD coordinates/loads source.
+  - `DETAILED FOOTING DESIGN.html` — STRUDS report; **cp1252 encoded** (read with `encoding='windows-1252'`).
+  - `RAJATFDR.html` — UTF-8 footing schedule table.
+  - `RAJATD.fds`, `RAJATD.cds` — STRUDS binary footing/column design data; classes include `CIndvFootInfoData`, `CFootGroup`, `CColGroup`; not fully parsed.
+  - `FOOTING DESIGN\` — generated reports (see status below).
+- Root scripts:
+  - `parse_footings.py` — extracts key fields from STRUDS HTML.
+  - `generate_footing_design.py` — earlier generator; extracts STRUDS sections to `FOOTING DESIGN`.
+  - `generate_footing_designs.py` — main generator; **centered-column logic** `(L-l)/2`, `(B-b)/2`.
+  - `generate_edge_footing_designs.py` — **prototype only**, edge/corner pressure solver + self-weight; not validated.
+  - `menu_ids.json` — STRUDS menu IDs if UI automation is needed.
+- Reference packages:
+  - `FOOTINGS%20---%20RECTANGULAR%20SPREAD%20FOOTING%20ANALYSIS.xls` — rigid rectangular spread footing, pier offsets `Xp/Yp`, biaxial resultant eccentricity, partial contact cases.
+  - `FootingBiaxial2.xls` — biaxial isolated footing sheets (load-contour style).
+  - `src\calculate.js`, `src\main.jsx`, `src\examples.js` — React footing resultant/contact-pressure logic.
+  - `py_RC_Design_pkg\RC_design.py` — Doug Jenkins py_RC Design; `py_UmomBiax` is true strain-compatibility biaxial **column/section** solver; requires pyxll-style `ConcA/Reo/Loads` arrays and axial load. Not a drop-in for footing slab bending (P≈0).
+
+## Verified footing data
+Schedule from `RAJATFDR.html` / STRUDS report (P1 = service incl. self-weight, Pu1 = ultimate):
+- FG1/FG3: col 0.230×0.300, P1 694.227, Pu1 1019.858, WMx 7.330, WMy 5.814
+- FG4/FG5: col 0.380×0.450, P1 1250.567, Pu1 1917.451, WMx 6.611, WMy 35.502
+- FG6: col 0.380×0.450, P1 1283.881, Pu1 1984.881, WMx 3.200, WMy 36.533
+- FG7: col 0.305×0.525, P1 1283.881, Pu1 1984.881, WMx 3.200, WMy 36.533
+- FG8/FG10: col 0.230×0.300, P1 409.442, Pu1 603.863, WMx 3.433, WMy 5.492
+- FG9: col 0.230×0.450, P1 1079.369, Pu1 1628.669, WMx 35.684, WMy 0
+- FG2 excluded from eccentric set (treated concentric in current outputs).
+
+Geometry: `RAJAT.std` nodes X∈{5.569,9.379,13.189}, Y∈{-9.734,-13.794,-17.854,-21.914}; 10 perimeter columns. STRUDS coords differ (front-left = 5.569,+9.734). **FG→column node/edge-direction map is still not extracted.**
+
+## Design constants currently used
+M20/Fe415; SBC = 250 kN/m² (net vs gross **unconfirmed**); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
+
+## Edge/corner footing practice to apply
+- Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
+- Edge footings (user list): FG1, FG3, FG4, FG5, FG6, FG7, FG9.
+- Corner pair: user wrote “FG8 and FG9” but FG9 is already edge; interpreted corner pair = **FG8 + FG10** (identical small footings). Confirm if literal FG8+FG9 was intended.
+- Include footing concrete + soil self-weight in pressure equilibrium; otherwise edge/corner resultants have no stable bearing solution.
+- Use rigid-footing biaxial pressure with partial contact (port of `src/calculate.js` or the root `.xls`) for qmax/qmin/contact fraction.
+- Constrain plan aspect ratio and projections to constructible/bay/plot limits; if required isolated pad is impractical, recommend combined footing/raft instead of oversized isolated pad.
+- Edge/corner punching should use reduced perimeter; current prototype still uses full perimeter (note in reports).
+
+## Current status / limitations
+- `FOOTING DESIGN\` contains centered-footing eccentric-load reports (`FG*.html`, `FG*_DESIGN.html`, `ECCENTRIC FOOTING DESIGN.html`, summary/csv). These are **not** plot-boundary-safe edge/corner designs.
+- `generate_edge_footing_designs.py` is a prototype: it has the cover-only overhang and self-weight pressure solver, but outputs are unvalidated (search produced impractical pads before aspect constraints; ULS/section checks incomplete). Do not issue construction drawings from it yet.
+- `py_UmomBiax` can improve true biaxial moment capacity, but only after building a dedicated P≈0 footing-section model (rectangular section, bottom mesh both directions) and validating against spColumn/py_RC. It is not a direct footing slab function.
+
+## Open inputs required before final edge/corner design
+1. SBC = 250 kN/m²: net or gross?
+2. FG→column node and edge-direction map (or approval to derive from `RAJAT.std` perimeter / STRUDS footing groups).
+3. Soil/embedment depth for self-weight.
+4. Confirm corner pair FG8+FG10 vs literal FG8+FG9.
+5. Plot/bay limits so footing pads cannot cross boundaries.
+
+## Recommended next-agent workflow
+1. Parse `RAJAT.std` + STRUDS footing/column groups to map each FG to column node, plan coords, and boundary edges.
+2. Confirm open inputs above with the user.
+3. Implement edge/corner geometry: cover-only overhang on boundary side(s), actual position on other sides.
+4. Size footings with constrained aspect ratio/projections; check service pressure (correct net/gross SBC) with self-weight and partial contact.
+5. ULS checks: actual pressure bending, reduced punching perimeter for edge/corner, one-way shear, bearing, sliding, development.
+6. Biaxial section check: use strain-compatibility (py_RC-style) for the footing section or a validated load-contour interaction; benchmark before issuing bars.
+7. Generate reports only for footings passing practical constraints; flag combined/raft candidates explicitly.
+8. Verification: re-open generated HTML, confirm no FG2 in eccentric set, confirm edge/corner projections show cover-only overhang and unequal inner projections, and confirm all checks are marked OK/FAIL consistently.
+
+## Useful commands
+- Read STRUDS HTML safely: `python - <<'PY'
+from pathlib import Path
+print(Path('RAJAT VILLA/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
+PY`
+- Regenerate centered reports (not edge/corner): `python generate_footing_designs.py`
+- Prototype edge/corner generator (unvalidated): `python generate_edge_footing_designs.py`
+
+## struds automation scaffold (applied from 1.txt)
+- Grammar: `src/struds/grammar/instruction.lark` — Lark DSL, 40 verbs
+- Parser:  `src/struds/parser.py` — `parse()` and `parse_safe()`
+- IR:      `src/struds/ir.py` — typed dataclasses + IS 456 validators + `transform(tree)`
+- CLI:     `src/struds/cli.py` — `struds parse|check|version`
+- DB stub: `src/struds/db/models.py` — SQLite WAL schema
+- Fixture: `fixtures/rajat_villa.txt` — RAJAT VILLA in DSL form
+- Tests:   `tests/test_parser.py` (run: `python -m pytest tests -v`)
+- Install: `install.ps1` (or `pip install -e .`)
+
+Applied from 1.txt: grammar, IR types, CLI, DB stub, fixture, install script.
+Not yet applied (later weeks): scipy MILP optimiser, ezdxf drafting, PDF/A-2b binder compiler, digital signatures, full transaction/undo engine.

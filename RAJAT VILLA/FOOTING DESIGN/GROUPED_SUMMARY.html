@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Grouped Footing Design Summary — RAJAT VILLA</title>
+<style>
+body{font-family:Verdana,Arial;font-size:11px;margin:20px}
+h1{font-size:14px;color:#1a1a8c} h2{font-size:12px;color:#8b0068}
+table{border-collapse:collapse;width:100%}
+th{background:#e0d0ef;padding:5px 8px;border:1px solid #aaa;font-size:10px;text-align:left}
+td{padding:4px 8px;border:1px solid #ccc} tr:nth-child(even){background:#f9f4ff}
+a{color:#5c0092;font-weight:bold;text-decoration:none}
+.plan{font-family:monospace;background:#f8f8f8;padding:12px;border:1px solid #ccc;
+       line-height:1.8;font-size:12px;border-radius:4px}
+</style></head><body>
+<h1>RAJAT VILLA — Grouped Footing & Column Design Summary</h1>
+<p>IS 456:2000 (LSM) | SBC=250 kN/m² | M20/Fe415 | Date: 08/12/2026</p>
+
+<h2>Building Plan — Column & Footing Groups</h2>
+<pre class="plan">
+  X=5.569 (LEFT)         X=9.379 (CENTRE)       X=13.189 (RIGHT)
+      │                        │                       │
+  FG1(FGP-A)─────────── FG2(FGP-B) ──────────FG3(FGP-A)   Z=-9.734  FRONT
+  C1 [CORNER-FRONT]      C2 [INTERIOR]         C3 [CORNER-FRONT]
+  │                                                     │
+  FG4(FGP-C)                                   FG5(FGP-C)   Z=-13.794
+  C4 [EDGE-MID-FRONT]                          C5 [EDGE-MID-FRONT]
+  │                                                     │
+  FG6(FGP-D)                                   FG7(FGP-D)   Z=-17.854
+  C6 [EDGE-MID-REAR]                           C7 [EDGE-MID-REAR]
+  │                                                     │
+  FG8(FGP-E)─────────── FG9(FGP-F) ──────────FG10(FGP-E)  Z=-21.914  REAR
+  C8 [CORNER-REAR]       C9 [REAR-CENTRE]      C10[CORNER-REAR]
+
+  SYMMETRY AXIS: X = 9.379 ←─────────────────→
+  Mirror pairs:  FG1=FG3,  FG4=FG5,  FG6=FG7,  FG8=FG10
+  Unique:        FG2 (interior),  FG9 (rear centre)
+  → 10 footings, 6 unique designs
+</pre>
+
+<h2>Footing Group Schedule</h2>
+<table>
+<thead><tr>
+  <th>Group</th><th>Footings</th><th>Columns</th><th>Type</th>
+  <th>Col (mm)</th><th>P₁/Pu₁ (kN)</th>
+  <th>L×B (mm)</th><th>D/Dmin</th><th>q_max</th>
+  <th>Bars L / B</th><th>Strap Beam</th><th>Status</th>
+</tr></thead>
+<tbody><tr>
+  <td><a href="FGP-A.html"><b>FGP-A</b></a></td>
+  <td>FG1, FG3</td>
+  <td>C1, C3</td>
+  <td>Front Corner Columns</td>
+  <td>300×230</td>
+  <td>509 / 764</td>
+  <td><b>1450×1525</b></td>
+  <td>675/150</td>
+  <td>246.2</td>
+  <td>#10-12@129 / #10-12@122</td>
+  <td>Strap beam to FG4/FG5 along Y-axis</td>
+  <td style="color:red;font-weight:bold">
+      CHECK</td>
+</tr><tr>
+  <td><a href="FGP-B.html"><b>FGP-B</b></a></td>
+  <td>FG2</td>
+  <td>C2</td>
+  <td>Front Centre Column (Interior)</td>
+  <td>450×380</td>
+  <td>1182 / 1773</td>
+  <td><b>2200×2275</b></td>
+  <td>750/150</td>
+  <td>245.0</td>
+  <td>#10-20@114 / #10-19@116</td>
+  <td>No strap beam required</td>
+  <td style="color:red;font-weight:bold">
+      CHECK</td>
+</tr><tr>
+  <td><a href="FGP-C.html"><b>FGP-C</b></a></td>
+  <td>FG4, FG5</td>
+  <td>C4, C5</td>
+  <td>Mid-Front Edge Columns</td>
+  <td>450×380</td>
+  <td>917 / 1376</td>
+  <td><b>1975×2050</b></td>
+  <td>675/150</td>
+  <td>249.6</td>
+  <td>#10-16@129 / #10-16@124</td>
+  <td>Strap beam to FG2 along X-axis</td>
+  <td style="color:red;font-weight:bold">
+      CHECK</td>
+</tr><tr>
+  <td><a href="FGP-D.html"><b>FGP-D</b></a></td>
+  <td>FG6, FG7</td>
+  <td>C6, C7</td>
+  <td>Mid-Rear Edge Columns</td>
+  <td>450×380</td>
+  <td>942 / 1412</td>
+  <td><b>2000×2075</b></td>
+  <td>675/150</td>
+  <td>247.9</td>
+  <td>#10-17@123 / #10-16@126</td>
+  <td>Strap beam to FG2 along X-axis</td>
+  <td style="color:red;font-weight:bold">
+      CHECK</td>
+</tr><tr>
+  <td><a href="FGP-E.html"><b>FGP-E</b></a></td>
+  <td>FG8, FG10</td>
+  <td>C8, C10</td>
+  <td>Rear Corner Columns</td>
+  <td>300×230</td>
+  <td>300 / 450</td>
+  <td><b>1150×1200</b></td>
+  <td>525/150</td>
+  <td>241.9</td>
+  <td>#10-8@156 / #10-8@149</td>
+  <td>Strap beams to FG6/FG7</td>
+  <td style="color:red;font-weight:bold">
+      CHECK</td>
+</tr><tr>
+  <td><a href="FGP-F.html"><b>FGP-F</b></a></td>
+  <td>FG9</td>
+  <td>C9</td>
+  <td>Rear Centre Column</td>
+  <td>450×230</td>
+  <td>792 / 1187</td>
+  <td><b>1775×2000</b></td>
+  <td>675/150</td>
+  <td>245.0</td>
+  <td>#10-16@126 / #10-14@128</td>
+  <td>Strap beam to FG2 along Y-axis</td>
+  <td style="color:red;font-weight:bold">
+      CHECK</td>
+</tr></tbody>
+</table>
+
+<h2>Column Group Schedule</h2>
+<table>
+<thead><tr>
+  <th>Column Group</th><th>Columns</th><th>Position</th>
+  <th>Section</th><th>Pu₁ (kN)</th><th>Footing Group</th>
+</tr></thead>
+<tbody>
+<tr><td><b>CG-1 (Front Corners)</b></td><td>C1, C3</td><td>Z=-9.734, X=left/right</td>
+    <td>230×450mm</td><td>694 kN</td><td>FGP-A</td></tr>
+<tr style="background:#f9f4ff"><td><b>CG-2 (Front Centre)</b></td><td>C2</td><td>Z=-9.734, X=centre</td>
+    <td>230×450mm</td><td>1612 kN</td><td>FGP-B</td></tr>
+<tr><td><b>CG-3 (Mid-Front Edge)</b></td><td>C4, C5</td><td>Z=-13.794, X=left/right</td>
+    <td>230×450mm</td><td>1251 kN</td><td>FGP-C</td></tr>
+<tr style="background:#f9f4ff"><td><b>CG-4 (Mid-Rear Edge)</b></td><td>C6, C7</td><td>Z=-17.854, X=left/right</td>
+    <td>230×450mm</td><td>1284 kN</td><td>FGP-D</td></tr>
+<tr><td><b>CG-5 (Rear Corners)</b></td><td>C8, C10</td><td>Z=-21.914, X=left/right</td>
+    <td>230×450mm</td><td>409 kN</td><td>FGP-E</td></tr>
+<tr style="background:#f9f4ff"><td><b>CG-6 (Rear Centre)</b></td><td>C9</td><td>Z=-21.914, X=centre</td>
+    <td>230×450mm</td><td>1079 kN</td><td>FGP-F</td></tr>
+</tbody>
+</table>
+<p style="font-size:10px;color:#8b0000;margin-top:12px">
+<b>⚠ PENDING:</b> Column sections in STRUDS currently show 230×300mm (default — section C230x450 not attached).
+FG7 currently shows 305×525 column — wrong. After manually attaching C230x450 to all columns in STRUDS
+and re-running analysis + RCC Design, re-generate this folder with updated forces. All groups FGP-D (FG6=FG7)
+will then be valid. FGP-A (FG1=FG3) will also need verification with corrected column loads.
+</p>
+<p style="font-size:10px;color:#555">
+Strap beams: 230×450mm grade beams at plinth level, 3#16 top + 2#16 bottom + #8@150 stirrups.
+Must NOT bear on soil — provide 100mm void below. See STRAP_BEAM_DESIGN.html for details.
+</p>
+</body></html>

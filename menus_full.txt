@@ -1,0 +1,580 @@
+57600	/File/&New
+57601	/File/&Open
+14521	/File/Re&trieve
+40503	/File/&Close
+0	/File/
+40680	/File/Building Information
+0	/File/
+57603	/File/&Save	Ctrl+S
+57604	/File/Save &As...
+0	/File/
+40423	/File/&Import/&QE-PRO( .bxf) file
+40365	/File/&Import/&STAAD.Pro (.std) File
+40420	/File/&Import/&ETAB (.$ET) File
+40262	/File/&Export/&Staad file (*.std)
+40422	/File/&Export/&Etab file (*.$et)
+0	/File/
+40172	/File/&Delete Project Files
+0	/File/
+57607	/File/&Print...	Ctrl+P
+40659	/File/Print Settings...
+40361	/File/Set Print Area
+57609	/File/Print Pre&view
+57606	/File/P&rint Setup...
+0	/File/
+39999	/File/E&xit
+40524	/View/F&loorPlan/&Set Floor
+40526	/View/F&loorPlan/&Modify Floor data
+40165	/View/F&loorPlan/Add &Raft Floor
+40132	/View/F&loorPlan/&Import/&DXF File
+40133	/View/F&loorPlan/&Import/&ATS File
+40143	/View/F&loorPlan/Export/DXF File
+40259	/View/Plane&Frame/Set S&upport/Fixed
+40260	/View/Plane&Frame/Set S&upport/Hinge
+40248	/View/Plane&Frame/Insert Truss
+40716	/View/Plane&Frame/Generate G&rids
+40678	/View/Plane&Frame/&Generate
+0	/View/Plane&Frame/
+40679	/View/Plane&Frame/&View
+40700	/View/Plane&Frame/E&Q Load/+ve X
+40624	/View/Plane&Frame/E&Q Load/-ve X
+40701	/View/Plane&Frame/E&Q Load/+ve Y
+40702	/View/Plane&Frame/E&Q Load/-ve Y
+40704	/View/Plane&Frame/Base Shear/+ve X
+40703	/View/Plane&Frame/Base Shear/-ve X
+40705	/View/Plane&Frame/Base Shear/+ve Y
+40706	/View/Plane&Frame/Base Shear/-ve Y
+40710	/View/Plane&Frame/Wind Load/+ve X
+40711	/View/Plane&Frame/Wind Load/-ve X
+40712	/View/Plane&Frame/Wind Load/+ve Y
+40713	/View/Plane&Frame/Wind Load/-ve Y
+45008	/View/Plane&Frame/&Edit
+0	/View/Plane&Frame/
+40170	/View/Plane&Frame/Display PF Grids
+108	/View/Plane&Frame/Select Grid
+40646	/View/S&paceFrame/&Generate
+40149	/View/S&paceFrame/&3D View
+40638	/View/S&paceFrame/&Settings
+14522	/View/S&paceFrame/&Property
+40082	/View/S&paceFrame/&Renumber Footing Nodes
+40304	/View/S&paceFrame/Render View
+40347	/View/S&paceFrame/Select Floor
+40360	/View/S&paceFrame/Rotation
+40391	/View/S&paceFrame/Load Pattern Display
+40397	/View/S&paceFrame/Selection/Single Selection
+40398	/View/S&paceFrame/Selection/Window Selection
+40399	/View/S&paceFrame/Active/Active All
+40400	/View/S&paceFrame/Active/Active Selected
+40403	/View/S&paceFrame/Active/Active Previous
+40402	/View/S&paceFrame/Active/InActive
+40238	/View/Plane Truss/&Define
+40239	/View/Plane Truss/&Set
+40517	/Create/Building/&Slab/&Rectangular
+40685	/Create/Building/&Slab/&Triangular
+40686	/Create/Building/&Slab/Tr&apezoidal
+40001	/Create/Building/&Slab/&Flat Rectangular
+40518	/Create/Building/&Slab/General Slab
+40576	/Create/Building/&Element/Straight/&Two Point
+40577	/Create/Building/&Element/Straight/&Point, dX, dY
+40578	/Create/Building/&Element/Straight/Point, &Angle, L
+40720	/Create/Building/&Element/Curved/Division of Curved Elements
+40607	/Create/Building/&Element/Curved/Three Point
+40606	/Create/Building/&Element/Curved/Start Center End
+40608	/Create/Building/&Element/Curved/Start Center Angle
+40609	/Create/Building/&Element/Curved/Start End Radius
+40628	/Create/Building/&Column/Set &Parameters
+0	/Create/Building/&Column/
+40573	/Create/Building/&Column/Auto Add
+40574	/Create/Building/&Column/Locate
+0	/Create/Building/&Column/
+45010	/Create/Building/&Column/Two Point
+45016	/Create/Building/&Column/&Point, dX, dY
+45013	/Create/Building/&Column/Point, &Angle, L
+40419	/Create/Building/GridLines
+40507	/Create/Building/&Node
+40512	/Create/Building/&Duct
+40610	/Create/Building/Properties/Define/Material
+40619	/Create/Building/Properties/Define/Section
+40611	/Create/Building/Properties/Attach/Material
+40612	/Create/Building/Properties/Attach/Section
+40261	/Create/Building/Properties/Attach/Defa&ult Flat Slab Section
+40174	/Create/Building/C&onstraints/&Support/PlaneGrid
+40175	/Create/Building/C&onstraints/&Support/Planeframe
+40173	/Create/Building/C&onstraints/&Support/Spaceframe
+40229	/Create/Building/C&onstraints/&Support/PlaneTruss
+40012	/Create/Building/C&onstraints/&Master-Slave
+40135	/Create/Building/C&onstraints/Release 
+40130	/Create/Building/C&onstraints/Releases Report/Current Level
+40148	/Create/Building/C&onstraints/Releases Report/Entire Structure
+40547	/Create/Building/&Wall/Define
+40557	/Create/Building/&Wall/Attach
+45003	/Create/Building/&Wall/Detach
+40266	/Create/Building/Shear Wall/&Straight
+40267	/Create/Building/Shear Wall/&L Shape
+40268	/Create/Building/Shear Wall/&C Shape
+0	/Create/Building/
+40677	/Create/Plane Frame
+40213	/Create/Plane Truss/&Predefined
+40215	/Create/Plane Truss/Rafter/&Two Point
+40216	/Create/Plane Truss/Rafter/&Point, dX, dY
+40227	/Create/Plane Truss/Rafter/Point, &Angle, L
+40218	/Create/Plane Truss/MainTie/&Two Point
+40219	/Create/Plane Truss/MainTie/&Point, dX, dY
+40220	/Create/Plane Truss/MainTie/Point, &Angle, L
+40221	/Create/Plane Truss/Struts/&Two Point
+40222	/Create/Plane Truss/Struts/&Point, dX, dY
+40223	/Create/Plane Truss/Struts/Point, &Angle, L
+40224	/Create/Plane Truss/King Post/&Two Point
+40225	/Create/Plane Truss/King Post/&Point, dX, dY
+40226	/Create/Plane Truss/King Post/Point, &Angle, L
+40037	/Create/Plane Truss/Queen/&Two Point
+40039	/Create/Plane Truss/Queen/&Point, dX, dY
+40425	/Create/Plane Truss/Queen/Point, &Angle, L
+40167	/Modify/Building/Skeleton
+40585	/Modify/Building/&Slab/Delete
+40593	/Modify/Building/&Slab/Copy
+40545	/Modify/Building/&Slab/Multiple Copy
+40595	/Modify/Building/&Slab/Mirror
+40588	/Modify/Building/&Slab/Properties
+40084	/Modify/Building/&Slab/&Multiple Slabs
+61279	/Modify/Building/&Slab/Convert to Duct
+40415	/Modify/Building/&Slab/Regenerate Slab Id
+40581	/Modify/Building/&Element/Delete
+40594	/Modify/Building/&Element/Copy
+40596	/Modify/Building/&Element/Mirror
+0	/Modify/Building/&Element/
+40009	/Modify/Building/&Element/Convert to Edge/Beam
+40127	/Modify/Building/&Element/&Mark/Unmark Cantilever 
+0	/Modify/Building/&Element/
+40076	/Modify/Building/&Element/&Renumber Elements
+0	/Modify/Building/&Element/
+40134	/Modify/Building/&Element/Split Elements
+40113	/Modify/Building/&Element/Remove Zero Length Elements
+40394	/Modify/Building/&Element/Drop Depth From Floor Level
+40586	/Modify/Building/Column/Delete
+40152	/Modify/Building/Column/Copy
+40153	/Modify/Building/Column/Mirror
+0	/Modify/Building/Column/
+40582	/Modify/Building/Column/Orient
+40626	/Modify/Building/Column/Group
+40681	/Modify/Building/Column/&Regenerate
+50075	/Modify/Building/Column/Numbering
+8499	/Modify/Building/Column/Get Sizes From Design
+40065	/Modify/Building/Column/Delete Column with  node
+40583	/Modify/Building/Node/Delete
+40550	/Modify/Building/Node/&Renumber Nodes
+40082	/Modify/Building/Node/Renumber Footing Nodes
+40269	/Modify/Building/Shear Wall/&Modify
+40270	/Modify/Building/Shear Wall/&Detach
+40642	/Modify/Building/All/Copy
+40639	/Modify/Building/All/Mirror
+40197	/Modify/Building/Footing Level
+40228	/Modify/Truss Element/&Delete
+40630	/Load/LoadCases/PlaneGrid
+40636	/Load/LoadCases/PlaneFrame
+40634	/Load/LoadCases/SpaceFrame
+14544	/Load/LoadCases/Plane &Truss
+0	/Load/
+40615	/Load/Create/Elemental Loads
+40614	/Load/Create/Nodal Loads
+40613	/Load/Attach/Elemental Loads
+40042	/Load/Attach/Nodal Loads
+40540	/Load/Detach/Elemental Loads
+14509	/Load/Detach/&Nodal Loads
+0	/Load/
+45009	/Load/Self &Weight
+40395	/Load/Floor Load
+40617	/Load/Slab-Beam Loads...
+40714	/Load/Generate &Sec. Beam Loads
+40421	/Load/Generate &Pattern Loads
+0	/Load/
+40083	/Load/Define Soft Storey
+40176	/Load/Unselect Planeframe for EQ
+40157	/Load/Generate E&Q Load/&Frame stiffness Basis - &Direct Analysis
+40158	/Load/Generate E&Q Load/&Column Reaction Basis
+40032	/Load/Generate E&Q Load/Response Spectrum
+0	/Load/
+40699	/Load/&Wind Parameters...
+40693	/Load/Generate &Wind Load/By Framing Method
+40410	/Load/Generate &Wind Load/By Notional Method
+0	/Load/
+40230	/Load/Truss Load Parameters
+40231	/Load/Generate Truss Load
+0	/Load/
+40159	/Load/Remove EQ Loads
+40160	/Load/Remove Wind Loads
+40411	/Load/Remove CG Wind Load
+0	/Load/
+40694	/Load/Report/EQ Load 
+40719	/Load/Report/Wind Load 
+40162	/Load/Report/Elemental Load 
+40163	/Load/Report/Nodal Load 
+40081	/Load/Report/Column Load 
+40423	/Load/Report/Pattern Loads
+0	/Load/
+0	/&Display/
+40598	/&Display/&Lists/&Slab
+40043	/&Display/&Lists/&Beam
+40071	/&Display/&Lists/&Cantilever Elements
+40601	/&Display/&Lists/&Node
+0	/&Display/&Lists/
+40602	/&Display/&Lists/&Material
+40603	/&Display/&Lists/Section
+40604	/&Display/&Lists/&Load
+40089	/&Display/&Lists/&Wall
+0	/&Display/&Lists/
+40126	/&Display/&Lists/&Graphical Plan Layout
+40136	/&Display/&Lists/&Architectural Objectwise
+0	/&Display/&Lists/
+40144	/&Display/&Lists/&Wall Quantity Report
+40145	/&Display/&Lists/&Slab Quantity Report
+40146	/&Display/&Lists/&Abstract Floor Quantity Report
+40623	/&Display/Grid/&X Constant
+40625	/&Display/Grid/&Y Constant
+40622	/&Display/Grid/&Inclined 
+40672	/&Display/Grid/&Curved 
+40519	/&Display/&Entities...
+0	/&Display/
+40077	/&Display/Unique Ids
+40169	/&Display/&Edge Elements
+40072	/&Display/&Cantilever Elements
+40062	/&Display/Slab Properties
+40434	/&Display/&Slab Properties Key
+0	/&Display/
+40237	/&Display/Truss Loads...
+0	/&Display/
+40645	/&Display/&Text Orientation...
+40529	/&Display/&Font Setting/&Node
+40530	/&Display/&Font Setting/&Element
+40537	/&Display/&Font Setting/&Slab
+40321	/&Display/&Font Setting/S&hearwall
+40539	/&Display/&Font Setting/&Column
+40426	/&Display/&Font Setting/Slab &properties
+40427	/&Display/&Font Setting/Section &ID
+40061	/&Display/&Font Setting/&Load
+0	/&Display/
+40060	/&Display/Use &Default Colour
+40377	/&Display/Snap/Snap To Node
+40378	/&Display/Snap/Snap To Element
+40425	/&Display/Render view Settings
+40667	/&Inquire/&Count on level/&Slabs
+40666	/&Inquire/&Count on level/&Elements
+40668	/&Inquire/&Count on level/&Columns
+40665	/&Inquire/&Count on level/&Nodes
+40671	/&Inquire/Details/&Slab
+40670	/&Inquire/Details/&Element
+40669	/&Inquire/Details/&Node
+40644	/&Inquire/Details/Grid
+45005	/&Inquire/Details/&Wall
+40305	/&Inquire/Details/S&hear Wall
+0	/&Inquire/
+40541	/&Inquire/STB Loads From Slab
+40561	/&Inquire/STB Loads On Element
+40052	/&Inquire/&Loads On Elements
+40525	/&Inquire/&Zero Length Elements
+40673	/&Inquire/Element without sections
+40168	/&Inquire/Ed&ge Elements
+40418	/&Inquire/Drop Elements
+40521	/&Inquire/&Coincident Nodes
+0	/&Inquire/
+40565	/&Inquire/Distance &&  Angle
+0	/&Inquire/
+40051	/&Inquire/Slab Icon &Colour Table
+40056	/&Inquire/Sectio&n Colour Table
+40053	/&Inquire/&Material Colour Table
+40030	/Analysis/Preanalysis Inquiry
+40019	/Analysis/Analysis options
+40031	/Analysis/Perform Analysis
+40068	/Analysis/&Front Optimization
+40024	/Mode/Prepro
+40025	/Mode/Postpro
+40207	/Mode/RCC Design
+40244	/Mode/Steel Design
+40245	/Mode/Individual Design
+32803	/Results/Structure Type/&PlaneGrid
+32804	/Results/Structure Type/Plane&Frame
+32805	/Results/Structure Type/&SpaceFrame
+40241	/Results/Structure Type/Plane&Truss
+32843	/Results/Geometry
+32832	/Results/VectorDigram
+32835	/Results/Elemental Result/&Sfd/&Full
+32815	/Results/Elemental Result/&Sfd/&Element
+40388	/Results/Elemental Result/&Sfd/&Selection Set
+32834	/Results/Elemental Result/&Sfd/&Grid
+32775	/Results/Elemental Result/&Bmd/&Full
+32776	/Results/Elemental Result/&Bmd/&Element
+32797	/Results/Elemental Result/&Bmd/&Selection	Set
+32777	/Results/Elemental Result/&Bmd/&Grid
+40010	/Results/Elemental Result/A&xial/&Full
+40011	/Results/Elemental Result/A&xial/&Element
+40387	/Results/Elemental Result/A&xial/&Selection	Set
+40013	/Results/Elemental Result/A&xial/&Grid
+32836	/Results/Elemental Result/&Torsion/&Full
+32816	/Results/Elemental Result/&Torsion/&Element
+32799	/Results/Elemental Result/&Torsion/&Selection	Set
+32837	/Results/Elemental Result/&Torsion/&Grid
+32838	/Results/Elemental Result/&DefShape/&Full
+32786	/Results/Elemental Result/&DefShape/&Element
+32800	/Results/Elemental Result/&DefShape/&Selection Set
+32787	/Results/Elemental Result/&DefShape/&Grid
+40389	/Results/Elemental Result/&Fbd
+32826	/Results/Elemental Result/Loads/&Full
+32827	/Results/Elemental Result/Loads/&Element
+32828	/Results/Elemental Result/Loads/&Selection	Set
+32829	/Results/Elemental Result/Loads/&Grid
+40024	/Results/Nodal Result/Deflection/&Physical
+40024	/Results/Nodal Result/Deflection/&Values/&Full
+40024	/Results/Nodal Result/Deflection/&Values/&Node
+40024	/Results/Nodal Result/Deflection/&Values/&Selection Set
+0	/Results/Nodal Result/Deflection/&Values/
+40033	/Results/Nodal Result/Reaction/&Full
+40034	/Results/Nodal Result/Reaction/&Node
+40024	/Results/Nodal Result/Reaction/&Selection Set
+32824	/Results/Nodal Result/Loads/Full
+32825	/Results/Nodal Result/Loads/Particular
+40024	/Results/&Reports/&Elemental/&Full
+40024	/Results/&Reports/&Elemental/&Element
+40024	/Results/&Reports/&Elemental/&Selection	Set
+40024	/Results/&Reports/&Elemental/&Grid
+40024	/Results/&Reports/&Nodal /&Reaction
+40024	/Results/&Reports/&Nodal /&Deflection
+40024	/Results/&Reports/&Loads/&Full
+40024	/Results/&Reports/&Loads/&Element
+40024	/Results/&Reports/&Loads/&Selection	Set
+40024	/Results/&Reports/&Loads/&Grid
+0	/Results/&Reports/
+40016	/Results/&Reports/Elm Results Report-Key
+0	/Results/&Reports/
+40024	/Results/&Reports/Analysis
+40024	/Results/&Reports/&Response Spectrum Analysis 
+40128	/Results/&Reports/Shear Wall Analysis Report
+32823	/Results/Control/Load&Combinations
+40024	/Results/Control/Define Set/&Element  Set
+40024	/Results/Control/Define Set/&Node Set
+40024	/Results/Control/Define Set/&Load Comb Set
+0	/Results/Control/
+32793	/Results/Control/&Value
+40079	/Results/Control/No Of Divisions
+32794	/Results/Control/&Distance
+32839	/Results/Control/&Precision
+32795	/Results/Control/&Scale Factor
+40014	/Results/Control/&Multiplication Factor
+40024	/Results/Control/&Physical Deflection Factor
+32831	/Results/Control/&Font
+32833	/Results/Control/Co&ntour Colours
+40024	/Results/Control/IDs/Columns/Slabs
+40188	/RCC Design/Set Structure Type/Planegrid
+40189	/RCC Design/Set Structure Type/Planeframe
+40190	/RCC Design/Set Structure Type/Spaceframe
+40187	/RCC Design/Design Parameters
+40390	/RCC Design/&Design All
+50172	/RCC Design/Slab/&User Slab
+0	/RCC Design/Slab/
+40195	/RCC Design/Slab/New
+40195	/RCC Design/Slab/&Open
+50271	/RCC Design/Slab/&Save
+0	/RCC Design/Slab/
+50082	/RCC Design/Slab/Modify Design
+40017	/RCC Design/Slab/&Group/&Auto
+40018	/RCC Design/Slab/&Group/&Manual
+50184	/RCC Design/Slab/Inquire/Moments &All
+50187	/RCC Design/Slab/Inquire/Moments &One
+50208	/RCC Design/Slab/Inquire/&Properties
+40328	/RCC Design/Slab/Section Lines/Generate Section Lines
+40329	/RCC Design/Slab/Section Lines/Modify
+0	/RCC Design/Slab/
+50188	/RCC Design/Slab/Design Sketch/&All
+50181	/RCC Design/Slab/Design Sketch/&One
+50082	/RCC Design/Slab/Design Sketch/D&etail
+50213	/RCC Design/Slab/Design Sketch/&Plan
+14529	/RCC Design/Slab/&Reports/&Slabs Details
+50176	/RCC Design/Slab/&Reports/&Slabs Schedule
+50218	/RCC Design/Slab/&Reports/&Slabs Quantity
+0	/RCC Design/Slab/&Reports/
+60079	/RCC Design/Slab/&Reports/&Flat Slabs Details
+60078	/RCC Design/Slab/&Reports/&Flat Slabs Schedule
+14544	/RCC Design/Slab/&Reports/&Flat Slabs Quantity
+40092	/RCC Design/Slab/HTML Reports/Design Details
+40216	/RCC Design/Slab/HTML Reports/Slab Schedule 
+40093	/RCC Design/Slab/HTML Reports/Slab Quantity
+0	/RCC Design/Slab/HTML Reports/
+14555	/RCC Design/Slab/HTML Reports/Flat Slab Schedule
+14595	/RCC Design/Slab/&Drafting/Create DXF Slab Plan
+0	/RCC Design/Slab/&Drafting/
+40114	/RCC Design/Slab/&Drafting/Create STF &SlabPlan
+40217	/RCC Design/Slab/&Drafting/Create STF &Raft Long Sectn
+40198	/RCC Design/Beam/&New
+40199	/RCC Design/Beam/&Open
+57603	/RCC Design/Beam/&Save
+0	/RCC Design/Beam/
+50103	/RCC Design/Beam/&Grouping/&Auto
+50105	/RCC Design/Beam/&Grouping/&Manual...
+50115	/RCC Design/Beam/&Grouping/&Group Schedule
+50122	/RCC Design/Beam/&Marking/&Auto
+50123	/RCC Design/Beam/&Marking/&Manual...
+0	/RCC Design/Beam/&Marking/
+14472	/RCC Design/Beam/&Marking/&Dummy
+50009	/RCC Design/Beam/&Tools/Numbering of beams
+50118	/RCC Design/Beam/&Tools/La&bel prefix...
+0	/RCC Design/Beam/&Tools/
+40218	/RCC Design/Beam/&Tools/&Sch Stirrup No.
+0	/RCC Design/Beam/&Tools/
+50018	/RCC Design/Beam/&SelectGrid
+50098	/RCC Design/Beam/P&lan Layout/&Single Line Diagram
+50117	/RCC Design/Beam/P&lan Layout/&Double Line Diagram
+50101	/RCC Design/Beam/P&lan Layout/Double &Line + Schedule
+50099	/RCC Design/Beam/P&lan Layout/&Wall Flushing...
+40219	/RCC Design/Beam/P&lan Layout/D&esign Diagram
+40220	/RCC Design/Beam/P&lan Layout/&Load Diagram
+0	/RCC Design/Beam/
+40068	/RCC Design/Beam/&Reports/&Design Report
+14524	/RCC Design/Beam/&Reports/&Group Schedule
+60085	/RCC Design/Beam/&Reports/B&eam Schedule
+50094	/RCC Design/Beam/&Reports/&Bar Bending
+50059	/RCC Design/Beam/&Reports/&Quantity
+14536	/RCC Design/Beam/&Reports/Steel Beam Report
+40221	/RCC Design/Beam/HTML Reports/Detail Report
+40222	/RCC Design/Beam/HTML Reports/&Beam Schedule
+40141	/RCC Design/Beam/HTML Reports/Beam Capacity
+14607	/RCC Design/Beam/HTML Reports/Deflection-Factored Loads/Beams exceeding lim deflection
+40144	/RCC Design/Beam/HTML Reports/Deflection-Factored Loads/All Beams
+40146	/RCC Design/Beam/HTML Reports/Deflection-Working Loads/Beams exceeding lim deflection
+40147	/RCC Design/Beam/HTML Reports/Deflection-Working Loads/All Beams
+40245	/RCC Design/Beam/&Drafting/Create DXF &Double Line
+40150	/RCC Design/Beam/&Drafting/Create DXF &BeamSections
+0	/RCC Design/Beam/&Drafting/
+40243	/RCC Design/Beam/&Drafting/Create STF &Double Line
+40244	/RCC Design/Beam/&Drafting/Create STF &BeamSections
+50040	/RCC Design/Column/Grouping
+50075	/RCC Design/Column/&Numbering
+0	/RCC Design/Column/
+40201	/RCC Design/Column/All
+40202	/RCC Design/Column/One By  One
+50299	/RCC Design/Column/&Open
+50300	/RCC Design/Column/&Save
+40223	/RCC Design/Column/Save Si&zes
+0	/RCC Design/Column/
+40242	/RCC Design/Column/Column Plan View
+0	/RCC Design/Column/
+40215	/RCC Design/Column/View Design
+14472	/RCC Design/Column/View Loads/Cumulative Loads...
+40009	/RCC Design/Column/View Loads/Floor Loads...
+40010	/RCC Design/Column/View Loads/Load Combination...
+50214	/RCC Design/Column/View Loads/Select Column/&Design Loads
+40224	/RCC Design/Column/View Loads/Select Column/&End Forces
+40106	/RCC Design/Column/View Loads/Select Column/&Working Loads
+50058	/RCC Design/Column/Center Line
+0	/RCC Design/Column/
+50061	/RCC Design/Column/Cr&oss Section/Display
+40284	/RCC Design/Column/Cr&oss Section/Close
+0	/RCC Design/Column/
+40070	/RCC Design/Column/Change Materials
+50169	/RCC Design/Column/&ChangeReference...
+0	/RCC Design/Column/
+50205	/RCC Design/Column/&Reports/Schedule/&Groupwise
+40626	/RCC Design/Column/&Reports/Schedule/&Floorwise
+0	/RCC Design/Column/&Reports/Schedule/
+40011	/RCC Design/Column/&Reports/Schedule/Worst Load Combination
+40012	/RCC Design/Column/&Reports/Schedule/All Load Combinations
+50107	/RCC Design/Column/&Reports/&Quantity
+50162	/RCC Design/Column/&Reports/Quantity &Summary
+40081	/RCC Design/Column/&Reports/&Load
+50121	/RCC Design/Column/&Reports/&Detail Report
+60074	/RCC Design/Column/&Reports/&Design Details
+40273	/RCC Design/Column/HTML Reports/&Design Details 
+40225	/RCC Design/Column/HTML Reports/Load Details
+40226	/RCC Design/Column/HTML Reports/ Schedule/&Groupwise
+40227	/RCC Design/Column/HTML Reports/ Schedule/&Floorwise
+40228	/RCC Design/Column/HTML Reports/&Detail  Report
+40134	/RCC Design/Column/&Drafting/Create DXF &Center line
+40120	/RCC Design/Column/&Drafting/Create STF Center line
+40252	/RCC Design/Shear Wall/All
+40254	/RCC Design/Shear Wall/&Open
+40255	/RCC Design/Shear Wall/&Save
+0	/RCC Design/Shear Wall/
+40281	/RCC Design/Shear Wall/Cr&oss Section/Display
+40265	/RCC Design/Shear Wall/Cr&oss Section/Close
+0	/RCC Design/Shear Wall/
+40277	/RCC Design/Shear Wall/HTML Reports/&Design Details 
+40300	/RCC Design/Shear Wall/HTML Reports/&Load Details
+40285	/RCC Design/Shear Wall/HTML Reports/&Schedule/&Floorwise
+40283	/RCC Design/Shear Wall/&Drafting/Create DXF &Center line
+40280	/RCC Design/Shear Wall/&Drafting/Create STF Center line
+40013	/RCC Design/Footing/&New
+40014	/RCC Design/Footing/&Open
+40015	/RCC Design/Footing/&Save
+0	/RCC Design/Footing/
+40233	/RCC Design/Footing/&Grouping/&Individual Footing
+40229	/RCC Design/Footing/&Grouping/&Combined Footing
+4540	/RCC Design/Footing/&Grouping/&Piles
+40230	/RCC Design/Footing/View Design
+14472	/RCC Design/Footing/View Loads/Cumulative Loads...
+40009	/RCC Design/Footing/View Loads/Floor Loads...
+40010	/RCC Design/Footing/View Loads/Load Combination...
+50214	/RCC Design/Footing/View Loads/Select Column
+40211	/RCC Design/Footing/View Raft Design/&Slab Design
+40231	/RCC Design/Footing/View Raft Design/&Beam Design
+40232	/RCC Design/Footing/View Raft Design/&Pressure Report
+50316	/RCC Design/Footing/View Results
+50215	/RCC Design/Footing/View Plan+Elev
+50138	/RCC Design/Footing/&CenterLine/DrawCenterLine
+50155	/RCC Design/Footing/&CenterLine/&ChangeReference...
+50143	/RCC Design/Footing/&CenterLine/&Display Settings/&Footings
+50139	/RCC Design/Footing/&CenterLine/&Display Settings/Footing&Groups
+50146	/RCC Design/Footing/&CenterLine/&Display Settings/FootingBars&X
+50148	/RCC Design/Footing/&CenterLine/&Display Settings/FootingBars&Y
+0	/RCC Design/Footing/
+40235	/RCC Design/Footing/&Reports/&Schedule
+40234	/RCC Design/Footing/&Reports/&Quantity
+4538	/RCC Design/Footing/&Reports/&Detail Report
+40085	/RCC Design/Footing/&Reports/&Beam Schedule
+40083	/RCC Design/Footing/&HTML Reports/&Schedule
+4543	/RCC Design/Footing/&HTML Reports/&Detail Design
+40137	/RCC Design/Footing/&HTML Reports/Detail &Report
+40140	/RCC Design/Footing/&HTML Reports/&Load Report
+40236	/RCC Design/Footing/&Drafting/Create DXF &Center Line
+40151	/RCC Design/Footing/&Drafting/Create DXF &Sections
+0	/RCC Design/Footing/&Drafting/
+40237	/RCC Design/Footing/&Drafting/Create STF &Center Line
+40123	/RCC Design/Footing/&Drafting/Create STF &Sections
+0	/RCC Design/
+40199	/RCC Design/Display Settings
+40205	/RCC Design/Font Settings
+40246	/Steel Design/Plane Truss/Select
+40247	/Steel Design/Beam
+19999	/Drafting
+40002	/&Tools/&Zoom/&Window
+40006	/&Tools/&Zoom/&Previous
+40004	/&Tools/&Zoom/&All
+40005	/&Tools/&Zoom/&Scale...
+40177	/&Tools/&Zoom/Extents
+40372	/&Tools/&Zoom/Zoom In
+40373	/&Tools/&Zoom/Zoom Out
+40374	/&Tools/&Zoom/Zoom Dynamic
+40375	/&Tools/&Zoom/Pan Dynamic
+40003	/&Tools/&Pan
+0	/&Tools/
+40551	/&Tools/&Object Snap/&Mid Point
+40552	/&Tools/&Object Snap/&End Point
+40553	/&Tools/&Object Snap/&Nearest
+40554	/&Tools/&Object Snap/&Perpendicular
+40566	/&Tools/&Object Snap/&Center
+40542	/&Tools/&Object Snap/&Node
+40559	/&Tools/&Object Snap/&Offset
+40558	/&Tools/&Snap
+40620	/&Tools/&Drawing Aids
+40684	/&Tools/U&CS
+40560	/&Tools/O&rtho
+0	/&Tools/
+40501	/&Tools/&Unit
+40643	/&Tools/Change &Limits
+40709	/&Tools/S&hift Coordinates
+40715	/&Tools/Change &Pick Box Aperture
+40206	/&Tools/DisplayTool Bars
+0	/&Tools/
+40674	/&Tools/&Utilities/Calculator
+40096	/&Tools/&Utilities/&AutoCAD
+57666	/&Help/&Index
+57668	/&Help/&Using Help
+0	/&Help/
+57664	/&Help/&About Struds...

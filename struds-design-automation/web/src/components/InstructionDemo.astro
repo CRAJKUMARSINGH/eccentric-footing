@@ -1,0 +1,44 @@
+---
+const lines = [
+  "SLAB S1 type=2WAY span=4200x3600 thick=125 grade=M25 steel=Fe500 support=B1,B2,B3,B4",
+  "@GROUP SLABS auto tol=150 maxspan=4500",
+  "@OPTIMISE SLABS group=SG-1 objective=min_steel constraint=IS456:23.2,gap,splice,deflection",
+  "@CHECK RUN project=P-1042 ruleset=IS456,SP34,SP16 fail_on=ERROR",
+  "@BINDER BUILD B project=P-1042 rev=R3 title=\"Construction Issue Set\" sign=true",
+];
+---
+<div class="rounded-lg border border-edge bg-slate1 overflow-hidden">
+  <div class="flex items-center gap-2 border-b border-edge px-4 py-2">
+    <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]"></span>
+    <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]"></span>
+    <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]"></span>
+    <span class="ml-3 font-mono text-xs text-dim">instruction.txt</span>
+  </div>
+  <pre id="demo" class="min-h-[11rem] p-4 font-mono text-[12.5px] leading-6 text-paper whitespace-pre-wrap"></pre>
+  <div class="border-t border-edge px-4 py-2 font-mono text-xs text-dim">
+    <span id="status">idle</span>
+  </div>
+</div>
+
+<script>
+  const lines = JSON.parse(document.getElementById("demo")!.dataset.lines ?? "[]");
+  const pre = document.getElementById("demo")!;
+  const status = document.getElementById("status")!;
+  let i = 0, ch = 0, out = "";
+
+  function type() {
+    if (i >= lines.length) {
+      status.textContent = "2 binders · 47 sheets · manifest ok";
+      status.className = "text-emerald-400";
+      setTimeout(() => { i = 0; ch = 0; out = ""; pre.textContent = ""; status.textContent = "idle"; status.className = "text-dim"; type(); }, 4200);
+      return;
+    }
+    const line = lines[i];
+    out = out.slice(0, out.length - (ch === 0 ? 0 : 0)) + line[ch];
+    pre.textContent = out;
+    ch++;
+    if (ch >= line.length) { out += "\n"; ch = 0; i++; setTimeout(type, 420); }
+    else setTimeout(type, 12);
+  }
+  type();
+</script>

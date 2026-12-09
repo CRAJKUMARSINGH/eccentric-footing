@@ -1,0 +1,7 @@
+# Invalid fixture — every line must be rejected cleanly (negative tests)
+COLUMN C9 size=999x40 grade=M20 steel=Fe415 from=+3.300 to=+0.000 grid=A1
+BEAM B9 size=100x9000 grade=M20 steel=Fe415 from=A1 to=Z9 load=UDL0 support=Q7
+SLAB S9 type=2WAY span=9000x9000 thick=50 grade=M20 steel=Fe415 support=B9 load=DL4.0,LL2.0
+FOOTING F9 size=900x900x100 grade=M20 steel=Fe415 under=NOPE sbc=900 depth=+1.000
+COLUMN C9 size=230x450 grade=M20 steel=Fe415 from=+0.000 to=+3.300 grid=A1
+@SHEET FLY type=COL_PLAN scope=ALL project=P-101

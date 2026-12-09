@@ -1,0 +1,31 @@
+name: ci
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: lint
+        run: ruff check src tests
+      - name: unit
+        run: pytest tests/unit -q --maxfail=1
+      - name: golden
+        run: pytest tests/golden -q --maxfail=1
+      - name: binder-b has no calcs
+        run: pytest tests/unit/test_binder.py -q -k binder_b
+      - name: e2e build both binders
+        run: pytest tests/e2e -q --maxfail=1
+      - name: upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: binders
+          path: out/*.pdf

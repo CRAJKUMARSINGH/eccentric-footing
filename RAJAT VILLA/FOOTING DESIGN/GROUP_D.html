@@ -1,0 +1,191 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>Group D — FGD</title><style>
+body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:20px;max-width:1200px}
+h1{font-size:14px;color:#1a1a8c;margin:4px 0 8px}
+h2{font-size:12px;color:#8b0068;background:#f4eefb;padding:3px 6px;border-radius:3px;margin:8px 0 4px}
+h3{font-size:11px;color:#1a1a8c;margin:6px 0 3px}
+table{border-collapse:collapse;width:100%;margin:4px 0}
+td,th{border:1px solid #ccc;padding:3px 6px;vertical-align:top;font-size:11px}
+th{background:#e8e0f0;text-align:left}
+.ok{color:#006600;font-weight:bold}
+.fail{color:#cc0000;font-weight:bold}
+.note{font-size:10px;color:#555;margin:3px 0}
+.box{border:1px solid #d090d0;padding:8px;margin:8px 0;border-radius:4px}
+.res{background:#fff8ff;border:2px solid #8b0068;padding:8px;border-radius:4px;margin:6px 0}
+.grp{background:#e8f4ff;border:1px solid #90b0d0;padding:4px 8px;border-radius:3px;
+     font-weight:bold;font-size:12px;color:#1a1a8c;margin:12px 0 4px}
+</style></head><body>
+<h1>RAJAT VILLA — Group D &nbsp;|&nbsp; FGD &nbsp;|&nbsp; Columns: C8, C10</h1>
+<p class="note">IS 456:2000 (LSM) | M25/Fe415 | SBC = 300 kN/m² gross | Date: 09/12/2026 |
+CORNER | Status: <span class="ok">PASS</span></p>
+
+<div class="res">
+<b>FOOTING RESULT:</b> &nbsp;
+<b>1150 × 1150 × 625 mm</b> &nbsp;|&nbsp;
+Inward: T16 — 8 nos @ 150 mm c/c &nbsp;|&nbsp;
+Across: T16 — 8 nos @ 150 mm c/c &nbsp;|&nbsp;
+q = 247.0 / 300 kN/m² &nbsp;|&nbsp; <span class="ok">PASS</span>
+</div>
+
+<div class="res">
+<b>COLUMN RESULT:</b> &nbsp;
+<b>250 × 300 mm</b> &nbsp;|&nbsp;
+GF: 6–T12 (0.91% steel) &nbsp;|&nbsp;
+FF: 6–T12 (0.91% steel) &nbsp;|&nbsp;
+Ties T8 @ 192 mm c/c (GF)
+</div>
+
+<div class="box">
+<h2>1. Group Definition &amp; Loads</h2>
+<table>
+<tr><th>Item</th><th>GF (100% load)</th><th>FF (60% load)</th><th>Note</th></tr>
+<tr><td>Members in group</td><td colspan=2>C8, C10</td><td>All use same section and footing</td></tr>
+<tr><td>Governing column b × l</td><td colspan=2>250 × 300 mm</td><td>Max of all members; both floors</td></tr>
+<tr><td>Governing Pu (kN)</td>
+    <td>409.4</td><td>245.7</td>
+    <td>STRUDS factored total / 60% for upper floor</td></tr>
+<tr><td>Governing WMx / WMy (kN·m)</td>
+    <td>3.43 / 5.49</td>
+    <td>2.06 / 3.30</td><td>Worst of group</td></tr>
+<tr><td>Service load P1 = Pu/1.5</td><td>273.0 kN</td><td>—</td><td>Footing sized for GF load</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>2. Column Design — IS 456 Cl 39.3 &nbsp;|&nbsp; Pu = 0.4·fck·Ac + 0.67·fy·Asc</h2>
+<table>
+<tr><th>Check</th><th>GF (Ground Floor)</th><th>FF (First Floor)</th><th>Clause / Note</th></tr>
+<tr><td>Section b × l</td><td>250 × 300 mm</td><td>250 × 300 mm</td>
+    <td>Lower floor ≥ upper floor ✓ (same section used)</td></tr>
+<tr><td>Gross area Ag</td><td>75000 mm²</td><td>75000 mm²</td><td></td></tr>
+<tr><td>Factored axial load Pu</td><td>409.4 kN</td><td>245.7 kN</td><td></td></tr>
+<tr><td>Asc required (Cl 39.3)</td><td>0 mm²  (0.00%)</td>
+    <td>0 mm²  (0.00%)</td><td>Min 0.8%, Max 4.5%</td></tr>
+<tr><td><b>Bars provided</b></td>
+    <td><b>6–T12 (679 mm², 0.91%)</b></td>
+    <td><b>6–T12 (679 mm², 0.91%)</b></td>
+    <td>Lower floor bars ≥ upper floor: ✓ YES</td></tr>
+<tr><td>Axial capacity Pu,cap</td>
+    <td>931.9 kN &gt; 409.4 kN &nbsp; <span class="ok">PASS</span></td>
+    <td>931.9 kN &gt; 245.7 kN &nbsp; <span class="ok">PASS</span></td>
+    <td>IS 456 Cl 39.3</td></tr>
+<tr><td>Lateral ties</td>
+    <td>T8 @ 192 mm c/c</td><td>T8 @ 192 mm c/c</td>
+    <td>IS 456 Cl 26.5.3.2: min(b, 16·dia, 300)</td></tr>
+<tr><td>Steel % range check</td>
+    <td>0.91% → <span class="ok">PASS</span></td>
+    <td>0.91% → <span class="ok">PASS</span></td>
+    <td>IS 456 Cl 26.5.3.1: 0.8%–4.5%</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>3. Footing Plan — FGD governs Group D</h2>
+<table>
+<tr><td>Position type</td><td>CORNER</td><td>Arrangement</td>
+    <td>Strap / grade beam (uniform pressure)</td></tr>
+<tr><td>Governing column l × b</td><td>300 × 230 mm</td>
+    <td>Boundary overhang</td><td>50 mm (column face on property line)</td></tr>
+<tr><td>Min area Af = P1/SBC</td><td>0.91 m²</td>
+    <td>Self weight</td><td>54 kN (RC + PCC + backfill)</td></tr>
+<tr><td><b>Footing L × B × D</b></td>
+    <td><b>1150 × 1150 × 625 mm</b></td>
+    <td>Effective depth d</td><td>567 mm</td></tr>
+<tr><td>Cantilever inward</td><td>950 mm</td>
+    <td>Cantilever across</td><td>985 mm</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>4. Bearing — IS 1904:2021 Cl 15 &amp; 18 &nbsp;|&nbsp; SBC = 300 kN/m² gross</h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Limit</th><th>Status</th></tr>
+<tr><td>Total vertical load on soil (Ptot)</td><td>326.6 kN</td><td>—</td><td>—</td></tr>
+<tr><td>Gross bearing pressure q = Ptot/(L×B)</td>
+    <td><b>246.99 kN/m²</b></td>
+    <td>≤ 300 kN/m²</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>Contact fraction (uniform strap pad)</td><td>100%</td><td>≥ 67%</td><td><span class="ok">PASS</span></td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>5. Depth — Punching Shear — IS 456 Cl 31.6</h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>Limit</th><th>Status</th></tr>
+<tr><td>ks = 0.5+βc (βc=short/long)</td>
+    <td>1.000</td>
+    <td>≤ 1.0</td><td>—</td></tr>
+<tr><td>τc,allow = ks·0.25·√fck</td>
+    <td>1250.0 kN/m²</td><td>—</td><td>—</td></tr>
+<tr><td>Critical perimeter b₀ (2-sided corner)</td>
+    <td>1.664 m</td><td>—</td><td>—</td></tr>
+<tr><td>Punching shear τv / τc,allow</td>
+    <td>248.0 / 1250.0 kN/m²</td>
+    <td>τv ≤ τc</td><td><span class="ok">PASS</span></td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>6. Flexure &amp; Steel — IS 456 Cl 34.2.3 &amp; Annex G-1.1</h2>
+<table>
+<tr><th>Direction</th><th>Moment Mu (kN·m)</th><th>Mu,lim (kN·m)</th>
+    <th>Ast req (mm²)</th><th>Provide (T16)</th><th>Ast prov (mm²)</th><th>Status</th></tr>
+<tr><td>Inward (along L, over width B=1150 mm)</td>
+    <td>192.26</td><td>1273.18</td>
+    <td>963</td>
+    <td><b>8 nos @ 150 mm c/c</b></td>
+    <td>1608</td>
+    <td><span class="ok">PASS</span></td></tr>
+<tr><td>Across (along B, over length L=1150 mm)</td>
+    <td>206.68</td><td>1273.18</td>
+    <td>1038</td>
+    <td><b>8 nos @ 150 mm c/c</b></td>
+    <td>1608</td>
+    <td><span class="ok">PASS</span></td></tr>
+<tr><td colspan=7 class="note">qu = 1.5 × q_avg = 370.48 kN/m² | Min steel 0.12% gross (IS 456 Cl 34.5.1) | T16 bars, spacing ≤ 200 mm</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>7. One-Way Shear — IS 456 Cl 33.2.4 (critical at d from column face)</h2>
+<table>
+<tr><th>Direction</th><th>Net projection (mm)</th><th>V (kN)</th>
+    <th>τv (kN/m²)</th><th>τc (kN/m²)</th><th>Status</th></tr>
+<tr><td>Inward (along L)</td>
+    <td>383</td>
+    <td>163.2</td>
+    <td>250.2</td><td>357.7</td>
+    <td><span class="ok">PASS</span></td></tr>
+<tr><td>Across (along B)</td>
+    <td>418</td>
+    <td>178.1</td>
+    <td>273.1</td><td>357.7</td>
+    <td><span class="ok">PASS</span></td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>8. Bearing at Column Base — IS 456 Cl 34.4 &nbsp;|&nbsp; Development Length — Cl 26.2.1</h2>
+<table>
+<tr><td>√(A1/A2)</td><td>2.000 (capped at 2.0)</td>
+    <td>Act. bearing 5934 kN/m² &lt; 22500 kN/m²</td>
+    <td><span class="ok">PASS</span></td></tr>
+<tr><td>Ld (T16 bar, tension)</td><td>602 mm</td>
+    <td>Avail inward 1028 mm (cantilever − cover + 8φ hook) / across 1063 mm</td>
+    <td><span class="ok">PASS</span></td></tr>
+</table>
+</div>
+
+<div class="res">
+<h2 style="background:transparent;padding:0;margin:0 0 4px">Summary — Group D &nbsp; FGD</h2>
+<b>FOOTING:</b> 1150 × 1150 × 625 mm |
+q = 247.0 / 300 kN/m² |
+Inward T16 — 8@150 / Across T16 — 8@150 |
+<span class="ok">PASS</span><br>
+<b>COLUMN:</b> 250×300 mm |
+GF: 6–T12 (0.91%) |
+FF: 6–T12 (0.91%) |
+Ties T8@192<br>
+<p class="note">SBC 300 kN/m² gross | M25/Fe415 | IS 456:2000 | NOT a construction document.</p>
+</div>
+</body></html>

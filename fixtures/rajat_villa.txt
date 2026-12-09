@@ -1,0 +1,31 @@
+# RAJAT VILLA — P-1042 — IS 456:2000
+# Columns
+COLUMN C1  size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=A1 group=CG-1 zone=Z3
+COLUMN C2  size=300x450 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=B1 group=CG-2 zone=Z3
+COLUMN C3  size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=C1 group=CG-1 zone=Z3
+COLUMN C4  size=300x525 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=A2 group=CG-3 zone=Z3
+COLUMN C5  size=300x525 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=C2 group=CG-3 zone=Z3
+COLUMN C6  size=300x525 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=A3 group=CG-3 zone=Z3
+COLUMN C7  size=300x525 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=C3 group=CG-3 zone=Z3
+COLUMN C8  size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=A4 group=CG-4 zone=Z3
+COLUMN C9  size=230x450 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=B4 group=CG-5 zone=Z3
+COLUMN C10 size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+10.500 grid=C4 group=CG-4 zone=Z3
+# Beams
+BEAM B1  size=230x450 grade=M25 steel=Fe415 from=A1 to=B1 load=UDL18 support=C1,C2 group=BG-1
+BEAM B2  size=230x450 grade=M25 steel=Fe415 from=B1 to=C1 load=UDL18 support=C2,C3 group=BG-1
+BEAM B3  size=230x300 grade=M25 steel=Fe415 from=A1 to=A2 load=UDL12 support=C1,C4 group=BG-2
+# Slab
+SLAB S1  type=2WAY span=4200x3810 thick=125 grade=M25 steel=Fe415 support=B1,B2,B3,B1 load=DL1.5,LL2.0 group=SG-1
+# Footings
+FOOTING F1  size=1400x1300x775  grade=M25 steel=Fe415 under=C1 sbc=300 depth=+1.800 group=FG-1
+FOOTING F2  size=2200x1900x600  grade=M25 steel=Fe415 under=C2 sbc=300 depth=+1.800 group=FG-2
+# Grouping
+@GROUP COLUMNS auto tiers=2 by=load_band drift=0.05 group=CG-*
+@GROUP FOOTINGS auto sbc_band=25 group=FG-*
+# Sheets
+@SHEET ADD type=COL_SCHEDULE scope=ALL project=P-1042 include_in=A,B
+@SHEET ADD type=FOOTING_SCHEDULE scope=ALL project=P-1042 include_in=A,B
+@SHEET ADD type=FOOTING_DETAIL scope=FG-1 scale=1:10 include_in=A
+# Binders
+@BINDER BUILD A project=P-1042 rev=R1 title="Design and Detailing Set" pdfa=2b sign=false
+@BINDER BUILD B project=P-1042 rev=R1 title="Construction Issue Set" sign=false

@@ -1,0 +1,185 @@
+# RAJAT VILLA — STRUDS session state (for resume after context reset)
+
+## Project
+- File: `C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\RAJAT.bld`
+- Building: 4-storey G+3 RCC, plan 7.62m(X) x 12.19m(Y), floor height 3.3m
+- Grid: 3 X-lines @3.81 (2 bays), 4 Y-lines @4.0633 (3 bays) = 6 slab panels ~3.81x4.06
+- Columns: 10 PERIMETER ONLY (2 interior nodes skipped). Beam 230x450, Column 230x450 (preliminary). M20/Fe415. Brick wall 230mm. Office loads. Isolated footings — 9 of 10 ECCENTRIC.
+- STRUDS skeleton already: Floor1-4, h=3.3, levels 3.3/6.6/9.9/13.2 (level=top of storey, foundation=0)
+
+## Done so far (in RAJAT.bld)
+- GF=Floor1: user drafted 12 nodes + 17 beam elements (full beam grid)
+- Sections defined: CSec1(default), B230x450, C230x450
+- B230x450 attached to ALL elements (beams) via Attach Section>ALL
+- M20 attached to ALL elements via Attach Material>ALL
+- Section Define dialog IDs: New=2275 Save=2316 Close=3188 Name=2282 b=1 D=2
+- Attach Section dlg: combo=2271, ALL=2385, Close=2388, Auto=3010, Yes=3002 No=3004 Stop=3003, Column below Node=1059
+- Attach Material dlg: combo=1520, ALL=2385, Close=2388
+
+## TODO (in order)
+1. Columns: Set Floor dlg = ComboBox(id varies, CB_GETCOUNT=0 via API — owner-drawn) + OK=1000 Cancel=1001; click OK defaults to current floor. Create>Building>Column>Auto Add (40573) shows NO dialog — likely enters node-pick mode on viewport OR adds silently — VERIFY via Inquire>Count>Column (40453)/Display>Lists (40601-40605). Need node coords for 10 perimeter of 12 (skip 2 interior). Get coords via Inquire>Details>Node (40399) or by parsing node browser dlg (#32770 inside doc with Static+ListBox+Show btn — ListBox was empty, click Show then LB_GETTEXT may list nodes). NOTE: Inquire>Count (40453) and Details>Node (40399) produced NO new windows — output likely goes to doc report pane/status bar (missed by EnumWindows) or needs viewport pick first. Auto Add column DID add data silently: File>Save grew RAJAT.bld 16626→17820 bytes (likely columns at ALL 12 nodes incl. 2 interior — must delete interior cols later or redo). Then attach C230x450 to columns.
+2. Slab properties: check slabs exist; set thickness ~125mm, LL office ~4kN/m2, floor finish ~1.5 (Create>Building>Slab>Rectangular 40517 or Modify>Slab>Properties 40588)
+3. Walls: Create>Building>Wall>Define 40547 (230mm BRK, h~3.0-3.3) then Attach 40557 to beams (Auto Y/N)
+4. Copy Floor1 plan to Floor2,3,4: Modify>Building>Skeleton>Copy (dialog) or Modify>Building>All>Copy 40642; then Set Floor (40524) each and attach C230x450 + wall
+5. Load>LoadCases>SpaceFrame 40634 select cases; Load>Self Weight 45009 ON
+6. Analysis>Analysis options 40019, Perform Analysis 40031
+7. Mode>RCC Design 40207; Design Parameters 40187; Design All 40390; Slab/Beam/Column/Footing submenus (menu_ids.json)
+8. Footing: RCC Design>Footing>New 40013, Grouping>Individual Footing; 9/10 eccentric — check eccentricity handled
+9. File>Save As 57604 keep in RAJAT VILLA; export .std via File>Export>Staad 40262 if wanted; reports via RCC Design>*>Reports/HTML Reports/Drafting
+
+## Tech notes
+- Drive STRUDS via WM_COMMAND: win32gui.PostMessage(hwnd,0x0111,ID,0); hwnd via struds_ui.hwnd()
+- Activate doc: WM_MDIACTIVATE(0x0226) to MDIClient with doc hwnd
+- Dialogs: SetForegroundWindow first; read via EnumChildWindows/UIA; set text WM_SETTEXT 0x000C; buttons BM_CLICK 0x00F5 or pyautogui click center
+- Command IDs: menu_ids.json | helper: struds_ui.py | runbook: my-methodology.md | manual: C:\Users\Rajkumar\Downloads\struds_help\
+- Attach Section/Material produce NO dialog unless single clean doc active — ensure one doc
+- STRUDS crashes/exits if all docs closed — relaunch strudwin.exe, reopen RAJAT.bld via File>Open 57601
+
+## Extra IDs (from menu_ids.json)
+- Inquire>Count on level: Slabs=40667 Elements=40666 Columns=40668 Nodes=40665 — output not visible as window (check report pane/status bar)
+- Inquire>Details: Slab=40671 Element=40670 Node=40669 Grid=40644 Wall=45005
+- Display>Lists: Slab=40598 Beam=40043 Node=40601 Material=40602 Section=40603 Load=40604 Wall=40089; qty reports 40144-40146
+- Display>Grid: X=40623 Y=40625 Inclined=40622 Curved=40672
+- Analysis IDs etc in menu_ids.json; RCC Design submenu items all disabled until Mode>RCC Design active
+
+## BREAKTHROUGH: .std export reveals actual model
+- RAJAT.std (STAAD text) exported OK via File>Export>Staad 40262 → Space Frame radio(1130)+OK(1)
+- Nodes: 22 total. Ground z=0: nodes 1-10 (PERIMETER ONLY, 2 interior nodes absent). Floor1 z=3.3: nodes 11-22 (12 nodes)
+- Plan: X={5.569,9.379,13.189} (3.81 bays), Z={-9.734,-13.794,-17.854,-21.914} (4.06 bays)
+- Columns ALREADY EXIST: members 3,6,9,13,16,18,22,24,26,27 = 10 cols ground→floor1. Auto Add worked perfectly (only 10 base nodes exist)
+- Beams: 17 members on floor1, props YD0.450 ZD0.230
+- Column props show YD0.230 ZD0.300 — VERIFY section is C230x450 not 230x300
+- Loads already on beams: SELFWEIGHT Y -1 + TRAP/UNI ~7.86 kN/m (slab loads transferred, DL+finish)
+- SUPPORTS 1-10 FIXED
+- Upper floors 2-4 still EMPTY — need copy from Floor1
+
+## Floor copy commands
+- Modify>Building>All>Copy = 40642 (copies whole floor incl slabs/beams/columns)
+- Modify>Building>Skeleton submenu exists (Copy/Insert/Paste/Delete/Rename/Detail/Column Offset/Set Offset/Grid Lines/Insert Layer/Auto Column) — IDs not yet extracted; find via menu_ids.json keys or re-dump
+- Export Staad: File>Export>Staad=40262, dlg: SpaceFrame radio=1130, OK=1, then 'generation complete' dlg OK=2
+- After each major step: File>Save=57603; re-export .std to verify (RAJAT.std in RAJAT VILLA)
+- Column section check: .std showed YD0.230 ZD0.300 for cols — verify C230x450 attached (Attach Section with 'Column below Node' btn=1059 targets cols under nodes)
+
+## MODEL STATE VERIFIED (.std export)
+- 58 nodes: Y=0:10 (perimeter), 3.3/6.6/9.9/13.2:12 each. 108 members.
+- Beams: YD0.450 ZD0.230 OK. Columns: YD0.230 ZD0.300 = WRONG (need 230x450) — attach C230x450 to all columns all floors via Create>Building>Properties>Attach>Section, select C230x450, use 'Column below Node' btn (1059) or ALL
+- Floor copy DONE via Modify>Building>Skeleton(40167)>Copy btn(1194)>dlg 'Copy Multiple Floors': combo2000=Floor1 src, lb1126 select Floor2/3/4 (LB_SETSEL unreliable — use pyautogui clicks ~20px items), OK=1
+- Skeleton dlg id=40167, Copy btn ctrlid=1194, listview=1018
+- Next: column section fix, walls(230mm brick), loads verify all floors, LoadCases(40634?), Analysis opts(40019)/Perform(40031), Mode>RCC Design(40207), DesignParams(40187), DesignAll(40390), Footing submenu, reports
+
+## LATEST (context reset point)
+- STRUDS CLOSED/crashed after 'Column below Node' click at (841,352) — attach result UNKNOWN, .std not re-verified
+- Column section attach via 'Column below Node'(1059) enters node-pick mode; single click at viewport center closed dialog — may have attached C230x450 to ONE column only, or cancelled
+- Attach Section dlg: combo2271(C230x450 selected via ComboLBox item click), 'Column below Node'=1059, ALL=2385, Close=2388, Auto=3010
+- ComboLBox dropdown: items at 13px each, click item center; combo shows selection via WM_GETTEXT
+- RELAUNCH: strudwin.exe → STARTUP/FOPEN dlg → open RAJAT.bld in RAJAT VILLA; verify column sections via .std (cols should be YD0.230 ZD0.450 if attach worked, else redo for all 40 col members)
+- STILL TODO: column sec verify/fix, 230mm walls, loads all floors, LoadCases, Analysis, RCC Design, Footing(9/10 ecc), reports→RAJAT VILLA
+
+## RESUME POINT (post-summarization)
+- STRUDS RUNNING, RAJAT.bld open (title '- RAJAT'), hwnd via struds_ui.hwnd()
+- Model: 58 nodes/108 members verified earlier; beams 450x230 OK; columns STILL 230x300 (C230x450 attach FAILED — 'Column below Node' needs per-node clicks, one click closed dlg w/o effect)
+- .std export BROKEN now: dialog opens, OK clicked, no file written (was working before crash). Try: select SpaceFrame radio(1130) via pyautogui click THEN OK; or check export writes to different dir; or skip .std verify and trust STRUDS internal state
+- Column fix alternatives: Attach Section>Range(2399) by member numbers, or Auto(3010) walk, or re-do 'Column below Node' clicking each perimeter node at each level
+- REMAINING: cols 230x450, walls 230mm, loads verify, LoadCases~40634, Analysis 40019/40031, RCC Design 40207/40187/40390, Footing, reports→RAJAT VILLA
+
+## CRITICAL: floor copy was LOST (unsaved when crash happened)
+- Reopened .bld has ONLY Floor1 geometry (27 members). 4-floor skeleton exists but floors 2-4 EMPTY.
+- MUST REDO floor copy: Modify>Building>Skeleton(40167) → Copy btn(1194) → 'Copy Multiple Floors' dlg: combo2000 src=Floor1(default ok), lb1126 select Floor2+Floor3+Floor4 via pyautogui clicks (items ~20px each at rect(499,329,678,391): y≈339,359,379 ctrl+click for multi), OK btn(1) pyautogui click. Then File>Save 57603 IMMEDIATELY.
+- .std export WORKS via pyautogui clicks: File>Export>Staad(40262) → click SpaceFrame radio(1130) → OK(1) → complete dlg OK(2). Writes RAJAT.std beside .bld.
+
+## STRUCTURE COMPLETE & SAVED (verified via .std)
+- All 5 levels populated: 0(10 nodes),3.3/6.6/9.9/13.2(12 each)=58 nodes, 108 members
+- .bld=52234 bytes saved. .bak auto-backup exists (restore via cp .bak .bld if corruption)
+- Floor copy trick: Copy Multiple Floors dlg listbox items are 13px tall at TOP of lb (client y=i*13+6.5, screen y=lbTop+3+i*13+7); single plain click selects ONE floor only
+- STRUDS crashes occasionally → relaunch strudwin.exe, File>Open path typing, restore .bak if .bld=0bytes
+- REMAINING: (1) column sec 230x300→230x450 via Attach Section>C230x450>'Column below Node' per node OR find batch method; (2) walls 230mm; (3) verify loads all floors; (4) LoadCases; (5) Analysis; (6) RCC Design+footing; (7) reports
+
+## BLOCKERS & NEXT STEPS (fresh context needed)
+- Set Column Dimensions dlg (Create>Building>Column>Set Parameters=40628): edits 2152=MinWidth,2157=MinDepth,2158=Increment,2165=IncAfterFloors; radios Both=3132/Constant=3133; OK WON'T close via clicks/Enter/WM_COMMAND — try Tab+Enter, or spacebar on focused OK, or click via UIA Invoke pattern
+- SpaceFrame Generate (View>SpaceFrame>Generate=40646) ran silently but Analysis Options lists stayed EMPTY → likely needs column params set first (manual: 'provide column sizes via BUILDING-COLUMN-SET PARAMETERS')
+- Analysis Options dlg: checkboxes Planegrid=1206/Planeframe=1074/Spaceframe=1075/PlaneTruss=1076 via BM_SETCHECK(0x00F1,1); lists populate only after SpaceFrames exist; OK=1 Cancel=2
+- LoadCases DL+LL already selected. Analysis: options=40019 perform=40031. RCC: Mode>RCC Design then DesignParams=40187 DesignAll=40390
+- Column section still 230x300 in .std (cols need 230x450): fix via Set Column Dimensions THEN regenerate space frame, OR Attach Section>C230x450>'Column below Node'(1059)+click nodes
+- STRUDS unstable: crashes ~every few ops; always File>Save(57603) after each success; .bak auto-backup restores via cp
+
+## SESSION 2 UPDATE (extension slabs done)
+- Added 8 rectangular slabs 3.81x1.0m on FRONT (7.62m side, y=-9.734) of ALL 4 floors via Create>Building>Slab>Rectangular command-line coords:
+  - Slab A bay: first point '5.569 -9.734', size '3.81 1.0' (extends +Y to -8.734)
+  - Slab B bay: first point '9.379 -9.734', size '3.81 1.0'
+  - Method: View>FloorPlan>Set Floor (combo id 1816) to switch floor, then menu 40517 + hwnd id1505 edit box
+- Save works: File>Save (57603), must dismiss 'Section Not attached' warnings (check id1073 'Don't display' + OK id1), file writes after ~3s. RAJAT.bld=63836 bytes.
+- 'Section Not attached to element 18/19/21 on Floor 1/2' warnings = beams missing section (from floor copy or new slab edges). Non-fatal for save but MUST fix before analysis: attach B230x450 to all elements per floor.
+- STAAD export menu id 57703 did NOT fire (no new .std). Re-verify later.
+- Remaining: fix unattached beam sections -> wall loads 230mm -> self wt -> SpaceFrame>Generate(40646) -> Analysis -> Mode>RCC Design -> RCC Design>Design All(40390) -> footing (9/10 eccentric) -> reports -> save.
+
+## SESSION 2 BLOCKER (space frame won't generate clean)
+- Attached B230x450 to ALL beam elements on ALL 4 floors via Attach Section palette (40612, combo 0x8df idx1, ALL btn 0x951, confirm Yes-to-All 0x3e8). Reported "Sections are attached to all elements".
+- STILL: View>SpaceFrame>Generate (40646) warns "Section Not attached to element 18..24 on Floor 1/2/3(/4)" = 7 elems/floor, 21+ total. These are the AUTO edge/slab elements created by the 8 extension slabs (Create>Building>Slab>Rectangular, cmd Edit hwnd id1505). They are NOT normal beams - beam-section attach does NOT cover them.
+- Tried Attach Default Flat Slab Section (40261) - ran silently, no effect.
+- Section library has ONLY beam/col sections (CSec1,B230x450,C230x450,Sec4,CSec5,CSec6) - NO slab section exists. Likely need to CREATE a slab/flat-slab section then attach, OR these edge elems need manual section pick.
+- SpaceFrame>Generate DOES complete (CLEARED ~34s) despite warnings, BUT Analysis Options Spaceframe listboxes are EMPTY => space frame model likely NOT actually generated => Perform Analysis (40031) opens Analysis Options ( radios Planegrid/Planeframe/Spaceframe/PlaneTruss ) with "At least one Structuretype should be selected" because no spaceframes exist.
+- Self Weight applied OK (Load>Self Weight 45009, checkbox 0xc36, OK 0x3e8).
+- KEY MENU IDS saved in menus_full.txt (580 cmds). Critical: Perform Analysis=40031, RCC Design mode=40207, Set Structure Type Spaceframe=40190, Design Parameters=40187, Design All=40390, Footing New=40013/Individual=40233/ViewDesign=40230, Reports under /Results and /RCC Design/*/Reports.
+- NEXT: create slab section OR attach proper section to elems 18-24 -> regenerate space frame -> Analysis Options select Spaceframe -> Perform Analysis -> Mode>RCC Design -> Design All -> Footing -> Reports -> Save.
+- .bld currently 63836 bytes saved WITH extension slabs. STRUDS stable, hwnd~264194 (re-fetch via struds_ui.hwnd()).
+
+## SLAB 7&8 POSITION (user: move adjacent to S1&S2 = front pair y=-9.734)
+- Extension slabs already placed adjacent to front pair: SlabA X5.569-9.379, SlabB X9.379-13.189, both Y -9.734(front edge shared w/ S1,S2) -> -8.734 (1m out). Geometry = already adjacent, no gap.
+- If user sees them NOT adjacent in STRUDS, likely a visual/ID issue - verify node coords at y=-8.734 & y=-9.734.
+- STAAD export menu id = 40262 (File>Export>Staad file), dialog has Space Frame radio 0x46a. Export was flaky (dialog handle died) - .std still stale 07:04.
+
+## WALL TASK (230mm brick on all beams, all floors)
+- Beam sections B230x450 ALREADY attached to all beams all floors (verified "Sections are attached to all elements"). DONE.
+- Wall Define dialog (Create>Building>Wall>Define id40547, dlg 'Wall Define'): fields Name(0x662) WallID Thickness(0x627 mm) Height edits(0x45f..) Density(0x64a kN/m3) Material combo(0x5f6: BRK=brick idx0,CHL,CSL,Siporex,Stone,RCC WALL) Rate(0x711) buttons New(0x5e3) Save(0x428) Define(0x3e8) Close(0x3e9) AddToCustom(0x503) LoadCustom(0x4a9). Wall list listbox 0x675.
+- ATTEMPTED W230/230mm/3.3m/20kN/m3/BRK but wall list stayed EMPTY -> define not completing. Likely need: click New FIRST then fields enable, OR WallID required, OR height uses H2/H3/H4 segment fields not single height.
+- NEXT: figure correct Wall Define sequence (maybe WallID auto, need all H fields, or 'Add to Custom Walls'), THEN Wall>Attach (40557) / Wall>Attach-to-beam per floor x4. Walls go on PERIMETER beams only (10-col footprint), not interior.
+
+## SLAB VISIBILITY - user can't see ext slabs in plan
+- Inquire>Count on level>Slabs (40667) => "No of Slabs On Current Level: 8" = 6 main + 2 ext slabs CONFIRMED in model on current floor. Slabs EXIST.
+- User not seeing them = VIEW issue likely: (a) viewing wrong floor, (b) extension is 1m strip beyond front edge y=-9.734->-8.734 may need zoom-out, (c) plan needs refresh/redraw.
+- Tell user: check Floor1-4 plan, zoom out to include 1m projection beyond front edge, or View>Refresh.
+
+## SLAB VISIBILITY ROOT CAUSE (likely)
+- User: ext slabs NOT visible in plan though Inquire>Count showed 8 slabs/current level (6 main+2 ext).
+- LIKELY: ext slabs EXIST in model but DON'T RENDER because elements 18-24 (the ext slab/edge elements) have NO section attached - same elements causing "Section Not attached" warnings that block SpaceFrame>Generate.
+- FIX = attach proper SLAB section to elements 18-24 (need to CREATE a slab/flat-slab section first - section library only has beam/col sections CSec1,B230x450,C230x450,Sec4-6). Once sectioned, slabs render in plan AND space frame generates.
+- PRIORITY: create slab section -> attach to ext slab elements -> slabs become visible + space frame works.
+
+## !!! CRITICAL: SLAB COORDS WRONG - slabs placed FAR from building
+- User: "3D ME DUR DIKH RAHI HAI SLABS" = slabs exist but FAR from building => my coords used STAAD-EXPORT node coords (X5.5-13.2,Y-9.7--21.9) which have DIFFERENT ORIGIN than STRUDS internal coords. STRUDS building likely near origin (small coords). => 8 slabs misplaced far away.
+- FIX NEXT SESSION:
+  1. DELETE 8 bad slabs: Modify>Building>Slab>Delete (40585) or Multiple(40084) - select all ext slabs.
+  2. Get REAL STRUDS node coords: Inquire>Details>Node OR check building skeleton/grid - STRUDS coords likely start near 0. Front edge Y and X-bay coords needed.
+  3. Recreate slabs with CORRECT coords adjacent to front slabs (S1,S2).
+- STRUDS slab create: Create>Building>Slab>Rectangular (40517), cmd Edit hwnd~id1505, type 'X Y' Enter then 'dx dy' Enter, Slab Properties dialog.
+
+## !!! CORRECT STRUDS NODE COORDS (from user) - FIX SLABS
+- Front-left node (S1 corner) = X 5.569, Y +9.734  (STRUDS uses +Y; STAAD export had -9.734 => my slabs went to WRONG side/far)
+- Building: X 5.569->13.189 (7.62m, 2 bays @3.81: split at 9.379), Y front=9.734 extending to ~-2.45 (12.19m, 3 bays @~4.06)
+- CORRECT ext slab coords (front, project +Y beyond 9.734):
+   SlabA left : first pt '5.569 9.734' size '3.81 1.0'  -> Y 9.734->10.734
+   SlabB right: first pt '9.379 9.734' size '3.81 1.0'  -> Y 9.734->10.734
+   on Floor1-4 via Set Floor (40524 combo1816), Create>Slab>Rect (40517) cmdEdit id1505
+- FIRST delete 8 bad slabs (Modify>Slab>Delete 40585) - they are far away at wrong -Y coords.
+
+## PROGRESS: project reopened + verified
+- STRUDS relaunched, RAJAT auto-opened as MDI doc "RAJAT:2" (2950234). Inquire>Count slabs => 8 on current level/floor (6 main + 2 BAD ext). Model confirmed loaded.
+- Correct coords confirmed: front-left node (5.569, +9.734). Bad slabs at wrong -Y (~ -8.7..-9.7) below building.
+- TODO next: delete 2 bad ext slabs/floor (Modify>Slab>Delete 40585, window-select region Y~-9 or by ID), then Create>Slab>Rect (40517) cmdEdit id1505 with '5.569 9.734'+'3.81 1.0' and '9.379 9.734'+'3.81 1.0' on each Floor1-4. Then save 57603.
+
+## FOOTING DESIGN OUTPUT (generated)
+- Created `RAJAT VILLA\FOOTING DESIGN\` with `index.html`, `ECCENTRIC FOOTING DESIGN.html`, per-footing `FG*_DESIGN.html`, `FOOTING DESIGN SUMMARY.csv`, and `footing.gif`.
+- Scope: FG2 excluded per user instruction; FG1 + FG3–FG10 (9 eccentric footings) extracted from `DETAILED FOOTING DESIGN.html` / `RAJATFDT.html`.
+- Summary check: all nine show full contact with positive minimum working pressure; kern index column uses root-folder eccentric footing logic K = 6|ex|/L + 6|ey|/B.
+- Regenerate with `python generate_footing_design.py` from the ECCENTRIC FOOTING root.
+- IMPORTANT LIMITATION: `generate_footing_designs.py` / `FG*.html` reproduce STRUDS centered isolated-footing logic (`(L-l)/2`, `(B-b)/2` projections). They do NOT place the column at a footing edge/corner or enforce the plot boundary. Treat current footing reports as centered eccentric-load footings, not edge/corner eccentric footings, until redesigned.
+
+## Edge/corner footing status (2026-10-18)
+- User clarified intended geometry: FG1, FG3, FG4, FG5, FG6, FG7, FG9 = column at edge of pad; corner pair interpreted as FG8 + FG10 (user wrote FG8 and FG9, but FG9 was already listed as edge and FG8/FG10 are the identical small footings — confirm if literal FG8+FG9 was intended).
+- Root-folder generators (`generate_footing_design.py`, `generate_footing_designs.py`) and the STRUDS `DETAILED FOOTING DESIGN.html` use CENTERED column projections `(L-l)/2`, `(B-b)/2`; they do NOT model column-at-edge/corner pads and are not plot-boundary safe.
+- Prototype `generate_edge_footing_designs.py` was added to model column offset + rigid-footing biaxial pressure incl. footing/soil self-weight, but it is NOT validated: edge/corner pads require much larger sizes, ultimate-load pressure/depth checks were not fully enforced, and exact edge direction/plot boundary is still required. Do not use its partial outputs for construction.
+- Still needed for accurate edge/corner design: FG→column node/edge-direction map (or confirmation to derive from RAJAT.std perimeter), whether SBC=250 kN/m² is net or gross, soil/embedment depth for self-weight, and confirmation of corner pair FG8+FG10 vs FG8+FG9.
+
+## MANUAL UPDATE (user)
+- Slabs were DETACHED/DELETED manually in STRUDS.
+- Re-verify slab/beam loads and column sections (C230x450) via .std export before analysis; footing outputs remain STALE until re-analysis.

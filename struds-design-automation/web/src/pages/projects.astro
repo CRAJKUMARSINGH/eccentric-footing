@@ -1,0 +1,75 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Projects — STRUDS" desc="Portfolio status across all projects.">
+  <main class="mx-auto max-w-6xl px-5 py-12 font-mono text-sm">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold">Projects</h1>
+        <p class="mt-1 text-dim">Status is derived from checks, reviews and issues — never typed.</p>
+      </div>
+      <div class="flex gap-2">
+        <input id="q" placeholder="filter" class="rounded border border-edge bg-slate1 px-3 py-2" />
+        <select id="status" class="rounded border border-edge bg-slate1 px-3 py-2">
+          <option value="">all</option>
+          {["DRAFT","FAILED","CHECKED","IN_REVIEW","CLEARED","ISSUED","ARCHIVED"].map((s) => (
+            <option value={s}>{s}</option>
+          ))}
+        </select>
+      </div>
+    </div>
+
+    <div id="counts" class="mt-6 flex flex-wrap gap-2 text-xs"></div>
+
+    <table class="mt-6 w-full text-left">
+      <thead class="border-b border-edge text-dim">
+        <tr>
+          <th class="py-2">ID</th><th class="py-2">Name</th><th class="py-2">Rev</th>
+          <th class="py-2">Sheets</th><th class="py-2">Steel kg</th>
+          <th class="py-2">Status</th><th class="py-2"></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const TONE = {
+      slate: "bg-slate-700", red: "bg-red-700", amber: "bg-amber-700",
+      blue: "bg-blue-700", emerald: "bg-emerald-700", violet: "bg-violet-700",
+      grey: "bg-slate-800",
+    };
+
+    async function load() {
+      const p = new URLSearchParams({ status: $("status").value, q: $("q").value });
+      const d = await (await fetch(`/api/projects?${p}`)).json();
+      $("counts").innerHTML = Object.entries(d.counts)
+        .map(([k, v]) => `<span class="rounded border border-edge px-2 py-1">${k} ${v}</span>`)
+        .join("") + `<span class="rounded border border-edge px-2 py-1">steel ${d.steel_kg} kg</span>`;
+      $("rows").innerHTML = "";
+      for (const r of d.rows) {
+        const tr = document.createElement("tr");
+        tr.className = "border-b border-edge";
+        tr.innerHTML = `
+          <td class="py-2"><a href="/review?project=${r.id}&rev=${r.latest}" class="text-steel">${r.id}</a></td>
+          <td class="py-2">${r.name}</td>
+          <td class="py-2">${r.latest || "—"}</td>
+          <td class="py-2">${r.sheets}</td>
+          <td class="py-2">${r.steel_kg}</td>
+          <td class="py-2"><span class="rounded px-2 py-1 text-xs text-white ${TONE[r.tone]}">${r.status}</span></td>
+          <td class="py-2 text-right">${r.status === "ARCHIVED" ? "" : `<button data-p="${r.id}" class="text-xs text-dim hover:text-paper">archive</button>`}</td>`;
+        $("rows").append(tr);
+      }
+      $("rows").querySelectorAll("button").forEach((b) =>
+        b.addEventListener("click", async () => {
+          await fetch(`/api/projects/${b.dataset.p}/archive`, { method: "POST" });
+          load();
+        }));
+    }
+
+    $("q").addEventListener("input", load);
+    $("status").addEventListener("change", load);
+    load();
+  </script>
+</Base>

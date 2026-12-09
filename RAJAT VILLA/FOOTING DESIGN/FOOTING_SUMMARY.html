@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Footing Design Summary — RAJAT VILLA</title>
+<style>
+body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:24px;color:#222}
+h1{font-size:14px;color:#1a1a8c;margin:4px 0 8px}
+h2{font-size:12px;color:#8b0068;border-bottom:1px solid #d0a0d0;padding-bottom:2px;margin:10px 0 4px}
+table.d{border-collapse:collapse;width:100%;margin-bottom:0}
+table.d td,table.d th{padding:4px 10px;vertical-align:top;border:1px solid #ddd}
+table.d th{background:#f0e8f8;font-weight:bold;text-align:left}
+table.d tr:nth-child(even) td{background:#faf5ff}
+.box{border:1px solid #d090d0;padding:8px 10px;margin-bottom:12px;border-radius:4px}
+.sum{border:2px solid #8b0068;padding:10px;margin:14px 0;background:#fff8ff;border-radius:4px}
+.strap{border:2px solid #d06000;padding:10px;margin:14px 0;background:#fffaf0;border-radius:4px}
+.ok{color:#006600;font-weight:bold}
+.warn{color:#8b4000;font-weight:bold}
+.note{font-size:10px;color:#555}
+.badge{font-weight:bold;padding:2px 8px;border-radius:3px;font-size:10px}
+.interior{background:#d0f0d0;color:#004000;border:1px solid #008000}
+.edge{background:#fff0d0;color:#8b4000;border:1px solid #d0a000}
+.corner{background:#ffd0d0;color:#800000;border:1px solid #cc0000}
+hr{border:0;border-top:1px solid #c090c0;margin:8px 0}
+.hdr{color:#5c0092;font-weight:bold}
+pre.asc{background:#111;color:#0f0;padding:10px;font-size:11px;line-height:1.5;
+        border-radius:4px;display:inline-block;min-width:380px}
+
+table.d td,table.d th{padding:5px 8px}
+</style></head><body>
+<h1>RAJAT VILLA — Footing Design Summary</h1>
+<p>IS 456:2000 (LSM) | SBC = 250 kN/m² | M20 / Fe415 | #10mm footing bars | Date: 08/12/2026</p>
+
+<div style="border:2px solid #d06000;padding:10px;margin-bottom:16px;background:#fffaf0;border-radius:4px">
+<b>Design approach (industry standard):</b><br>
+All 10 footings are designed as <b>symmetric isolated footings</b> with the column at the centroid.<br>
+9 boundary column footings (FG1,FG3–FG10 except FG2) are connected by <b>strap beams</b>
+that transfer eccentricity moments to adjacent interior footings.<br>
+FG2 is the only interior concentric footing — no strap beam required.<br>
+This approach is per IS 456:2000, SP-34, NBC 2016 and is the standard Indian practice for
+G+3 residential buildings at plot boundaries. All footings have <b>full bearing</b> (q_min &gt; 0).
+</div>
+
+<table class="d">
+<thead><tr>
+  <th>Footing</th><th>Type</th><th>Col X×Y (mm)</th>
+  <th>P1/Pu1 (kN)</th><th>L×B (mm)</th><th>D/Dmin (mm)</th>
+  <th>q_max/q_min (kPa)</th><th>Bars L/B</th>
+  <th>Strap Beam</th><th>Status</th>
+</tr></thead>
+<tbody><tr>
+  <td><a href="FG1.html">FG1</a></td>
+  <td><span class="badge corner">CORNER</span></td>
+  <td>300×230</td>
+  <td>509 / 764</td>
+  <td><b>1450×1525</b></td>
+  <td>675/150</td>
+  <td>246.4 / 214.6</td>
+  <td>#10-12@129 / #10-12@122</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG2.html">FG2</a></td>
+  <td><span class="badge interior">INTERIOR</span></td>
+  <td>450×380</td>
+  <td>1182 / 1773</td>
+  <td><b>2200×2275</b></td>
+  <td>750/150</td>
+  <td>246.4 / 214.6</td>
+  <td>#10-20@114 / #10-19@116</td>
+  <td>—</td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG3.html">FG3</a></td>
+  <td><span class="badge corner">CORNER</span></td>
+  <td>300×230</td>
+  <td>509 / 764</td>
+  <td><b>1450×1525</b></td>
+  <td>675/150</td>
+  <td>246.4 / 214.6</td>
+  <td>#10-12@129 / #10-12@122</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG4.html">FG4</a></td>
+  <td><span class="badge edge">EDGE</span></td>
+  <td>450×380</td>
+  <td>917 / 1376</td>
+  <td><b>1975×2050</b></td>
+  <td>675/150</td>
+  <td>249.0 / 215.0</td>
+  <td>#10-16@129 / #10-16@124</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG5.html">FG5</a></td>
+  <td><span class="badge edge">EDGE</span></td>
+  <td>450×380</td>
+  <td>917 / 1376</td>
+  <td><b>1975×2050</b></td>
+  <td>675/150</td>
+  <td>249.0 / 215.0</td>
+  <td>#10-16@129 / #10-16@124</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG6.html">FG6</a></td>
+  <td><span class="badge edge">EDGE</span></td>
+  <td>450×380</td>
+  <td>942 / 1412</td>
+  <td><b>2000×2075</b></td>
+  <td>675/150</td>
+  <td>249.0 / 215.5</td>
+  <td>#10-17@123 / #10-16@126</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG7.html">FG7</a></td>
+  <td><span class="badge edge">EDGE</span></td>
+  <td>525×305</td>
+  <td>942 / 1412</td>
+  <td><b>1925×2150</b></td>
+  <td>675/150</td>
+  <td>249.0 / 215.5</td>
+  <td>#10-17@128 / #10-15@130</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG8.html">FG8</a></td>
+  <td><span class="badge corner">CORNER</span></td>
+  <td>300×230</td>
+  <td>300 / 450</td>
+  <td><b>1150×1200</b></td>
+  <td>525/150</td>
+  <td>248.0 / 215.0</td>
+  <td>#10-8@156 / #10-8@149</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG9.html">FG9</a></td>
+  <td><span class="badge edge">EDGE</span></td>
+  <td>450×230</td>
+  <td>792 / 1187</td>
+  <td><b>1775×2000</b></td>
+  <td>675/150</td>
+  <td>249.0 / 215.0</td>
+  <td>#10-16@126 / #10-14@128</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr><tr>
+  <td><a href="FG10.html">FG10</a></td>
+  <td><span class="badge corner">CORNER</span></td>
+  <td>300×230</td>
+  <td>300 / 450</td>
+  <td><b>1150×1200</b></td>
+  <td>525/150</td>
+  <td>248.0 / 215.0</td>
+  <td>#10-8@156 / #10-8@149</td>
+  <td><a href="STRAP_BEAM_DESIGN.html" style="color:#d06000">Strap Beam ✓</a></td>
+  <td style="color:green;font-weight:bold">ALL SAFE</td>
+</tr></tbody>
+</table>
+<p style="font-size:10px;color:#555;margin-top:10px">
+Bars along L span across B; bars along B span across L. All bars bent to top with L-hooks.<br>
+Footing is sloped (depth D at column face, Dmin at toe). Column starter bars 16mm dia.<br>
+See <a href="STRAP_BEAM_DESIGN.html">STRAP_BEAM_DESIGN.html</a> for full strap beam schedule and construction notes.
+</p>
+</body></html>

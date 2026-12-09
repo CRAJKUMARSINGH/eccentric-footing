@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>FGP-E — Rear Corner Columns | RAJAT VILLA</title>
+<style>
+body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:24px}
+h1{font-size:14px;color:#1a1a8c;margin:4px 0 8px}
+h2{font-size:12px;color:#8b0068;border-bottom:1px solid #d0a0d0;padding-bottom:2px;margin:10px 0 4px}
+table.d{border-collapse:collapse;width:100%;margin-bottom:4px}
+table.d td,table.d th{padding:4px 10px;vertical-align:top;border:1px solid #ddd}
+table.d th{background:#f0e8f8;font-weight:bold;text-align:left}
+table.d tr:nth-child(even) td{background:#faf5ff}
+.box{border:1px solid #d090d0;padding:8px 10px;margin-bottom:12px;border-radius:4px}
+.sum{border:2px solid #8b0068;padding:10px;margin:14px 0;background:#fff8ff;border-radius:4px}
+.grp{border:2px solid #d06000;padding:10px;margin:14px 0;background:#fffaf0;border-radius:4px}
+.ok{color:#006600;font-weight:bold} .fail{color:#cc0000;font-weight:bold}
+.note{font-size:10px;color:#555}
+.badge{font-weight:bold;padding:2px 8px;border-radius:3px;font-size:10px}
+.inta{background:#d0f0d0;color:#004000;border:1px solid #008000}
+.bdry{background:#fff0d0;color:#8b4000;border:1px solid #d0a000}
+.corn{background:#ffd0d0;color:#800000;border:1px solid #cc0000}
+hr{border:0;border-top:1px solid #c090c0;margin:8px 0}
+</style></head><body>
+
+<table><tr>
+  <td><b style="color:#5c0092">PROJECT</b>: <b>RAJAT VILLA</b> &nbsp;|&nbsp;
+      <b style="color:#5c0092">GROUP</b>: <b>FGP-E</b> &nbsp;
+      <span class="badge corn">Rear Corner Columns</span></td>
+  <td width="30"></td>
+  <td><b>IS 456:2000 (LSM)</b> &nbsp;|&nbsp; 08/12/2026</td>
+</tr></table><hr>
+<h1>FGP-E — Rear Corner Columns</h1>
+
+<div class="grp">
+<h2>⬛ Group Definition</h2>
+<table class="d">
+<tr><th>Group ID</th><td><b>FGP-E</b></td></tr>
+<tr><th>Applies to footings</th><td><b>FG8 & FG10</b> &nbsp; (ONE design, used for ALL listed footings)</td></tr>
+<tr><th>Column nodes</th><td>C8, C10</td></tr>
+<tr><th>Position in building</th><td>Rear boundary — left & right corners</td></tr>
+<tr><th>Boundary condition</th><td>Rear (Y) + left/right (X)</td></tr>
+<tr><th>Eccentricity handling</th><td>Strap beams to FG6/FG7 (X-axis) and FG9 (Y-axis)</td></tr>
+
+</table>
+</div>
+
+<div class="box">
+<h2>1. Input Data</h2>
+<table class="d">
+<tr><th>Column section (l×b = X×Y)</th>
+    <td>300 × 230 mm &nbsp;
+    <span class="note">(Target after section fix: 230×450mm for all columns)</span></td></tr>
+<tr><th>Footing materials</th><td>M20 concrete, Fe415 steel, fck=20 N/mm², fy=415 N/mm²</td></tr>
+<tr><th>SBC</th><td>250 kN/m² (net)</td></tr>
+<tr><th>Cover (bottom)</th><td>50 mm</td></tr>
+<tr><th>Bar dia</th><td>10 mm</td></tr>
+<tr><th>Load combination</th><td>1.50 DL + 1.50 LL</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>2. Loads (from STRUDS analysis)</h2>
+<table class="d">
+<tr><th>Working column load Pw</th><td>272.96 kN</td></tr>
+<tr><th>Self weight Sw (10% Pw)</th><td>27.30 kN</td></tr>
+<tr><th><b>Total working load P₁</b></th><td><b>300.26 kN</b></td></tr>
+<tr><th><b>Total ultimate load Pu₁</b></th><td><b>450.39 kN</b></td></tr>
+<tr><th>WMx / WMy (working moments)</th><td>2.52 / 4.02 kN·m</td></tr>
+<tr><th>Mx / My (factored moments)</th><td>3.78 / 6.03 kN·m</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>3. Footing Plan Size</h2>
+<table class="d">
+<tr><th>Area required (P₁/SBC)</th><td>1.201 m²</td></tr>
+<tr><th>ex = WMx/Pw (eccentricity)</th>
+    <td>9.2 mm — from column moments only (small)</td></tr>
+<tr><th>ey = WMy/Pw</th>
+    <td>14.7 mm — from column moments only (small)</td></tr>
+<tr><th><b>Footing size L × B</b></th>
+    <td><b>1150 × 1200 mm</b></td></tr>
+<tr><th>Area provided Ap</th><td>1.380 m² &gt; Af ✓</td></tr>
+<tr><th>Overhang (L-l)/2 &nbsp; (B-b)/2</th>
+    <td>0.425 m &nbsp; / &nbsp; 0.485 m</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>4. SBC Check — Working Level</h2>
+<table class="d">
+<tr><th>q_axial = P₁/Ap</th><td>217.58 kN/m²</td></tr>
+<tr><th>q_WMx &nbsp; / &nbsp; q_WMy</th>
+    <td>9.13 &nbsp; / &nbsp; 15.20 kN/m²</td></tr>
+<tr><th><b>q_max (working)</b></th>
+    <td><b>241.91 kN/m² ≤ 250.00 &nbsp; <span class="ok">✓ SAFE</span></b></td></tr>
+<tr><th>q_min (working)</th>
+    <td>193.25 kN/m² &nbsp;
+    ≥ 0 — Full bearing ✓</td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>5. Depth & Punching Shear (IS 456 Cl 31.6.3)</h2>
+<table class="d">
+<tr><th>Total depth D</th><td><b>525 mm</b> &nbsp; (Dmin = 150 mm at toe)</td></tr>
+<tr><th>Effective depth dx / dy</th>
+    <td>470 mm &nbsp; / &nbsp; 460 mm</td></tr>
+<tr><th>Allowable punch stress</th><td>1118.03 kN/m²</td></tr>
+<tr><th>Actual punch stress</th>
+    <td>198.64 kN/m² &nbsp; <span class="ok">✓ SAFE</span></td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>6. Bending Moments & Reinforcement (IS 456 Cl 34.2.3.2)</h2>
+<table class="d">
+<tr><th>Design BM Mux</th><td>38.35 kN·m &nbsp; ≤ MRx 0.73 kN·m &nbsp; <span class="fail">✗ FAIL</span></td></tr>
+<tr><th>Design BM Muy</th><td>47.75 kN·m &nbsp; ≤ MRy 0.67 kN·m &nbsp; <span class="fail">✗ FAIL</span></td></tr>
+<tr><th colspan=2><b>Reinforcement Schedule</b></th></tr>
+<tr><th>Bars along length L (spanning X, width B)</th>
+    <td><b>#10 mm — 8 nos @ 156 mm c/c</b>
+    &nbsp; ✓ ≤200mm</td></tr>
+<tr><th>Bars along width B (spanning Y, width L)</th>
+    <td><b>#10 mm — 8 nos @ 149 mm c/c</b>
+    &nbsp; ✓ ≤200mm</td></tr>
+<tr><th>Development length Ld (10mm bar)</th>
+    <td>470 mm &nbsp;|&nbsp; Avail X: 375 mm (+80mm hook ✓) <span class="fail">✗ FAIL</span> &nbsp;|&nbsp; Y: 435 mm (+80mm hook ✓) <span class="ok">✓ SAFE</span></td></tr>
+</table>
+</div>
+
+<div class="box">
+<h2>7. Sliding Check</h2>
+<table class="d">
+<tr><th>Hx = 1.5×WMy/3.3 &nbsp; Hy = 1.5×WMx/3.3</th>
+    <td>1.83 kN &nbsp; / &nbsp; 1.15 kN</td></tr>
+<tr><th>Friction resistance Sx = Sy = μ·(Pu1+1.5Wf)</th>
+    <td>185.59 kN &nbsp; <span class="ok">✓ SAFE</span> &nbsp; / &nbsp; <span class="ok">✓ SAFE</span></td></tr>
+</table>
+</div>
+
+<div class="sum">
+<h2>✦ DESIGN SUMMARY — FGP-E</h2>
+<table class="d">
+<tr><th>Applies to</th><td><b>FG8 & FG10</b></td></tr>
+<tr><th>Footing size L × B</th><td><b>1150 × 1200 mm</b></td></tr>
+<tr><th>Depth D / Dmin</th><td><b>525 / 150 mm (sloped)</b></td></tr>
+<tr><th>Bars along L (#10)</th><td><b>8 nos @ 156 mm c/c</b></td></tr>
+<tr><th>Bars along B (#10)</th><td><b>8 nos @ 149 mm c/c</b></td></tr>
+<tr><th>Eccentricity</th><td>Strap beams to FG6/FG7 (X-axis) and FG9 (Y-axis)</td></tr>
+<tr><th>All checks</th><td><span class="fail">✗ FAIL</span></td></tr>
+</table>
+<p class="note">Bars bent to top face with L-hooks. Column starter bars 16mm dia.
+Footing is sloped (depth D at column face, Dmin=150mm at toe edges).</p>
+</div>
+</body></html>

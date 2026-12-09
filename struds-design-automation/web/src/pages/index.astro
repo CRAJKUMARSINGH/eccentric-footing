@@ -1,0 +1,147 @@
+---
+import Base from "../layouts/Base.astro";
+import InstructionDemo from "../components/InstructionDemo.astro";
+
+const binders = [
+  { code: "BINDER-A", name: "Design & Detailing Set", inc: "A",
+    rows: ["16 sheet types","Design basis + calculations","Full bar detailing","Optimiser report","PE review gate"],
+    accent: "border-steel" },
+  { code: "BINDER-B", name: "Construction Issue Set", inc: "B",
+    rows: ["Schedules only","Plans, sections, details","No calculations","Signed + hashed","Issue-ready in one command"],
+    accent: "border-emerald-500" },
+];
+const steps = [
+  ["Write the lines","One intent per line. `--dry-run` before anything is written."],
+  ["Gate the design","`@CHECK RUN` against IS 456, SP 34, SP 16. Errors block the build."],
+  ["Review","`@REVIEW GATE` holds issue until a PE clears it."],
+  ["Issue","`@ISSUE` emits both binders and a SHA-256 manifest."],
+];
+---
+<Base title="STRUDS — one line in, two issued binders out" desc="Footings, columns, beams, slabs. Scheduled, planned, sectioned, detailed, optimised. Two PDF binders per project.">
+  <header class="sticky top-0 z-50 border-b border-edge bg-ink/90 backdrop-blur">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+      <span class="font-mono text-sm font-semibold tracking-widest">STRUDS</span>
+      <div class="hidden gap-7 font-mono text-xs text-dim md:flex">
+        <a href="#how" class="hover:text-paper">How it works</a>
+        <a href="#law" class="hover:text-paper">The law</a>
+        <a href="#optimiser" class="hover:text-paper">Optimiser</a>
+        <a href="/docs" class="hover:text-paper">Docs</a>
+        <a href="#pricing" class="hover:text-paper">Pricing</a>
+      </div>
+      <a href="#install" class="rounded bg-steel px-4 py-2 font-mono text-xs font-semibold">Install</a>
+    </nav>
+  </header>
+
+  <section class="mx-auto max-w-6xl px-5 pb-16 pt-20">
+    <p class="font-mono text-xs uppercase tracking-[0.25em] text-steel">Structural design automation</p>
+    <h1 class="mt-5 max-w-4xl text-4xl font-extrabold leading-[1.08] md:text-6xl">
+      One line in.<br />Two issued binders out.
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg text-dim">
+      Footings, columns, beams, slabs — scheduled, planned, sectioned, detailed. Grouped and optimised for formwork economy. Every time, from one instruction file.
+    </p>
+    <div class="mt-9 flex flex-wrap gap-3">
+      <a href="#install" class="rounded bg-steel px-6 py-3 font-mono text-sm font-semibold">Install locally</a>
+      <a href="#binders" class="rounded border border-edge px-6 py-3 font-mono text-sm">See a sample binder</a>
+    </div>
+    <div class="mt-12"><InstructionDemo data-lines='["SLAB S1 type=2WAY span=4200x3600 thick=125 grade=M25 steel=Fe500 support=B1,B2,B3,B4","@GROUP SLABS auto tol=150 maxspan=4500","@OPTIMISE SLABS group=SG-1 objective=min_steel constraint=IS456:23.2,gap,splice,deflection","@CHECK RUN project=P-1042 ruleset=IS456,SP34,SP16 fail_on=ERROR","@BINDER BUILD B project=P-1042 rev=R3 title=\"Construction Issue Set\" sign=true"]' /></div>
+    <p class="mt-3 font-mono text-xs text-dim">Five lines. Two binders. Sheet 003 is a slab schedule.</p>
+  </section>
+
+  <section id="binders" class="border-y border-edge bg-slate1/40">
+    <div class="mx-auto grid max-w-6xl gap-6 px-5 py-20 md:grid-cols-2">
+      {binders.map((b) => (
+        <div class={`rounded-lg border-l-4 ${b.accent} border-y border-r border-edge bg-slate2 p-7`}>
+          <p class="font-mono text-xs tracking-widest text-dim">{b.code}</p>
+          <h2 class="mt-2 text-2xl font-bold">{b.name}</h2>
+          <ul class="mt-5 space-y-2 font-mono text-sm text-dim">
+            {b.rows.map((r) => <li class="flex gap-2"><span class="text-steel">—</span>{r}</li>)}
+          </ul>
+          <p class="mt-6 font-mono text-xs text-dim">include_in={b.inc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="how" class="mx-auto max-w-6xl px-5 py-20">
+    <h2 class="text-3xl font-bold">How it works</h2>
+    <ol class="mt-10 grid gap-8 md:grid-cols-4">
+      {steps.map(([t, d], i) => (
+        <li>
+          <span class="font-mono text-3xl font-bold text-steel">0{i + 1}</span>
+          <h3 class="mt-3 font-semibold">{t}</h3>
+          <p class="mt-2 text-sm text-dim" set:html={d.replace(/`([^`]+)`/g, '<code class="font-mono text-xs text-paper">$1</code>')} />
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="law" class="border-y border-edge bg-slate1/40">
+    <div class="mx-auto max-w-6xl px-5 py-20">
+      <h2 class="text-3xl font-bold">The single-line law</h2>
+      <p class="mt-4 max-w-2xl text-dim">One line is one intent. One intent is one atomic, reversible, logged operation. Nothing happens silently.</p>
+      <div class="mt-9 grid gap-4 font-mono text-sm md:grid-cols-4">
+        {["--dry-run","--explain","--diff","@UNDO <txid>"].map((f) => (
+          <code class="rounded border border-edge bg-slate2 px-4 py-3 text-steel">{f}</code>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="optimiser" class="mx-auto max-w-6xl px-5 py-20">
+    <h2 class="text-3xl font-bold">Grouping and optimisation</h2>
+    <p class="mt-4 max-w-2xl text-dim">The engine clusters spans, tiers columns by load band, and solves for minimum steel under hard code constraints. Every candidate is re-checked by an independent verifier.</p>
+    <div class="mt-9 overflow-x-auto rounded border border-edge">
+      <table class="w-full font-mono text-sm">
+        <thead class="bg-slate2 text-left text-dim">
+          <tr><th class="px-5 py-3">Metric</th><th class="px-5 py-3">Before</th><th class="px-5 py-3">After</th></tr>
+        </thead>
+        <tbody>
+          <tr class="border-t border-edge"><td class="px-5 py-3">Slab types</td><td class="px-5 py-3">40</td><td class="px-5 py-3 text-emerald-400">8</td></tr>
+          <tr class="border-t border-edge"><td class="px-5 py-3">Steel</td><td class="px-5 py-3">4,120 kg</td><td class="px-5 py-3 text-emerald-400">3,543 kg</td></tr>
+          <tr class="border-t border-edge"><td class="px-5 py-3">IS 456 pass</td><td class="px-5 py-3">—</td><td class="px-5 py-3 text-emerald-400">100%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="border-y border-edge bg-slate1/40">
+    <div class="mx-auto max-w-6xl px-5 py-16">
+      <h2 class="text-xl font-bold">Compliance</h2>
+      <div class="mt-5 flex flex-wrap gap-3 font-mono text-xs text-dim">
+        {["IS 456:2000","SP 34","SP 16","PDF/A-2b","SHA-256 manifest","Signed issue","PE review gate"].map((c) => (
+          <span class="rounded border border-edge px-3 py-2">{c}</span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="mx-auto max-w-6xl px-5 py-20">
+    <h2 class="text-3xl font-bold">Install</h2>
+    <pre class="mt-6 overflow-x-auto rounded border border-edge bg-slate2 p-5 font-mono text-sm"><code>git clone https://github.com/CRAJKUMARSINGH/struds-design-automation
+cd struds-design-automation
+./install.ps1
+struds apply -f fixtures/demo/instruction.txt --dry-run
+struds binder build B --project P-1042 --rev R3</code></pre>
+    <p class="mt-4 font-mono text-xs text-dim">Python 3.11+ · Windows · local only · no network at build time</p>
+  </section>
+
+  <section id="pricing" class="border-t border-edge">
+    <div class="mx-auto grid max-w-6xl gap-6 px-5 py-20 md:grid-cols-3">
+      {[["Solo","1 seat","20 projects","₹—"],["Studio","5 seats","Unlimited","₹—"],["Enterprise","Unlimited","Self-hosted CI","Quote"]].map(([n,s,p]) => (
+        <div class="rounded border border-edge bg-slate1 p-7">
+          <h3 class="text-lg font-bold">{n}</h3>
+          <p class="mt-1 font-mono text-xs text-dim">{s}</p>
+          <p class="mt-1 font-mono text-xs text-dim">{p}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <footer class="border-t border-edge">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 font-mono text-xs text-dim">
+      <span>STRUDS v0.1.0</span>
+      <a href="https://github.com/CRAJKUMARSINGH/struds-design-automation" class="hover:text-paper">github</a>
+    </div>
+  </footer>
+</Base>
