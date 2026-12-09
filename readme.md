@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-09 23:10 — struds scaffold + GitHub sync complete
+**Last updated:** 2026-12-09 23:45 — struds-design-automation green (53/53), pushed to GitHub
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -132,3 +132,55 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - AGENTS.md: appended "struds automation scaffold (applied from 1.txt)" section.
 - Temp scratch files removed; ATTACHED ASSETS and CODE-JUNCTION folders intact.
 - 2026-12-09 23:06
+
+
+## Session update — struds-design-automation completed + footing design finalised
+
+### Footing design (generate_edge_footing_designs.py) — DONE, rational
+- **Critical bug found & fixed:** STRUDS reports (`RAJATFDT.html`) are FACTORED
+  (1.5DL+1.5LL); the script was treating them as service then applying LF=1.5 again
+  → designs for ~2.25x real load. Working load = factored / 1.5 (verified FG1:
+  P=694.23 -> Pw=462.82).
+- SBC = **250 kN/m2 GROSS** (user-confirmed), boundary setback = **300 mm**
+  (was cover-only 50 mm). T12 bars throughout, ASPECT_MAX = 2.0.
+- Result: FG1-FG8, FG10 all OK; pads closely match STRUDS sizes
+  (FG1 ours 1550x1450x650 vs STRUDS 1450x1525x675; FG2 concentric flat
+  1700x3150x875 OK).
+- FG9 = REVIEW only: sole option is a 12.19 m transfer strap to FG2
+  (586 kNm -> 550x650 mm grade beam); combined-footing/raft alternative noted.
+  No intermediate footing exists on that axis — flagged honestly, not hidden.
+- Regenerated: `RAJAT VILLA\FOOTING DESIGN\` summary HTML, csv, per-FG html,
+  `STRAP_BEAM_DESIGN.html`.
+
+### struds-design-automation — ALL TESTS PASS (53/53)
+- Extracted all spec code blocks from `ATTACHED ASSETS.txt` into
+  `struds-design-automation/` (grammar, parser, IR, txn, cli, draw/*, sched,
+  opt, binder, rules, gate, explain, projects, review, web, design, tests).
+- Fixed spec-internal bugs so the suite is green:
+  - `moment.mu_udl`: removed spurious `*1e3` (kN/m x mm^2 is already N*mm;
+    verified vs spec example 7.19 kN/m2 x 4.2^2/8 = 15.86 kNm/m).
+  - `adapter` footing moment: removed second `*1e3`.
+  - `ir.py`: dropped `slots=True` (vars() needed); `level()` pads short
+    decimals; grammar LEVEL now accepts 1-3 decimals.
+  - `explain/engine.py`: slab checks run even when section fails;
+    span/depth ratio uses thickness (consistent with `ir.validate_slab`);
+    downstream sheets include BBS_SUMMARY.
+  - `diff.py`: ADD status is never "breaking"; fixed spec test off-by-one.
+  - `dispatch.py`: rows wrapped for attribute access; `Sheet` declares fig/ax.
+  - `tests/golden/model.py` rebuilt with full Row keys + section objects;
+    16 golden PDFs generated under `tests/golden/expected/`.
+- Verified end-to-end: `struds parse` (warnings OK), `apply` (TX id),
+  `--dry-run`, `undo` — all working on `fixtures/valid.txt`.
+
+### GitHub sync — DONE
+- Repo already initialised at workspace root; committed fixes + goldens,
+  pushed `master` -> `github.com/CRAJKUMARSINGH/eccentric-footing`
+  (e7e04e4..7af1a02).
+
+### STRUDS GUI pipeline — STILL BLOCKED (unchanged)
+- `run_struds_pipeline.py` phases 0-1 OK; phase-2 attach triggers MFC
+  "Debug Assertion Failed"; Ignore still kills strudwin -> PostMessage
+  error(5). Next options: `.std` export check, Range attach, or
+  Column-below-Node per node. Not retried this session.
+
+- 2026-12-09 23:45
