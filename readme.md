@@ -442,3 +442,27 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - Fixed a strict-mode bug in the port (`d=4` named-arg typo → `4`); `node --check` on the extracted script passes.
 - Repointed Flask `/calculator/` at `footing_calculator.html` and removed the dead `/calculator/assets/` dist route (the `dist/` build was never present, so the old route returned 503). Verified: test client `GET /calculator/` → 200 serving the vanilla page.
 - Landing nav already links to `/calculator/`; no change needed. Landed this is the user's chosen "Port calculator to vanilla (Recommended)" path after "Both, in your order".
+
+---
+
+## Session actions — 2026-12-11
+
+### TASK 1 — SBC basis net 250 / Df 750 applied to the final binder
+- `generate_final_binder.py` constants now follow the revised project basis: `SBC_NET=250.0`, `DF=0.750`, gross allowable `SBC = SBC_NET + γ_s·Df = 263.5 kN/m²` (IS 1904:2021 Cl 18).
+- Updated the docstring, footer title-block strip, cover table, Section 3 heading, Section 5 pressure/bearing cells and the design-basis table to the net/gross figures.
+- Regenerated: all 10 footings PASS as SINGLE PAD (q 205–263 kPa vs gross 263.5). FG9 2175×2150×1175, q 263.3.
+
+### TASK 2 — FG9 long strap (12.19 m) RESOLVED → FG9 isolated centric
+- `generate_edge_footing_designs.py`: `FG9` recategorised `'edge_y' → 'center'`; removed `STRAPS['FG9'] = [('FG2','y',12.1900)]` (the flagged 12.19 m strap).
+- FG9 now designs as a single concentric pad 1875×1875×725, q 248 kPa, no strap (OK).
+- Corrected the summary line to "FG2,FG9 = interior/concentric". FG8/FG10 still tie to FG9 as an interior support target.
+
+### TASK 3 — binder A4-landscape / 15 mm / B&W golden test
+- The sheet renderer was switched to A4 landscape (fitz page 297×210 mm) in f80e2f3 but the golden PDFs under `struds-design-automation/tests/golden/expected/` were never regenerated (they were still A3), so `pytest tests/golden` failed on page size.
+- Regenerated all 16 golden PDFs at A4 landscape (`STRUDS_GOLDEN=update pytest tests/golden`).
+- Added `struds-design-automation/tests/golden/test_binder.py` (golden marker): builds BINDER-A and BINDER-B via `struds.binder.compile` and asserts every page is A4 landscape, the print margin is 15 mm, and no page contains colour (B&W).
+- Verified: `pytest tests/golden tests/unit` → 60 passed.
+
+### Open items (updated)
+- FG→position classification conflict remains: AGENTS.md lists FG1/FG3/FG8/FG10 corner and FG2/FG9 edge_y; the edge engine now uses FG1/FG3 edge_y, FG8/FG10 corner, FG2/FG9 centre. `generate_final_binder.py` still labels FG9 edge_y (the arrangement is SINGLE PAD either way).
+- Construction issue stays on hold (ISSUE_HOLD) pending surveyed plot-line offsets and the founding-level datum.
