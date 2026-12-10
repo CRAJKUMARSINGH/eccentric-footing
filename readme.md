@@ -271,7 +271,7 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - The reference binder uses 300 kN/m² gross and 1,800 mm founding depth. Its layout matches the ten fixed supports in RAJAT_FIXED.std. FG1, FG3, FG8 and FG10 are grid corners. FG2 is a front edge.
 - Grid dimensions are 7,620 × 12,180 mm. Surveyed offsets and the foundation level datum are still needed for pad and strap verification.
 - Rebuilt the local landing page with revised inputs, the checked support grid, a STRUDS instruction validator and the dated binder archive.
-- The landing page links to the gross pressure calculator. Run the frontend build with `pnpm run build` after installing locked dependencies, then launch the local review app with `python app_server.py`.
+- The landing page links to the gross pressure calculator (`/calculator/`), a single no-build page (`footing_calculator.html`, vanilla JS + inline SVG). Launch the local review app with `python app_server.py` — no frontend build step.
 
 ## Construction dimensions display
 
@@ -435,3 +435,10 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - Added `struds-design-automation/_archive/README.md` documenting the decision so future sessions do not revive it.
 - Recorded the decision in AGENTS.md (struds automation scaffold section).
 - Suggested (not yet done): UI polish via CSS design tokens + dark mode (`prefers-color-scheme`), a vanilla-JS inline-SVG footing preview (rectangle, column stub, eccentricity offset, pressure trapezoid), and htmx/Alpine only if partial updates are wanted.
+
+### Follow-up — vanilla calculator port (item 2 + item 3)
+- Ported the React calculator to a single no-build page `footing_calculator.html`: design tokens + `prefers-color-scheme` dark mode, two-column input/results layout, and a live inline-SVG footing plan (footing rectangle, centerlines, contact/compression polygon, kern diamond, column stubs, resultant dot, pressure trapezoid). ~350 lines, offline, no build step.
+- Calculation core ported verbatim from `src/calculate.js` (`calculate`/`clip`/`integrate`/`solve`) and examples from `src/examples.js`.
+- Fixed a strict-mode bug in the port (`d=4` named-arg typo → `4`); `node --check` on the extracted script passes.
+- Repointed Flask `/calculator/` at `footing_calculator.html` and removed the dead `/calculator/assets/` dist route (the `dist/` build was never present, so the old route returned 503). Verified: test client `GET /calculator/` → 200 serving the vanilla page.
+- Landing nav already links to `/calculator/`; no change needed. Landed this is the user's chosen "Port calculator to vanilla (Recommended)" path after "Both, in your order".

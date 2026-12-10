@@ -44,18 +44,7 @@ def index():
 
 @app.get("/calculator/")
 def calculator():
-    if not (BASE / "dist" / "index.html").is_file():
-        return (
-            'Calculator assets are missing. Build the frontend with pnpm run build. '
-            '<a href="/">Return to the project review</a>',
-            503,
-        )
-    return send_from_directory(BASE / "dist", "index.html")
-
-
-@app.get("/calculator/assets/<path:filename>")
-def calculator_asset(filename):
-    return send_from_directory(BASE / "dist" / "assets", filename)
+    return send_from_directory(str(BASE), "footing_calculator.html")
 
 
 @app.get("/drafting")

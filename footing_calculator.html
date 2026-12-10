@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eccentric Footing Analysis | StructCalc</title>
+<meta name="description" content="Locate the load resultant and calculate gross soil contact pressure for a rectangular spread footing. Offline, no build step.">
+<style>
+/* ── Design tokens ─────────────────────────────────────────────────────────── */
+:root{
+  --font-sans:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  /* type scale */
+  --step--1:.78rem; --step-0:.9rem; --step-1:1rem; --step-2:1.18rem; --step-3:1.4rem;
+  --step-4:clamp(1.7rem,3.6vw,2.5rem);
+  /* spacing scale */
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:18px; --space-5:26px; --space-6:38px;
+  /* radius + elevation */
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(16,32,48,.08),0 2px 8px rgba(16,32,48,.06);
+  --shadow-2:0 8px 28px rgba(16,32,48,.14);
+  /* light palette */
+  --bg:#eef2f6; --surface:#ffffff; --surface-2:#f4f8f9; --ink:#122a3a; --muted:#546b79;
+  --line:#cfdde4; --line-strong:#b6c9d3;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d9f0ec;
+  --good:#1c7a51; --good-soft:#dff3e9; --warn:#9a5b12; --warn-soft:#fbe9cf;
+  --plan-bg:#eef7fb; --soil:#5a93a8; --grid:#cddde6;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d151b; --surface:#141f27; --surface-2:#1a2831; --ink:#e7eff3; --muted:#9fb3c0;
+    --line:#26363f; --line-strong:#34474f;
+    --accent:#2dd4bf; --accent-ink:#04201d; --accent-soft:#123833;
+    --good:#5ddba0; --good-soft:#123b2c; --warn:#f0b366; --warn-soft:#3a2a12;
+    --plan-bg:#0f1d24; --soil:#3f7286; --grid:#22333c;
+    --shadow-1:0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.4);
+    --shadow-2:0 10px 30px rgba(0,0,0,.55);
+  }
+}
+/* ── Base ──────────────────────────────────────────────────────────────────── */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--step-1)/1.55 var(--font-sans)}
+h1,h2,h3,p{margin:0}
+a{color:var(--accent)}
+header{background:var(--surface);border-bottom:3px solid var(--accent);box-shadow:var(--shadow-1)}
+.top{max-width:1260px;margin:auto;padding:0 var(--space-5);display:flex;align-items:center;gap:var(--space-3);min-height:68px;font-weight:750}
+.top small{display:block;font-weight:450;color:var(--muted);margin-top:2px}
+.top a.logo{display:grid;place-items:center;font-size:25px;background:var(--accent-soft);width:39px;height:39px;border-radius:var(--radius-sm);color:var(--accent);text-decoration:none}
+main{max-width:1260px;margin:auto;padding:0 var(--space-5) var(--space-6)}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);margin:var(--space-5) 0 var(--space-4)}
+.intro p{margin-top:5px;color:var(--muted)}
+h1{font-size:var(--step-4);letter-spacing:-.03em;line-height:1.08}
+h2{font-size:var(--step-3);letter-spacing:-.02em}
+h3{font-size:var(--step-2)}
+/* ── Layout: two columns (inputs | results) ─────────────────────────────────── */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.24fr);gap:var(--space-4)}
+.stack{display:grid;gap:var(--space-4);align-content:start}
+section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);min-width:0;box-shadow:var(--shadow-1)}
+.sectionHead{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3)}
+label,.field{font-size:var(--step-0);font-weight:650}
+/* ── Fields ────────────────────────────────────────────────────────────────── */
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.field{display:grid;gap:var(--space-2)}
+.entry{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);min-width:0;transition:border-color .12s,box-shadow .12s}
+.entry:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.entry input{width:100%;min-width:0;font:inherit;color:var(--ink);background:transparent;border:0;padding:9px 5px 9px 8px;outline:0}
+.entry small{padding-right:6px;color:var(--muted);white-space:nowrap}
+select,button{color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:7px 9px;font:inherit}
+button{cursor:pointer;font-size:var(--step-0);font-weight:700}
+button:hover{background:var(--accent-soft)}
+.preset{display:grid;gap:5px}
+.note{color:var(--muted);font-size:var(--step-0);line-height:1.5}
+.fields+.note{margin-top:var(--space-3)}
+fieldset{border:1px solid var(--line);border-radius:var(--radius-md);margin:var(--space-3) 0 0;padding:var(--space-3);min-width:0}
+legend{padding:0 6px;font-size:var(--step-0);font-weight:700}
+.remove{margin-bottom:var(--space-3)}
+/* ── Results ───────────────────────────────────────────────────────────────── */
+.pill{background:var(--warn-soft);color:var(--warn);border-radius:calc(var(--radius-lg));padding:5px 10px;font-weight:700;font-size:var(--step--1);text-align:center}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.metrics.two{grid-template-columns:repeat(2,1fr)}
+.metrics div{display:grid;gap:var(--space-1);background:var(--surface-2);padding:var(--space-3);border-radius:var(--radius-sm)}
+.metrics span{color:var(--muted);font-size:var(--step--1)}
+.metrics strong{font-size:clamp(16px,2.1vw,24px);font-variant-numeric:tabular-nums}
+.metrics small{font-size:var(--step--1);font-weight:600}
+.plan{margin-top:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--plan-bg);padding:var(--space-2)}
+.plan svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-3);color:var(--muted);font-size:var(--step--1)}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{display:inline-block;background:#bf4b2a;border-radius:50%;width:10px;height:10px}
+.swatch{display:inline-block;background:var(--soil);width:12px;height:10px;border-radius:2px}
+.dash{display:inline-block;border-bottom:1px dashed var(--muted);width:13px;height:1px}
+.stub{display:inline-block;background:var(--ink);width:12px;height:10px;border-radius:2px}
+table{width:100%;border-collapse:collapse;margin-top:var(--space-3);font-size:var(--step-0)}
+th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line)}
+th:last-child,td:last-child{text-align:right}
+.derivation{margin-top:var(--space-4)}
+.equations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-3)}
+.equations code{font:var(--step-0)/1.65 var(--font-mono)}
+.equations p{margin-top:var(--space-2);color:var(--muted);font-size:var(--step-0)}
+footer{max-width:1260px;margin:auto;padding:var(--space-4) var(--space-5);color:var(--muted);font-size:var(--step--1);border-top:1px solid var(--line)}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .equations{grid-template-columns:1fr}
+  .intro{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:440px){
+  .top,main,footer{padding-inline:var(--space-3)}
+  section{padding:var(--space-3)}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics div{padding:var(--space-2)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="logo" href="/" aria-label="Back to project review">&#8862;</a>
+    <div>Footing Resultant<small>Rectangular spread footing &middot; offline, no build step</small></div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <div>
+      <h1>Eccentric footing analysis</h1>
+      <p>Locate the load resultant and calculate gross soil contact pressure.</p>
+    </div>
+    <label class="preset">Worked example
+      <select id="preset"><option value="" selected>Custom inputs</option></select>
+    </label>
+  </div>
+
+  <div class="layout">
+    <!-- ── Inputs ─────────────────────────────────────────────────────────── -->
+    <div class="stack">
+      <section>
+        <div class="sectionHead"><h2>Footing geometry</h2></div>
+        <div class="fields">
+          <label class="field"><span>Length along X</span><span class="entry"><input id="g-length" type="number" step="any" min="0" value="6.5"><small>m</small></span></label>
+          <label class="field"><span>Width along Y</span><span class="entry"><input id="g-width" type="number" step="any" min="0" value="6.75"><small>m</small></span></label>
+          <label class="field"><span>Centered weight</span><span class="entry"><input id="g-weight" type="number" step="any" min="0" value="2478.50625"><small>kN</small></span></label>
+        </div>
+        <p class="note">Include centered footing, cover and surcharge weights here.</p>
+      </section>
+
+      <section>
+        <div class="sectionHead"><h2>Applied loads</h2><button id="add-load" type="button">+ Add load</button></div>
+        <p class="note">Use downward-positive vertical forces, signed offsets from the footing center, and right-hand-rule moments with Z upward.</p>
+        <p class="note edgeNote">For a column face flush with an edge, use the signed offset to the column centerline. Along X the offset magnitude is (footing length &minus; column size along X) / 2; along Y use the footing width and column size along Y. For a corner column enter both offsets on the same row; add each other column on its own row.</p>
+        <div id="loads"></div>
+      </section>
+    </div>
+
+    <!-- ── Results ────────────────────────────────────────────────────────── -->
+    <div class="stack">
+      <section>
+        <div class="sectionHead"><h2>Resultant</h2><span id="status" class="pill" role="status">Check inputs</span></div>
+        <p id="invalid" class="note" hidden>Enter finite loads, positive plan dimensions, and nonnegative height and centered weight.</p>
+        <div class="metrics">
+          <div><span>Vertical resultant</span><strong id="m-P">&mdash; <small>kN</small></strong></div>
+          <div><span>Offset along X</span><strong id="m-ex">&mdash; <small>m</small></strong></div>
+          <div><span>Offset along Y</span><strong id="m-ey">&mdash; <small>m</small></strong></div>
+        </div>
+        <div class="plan"><div id="plan"></div></div>
+        <div class="legend">
+          <span><i class="stub"></i>Column stub</span>
+          <span><i class="dot"></i>Resultant</span>
+          <span><i class="swatch"></i>Compression</span>
+          <span><i class="dash"></i>Kern boundary</span>
+        </div>
+      </section>
+
+      <section>
+        <div class="sectionHead"><h2>Gross contact pressure</h2><span id="contact" class="note">&mdash;</span></div>
+        <div class="metrics two">
+          <div><span>Maximum pressure</span><strong id="m-qmax">&mdash; <small>kPa</small></strong></div>
+          <div><span>Minimum pressure</span><strong id="m-qmin">&mdash; <small>kPa</small></strong></div>
+        </div>
+        <table>
+          <thead><tr><th>Corner</th><th>Pressure (kPa)</th></tr></thead>
+          <tbody id="corners"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <section class="derivation">
+    <h2>Calculation derivation</h2>
+    <div class="equations">
+      <div><h3>Reduce loads to the base</h3>
+        <code>P = W + &Sigma;P&#7522;<br>Mx = &Sigma;(Mx&#7522; &minus; y&#7522;P&#7522; &minus; h&#7522;Hy&#7522;)<br>My = &Sigma;(My&#7522; + x&#7522;P&#7522; + h&#7522;Hx&#7522;)</code>
+        <p id="d-M">&mdash;</p></div>
+      <div><h3>Locate the resultant</h3>
+        <code>e&#8339; = My / P<br>e&#7524; = &minus;Mx / P<br>K = 3(|e&#8339;|/L + |e&#7524;|/B)&middot;2</code>
+        <p id="d-kern">&mdash;</p></div>
+      <div><h3>Balance soil pressure</h3>
+        <code>q = max(0, a + bx + cy)<br>&int;q dA = P<br>&int;xq dA = My, &int;yq dA = &minus;Mx</code>
+        <p>Rigid base with compression-only linear soil pressure. Scope covers resultant and bearing pressure analysis.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>StructCalc &middot; eccentric footing resultant &middot; no build step, works offline</footer>
+
+<script>
+"use strict";
+/* ── Calculation core (ported from src/calculate.js) ───────────────────────── */
+const CORNERS = [[-1,-1],[1,-1],[1,1],[-1,1]];
+const dot = (a,b) => a.reduce((s,v,i) => s + v*b[i], 0);
+const basis = ([x,y]) => [1,x,y];
+
+function clip(a){
+  return CORNERS.flatMap((p,i) => {
+    const q = CORNERS[(i+1)%4];
+    const u = dot(a,basis(p)), v = dot(a,basis(q));
+    const out = u >= 0 ? [p] : [];
+    if ((u>0 && v<0) || (u<0 && v>0)){
+      const t = u/(u-v);
+      out.push(p.map((value,j) => value + t*(q[j]-value)));
+    }
+    return out;
+  });
+}
+
+function integrate(a){
+  const contact = clip(a);
+  const matrix = Array.from({length:3}, () => [0,0,0]);
+  let area = 0;
+  for (let i=1; i+1<contact.length; i++){
+    const [p,q,r] = [contact[0],contact[i],contact[i+1]];
+    const tri = Math.abs((q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0]))/2;
+    area += tri;
+    for (const [u,v,w] of [[4,1,1],[1,4,1],[1,1,4]]){
+      const b = basis(p.map((value,j) => (u*value + v*q[j] + w*r[j])/6));
+      for (let row=0; row<3; row++)
+        for (let col=0; col<3; col++)
+          matrix[row][col] += tri/12 * b[row] * b[col];
+    }
+  }
+  return {contact, matrix, area, values: matrix.map(row => dot(row,a))};
+}
+
+function solve(matrix, rhs){
+  const rows = matrix.map((r,i) => [...r, rhs[i]]);
+  for (let i=0; i<3; i++){
+    let pivot = i;
+    for (let j=i+1; j<3; j++) if (Math.abs(rows[j][i]) > Math.abs(rows[pivot][i])) pivot = j;
+    [rows[i], rows[pivot]] = [rows[pivot], rows[i]];
+    if (!rows[i][i]) return null;
+    rows[i] = rows[i].map(v => v/rows[i][i]);
+    for (let j=0; j<3; j++) if (j !== i){
+      const f = rows[j][i];
+      rows[j] = rows[j].map((v,k) => v - f*rows[i][k]);
+    }
+  }
+  return rows.map(r => r[3]);
+}
+
+function calculate({length,width,weight,loads}){
+  const validDims = [length,width,weight].every(Number.isFinite) && length>0 && width>0 && weight>=0;
+  const validLoads = Array.isArray(loads) && loads.every(l =>
+    l && [l.p,l.mx,l.my,l.x,l.y,l.hy,l.hx,l.h].every(Number.isFinite) && l.h >= 0);
+  if (!validDims || !validLoads) return {status:'Invalid footing dimensions or loads'};
+
+  const P  = loads.reduce((s,l) => s + l.p, weight);
+  const Mx = loads.reduce((s,l) => s + l.mx - l.y*l.p - l.hy*l.h, 0);
+  const My = loads.reduce((s,l) => s + l.my + l.x*l.p + l.hx*l.h, 0);
+  if (![P,Mx,My].every(Number.isFinite)) return {status:'Load resultants exceed numeric range'};
+  const base = {P,Mx,My};
+  if (P <= 0) return {...base, status:'No net compression'};
+
+  const ex = My/P, ey = -Mx/P;
+  const x = 2*ex/length, y = 2*ey/width;
+  const kern = 3*(Math.abs(x) + Math.abs(y));
+  const result = {...base, ex, ey, kern};
+  if (Math.abs(x) >= 1 || Math.abs(y) >= 1) return {...result, status:'Resultant at or beyond base edge'};
+
+  const mean = P/(length*width);
+  if (!Number.isFinite(mean) || mean <= 0) return {...result, status:'Pressure exceeds numeric range'};
+
+  const target = [1,x,y];
+  let a = [1, 3*x, 3*y];
+  let solution = integrate(a);
+  if (kern > 1){
+    const residual = s => target.map((v,i) => v - s.values[i]);
+    for (let i=0; i<100; i++){
+      const error = residual(solution);
+      const norm = Math.hypot(...error);
+      if (norm < 1e-9) break;
+      const step = solve(solution.matrix, error);
+      if (!step) break;
+      let improved = false;
+      for (let scale=1; scale>=2**-20; scale/=2){
+        const trial = a.map((v,j) => v + scale*step[j]);
+        const next = integrate(trial);
+        if (Math.hypot(...residual(next)) < norm){ [a,solution] = [trial,next]; improved = true; break; }
+      }
+      if (!improved) break;
+    }
+    if (!(Math.hypot(...residual(solution)) < 1e-9)) return {...result, status:'Pressure solver did not converge'};
+  }
+
+  const pressures = CORNERS.map(p => Math.max(0, dot(a,basis(p))*mean));
+  if (!pressures.every(Number.isFinite)) return {...result, status:'Pressure exceeds numeric range'};
+  return {...result, status: kern<=1 ? 'Full contact' : 'Partial contact',
+    pressures, qmax: Math.max(...pressures), qmin: Math.min(...pressures),
+    contact: solution.contact, fraction: solution.area/4};
+}
+
+/* ── Worked examples (ported from src/examples.js) ─────────────────────────── */
+const BLANK = {p:0,x:0,y:0,hx:0,hy:0,h:0,mx:0,my:0};
+const EXAMPLES = {
+  corner:   {label:'Two columns, one at +X / +Y corner', length:3, width:2, weight:150,
+             loads:[{...BLANK,p:450,x:1.3,y:0.8},{...BLANK,p:300}]},
+  edge:     {label:'Column flush with +X edge', length:3, width:2, weight:150,
+             loads:[{...BLANK,p:450,x:1.3}]},
+  biaxial:  {label:'Biaxial workbook · row 20', length:6.5, width:6.75, weight:2478.50625,
+             loads:[{...BLANK,p:721.07,my:200,mx:2000}]},
+  spread:   {label:'Spread footing · net pier loads', length:2.4384, width:1.524, weight:131.667359812,
+             loads:[{...BLANK,p:359.594235378,hx:88.964432305,h:1.524}]},
+  uniaxial: {label:'Biaxial workbook · uniaxial', length:2.8, width:2.8, weight:256.592,
+             loads:[{...BLANK,p:12,my:81}]},
+};
+
+/* ── State + formatting ────────────────────────────────────────────────────── */
+const state = {
+  length: 6.5, width: 6.75, weight: 2478.50625,
+  loads: [{...BLANK,p:721.07,my:200,mx:2000}],
+};
+const $ = id => document.getElementById(id);
+const nf = (n,d=3) => Number.isFinite(n) ? new Intl.NumberFormat('en',{maximumFractionDigits:d}).format(n===0?0:n) : '—';
+const num = v => Number.parseFloat(v);
+const CORNER_NAMES = ['−X / −Y','+X / −Y','+X / +Y','−X / +Y'];
+
+/* ── Load editor ───────────────────────────────────────────────────────────── */
+const FIELDS = [
+  ['p','Vertical force P','kN'],['x','Offset X','m'],['y','Offset Y','m'],['h','Height above base','m'],
+  ['hx','Horizontal force Hx','kN'],['hy','Horizontal force Hy','kN'],
+  ['mx','Applied moment Mx','kN·m'],['my','Applied moment My','kN·m'],
+];
+
+function renderLoads(){
+  const host = $('loads');
+  host.replaceChildren();
+  state.loads.forEach((load,i) => {
+    const fs = document.createElement('fieldset');
+    const lg = document.createElement('legend');
+    lg.textContent = `Load ${i+1}`;
+    fs.appendChild(lg);
+    if (state.loads.length > 1){
+      const rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'remove'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', `Remove load ${i+1}`);
+      rm.addEventListener('click', () => { state.loads.splice(i,1); renderLoads(); render(); });
+      fs.appendChild(rm);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'fields';
+    for (const [key,label,unit] of FIELDS){
+      const lab = document.createElement('label');
+      lab.className = 'field';
+      lab.innerHTML = `<span>${label}</span><span class="entry"></span>`;
+      const entry = lab.querySelector('.entry');
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.step = 'any';
+      if (key === 'h') inp.min = '0';
+      inp.value = load[key];
+      inp.addEventListener('input', () => { state.loads[i][key] = num(inp.value); render(); });
+      const sm = document.createElement('small');
+      sm.textContent = unit;
+      entry.append(inp, sm);
+      grid.appendChild(lab);
+    }
+    fs.appendChild(grid);
+    host.appendChild(fs);
+  });
+}
+
+/* ── SVG footing plan (redraws on every input) ─────────────────────────────── */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svg(name, attrs, text){
+  const el = document.createElementNS(SVG_NS, name);
+  for (const k in attrs) if (attrs[k] != null) el.setAttribute(k, attrs[k]);
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function drawPlan(L, W, result){
+  const root = svg('svg', {viewBox:'0 0 660 470', role:'img',
+    'aria-label':'Plan of the rectangular footing with column stubs, kern boundary, compression area and the pressure trapezoid'});
+  const cx = 330, cy = 152, boxW = 600, boxH = 250;
+  const ok = L > 0 && W > 0;
+  const scale = ok ? 0.86*Math.min(boxW/L, boxH/W) : 1;
+  const hl = L/2*scale, hw = W/2*scale;
+  const px = mx => cx + mx*scale, py = my => cy - my*scale;
+
+  /* footing rectangle */
+  root.appendChild(svg('rect', {x:cx-hl, y:cy-hw, width:2*hl, height:2*hw, rx:3,
+    fill:'var(--surface-2)', stroke:'var(--accent)', 'stroke-width':2}));
+
+  /* grid centerlines */
+  root.appendChild(svg('line', {x1:cx-hl, y1:cy, x2:cx+hl, y2:cy, stroke:'var(--grid)', 'stroke-dasharray':'5 5'}));
+  root.appendChild(svg('line', {x1:cx, y1:cy-hw, x2:cx, y2:cy+hw, stroke:'var(--grid)', 'stroke-dasharray':'5 5'}));
+
+  /* compression (contact) area */
+  if (result && Array.isArray(result.contact) && result.contact.length >= 3){
+    const pts = result.contact.map(([nx,ny]) => `${px(nx*L/2)},${py(ny*W/2)}`).join(' ');
+    root.appendChild(svg('polygon', {points:pts, fill:'var(--soil)', 'fill-opacity':.38}));
+  }
+
+  /* kern diamond (e ≤ 1/6 boundary) */
+  const kx = L/6*scale, ky = W/6*scale;
+  root.appendChild(svg('polygon',
+    {points:`${cx-kx},${cy} ${cx},${cy-ky} ${cx+kx},${cy} ${cx},${cy+ky}`,
+     fill:'none', stroke:'var(--muted)', 'stroke-dasharray':'6 5', 'stroke-width':1.2}));
+
+  /* column stubs at each load offset */
+  const stub = Math.max(0.18, 0.12*Math.min(L,W))*scale;
+  for (const l of state.loads){
+    if (!Number.isFinite(l.x) || !Number.isFinite(l.y)) continue;
+    root.appendChild(svg('rect', {x:px(l.x)-stub/2, y:py(l.y)-stub/2, width:stub, height:stub,
+      fill:'var(--ink)', 'fill-opacity':.82, stroke:'var(--surface)', 'stroke-width':1.5, rx:2}));
+  }
+
+  /* resultant location */
+  if (result && Number.isFinite(result.ex) && Number.isFinite(result.ey)){
+    const rx = px(result.ex), ry = py(result.ey);
+    root.appendChild(svg('circle', {cx:rx, cy:ry, r:7, fill:'#bf4b2a', stroke:'#fff', 'stroke-width':2}));
+  }
+
+  /* dimensions */
+  root.appendChild(svg('text', {x:cx, y:cy-hw-12, 'text-anchor':'middle', 'font-size':13, fill:'var(--muted)'}, `${nf(L)} m (+X →)`));
+  root.appendChild(svg('text', {x:cx-hl-10, y:cy, 'text-anchor':'end', 'font-size':13, fill:'var(--muted)', transform:`rotate(-90 ${cx-hl-10} ${cy})`}, `${nf(W)} m (+Y ↑)`));
+
+  /* pressure trapezoid under the base */
+  const baseY = 448, capY = 336, halfBase = 300;
+  root.appendChild(svg('line', {x1:cx-halfBase, y1:baseY, x2:cx+halfBase, y2:baseY, stroke:'var(--line-strong)', 'stroke-width':1.5}));
+  root.appendChild(svg('text', {x:cx-halfBase, y:baseY+16, 'text-anchor':'middle', 'font-size':12, fill:'var(--muted)'}, '−X'));
+  root.appendChild(svg('text', {x:cx+halfBase, y:baseY+16, 'text-anchor':'middle', 'font-size':12, fill:'var(--muted)'}, '+X'));
+  root.appendChild(svg('text', {x:cx, y:baseY+16, 'text-anchor':'middle', 'font-size':12, fill:'var(--muted)'}, 'pressure along X'));
+  if (result && Number.isFinite(result.qmax) && result.qmax > 0){
+    const q = result.pressures;
+    const qL = (q[0]+q[3])/2, qR = (q[1]+q[2])/2;   /* edge averages */
+    const h = 92/result.qmax;
+    const yL = baseY - qL*h, yR = baseY - qR*h;
+    root.appendChild(svg('polygon',
+      {points:`${cx-halfBase},${baseY} ${cx-halfBase},${yL} ${cx+halfBase},${yR} ${cx+halfBase},${baseY}`,
+       fill:'var(--soil)', 'fill-opacity':.45, stroke:'var(--soil)', 'stroke-width':1.5}));
+    root.appendChild(svg('text', {x:cx-halfBase-6, y:yL, 'text-anchor':'end', 'font-size':11.5, fill:'var(--muted)'}, `${nf(qL,1)} kPa`));
+    root.appendChild(svg('text', {x:cx+halfBase+6, y:yR, 'text-anchor':'start', 'font-size':11.5, fill:'var(--muted)'}, `${nf(qR,1)} kPa`));
+  } else {
+    root.appendChild(svg('text', {x:cx, y:capY, 'text-anchor':'middle', 'font-size':12, fill:'var(--muted)'}, 'pressure diagram appears for a valid footing'));
+  }
+  return root;
+}
+
+/* ── Render results ────────────────────────────────────────────────────────── */
+function render(){
+  const L = state.length, W = state.width;
+  const valid = Number.isFinite(L) && Number.isFinite(W) && Number.isFinite(state.weight)
+    && L > 0 && W > 0 && state.weight >= 0;
+  const result = valid ? calculate({length:L, width:W, weight:state.weight, loads:state.loads}) : null;
+  const solved = result && result.status !== 'Invalid footing dimensions or loads'
+    && Array.isArray(result.pressures);
+
+  $('invalid').hidden = !!solved;
+  const pill = $('status');
+  pill.textContent = (result && result.status) || 'Check inputs';
+  pill.classList.toggle('good', result?.status === 'Full contact' || result?.status === 'Partial contact');
+
+  $('m-P').innerHTML  = `${nf(result?.P)} <small>kN</small>`;
+  $('m-ex').innerHTML = `${nf(result?.ex,4)} <small>m</small>`;
+  $('m-ey').innerHTML = `${nf(result?.ey,4)} <small>m</small>`;
+  $('m-qmax').innerHTML = `${nf(result?.qmax,1)} <small>kPa</small>`;
+  $('m-qmin').innerHTML = `${nf(result?.qmin,1)} <small>kPa</small>`;
+  $('contact').textContent = result?.fraction == null ? '—' : `${nf(result.fraction*100,1)}% contact`;
+
+  const tbody = $('corners');
+  tbody.replaceChildren();
+  CORNER_NAMES.forEach((name,i) => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.textContent = name;
+    const td2 = document.createElement('td'); td2.textContent = result?.pressures ? nf(result.pressures[i],1) : '—';
+    tr.append(td1, td2); tbody.appendChild(tr);
+  });
+
+  $('plan').replaceChildren(drawPlan(L, W, solved ? result : null));
+
+  $('d-M').textContent = `Mx = ${nf(result?.Mx)} kN·m · My = ${nf(result?.My)} kN·m`;
+  $('d-kern').textContent = `K = ${nf(result?.kern)} · Full contact for K ≤ 1`;
+}
+
+/* ── Wiring ────────────────────────────────────────────────────────────────── */
+const presetSel = $('preset');
+for (const [key,e] of Object.entries(EXAMPLES)){
+  const opt = document.createElement('option');
+  opt.value = key; opt.textContent = e.label;
+  presetSel.appendChild(opt);
+}
+presetSel.addEventListener('change', () => {
+  const e = EXAMPLES[presetSel.value];
+  if (!e) return;
+  state.length = e.length; state.width = e.width; state.weight = e.weight;
+  state.loads = e.loads.map(l => ({...l}));
+  $('g-length').value = e.length; $('g-width').value = e.width; $('g-weight').value = e.weight;
+  renderLoads(); render();
+});
+$('g-length').addEventListener('input', e => { state.length = num(e.target.value); render(); });
+$('g-width').addEventListener('input',  e => { state.width  = num(e.target.value); render(); });
+$('g-weight').addEventListener('input', e => { state.weight = num(e.target.value); render(); });
+$('add-load').addEventListener('click', () => { state.loads.push({...BLANK}); renderLoads(); render(); });
+
+renderLoads();
+render();
+</script>
+</body>
+</html>
