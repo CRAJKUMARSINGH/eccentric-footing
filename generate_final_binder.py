@@ -9,7 +9,7 @@ if hasattr(sys.stdout, 'reconfigure'):
         pass
 """
 RAJAT VILLA — FINAL CORRECTED DESIGN BINDER  v2
-IS 456:2000 | IS 1904:2021 | M25/Fe415 | SBC=300 kN/m² gross
+IS 456:2000 | IS 1904:2021 | M25/Fe415 | SBC=250 kN/m² net (gross 263.5) | Df=750 mm
 
 VERIFIED COLUMN LAYOUT (from RAJAT_FIXED.std SUPPORTS nodes 1-10):
 
@@ -107,9 +107,16 @@ def SP(h=3):     return Spacer(1, h*mm)
 def HR():        return HRFlowable(width=CW, thickness=0.6, color=BLK, spaceAfter=1*mm)
 
 # ── Design constants ──────────────────────────────────────────────────────────
-FCK=25.0; FY=415.0; SBC=300.0; LF=1.5
+# Revised project basis (RAJAT VILLA/project_basis.json): NET SBC 250 kPa,
+# founding depth 750 mm. Gross allowable = net + γ_s·Df (IS 1904:2021 Cl 18),
+# and every pressure check below compares the GROSS base pressure against it —
+# the same convention used by generate_edge_footing_designs.py.
+FCK=25.0; FY=415.0; LF=1.5
 COV=0.050; BAR=0.016; PCC_T=0.100; PCC_EXT=0.150
-GC=25.0; GPS=24.0; GS=18.0; DF=1.800; OUTER=0.050
+GC=25.0; GPS=24.0; GS=18.0; OUTER=0.050
+SBC_NET=250.0; DF=0.750
+SBC=SBC_NET + GS*DF          # = 263.5 kPa gross allowable (was 300 gross)
+SBC_LBL=f'{SBC_NET:.0f} kN/m² net (gross {SBC:.1f})'
 K_XU=0.479; R_COEF=0.36*FCK*K_XU*(1-0.42*K_XU)  # 3.445
 TAU_T=1.92*1.25; TAU_C=2.40*1.25
 
@@ -372,7 +379,7 @@ class TBC:
         canv.drawString(ML, TB_H*0.35,
             'RAJAT VILLA — STRUCTURAL DESIGN BINDER')
         canv.drawCentredString(PW/2, TB_H*0.35,
-            f'IS 456:2000 | M25/Fe415 | SBC=300 kN/m² gross | {STAMP[:4]}-{STAMP[4:6]}-{STAMP[6:8]}')
+            f'IS 456:2000 | M25/Fe415 | SBC {SBC_LBL} | Df={DF*1000:.0f} mm | {STAMP[:4]}-{STAMP[4:6]}-{STAMP[6:8]}')
         canv.drawRightString(PW-MR, TB_H*0.35,
             f'DWG: RV-SD-01-R1  |  Page {pg}')
         # Top rule line
@@ -542,7 +549,7 @@ story += [SP(14),
 cov=[['Drawing No.','RV-SD-01-R1','Date',f'{STAMP[:4]}-{STAMP[4:6]}-{STAMP[6:8]}'],
      ['Code','IS 456:2000 (LSM)','Foundation code','IS 1904:2021'],
      ['Concrete','M25 (fck=25 N/mm²)','Steel','Fe415 (fy=415 N/mm²)'],
-     ['SBC','300 kN/m² GROSS','Founding depth','1800 mm'],
+     ['SBC',f'{SBC_LBL}','Founding depth',f'{DF*1000:.0f} mm'],
      ['Footing bars','T16 (16 mm dia)','Cover','50 mm bottom/sides'],
      ['Column widths','230 mm or 300 mm only','Col depths','300/450/525/600 mm only'],
      ['Grid X','7620 mm (2×3810 bays)','Grid Z','12180 mm (3×4060 bays)'],
@@ -614,7 +621,7 @@ story += [P('Notes: (1) Section dimensions rationalised to allowed set only. '
 # ── SECTION 3 — FOOTING SCHEDULE ─────────────────────────────────────────────
 story += sec('SECTION 3 — FOOTING SCHEDULE',
              'IS 456:2000 Cl 34 | IS 1904:2021 | M25/Fe415 | T16 bars | '
-             'SBC=300 kN/m² gross | Df=1800 mm | Arrangement per single-pad/strap decision')
+             f'SBC {SBC_LBL} | Df={DF*1000:.0f} mm | Arrangement per single-pad/strap decision')
 fhdr=['FG','Col','Pos','Rat.\ncol b×l','P1\n(kN)',
       'L×B×D\n(mm)','q avg\n(kPa)','T16 inward\nn@spc','T16 across\nn@spc',
       'd eff\n(mm)','Punch\nτv/τc','1-way X\nτv/τc','1-way Y\nτv/τc',
@@ -666,7 +673,7 @@ for cid,fgid,cb,cl,P1,WMx,WMy,pos,struds in COLUMNS:
 
     story += sec(f'SECTION 5 — {fgid} / {cid} — {pos_lbl}',
                  f"L×B×D = {fd['L']*1000:.0f}×{fd['B']*1000:.0f}×{fd['D']*1000:.0f} mm | "
-                 f"q = {fd['q']:.1f}/{SBC:.0f} kN/m² | "
+                 f"q = {fd['q']:.1f}/{SBC:.1f} kN/m² gross | "
                  f"Arrng: {fd['arrangement']} | "
                  f"{'ALL PASS' if all_ok else 'REVIEW'}")
 
@@ -691,7 +698,7 @@ for cid,fgid,cb,cl,P1,WMx,WMy,pos,struds in COLUMNS:
            f"Arrangement: {fd['arrangement']}\n"
            f"e_gov = {fd['e_gov']} mm  |  L/6 = {fd['L6']} mm\n"
            f"Contact = {fd['contact_frac']:.1f}%  q_max_ecc = {fd['q_max_ecc']:.1f} kPa"),
-         P(f"Bearing: {fd['q']:.1f}/{SBC:.0f} kPa {'✓' if fd['q']<=SBC else '✗'}\n"
+         P(f"Bearing: {fd['q']:.1f}/{SBC:.1f} kPa gross {'✓' if fd['q']<=SBC else '✗'}\n"
            f"Punching τv/τc: {fd['tv_p']:.0f}/{fd['tau_pa']:.0f} {'✓' if fd['pun_ok'] else '✗'}\n"
            f"1-way X: {fd['tv1x']:.0f}/{fd['tc1x']:.0f} {'✓' if fd['ok1wx'] else '✗'}\n"
            f"1-way Y: {fd['tv1y']:.0f}/{fd['tc1y']:.0f} {'✓' if fd['ok1wy'] else '✗'}\n"
@@ -718,8 +725,8 @@ basis=[
     ['Code','IS 456:2000 (LSM) + IS 1904:2021','Mandatory'],
     ['Concrete','M25, fck=25 N/mm²','Footing + columns'],
     ['Steel','Fe415, fy=415 N/mm²','All reinforcement'],
-    ['SBC','300 kN/m² GROSS','User confirmed gross — verify from soil report'],
-    ['Founding depth','1800 mm below GL','IS 1904:2021 Cl 15'],
+    ['SBC',f'{SBC_LBL}','Confirmed net; gross = net + γ_s·Df (IS 1904:2021 Cl 18)'],
+    ['Founding depth',f'{DF*1000:.0f} mm below GL','IS 1904:2021 Cl 15'],
     ['Load factor','1.5 (DL+LL)','IS 456 Cl 36.4.1'],
     ['Footing bars','T16 (16 mm dia), spacing ≤ 200 mm','fieldReady methodology'],
     ['Column widths','230 mm or 300 mm only','User rationalisation'],
@@ -739,12 +746,13 @@ story.append(T([[P(r[0],BLD if i==0 else NRM), P(r[1]), P(r[2],SML)]
                [45*mm, 65*mm, CW-110*mm]))
 story += [SP(3),
     P('<b>Open items before construction:</b>', H3),
-    P('1. Confirm SBC=300 kN/m² is GROSS from soil report. '
-      'If NET: gross = 300+18×1.8 = 332.4 kN/m² → footings will reduce.', NOTE),
+    P(f'1. SBC basis confirmed NET {SBC_NET:.0f} kN/m² with Df={DF*1000:.0f} mm; '
+      f'gross allowable = {SBC:.1f} kN/m² (IS 1904:2021 Cl 18). Verify against soil report.', NOTE),
     P('2. Per-floor column loads from STAAD — GF/FF 60% split is an estimate.', NOTE),
     P('3. Biaxial column check (IS 456 Cl 39.6) for C2,C4-C7,C9 with large moments.', NOTE),
-    P('4. Strap beam spans: C2→C4, C2→C5, C9→C8, C9→C10 (~3.8 m), '
-      'C1→C4, C3→C5, C8→C6, C10→C7 (~4.1 m) — design straps separately.', NOTE),
+    P('4. All 10 footings are within the kern (e ≤ L/6, contact ≥ 2/3) → no strap beam '
+      'required; FG9 (EDGE-Y, e≈33 mm) is a single isolated pad. Provide straps only if '
+      'the plot line/offset survey contradicts this.', NOTE),
     P('5. NOT a construction document — qualified structural engineer sign-off required.', NOTE)]
 
 # ── Build PDF ─────────────────────────────────────────────────────────────────
