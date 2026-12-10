@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-09 23:45 — struds-design-automation green (53/53), pushed to GitHub
+**Last updated:** 2026-12-10 09:00 — two-binder pipeline + landing page live, pushed
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -184,3 +184,57 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
   Column-below-Node per node. Not retried this session.
 
 - 2026-12-09 23:45
+
+
+## Session update — standard two-binder output + landing page (2026-12-10)
+
+### What was built
+- `struds-design-automation/src/struds/pipeline.py` — the standard output
+  mechanism: instruction file -> parse -> IS456 rules -> design model
+  (rebar + bar marks) -> per-segment sheets -> both binders.
+- Per-segment sheet family for EVERY element kind (FOOTING, COLUMN, BEAM,
+  SLAB): `<KIND>_SCHEDULE` + `<KIND>_PLAN` + `<KIND>_SECTION` +
+  `<KIND>_DETAIL`. Front sheets: GEN_NOTES, DESIGN_BASIS, BBS_SUMMARY
+  (A only). Element sheets go to both binders.
+- `struds build <file> --project --rev --title --approver` — runs the
+  IS456 check, enforces the issue gate (FAIL/stale check blocks), renders
+  all sheets to `out/sheets/`, then assembles `out/BINDER-A.pdf`
+  (design issue, 21 pp on demo) and `out/BINDER-B.pdf` (construction
+  issue — schedules + drawings only, no calcs; registry enforces).
+  SHA-256 manifests written for both.
+- Landing page: `python -m struds.web.app` -> http://127.0.0.1:8000 —
+  paste/upload instruction file, Validate / Run IS456 checks /
+  Generate both binders (or A-only / B-only), job progress, PDF +
+  manifest downloads. `fixtures/demo.txt` is an IS456-clean sample that
+  passes the gate end-to-end (verified via API: 19 sheets, A=21pp,
+  B=18pp).
+
+### Spec bugs fixed to make it work
+- adapter emitted empty slab `corners` -> plan_slab crashed; corners now
+  derived from supporting beams'/columns'/footings' grid refs.
+- adapter rows lacked schedule keys (size/levels/grade/kg/...); now
+  populated incl. real kg via sched.weight.
+- `weight.kg` KeyError on T6 stirrups -> computes 0.006165*d^2 directly.
+- `beam top/bottom` needed tuple for plan but string for schedule ->
+  `_Spec` tuple subclass prints 'B-01 T16@150'.
+- pymupdf 2.2 has no Page.set_label -> binder labels best-effort (TOC
+  carries sheet numbers anyway).
+- PDF/A-2b needs ghostscript (absent) -> falls back to plain PDF with a
+  note in the result instead of crashing.
+- Overstressed elements degrade to minimum steel so sheets still render;
+  the rules check reports the failure and the gate blocks issue.
+
+### Verified
+- pytest 53/53 pass; `struds build` CLI end-to-end; web API
+  check->build->download flow verified on demo.txt.
+- Committed + pushed: master 388e219 on
+  github.com/CRAJKUMARSINGH/eccentric-footing.
+
+### Notes
+- `ATTACHED ASSETS/11.pdf` (3.2 MB) appeared in workspace — committed.
+- Old project-specific binder scripts (`generate_binder_A/B.py`,
+  `app_server.py`, `structcalc_landing.html`) still serve the RAJAT VILLA
+  footing binders; the new landing page is the generic mechanism for all
+  future designs.
+
+- 2026-12-10 09:00
