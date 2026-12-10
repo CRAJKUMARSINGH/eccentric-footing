@@ -63,14 +63,13 @@ def _bookmark(out: fitz.Document, index: dict[int, SheetRecord]) -> None:
 
 
 def _labels(out: fitz.Document, index: dict[int, SheetRecord]) -> None:
-    out.set_page_labels([{
-        "startpage": 0,
-        "prefix": "",
-        "style": "",
-        "firstpagenum": 1,
-    }])
-    for i, rec in index.items():
-        out[i].set_label(rec.number)
+    """Per-page labels where the pymupdf build supports them; the TOC always
+    carries the sheet numbers, so this is best-effort."""
+    try:
+        for i, rec in index.items():
+            out[i].set_label(rec.number)
+    except AttributeError:
+        pass
 
 
 def build(req: BuildRequest, registry: Registry) -> dict:
@@ -110,8 +109,13 @@ def build(req: BuildRequest, registry: Registry) -> dict:
         out.close()
 
         final = tmp / f"BINDER-{req.code}.pdf"
+        pdfa_note = ""
         if req.pdfa == "2b":
-            pdfa.convert(raw, final)
+            try:
+                pdfa.convert(raw, final)
+            except pdfa.PdfaError as e:
+                shutil.move(raw, final)
+                pdfa_note = f"PDF/A-2b skipped ({e}) — plain PDF issued"
         else:
             shutil.move(raw, final)
 
@@ -126,7 +130,8 @@ def build(req: BuildRequest, registry: Registry) -> dict:
         prov = {"project": req.project, "rev": req.rev, "binder": req.code,
                 "sheet_count": len(rows), "built": dt.datetime.now().isoformat()}
         man = manifest.write(dest, sheets, prov)
-        return {"binder": dest, "manifest": man, "pages": expected, "sheets": len(rows)}
+        return {"binder": dest, "manifest": man, "pages": expected,
+                "sheets": len(rows), "pdfa": pdfa_note}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

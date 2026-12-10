@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRUDS — Design Automation · Binder Generator</title>
+<style>
+:root{
+  --ink:#141414; --mid:#444; --dim:#888; --rule:#ddd; --bg:#f6f6f4;
+  --card:#fff; --accent:#16307a; --accent2:#0e7c86; --ok:#1a7f37;
+  --warn:#b45309; --err:#b91c1c; --mono:'Consolas','Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;background:var(--bg);
+     color:var(--ink);font-size:14px;line-height:1.5}
+header{background:var(--ink);color:#fff;padding:18px 28px;display:flex;
+       align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-size:20px;letter-spacing:.5px;font-weight:700}
+header .sub{font-family:var(--mono);font-size:12px;color:#9aa4b8}
+header .badge{margin-left:auto;font-family:var(--mono);font-size:11px;color:#7ee2a8;
+       border:1px solid #2a5b40;padding:3px 10px;border-radius:3px}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:6px;
+      padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);
+      margin-bottom:12px;font-weight:600}
+textarea{width:100%;min-height:340px;font-family:var(--mono);font-size:12px;
+      border:1px solid var(--rule);border-radius:4px;padding:10px;resize:vertical;
+      background:#fdfdfc;color:var(--ink)}
+textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
+input[type=text]{flex:1;min-width:120px;font:inherit;padding:8px 10px;
+      border:1px solid var(--rule);border-radius:4px}
+label.f{font-size:11px;color:var(--dim);display:block;margin-top:10px;
+      text-transform:uppercase;letter-spacing:.6px}
+button{font:inherit;font-weight:600;padding:9px 18px;border-radius:4px;border:1px solid var(--ink);
+      background:var(--ink);color:#fff;cursor:pointer}
+button.secondary{background:#fff;color:var(--ink)}
+button.ghost{background:transparent;border-color:var(--rule);color:var(--mid)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:hover:not(:disabled){filter:brightness(1.15)}
+.hint{font-size:12px;color:var(--dim);margin-top:8px}
+.diags{margin-top:10px;font-family:var(--mono);font-size:11.5px;max-height:180px;
+      overflow:auto;white-space:pre-wrap}
+.diags .e{color:var(--err)} .diags .w{color:var(--warn)} .diags .i{color:var(--dim)}
+.progress{height:6px;background:#eee;border-radius:3px;margin-top:14px;overflow:hidden;display:none}
+.progress>div{height:100%;background:var(--accent2);width:0%;transition:width .3s}
+.steps{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px;min-height:16px}
+.results{margin-top:16px;display:none}
+.binder{border:1px solid var(--rule);border-left:4px solid var(--accent);
+      border-radius:4px;padding:14px 16px;margin-bottom:12px;background:#fbfbfa}
+.binder.b{border-left-color:var(--accent2)}
+.binder h3{font-size:15px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.binder .meta{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin:4px 0 10px}
+.binder a{display:inline-block;margin-right:10px;margin-top:6px;font-weight:600;
+      font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--accent);
+      padding:7px 14px;border-radius:4px}
+.binder a:hover{background:var(--accent);color:#fff}
+.binder a.manifest{color:var(--mid);border-color:var(--rule)}
+.binder a.manifest:hover{background:var(--mid);color:#fff}
+.tag{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:3px;
+      background:#eef1fb;color:var(--accent);border:1px solid #c9d2f0}
+.error-box{margin-top:14px;border:1px solid #f3c1c1;background:#fdf3f3;color:var(--err);
+      border-radius:4px;padding:12px 14px;font-family:var(--mono);font-size:12px;display:none;
+      white-space:pre-wrap}
+.pipeline{margin-top:14px;font-size:12.5px;color:var(--mid)}
+.pipeline b{color:var(--ink)}
+.pipeline .flow{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px;
+      line-height:1.7}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:11.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>STRUDS</h1>
+  <span class="sub">single-line design automation &rarr; two issue binders</span>
+  <span class="badge">127.0.0.1 &middot; LOCAL</span>
+</header>
+<main>
+<div class="grid">
+  <section class="card">
+    <h2>1 &middot; Design instruction file</h2>
+    <textarea id="src" spellcheck="false" placeholder="COLUMN C1 size=230x450 grade=M20 steel=Fe415 from=+0.000 to=+3.300 grid=A1 group=CG-1
+BEAM B1 size=230x450 grade=M20 steel=Fe415 from=A1 to=B1 load=UDL25.5 support=C1,C2
+SLAB S1 type=2WAY span=3810x4060 thick=150 grade=M20 steel=Fe415 support=B1,B2 load=DL4.5,LL3.0
+FOOTING F1 size=1500x1500x750 grade=M20 steel=Fe415 under=C1 sbc=250 depth=-1.800"></textarea>
+    <div class="row">
+      <button class="secondary" onclick="loadSample()">Load sample</button>
+      <label class="ghost" style="cursor:pointer">Open .txt file<input type="file" id="file" accept=".txt" style="display:none" onchange="openFile(this)"></label>
+      <span class="hint" id="srccount"></span>
+    </div>
+    <div class="diags" id="diags"></div>
+    <div class="error-box" id="errbox"></div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>2 &middot; Issue details</h2>
+      <label class="f">Project</label>
+      <input type="text" id="project" value="P-101">
+      <label class="f">Revision</label>
+      <input type="text" id="rev" value="R1" style="max-width:110px">
+      <label class="f">Binder title</label>
+      <input type="text" id="title" value="STRUCTURAL DESIGN CALCULATIONS">
+      <label class="f">Approved by (PE)</label>
+      <input type="text" id="approver" value="A. Singh">
+      <label class="f">PDF/A</label>
+      <input type="text" id="pdfa" value="2b" style="max-width:110px">
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>3 &middot; Generate</h2>
+      <div class="row">
+        <button onclick="doParse()">Validate</button>
+        <button class="secondary" onclick="doCheck()">Run IS456 checks</button>
+      </div>
+      <div class="row">
+        <button id="btnbuild" onclick="doBuild()">Generate both binders</button>
+        <button class="ghost" onclick="doBuild('A')">Binder A only</button>
+        <button class="ghost" onclick="doBuild('B')">Binder B only</button>
+      </div>
+      <div class="progress" id="prog"><div id="progbar"></div></div>
+      <div class="steps" id="steps"></div>
+      <div class="hint">Binder A = design issue (notes, basis, schedules, plans, sections, details, BBS).
+        Binder B = construction issue (schedules + drawings only, no calcs).</div>
+    </div>
+  </section>
+</div>
+
+<div class="results" id="results"></div>
+
+<div class="card" style="margin-top:20px">
+  <h2>Standard output per segment</h2>
+  <div class="pipeline">
+    For every <b>footing, column, beam and slab</b> the pipeline renders four sheets —
+    <b>SCHEDULE</b> (bars &amp; quantities), <b>PLAN</b> (grid location),
+    <b>SECTION</b> (cross-section) and <b>DETAIL</b> (drawing) — then assembles:
+    <div class="flow">
+      instruction file &rarr; parse + IS456 rules &rarr; design model (rebar, marks)<br>
+      &rarr; per-segment sheets &rarr; <b>BINDER-A.pdf</b> (design) + <b>BINDER-B.pdf</b> (construction)<br>
+      &rarr; SHA-256 manifests for both
+    </div>
+  </div>
+</div>
+</main>
+<footer>STRUDS console &middot; binds 127.0.0.1 only &middot; all outputs under <code>out/</code></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const src = $("src");
+
+src.addEventListener("input", () => {
+  $("srccount").textContent = src.value.split("\n").filter(l => l.trim() && !l.trim().startsWith("#")).length + " instruction lines";
+});
+
+function loadSample(){
+  fetch("/api/sample").then(r=>r.text()).then(t=>{src.value=t;src.dispatchEvent(new Event("input"));});
+}
+function openFile(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=()=>{src.value=r.result;src.dispatchEvent(new Event("input"));}; r.readAsText(f);
+}
+function body(extra={}){
+  return Object.assign({text:src.value, project:$("project").value.trim()||"P-101",
+    rev:$("rev").value.trim()||"R1", title:$("title").value.trim()||"STRUCTURAL DESIGN",
+    approver:$("approver").value.trim()||"A. Singh", pdfa:$("pdfa").value.trim()||"2b"}, extra);
+}
+function showErr(m){const e=$("error");e?e.textContent=m:null;}
+function fail(msg){const b=$("errbox");b.style.display="block";b.textContent=msg;}
+function clearErr(){const b=$("errbox");b.style.display="none";b.textContent="";}
+
+async function jpost(url, data){
+  const r = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.detail||("HTTP "+r.status));
+  return j;
+}
+function diags(list){
+  $("diags").innerHTML = list.map(d=>{
+    const c = d.startsWith("ERROR")?"e":d.startsWith("WARN")?"w":"i";
+    return `<div class="${c}"></div>`.replace("</div>","") + escapeHtml(d);
+  }).join("\n");
+}
+function escapeHtml(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+async function doParse(){
+  clearErr();
+  try{
+    const j = await jpost("/api/parse",{text:src.value});
+    diags(j.diags.length?j.diags:["parse ok — "+j.count+" instructions"]);
+    if(!j.ok) fail("Validation errors — fix before generating.");
+  }catch(e){fail(e.message);}
+}
+
+async function poll(jid){
+  for(;;){
+    await new Promise(r=>setTimeout(r,700));
+    const j = await (await fetch("/api/jobs/"+jid)).json();
+    if(j.total){$("prog").style.display="block";
+      $("progbar").style.width=Math.round(100*j.done/j.total)+"%";}
+    $("steps").textContent=(j.steps||[]).join("  →  ");
+    if(j.state==="done")return j.result;
+    if(j.state==="failed")throw new Error(j.error||"job failed");
+  }
+}
+
+async function doCheck(){
+  clearErr(); $("results").style.display="none";
+  try{
+    const j = await jpost("/api/check",body());
+    const res = await poll(j.job);
+    diags([(res.verdict==="FAIL"?"ERROR":"WARN")+" verdict "+res.verdict+" — "+res.errors+" errors, "+res.warns+" warns",
+           ...res.report.split("\n").slice(0,30)]);
+    if(res.verdict==="FAIL") fail("IS456 check FAILED — Binder build is gated until errors clear (or clear them and re-run).");
+  }catch(e){fail(e.message);}
+}
+
+async function doBuild(code){
+  clearErr(); $("results").style.display="none"; $("btnbuild").disabled=true;
+  try{
+    const j = await jpost("/api/build",body({code:code||"AB"}));
+    const res = await poll(j.job);
+    let html="";
+    for(const [c,b] of Object.entries(res.binders)){
+      html+=`<div class="binder ${c==='B'?'b':''}">
+        <h3>BINDER-${c} <span class="tag">${b.pages} pages · ${b.sheets} sheets</span></h3>
+        <div class="meta">${escapeHtml($("title").value)} · ${escapeHtml($("project").value)} ${escapeHtml($("rev").value)} · approved ${escapeHtml($("approver").value)}</div>
+        <a href="/api/download/${b.binder}">Download BINDER-${c}.pdf</a>
+        <a class="manifest" href="/api/download/${b.manifest}">SHA-256 manifest</a>
+      </div>`;
+    }
+    html+=`<div class="hint" style="margin-top:8px">${res.sheets} individual sheets rendered under out/sheets/ — `+
+          `<a href="#" onclick="listSheets();return false">browse sheets</a></div>`;
+    $("results").innerHTML=html; $("results").style.display="block";
+  }catch(e){fail(e.message);}
+  finally{$("btnbuild").disabled=false;}
+}
+async function listSheets(){
+  alert("Individual sheets are in the out/sheets/ folder next to the binders.");
+}
+loadSample();
+</script>
+</body>
+</html>

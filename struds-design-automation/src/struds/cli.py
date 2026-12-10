@@ -103,6 +103,32 @@ def cmd_review(a) -> int:
     return 0
 
 
+def cmd_build(a) -> int:
+    from struds import pipeline
+    from struds.gate import Gate, GateError
+    from struds.rules import engine
+    nodes = _load(Path(a.file))
+    rep = engine.run(nodes, a.project, a.rev, ["IS456"])
+    engine.write(rep, OUT / "checks")
+    v = Gate(DB).record_check(a.project, a.rev, rep)
+    print("check verdict:", v)
+    if not a.no_gate:
+        h = engine.input_hash(nodes, a.project, a.rev)
+        try:
+            Gate(DB).require(a.project, a.rev, h)
+        except GateError as e:
+            print(f"GATE: {e}", file=sys.stderr)
+            return 3
+    codes = tuple(c for c in a.code if c in "AB") or ("A", "B")
+    res = pipeline.run(nodes, a.project, a.rev, a.title, a.approver, OUT,
+                       codes=codes, pdfa=a.pdfa)
+    for code in codes:
+        r = res["binders"][code]
+        print(f"BINDER-{code}: {r['binder']}  ({r['pages']} pages, {r['sheets']} sheets)")
+    print(f"sheets: {len(res['sheets'])} rendered under {OUT / 'sheets'}")
+    return 0
+
+
 def cmd_binder(a) -> int:
     from struds.binder import compile as binder_build
     from struds.binder.registry import Registry, SheetRecord
@@ -155,6 +181,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--approver", required=True); s.add_argument("--pdfa", default="2b")
     s.add_argument("--sheet", action="append", default=[])
     s.set_defaults(fn=cmd_binder)
+
+    s = sub.add_parser("build"); s.add_argument("file")
+    s.add_argument("--project", required=True); s.add_argument("--rev", required=True)
+    s.add_argument("--title", required=True); s.add_argument("--approver", required=True)
+    s.add_argument("--pdfa", default="2b"); s.add_argument("--code", default="AB")
+    s.add_argument("--no-gate", action="store_true")
+    s.set_defaults(fn=cmd_build)
 
     a = p.parse_args(argv)
     return a.fn(a)

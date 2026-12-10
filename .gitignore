@@ -57,3 +57,6 @@ pnpm-lock.yaml
 
 # Keep folders (AGENTS.md standing order)
 # ATTACHED ASSETS/ and CODE-JUNCTION/ always present even if empty
+
+# generated pipeline output
+out/

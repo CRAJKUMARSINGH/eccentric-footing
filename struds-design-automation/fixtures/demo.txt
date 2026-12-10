@@ -1,0 +1,23 @@
+# STRUDS demo — small compliant G+1 frame. Passes IS456 checks (WARN ok, no ERROR).
+
+COLUMN C1 size=300x450 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=A1 group=CG-1
+COLUMN C2 size=300x450 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=B1 group=CG-1
+COLUMN C3 size=300x450 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=C1 group=CG-1
+COLUMN C4 size=300x450 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=A2 group=CG-1
+COLUMN C5 size=300x450 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=B2 group=CG-1
+COLUMN C6 size=300x450 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=C2 group=CG-1
+
+BEAM B1 size=230x450 grade=M25 steel=Fe500 from=A1 to=B1 load=UDL20.0 support=C1,C2 group=BG-1
+BEAM B2 size=230x450 grade=M25 steel=Fe500 from=B1 to=C1 load=UDL20.0 support=C2,C3 group=BG-1
+BEAM B3 size=230x450 grade=M25 steel=Fe500 from=A2 to=B2 load=UDL20.0 support=C4,C5 group=BG-1
+BEAM B4 size=230x450 grade=M25 steel=Fe500 from=B2 to=C2 load=UDL20.0 support=C5,C6 group=BG-1
+
+SLAB S1 type=2WAY span=3600x3600 thick=200 grade=M25 steel=Fe500 support=B1,B2,B3,B4 load=DL4.0,LL3.0 group=SG-1
+SLAB S2 type=2WAY span=3600x3600 thick=200 grade=M25 steel=Fe500 support=B1,B2,B3,B4 load=DL4.0,LL3.0 group=SG-1
+
+FOOTING F1 size=1500x1500x600 grade=M25 steel=Fe500 under=C1 sbc=200 depth=-1.500 group=FG-1
+FOOTING F2 size=1500x1500x600 grade=M25 steel=Fe500 under=C2 sbc=200 depth=-1.500 group=FG-1
+FOOTING F3 size=1500x1500x600 grade=M25 steel=Fe500 under=C3 sbc=200 depth=-1.500 group=FG-1
+FOOTING F4 size=1500x1500x600 grade=M25 steel=Fe500 under=C4 sbc=200 depth=-1.500 group=FG-1
+FOOTING F5 size=1500x1500x600 grade=M25 steel=Fe500 under=C5 sbc=200 depth=-1.500 group=FG-1
+FOOTING F6 size=1500x1500x600 grade=M25 steel=Fe500 under=C6 sbc=200 depth=-1.500 group=FG-1

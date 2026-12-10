@@ -32,6 +32,8 @@ def draw(sheet: Sheet, frame: GridFrame, panels: list[SlabPanel], scale: int = 1
 
     bubbles: list[tuple[float, float]] = []
     for p in panels:
+        if not p.corners:
+            continue
         pts = [frame.xy(c) for c in p.corners]
         xs = [x for x, _ in pts]
         ys = [y for _, y in pts]

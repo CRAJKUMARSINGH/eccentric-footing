@@ -45,6 +45,9 @@ class Registry:
             raise ValueError(f"bad include_in {rec.include_in}")
         self._rows.append(rec)
 
+    def records(self) -> list[SheetRecord]:
+        return list(self._rows)
+
     def for_binder(self, code: str) -> list[SheetRecord]:
         rows = [r for r in self._rows if code in r.include_in]
         if code == "B":

@@ -6,7 +6,7 @@ BEND = {90: 2.0, 135: 3.0, 180: 4.0}   # × dia
 
 
 def kg(dia: int, length_mm: float, count: int) -> float:
-    return UNIT[dia] * length_mm / 1000 * count
+    return 0.006165 * dia * dia * length_mm / 1000 * count
 
 
 def cut_length(legs: list[float], hooks: list[tuple[int, int]], dia: int) -> float:
