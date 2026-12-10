@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-10 21:45 — Corrected stale AGENTS.md generator notes; re-synced to GitHub
+**Last updated:** 2026-12-10 21:46 — Archived dead Astro scaffold; UI stack decision recorded
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -428,3 +428,10 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 ### Follow-up — AGENTS.md correction
 - Corrected the stale "prototype / unvalidated" notes for `generate_edge_footing_designs.py` (lines 21, 55, 82) to reflect the compact-pad fix; construction issue remains on hold (ULS/section checks and reduced punching perimeter still incomplete).
 - Tree was already clean and in sync with origin/master; committed and pushed the AGENTS.md correction.
+
+### Follow-up — UI stack decision (Flask + plain HTML/CSS/JS)
+- Decision: stay on **Flask + plain HTML/CSS/JS**. Do NOT adopt React or Astro. The intelligence lives in Python, so a client-state framework is a tax; a build step breaks offline distribution and rots over time.
+- Archived the dead Astro + Tailwind scaffold: `git mv struds-design-automation/web → struds-design-automation/_archive/web` (self-contained; no Python/Flask code referenced it).
+- Added `struds-design-automation/_archive/README.md` documenting the decision so future sessions do not revive it.
+- Recorded the decision in AGENTS.md (struds automation scaffold section).
+- Suggested (not yet done): UI polish via CSS design tokens + dark mode (`prefers-color-scheme`), a vanilla-JS inline-SVG footing preview (rectangle, column stub, eccentricity offset, pressure trapezoid), and htmx/Alpine only if partial updates are wanted.

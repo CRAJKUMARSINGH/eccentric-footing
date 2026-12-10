@@ -93,3 +93,5 @@ PY`
 
 Applied from 1.txt: grammar, IR types, CLI, DB stub, fixture, install script.
 Not yet applied (later weeks): scipy MILP optimiser, ezdxf drafting, PDF/A-2b binder compiler, digital signatures, full transaction/undo engine.
+
+Interactive UI decision: the app stays **Flask + plain HTML/CSS/JS** (no React/Astro build step). The Astro + Tailwind landing scaffold from 1.txt was built then archived to `struds-design-automation/_archive/web/` — see `_archive/README.md`. Do not revive it.
