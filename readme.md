@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-10 21:42 — Fixed absurd elongated-pad defect, regenerated boundary reports, synced to GitHub
+**Last updated:** 2026-12-10 21:45 — Corrected stale AGENTS.md generator notes; re-synced to GitHub
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -424,3 +424,7 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - FG→position classification conflict: AGENTS.md lists FG1/FG3/FG8/FG10 corner and FG2/FG9 edge_y; the edge engine uses FG1/FG3/FG9 edge_y, FG8/FG10 corner, FG2 centre.
 - Binder A4-landscape / 15 mm / black-and-white outputs remain to be verified against the golden test.
 - Construction issue stays on hold (ISSUE_HOLD) pending surveyed plot-line offsets and the founding-level datum.
+
+### Follow-up — AGENTS.md correction
+- Corrected the stale "prototype / unvalidated" notes for `generate_edge_footing_designs.py` (lines 21, 55, 82) to reflect the compact-pad fix; construction issue remains on hold (ULS/section checks and reduced punching perimeter still incomplete).
+- Tree was already clean and in sync with origin/master; committed and pushed the AGENTS.md correction.

@@ -18,7 +18,7 @@ Purpose: give any agent a deterministic path for RCC building analysis → footi
   - `parse_footings.py` — extracts key fields from STRUDS HTML.
   - `generate_footing_design.py` — earlier generator; extracts STRUDS sections to `FOOTING DESIGN`.
   - `generate_footing_designs.py` — main generator; **centered-column logic** `(L-l)/2`, `(B-b)/2`.
-  - `generate_edge_footing_designs.py` — **prototype only**, edge/corner pressure solver + self-weight; not validated.
+  - `generate_edge_footing_designs.py` — edge/corner pressure solver + self-weight, compact-pad sizing (elongated-pad defect fixed); construction issue on hold.
   - `menu_ids.json` — STRUDS menu IDs if UI automation is needed.
 - Reference packages:
   - `FOOTINGS%20---%20RECTANGULAR%20SPREAD%20FOOTING%20ANALYSIS.xls` — rigid rectangular spread footing, pier offsets `Xp/Yp`, biaxial resultant eccentricity, partial contact cases.
@@ -52,7 +52,7 @@ M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 
 
 ## Current status / limitations
 - `FOOTING DESIGN\` contains centered-footing eccentric-load reports (`FG*.html`, `FG*_DESIGN.html`, `ECCENTRIC FOOTING DESIGN.html`, summary/csv). These are **not** plot-boundary-safe edge/corner designs.
-- `generate_edge_footing_designs.py` is a prototype: it has the cover-only overhang and self-weight pressure solver, but outputs are unvalidated (search produced impractical pads before aspect constraints; ULS/section checks incomplete). Do not issue construction drawings from it yet.
+- `generate_edge_footing_designs.py` has the cover-only overhang, the self-weight pressure solver and compact-pad sizing. The earlier elongated-pad defect is fixed (both `size_single_pad` and the strap branch now prefer compact near-square pads, aspect ≤ ~1.1; FG2 is a single concentric flat pad 2200×2200×850). ULS/section checks and the reduced punching perimeter remain incomplete, so do not issue construction drawings from it yet.
 - `py_UmomBiax` can improve true biaxial moment capacity, but only after building a dedicated P≈0 footing-section model (rectangular section, bottom mesh both directions) and validating against spColumn/py_RC. It is not a direct footing slab function.
 
 ## Revised RAJAT VILLA design basis
@@ -79,7 +79,7 @@ from pathlib import Path
 print(Path('RAJAT VILLA/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
 PY`
 - Regenerate centered reports (not edge/corner): `python generate_footing_designs.py`
-- Prototype edge/corner generator (unvalidated): `python generate_edge_footing_designs.py`
+- Edge/corner generator (compact pads; construction issue still on hold): `python generate_edge_footing_designs.py`
 
 ## struds automation scaffold (applied from 1.txt)
 - Grammar: `src/struds/grammar/instruction.lark` — Lark DSL, 40 verbs
