@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Project | STRUDS Design Automation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#172a27;font:16px/1.5 system-ui}
+header{padding:16px max(20px,calc((100vw - 1120px)/2));background:#163a33;color:white}header a{color:inherit}
+main{max-width:1160px;margin:auto;padding:26px 20px}h1,h2{font:normal 1.6rem Georgia,serif;margin:0 0 9px}h1{font-size:2.5rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+section{background:white;border:1px solid #d8ded7;border-radius:12px;padding:18px;min-width:0}
+label{display:block;margin:10px 0 4px}input,textarea,select,button{font:inherit}
+input,textarea,select{padding:5px 8px;border:1px solid #a6b7ad;border-radius:5px;max-width:100%}input[type=text],textarea{width:100%}
+textarea{min-height:78px}.floors{font:14px/1.6 Consolas,monospace;min-height:135px}
+button{background:#163a33;color:white;border:1px solid #163a33;border-radius:6px;padding:7px 11px;margin:6px 5px 6px 0;cursor:pointer}
+button:disabled{opacity:.55}button.secondary{color:#163a33;background:white}
+p{margin:6px 0 12px;color:#425957}small{display:block;color:#425957}output{display:block;margin:7px 0}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:5px 7px;border-bottom:1px solid #e2e8e2}
+fieldset{border:0;padding:0;margin:4px 0}legend{padding:0}
+.inline{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.inline input{width:10ch}
+#plan{display:block;width:100%;max-width:680px;height:310px;margin:10px auto;background:#f5f8f5;border:1px solid #d8ded7;border-radius:8px}[hidden]{display:none!important}@media(max-width:740px){.grid{grid-template-columns:1fr}}
+</style>
+<header><a href="/">STRUDS Design Automation</a> / New Project</header>
+<main>
+<h1>New Project</h1>
+<p>Record the building brief, upload the Excel floor geometry, and prepare a draft project handoff for native STRUDS model entry.</p>
+<form id="project-form">
+<div class="grid">
+<section>
+<h2>Project brief</h2>
+<label for="name">Project name</label><input id="name" name="name" type="text" required>
+<label for="brief">User instructions</label>
+<textarea id="brief" name="brief" required placeholder="Draft a G+4 residential RCC space-frame building using the floor nodes in this workbook."></textarea>
+<fieldset>
+<legend>Net allowable soil bearing capacity</legend>
+<div class="inline">
+<input aria-label="Bearing capacity value" name="sbc" type="number" min="0.0001" step="any" required>
+<select aria-label="Bearing capacity units" name="sbc_unit"><option value="kPa">kN/m²</option><option value="tf/m2">tonne-force/m²</option></select>
+</div>
+</fieldset>
+<label for="workbook">Floor workbook (.xlsx)</label><input id="workbook" name="workbook" type="file" accept=".xlsx" required>
+<label for="workbook-unit">Workbook coordinate units</label>
+<select id="workbook-unit" name="workbook_unit"><option value="m">Metres</option><option value="mm">Millimetres</option><option value="ft">Feet</option></select>
+</section>
+<section>
+<h2>Floor statements</h2>
+<label for="floors">Floor name, slab elevation (m), worksheet or REPEAT</label>
+<textarea class="floors" id="floors" name="floors" spellcheck="false" required placeholder="Ground,0,Ground Floor&#10;First,3.2,REPEAT&#10;Second,6.4,Second Floor"></textarea>
+<small>The first row is the ground floor. A REPEAT row reads that worksheet again at its own Y elevation. Enter a worksheet name for a floor with its own layout.</small>
+<div class="inline">
+<label>Upper floors <input id="floor-count" type="number" min="1" max="100" step="1"></label>
+<label>Spacing (m) <input id="spacing" type="number" min="0.001" step="any"></label>
+<button type="button" class="secondary" id="repeat">Add repeat floors</button>
+</div>
+<details>
+<summary>Workbook column headings</summary>
+<p>Use <code>Node | X | Y | Z</code> at the top of each floor table. Below the nodes, use <code>Slab | Node1 | Node2 | Node3 | Node4</code> for rectangular slab connectivity.</p>
+<p>Keep the tables in the first worksheet columns. Nodes in a floor worksheet share one Y coordinate. The floor statement supplies the model Y elevation.</p>
+</details>
+</section>
+</div>
+<button type="submit" id="preview">Preview project</button>
+<button type="button" id="save" class="secondary" disabled>Download project handoff</button>
+<output id="status" aria-live="polite"></output>
+</form>
+<section id="review" hidden>
+<h2>Floor review</h2>
+<p id="bearing"></p>
+<table><thead><tr><th>Floor</th><th>Elevation (m)</th><th>Geometry source</th><th>Nodes</th><th>Slabs</th></tr></thead><tbody id="rows"></tbody></table>
+<ul id="warnings"></ul>
+<label for="plan-floor">Draft plan to preview</label>
+<select id="plan-floor"></select>
+<svg id="plan" role="img" aria-label="Preview of slab polygons and node IDs"></svg>
+</section>
+</main>
+<script>
+const form = document.getElementById('project-form');
+const editor = document.getElementById('floors');
+const status = document.getElementById('status');
+const review = document.getElementById('review');
+const save = document.getElementById('save');
+let project;
+const planFloor = document.getElementById('plan-floor');
+const plan = document.getElementById('plan');
+function showPlan() {
+  const floor = project?.floors[planFloor.value];
+  if (!floor) return;
+  const nodes = Object.entries(floor.nodes_xyz_m);
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [,[x,,z]] of nodes) {
+    minX = Math.min(minX,x); maxX = Math.max(maxX,x);
+    minZ = Math.min(minZ,z); maxZ = Math.max(maxZ,z);
+  }
+  const scale = Math.min(480/Math.max(maxX-minX,.001), 240/Math.max(maxZ-minZ,.001));
+  const xy = ([x,,z]) => [300 + (x-(minX+maxX)/2)*scale, 145 - (z-(minZ+maxZ)/2)*scale];
+  plan.setAttribute('viewBox','0 0 600 290');
+  plan.replaceChildren();
+  function draw(tag, attrs, text) {
+    const element = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    Object.entries(attrs).forEach(([key,value]) => element.setAttribute(key,value));
+    if (text) element.textContent = text;
+    plan.appendChild(element);
+  }
+  for (const [mark,ids] of Object.entries(floor.rectangular_slabs)) {
+    const points = ids.map(id => xy(floor.nodes_xyz_m[id]));
+    draw('polygon',{points:points.map(point => point.join(',')).join(' '),fill:'#cae2d6',stroke:'#21624f','stroke-width':2});
+    const centre = points.reduce(([x,y],[px,py]) => [x+px/4,y+py/4],[0,0]);
+    draw('text',{x:centre[0],y:centre[1],fill:'#163a33','text-anchor':'middle'},mark);
+  }
+  for (const [id,xyz] of nodes) {
+    const [x,y] = xy(xyz);
+    draw('circle',{cx:x,cy:y,r:4,fill:'#163a33'});
+    draw('text',{x:x+7,y:y-5,fill:'#163a33','font-size':12},id);
+  }
+}
+planFloor.addEventListener('change',showPlan);
+function invalidate() {
+  project = undefined;
+  save.disabled = true;
+  review.hidden = true;
+  status.textContent = '';
+}
+form.addEventListener('input', invalidate);
+form.addEventListener('change', invalidate);
+document.getElementById('repeat').addEventListener('click', () => {
+  const existing = editor.value.trim();
+  const ground = existing.split(/\r?\n/).find(line => line.trim());
+  const elevation = ground?.match(/,(\s*[-+]?\d*\.?\d+(?:e[-+]?\d+)?\s*),/i)?.[1];
+  const count = document.getElementById('floor-count').valueAsNumber;
+  const spacing = document.getElementById('spacing').valueAsNumber;
+  if (elevation === undefined || !Number.isInteger(count) || count < 1 || count > 100 || !(spacing > 0)) {
+    status.textContent = 'Enter the ground row, an upper-floor count and a positive spacing.';
+    return;
+  }
+  if (existing.split(/\r?\n/).filter(line => line.trim()).length !== 1) {
+    status.textContent = 'The editor already contains upper-floor rows. Edit them directly to preserve your overrides.';
+    return;
+  }
+  editor.value = [existing,...Array.from({length:count},(_,i) =>
+    `Floor ${i+1},${Number((Number(elevation)+(i+1)*spacing).toFixed(6))},REPEAT`)].join('\n');
+  invalidate();
+});
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  invalidate();
+  const input = new FormData(form);
+  const controls = [...form.querySelectorAll('input, textarea, select, button')].filter(field => field !== save);
+  controls.forEach(field => field.disabled = true);
+  status.textContent = 'Reading floor geometry…';
+  try {
+    const response = await fetch('/new-project',{method:'POST',body:input});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Workbook import failed.');
+    const rows = document.getElementById('rows');
+    rows.replaceChildren();
+    for (const [name,floor] of Object.entries(data.floors)) {
+      const row = rows.insertRow();
+      const source = floor.repeats_floor ? `Repeats ${floor.repeats_floor}` : floor.source_sheet;
+      for (const value of [name,floor.elevation_y_m,source,Object.keys(floor.nodes_xyz_m).length,Object.keys(floor.rectangular_slabs).length]) row.insertCell().textContent = value;
+    }
+    document.getElementById('bearing').textContent = `Net allowable SBC: ${data.soil.kn_per_m2.toFixed(1)} kN/m²`;
+    const warnings = document.getElementById('warnings');
+    warnings.replaceChildren();
+    for (const message of data.warnings) warnings.appendChild(document.createElement('li')).textContent = message;
+    project = data;
+    planFloor.replaceChildren(...Object.keys(data.floors).map(name => new Option(name,name)));
+    showPlan();
+    review.hidden = false;
+    save.disabled = false;
+    status.textContent = `${Object.keys(data.floors).length} floors ready for draft geometry handoff.`;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    controls.forEach(field => field.disabled = false);
+  }
+});
+save.addEventListener('click', () => {
+  if (!project) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'struds-project-handoff.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+});
+</script>
+</html>

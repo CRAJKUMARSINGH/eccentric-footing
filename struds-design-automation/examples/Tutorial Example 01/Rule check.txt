@@ -1,0 +1,4 @@
+CHECK RUN  project=P-701 rev=R1
+input 3eab8933e5c468b3  rules 303  errors 0  warns 0
+------------------------------------------------------------------------------
+no findings

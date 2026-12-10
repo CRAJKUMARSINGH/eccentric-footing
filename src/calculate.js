@@ -52,9 +52,18 @@ function solve(matrix,rhs) {
 }
 
 export function calculate({length,width,weight,loads}) {
+  const validDimensions = [length, width, weight].every(Number.isFinite)
+    && length > 0 && width > 0 && weight >= 0;
+  const validLoads = Array.isArray(loads) && loads.every(load =>
+    load && [load.p, load.mx, load.my, load.x, load.y, load.hy, load.hx, load.h].every(Number.isFinite)
+    && load.h >= 0
+  );
+  if (!validDimensions || !validLoads) return {status:'Invalid footing dimensions or loads'};
+
   const P = loads.reduce((sum,l) => sum+l.p,weight);
   const Mx = loads.reduce((sum,l) => sum+l.mx-l.y*l.p-l.hy*l.h,0);
   const My = loads.reduce((sum,l) => sum+l.my+l.x*l.p+l.hx*l.h,0);
+  if (![P,Mx,My].every(Number.isFinite)) return {status:'Load resultants exceed numeric range'};
   const base = {P,Mx,My};
   if (P<=0) return {...base,status:'No net compression'};
   const ex=My/P, ey=-Mx/P;
@@ -63,6 +72,7 @@ export function calculate({length,width,weight,loads}) {
   const result={...base,ex,ey,kern};
   if (Math.abs(x)>=1 || Math.abs(y)>=1) return {...result,status:'Resultant at or beyond base edge'};
   const mean=P/(length*width);
+  if (!Number.isFinite(mean) || mean <= 0) return {...result,status:'Pressure exceeds numeric range'};
   const target=[1,x,y];
   let a=[1,3*x,3*y];
   let solution=integrate(a);
@@ -90,6 +100,7 @@ export function calculate({length,width,weight,loads}) {
       return {...result,status:'Pressure solver did not converge'};
   }
   const pressures=corners.map(p => Math.max(0,dot(a,basis(p))*mean));
+  if (!pressures.every(Number.isFinite)) return {...result,status:'Pressure exceeds numeric range'};
   return {...result,status:kern<=1?'Full contact':'Partial contact',
     pressures, qmax:Math.max(...pressures), qmin:Math.min(...pressures),
     contact:solution.contact, fraction:solution.area/4};

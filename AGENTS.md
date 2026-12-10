@@ -39,7 +39,7 @@ Schedule from `RAJATFDR.html` / STRUDS report (P1 = service incl. self-weight, P
 Geometry: `RAJAT.std` nodes X∈{5.569,9.379,13.189}, Y∈{-9.734,-13.794,-17.854,-21.914}; 10 perimeter columns. STRUDS coords differ (front-left = 5.569,+9.734). **FG→column node/edge-direction map is still not extracted.**
 
 ## Design constants currently used
-M20/Fe415; SBC = 250 kN/m² (net vs gross **unconfirmed**); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
+M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
@@ -55,12 +55,13 @@ M20/Fe415; SBC = 250 kN/m² (net vs gross **unconfirmed**); cover 0.050 m; min d
 - `generate_edge_footing_designs.py` is a prototype: it has the cover-only overhang and self-weight pressure solver, but outputs are unvalidated (search produced impractical pads before aspect constraints; ULS/section checks incomplete). Do not issue construction drawings from it yet.
 - `py_UmomBiax` can improve true biaxial moment capacity, but only after building a dedicated P≈0 footing-section model (rectangular section, bottom mesh both directions) and validating against spColumn/py_RC. It is not a direct footing slab function.
 
-## Open inputs required before final edge/corner design
-1. SBC = 250 kN/m²: net or gross?
-2. FG→column node and edge-direction map (or approval to derive from `RAJAT.std` perimeter / STRUDS footing groups).
-3. Soil/embedment depth for self-weight.
-4. Confirm corner pair FG8+FG10 vs literal FG8+FG9.
-5. Plot/bay limits so footing pads cannot cross boundaries.
+## Revised RAJAT VILLA design basis
+
+- User confirmed 250 kN/m² **net**, 750 mm founding depth, 7,620 × 15,000 mm overall plot, and use of the attached drawing and populated STAAD file.
+- `rajat_project.py` verifies the supported grid using `RAJAT_FIXED.std` and drawing RV-SD-01-R1. FG1/FG3/FG8/FG10 are corners. FG2/FG9 are front/rear edge positions. FG4/FG5/FG6/FG7 are side edge positions. Earlier classifications in this file describe the legacy workflow.
+- RV-SD-01-R1 calculations use 300 kN/m² gross and 1,800 mm founding depth. Its schedules, detail sheets, and PASS marks are historical under the revised design basis.
+- The support centerline grid is 7,620 × 12,180 mm. The difference from the overall plot is 0 mm across and 2,820 mm longitudinally. This comparison leaves plot line offsets unresolved.
+- Before final sizing, establish surveyed plot-line offsets from the grid, confirm the reference level for the 750 mm depth, and verify the controlling load combinations and the whole footing/strap system. Keep construction issue on hold until verified.
 
 ## Recommended next-agent workflow
 1. Parse `RAJAT.std` + STRUDS footing/column groups to map each FG to column node, plan coords, and boundary edges.

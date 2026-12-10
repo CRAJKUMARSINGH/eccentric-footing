@@ -1,0 +1,88 @@
+{
+  "above_pad_total_kn": 2448.0,
+  "base_reactions_kn": {
+    "A1": 612.0,
+    "A2": 612.0,
+    "B1": 612.0,
+    "B2": 612.0
+  },
+  "floor_loads": [
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 1
+    },
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 2
+    },
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 3
+    },
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 4
+    },
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 5
+    },
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 6
+    },
+    {
+      "column_service_kn": 74.0625,
+      "floor_service_kn": 296.25,
+      "level": 7
+    }
+  ],
+  "pads": [
+    {
+      "force": 705.6,
+      "group": "FG-1",
+      "mark": "F1",
+      "moment": 0.0,
+      "offset": 0,
+      "qmax": 122.50000000000001,
+      "qmin": 122.50000000000001,
+      "sbc": 200
+    },
+    {
+      "force": 705.6,
+      "group": "FG-1",
+      "mark": "F2",
+      "moment": 0.0,
+      "offset": 0,
+      "qmax": 122.50000000000001,
+      "qmin": 122.50000000000001,
+      "sbc": 200
+    },
+    {
+      "force": 705.6,
+      "group": "FG-1",
+      "mark": "F3",
+      "moment": 0.0,
+      "offset": 0,
+      "qmax": 122.50000000000001,
+      "qmin": 122.50000000000001,
+      "sbc": 200
+    },
+    {
+      "force": 705.6,
+      "group": "FG-2",
+      "mark": "F4",
+      "moment": 122.4,
+      "offset": 0.2,
+      "qmax": 175.62500000000003,
+      "qmin": 69.375,
+      "sbc": 200
+    }
+  ]
+}

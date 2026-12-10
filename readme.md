@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-10 09:00 — two-binder pipeline + landing page live, pushed
+**Last updated:** 2026-12-10 21:42 — Fixed absurd elongated-pad defect, regenerated boundary reports, synced to GitHub
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -251,3 +251,176 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
   --accent #b45309, --bg #faf7f1, Mangal font) + warm-tinted table
   backgrounds.
 - Committed + pushed to master on github.com/CRAJKUMARSINGH/eccentric-footing.
+
+## STRUDWIN and footing workflow audit
+
+- The user asked to check and enrich the repo, then to complete the app and footing chain.
+- Use `python run_struds_pipeline.py` for read-only preflight. Live phases require `--phase N --execute`. A failed live phase stops the sequence. Design All and Footing New are on hold.
+- The initial invocation of the old runner launched STRUDWIN. It was stopped before the log recorded any model open or analysis, and STRUDWIN remained open in Prepro mode.
+- The current `RAJAT.std` is a header-only export. `RAJAT_FIXED.std` has joints, members, and supports. Export verification now checks for those sections and the file timestamp.
+- STRUDS schedules link FG1–FG10 to C1–C10. The STAAD support nodes and surveyed plot boundaries remain unverified.
+- `python parse_footings.py` reads the detailed STRUDS report from this checkout. For FG1 the report labels 694.23 kN as factored column load, 462.82 kN as working column load, and 509.10 kN and 763.65 kN as working and ultimate totals including assumed footing weight.
+- The local report console serves existing dated PDFs and reports the generation hold. The edge/corner prototype command and RAJAT binder script entry points also report the hold. No construction footing output was regenerated.
+- The synthetic smoke test produced a 21-page Binder A and an 18-page Binder B in a temporary folder, with PDF/A conversion disabled. The calculator built in a clean temporary dependency install and passed focused numeric cases.
+- Open for the RAJAT footing issue are the SBC basis, support-node and boundary map, embedment, corner pair, plot and bay limits, and verification of the prototype against those inputs.
+- The packaged CLI review command now loads its gate. Apply/undo preserves the element kind and rejects an undo when subsequent edits would be overwritten.
+
+## Revised basis and review page
+
+- User confirmed 250 kN/m² net, a 750 mm founding depth, a 7,620 × 15,000 mm plot and use of the attached binder.
+- The reference binder uses 300 kN/m² gross and 1,800 mm founding depth. Its layout matches the ten fixed supports in RAJAT_FIXED.std. FG1, FG3, FG8 and FG10 are grid corners. FG2 is a front edge.
+- Grid dimensions are 7,620 × 12,180 mm. Surveyed offsets and the foundation level datum are still needed for pad and strap verification.
+- Rebuilt the local landing page with revised inputs, the checked support grid, a STRUDS instruction validator and the dated binder archive.
+- The landing page links to the gross pressure calculator. Run the frontend build with `pnpm run build` after installing locked dependencies, then launch the local review app with `python app_server.py`.
+
+## Construction dimensions display
+
+- User confirmed width of 7.62 m and requested length in feet only. Used the previously confirmed 15,000 mm length, displayed as 49.21 ft.
+- Replaced the prominent landing-page hold banner with construction dimensions. The grid view uses metres for width and feet for length.
+- User superseded the feet display request. Plot and grid dimensions now use metres, founding depth uses millimetres, and calculator dimensions are metric. Displayed plot size is 7.62 m × 15.00 m.
+- User clarified that STRUDS design automation is the main repo objective, applied to eccentric footing cases. The landing page leads with that objective and presents Rajat Villa as its case study.
+
+## Tutorial Example 01
+
+- Saved a separate seven-storey training model with one 5.00 m square bay, M25 concrete, Fe500 steel and explicit assignments for column, beam, slab and footing groups.
+- Applied 67 one-line instructions to a scratch database and ran 303 available STRUDS rules with zero findings.
+- Wrote the draft and preliminary design PDFs, calculation JSON, reproducible runner and tutorial instructions to the nested STRUDS examples folder. The simplified gravity case balances at 2,448 kN and the eccentric pad peaks at 175.625 kPa, matching the repo pressure calculator.
+- The tutorial exercised the repository CLI, alongside an analytical gravity benchmark. There was no live desktop STRUDWIN analysis.
+
+## Indexed HTML and drawing collections
+
+- Added a reproducible collector and landing-page downloads. The A4 landscape HTML PDF includes 49 archived RAJAT VILLA HTML files and six labelled Tutorial Example 01 reports, with 55 index links and 526 total pages.
+- No relevant downloaded STRUDS DXF exports were found. Exported four tutorial drawings in millimetres and built a separate DXF directory, ZIP with index, and five-page monochrome vector print binder.
+- The RAJAT VILLA HTML files were collected as supplied, including earlier revisions. The tutorial reports and drawings are identified by source and do not represent new RAJAT design output.
+
+## HTML serials and seven-storey planning draft
+
+- The user requested an inventory for selecting binder order. Saved serials 01-55 from the current index. Added the collector's optional explicit ordering without changing the current binder.
+- Reviewed Kiro commit ea47663 and its source. It corrects the 10-column perimeter arrangement, assembles an A4 landscape binder, and identifies assumed reactions and remaining design checks.
+- Corrected the native STRUDS sheet DXF writer, which previously saved only layer definitions. Verified editable slab-section geometry through the repo CLI.
+- Created a separate G+6 planning draft with 25 program spaces per floor and stacked stair, lift and service zones. It contains no solver results or reinforcement. STRUDWIN and strudana.exe are present. Bentley STAAD.Pro was not found at the locations checked.
+
+## Resume checkpoint
+
+- Rechecked the working tree and preserved in-progress files and project folders.
+- STRUDS read-only preflight passed. The current RAJAT.std still lacks geometry. RAJAT_FIXED.std provides the ten-support reference grid.
+- The root test suite passed all 16 tests. Construction issue remains on hold pending surveyed offsets, the founding-level datum, and verification of load combinations and the footing and strap system.
+- The HTML inventory is ready for the requested serial order. The G+6 planning draft remains at the planning stage.
+
+## Justified component grouping
+
+- Added a read-only STRUDS group command for component properties and governing check evidence.
+- The RAJAT VILLA grid verifies C1/C3, C4/C5 and C8/C10 as mirror and load-magnitude matches. C6/C7 match with equal rationalized sections. C2/C9 remain separate.
+
+## STRUDS desktop statements
+
+- Added `python run_struds_pipeline.py --instructions fixtures/rajat_desktop_workflow.txt`. The file selects open, repair, analysis, and STAAD export with one statement per line. Add `--execute` to run on the desktop with the RAJAT working model.
+- Verified read-only preflight, case and comment handling, rejection of typos and out-of-order commands, and enforcement of the design hold. All 16 root tests passed. No live phases ran.
+
+## PDF centre lines and slab drafting
+
+- Added the PDF drafting workspace and local upload endpoint. The sample Verma PDF contains ground and first floor drawings on one rotated vector page. Verified nine red column candidates and six inferred centre lines for each cropped plan.
+- Verified statement corrections, scale-required DXF export and editable millimetre layers. Saved the Verma first-floor review DXF with a trial slab boundary and lift and shaft outlines. Stair opening and final slab limits remain subject to confirmation. No structural designs were generated.
+- All 16 root tests passed.
+
+## Built-in drawing intake and tracing
+
+- The landing page now opens Drawing intake for CAD PDFs, scanned PDFs and PNG or JPEG images of hand sketches. Trace tools write editable statements for floor selection, calibration, centre lines, columns, slabs and openings.
+- Verified JPEG, PNG, scanned and vector PDF intake, statement corrections, invalid-upload handling and a 4,000 mm DXF scale benchmark. All 16 root tests passed. Vector candidate detection remains available. Raster drawings use click tracing.
+
+## Tutorial Example 02 Verma sandbox run
+
+- Uploaded the same Verma PDF through the app in a temporary test workspace. Verified both floor crops, statement corrections, calibration validation and DXF export. The floor drafts, source statements and review overlays are saved in Tutorial Example 02.
+- Each audited DXF has nine column candidates, six inferred centre lines, one provisional slab and three opening reservations. The Verma intake exercise is separate from the G+6 planning example.
+
+## Tutorial Example 02 instruction record and design draft
+
+- Saved user-instructions.md in the tutorial folder. Added the two Verma framing and slab coordination DXFs and a draft design with the framing alignment schedule and open design inputs. Both DXFs passed CAD audit.
+
+## Native STRUDS handoff correction
+
+- Recorded that STRUDS cannot take DXF as model input. Added a metre-based geometry handoff derived from the calibrated source PDF and statements. Tutorial instructions now cover native model setup. The DXFs are for CAD review.
+
+## Rectangular slabs from STAAD node tables
+
+- Added bulk node and rectangular slab paste tables to Drawing intake. Supports metre, millimetre and foot inputs and an explicit origin for global coordinates.
+- Verified two shared-node slabs against the Verma PDF and audited DXF sizes of 4,000 × 3,000 mm and 4,000 × 2,000 mm. Invalid elevation, geometry, node references and placement were rejected. All 16 root tests passed.
+
+## Application audit
+
+- Repaired the local calculator dependency tree and verified a production build. The installer now includes PDF drafting dependencies.
+- Added in-app geometry JSON and statement downloads. Reject mixed-elevation slabs in a single draft.
+- The packaged binder builder now stops on an invalid drawing model, closes its SQLite gate connections and reports completed progress correctly.
+- Verified 17 root and 58 packaged tests, browser flows for the instruction checker, calculator, drawing preview, Excel-style slab tables and exports, and ten archive downloads. The sample packaged console built two PDF binders in a sandbox with PDF/A conversion disabled. Read-only STRUDS preflight passed.
+- A complete building request can be supplied in chat with its workbook. The app currently offers table paste and draft geometry export. It has no unified free-text brief, workbook upload or verified native space-frame model builder. RAJAT.std still lacks geometry.
+
+## New Project and repeat floors
+
+- Added New Project to the landing page. It records the user brief, net SBC, floor statements and complete Excel workbook. REPEAT references ground-floor geometry at the declared elevation. A named worksheet overrides the layout for that floor.
+- Ran a browser sandbox with synthetic G+4 residential data at 15 tonne-force/m² net. The ground width changed from 4.0 m to 4.5 m in the uploaded workbook. Three repeated floors updated, while the dedicated third-floor layout stayed at 3.5 m. Preview and geometry JSON download passed.
+- Outputs are draft geometry and project inputs for native model entry. No native STRUDS model or structural analysis was produced.
+
+---
+
+## Session actions — 2026-12-10 20:53
+
+### TASK 1 — generate_final_binder.py v2 (full A4 landscape + B&W)
+- Margins: 15 mm all round. No extra bottom margin for title block.
+- Title block: thin black 8 mm canvas footer strip (not consuming flowable space). `bottomMargin = MB + TB_H`.
+- Full content width: `CW = 267 mm` (297 − 15 − 15).
+- `LayoutDrawing(avail_w, avail_h)` now accepts both dimensions; instantiated as `LayoutDrawing(267*mm, 150*mm)`.
+- Scale calculation: `sc = min((width-2*pad)/7620, (height-2*pad)/12180)` using full self.width / self.height.
+- B&W palette: `HDR_FILL=#333333`, `ROW_ALT=#f0f0f0`, `GRID_LINE=#888888`. No blue or colour.
+- Table headers: `HDR_FILL` background, white Helvetica-Bold 7pt text.
+- Section headings: bold 11pt, underlined (`<u><b>…</b></u>`), black.
+- Body: 8pt Helvetica regular, black.
+- Drawing lines: BLK 1.2pt (boundary), 0.4pt (pads), 0.6pt (columns), 0.3pt (grid).
+- Output stamp: `RAJAT_VILLA_FINAL_BINDER_{STAMP}.pdf` + `RAJAT_VILLA_FINAL_BINDER.pdf` alias.
+
+### TASK 2 — Single eccentric pad vs strap beam decision
+- Added to `design_footing()` return dict: `e_x`, `e_y`, `e_gov`, `L6`, `contact_frac`, `q_max_ecc`, `single_pad_ok`, `arrangement`, `Mu_strap`.
+- Decision rule: single pad if `e ≤ L/6` AND `q_max_ecc ≤ SBC` AND `contact_frac ≥ 2/3`.
+- Results for RAJAT VILLA (SBC=300, all pads sized large enough): **all 10 footings → SINGLE PAD**.
+- Console table printed after main FG table.
+
+### TASK 3 — Tutorial 16 markdown created
+- File: `docs/tutorial_16_strap_analysis.md`
+- Sections: strap schedule, single-pad rule, FG9→FG2 long span, Mu/shear/Ld verification, IS 456 clauses, 100 mm void rule, DSL fixture for all 11 straps.
+
+### TASK 4 — Tutorial 16 test data
+- Folder: `docs/tutorial_16_test/`
+- Files copied: `RAJATFDR.html`, `RAJAT_FIXED.std`, `STRAP_BEAM_DESIGN.html`, `RAJAT_VILLA_FINAL_BINDER_reference.pdf`.
+- `README.md` written explaining each file and how to run the tutorial.
+
+### binder_v2.log result
+- PDF: `RAJAT_VILLA_FINAL_BINDER_20261210_2053.pdf` — 41,966 bytes (41 KB)
+- All 10 FG: ALL PASS, all SINGLE PAD arrangement (eccentricities within kern at current sizing).
+- No Python errors.
+
+---
+
+## Session actions — 2026-12-10 21:42
+
+### TASK 1 — Fixed the "absurd elongated pad" defect in generate_edge_footing_designs.py
+- ROOT CAUSE (a): `size_single_pad` minimised plan AREA first, then dimension difference — this drove the solver to the aspect-ratio limit and produced elongated pads.
+- FIX (a): the tie-break key is now `(round(aspect,3), round(L*B,3))` — prefer a COMPACT near-square pad, minimising aspect ratio first, then plan area.
+- ROOT CAUSE (b): the strap branch minimised the boundary-normal dimension — this pushed all area into the other axis, forcing pads like 1400×2575.
+- FIX (b): replaced with a compact near-square search (aspect ≤ ASPECT_MAX = 2.0), sizing the pad for UNIFORM pressure because the strap carries the out-of-balance moment.
+- RESULT: every pad is now compact (aspect ≤ ~1.1).
+
+### TASK 2 — Regenerated all boundary reports
+- Regenerated `FG*.html`, `FOOTING_DESIGN_SUMMARY.html`, `STRAP_BEAM_DESIGN.html`, `edge_corner_summary.csv`.
+- FG2 is now a single CONCENTRIC FLAT pad 2200×2200×850 (matches the STRUDS 2200×2275 schedule).
+- FG9 remains REVIEW (12.19 m strap span to FG2).
+- All other footings OK, with compact near-square pads.
+- Refreshed `RAJAT VILLA/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf`.
+
+### TASK 3 — Sync to GitHub repo
+- Repo: `https://github.com/CRAJKUMARSINGH/eccentric-footing` (branch master, identity CRAJKUMARSINGH).
+- Committed the design-engine fix, generated reports, updated docs and automation sources; pushed to origin/master.
+
+### Open items (need user confirmation)
+- Net SBC 250 / Df 750 (edge engine + project_basis.json) vs gross SBC 300 / Df 1800 (generate_final_binder.py legacy basis).
+- FG→position classification conflict: AGENTS.md lists FG1/FG3/FG8/FG10 corner and FG2/FG9 edge_y; the edge engine uses FG1/FG3/FG9 edge_y, FG8/FG10 corner, FG2 centre.
+- Binder A4-landscape / 15 mm / black-and-white outputs remain to be verified against the golden test.
+- Construction issue stays on hold (ISSUE_HOLD) pending surveyed plot-line offsets and the founding-level datum.

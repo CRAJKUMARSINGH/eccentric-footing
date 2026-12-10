@@ -1,0 +1,8 @@
+# First floor (left plan). Coordinates are PDF points. Scale length is mm.
+CROP 520,120 1580,1900
+SCALE 557.7,126.4 1541.6,126.4 7620
+ALIGN 16
+# Trial slab tracing and explicit lift and shaft opening outlines for review.
+SLAB S1 572,177 1527,177 1527,1738 572,1738
+OPENING O1 1331,883 1527,883 1527,1078 1331,1078
+OPENING O2 1414,606 1527,606 1527,852 1414,852

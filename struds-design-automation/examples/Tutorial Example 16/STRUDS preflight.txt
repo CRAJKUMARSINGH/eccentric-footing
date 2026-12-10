@@ -1,0 +1,9 @@
+Selected phases: [1, 2, 3]
+Model: E:\Rajkumar\eccentric-footing\struds-design-automation\examples\Tutorial Example 16\RAJAT VILLA\RAJAT.bld (65399 bytes)
+STAAD geometry unavailable in E:\Rajkumar\eccentric-footing\struds-design-automation\examples\Tutorial Example 16\RAJAT VILLA\RAJAT.std. A populated export is required downstream.
+Reference grid: 10 supports in RAJAT_FIXED.std.
+Construction issue hold: Confirm the grid offsets to the surveyed plot lines and the founding-level datum. Recalculate and review the footing and strap system under the revised design basis before issue.
+Preflight passed. No live phases executed.
+usage: - [-h] [--instructions FILE | --phase N|N-M] [--skip N,N]
+         [--no-recover] [--dump] [--execute]
+-: error: Design All and Footing New are on hold. Confirm the grid offsets to the surveyed plot lines and the founding-level datum. Recalculate and review the footing and strap system under the revised design basis before issue.

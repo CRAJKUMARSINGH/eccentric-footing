@@ -40,7 +40,7 @@ struds = "struds.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-struds = ["grammar/*.lark", "binder/*.icc"]
+struds = ["grammar/*.lark", "binder/*.icc", "web/static/*.html"]
 
 [tool.ruff]
 line-length = 100

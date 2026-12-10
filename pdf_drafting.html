@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing intake and drafting | STRUDS Design Automation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#172a27;font:16px/1.5 system-ui}
+header{padding:16px max(20px,calc((100vw - 1300px)/2));background:#163a33;color:white}
+header a{color:inherit}main{max-width:1340px;margin:auto;padding:20px}
+h1{font:2.25rem Georgia,serif;margin:0 0 5px}h2{font:1.35rem Georgia,serif}
+.workspace{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:18px}
+section,form{background:white;border:1px solid #d8ded7;border-radius:12px;padding:18px}
+label{display:block;margin:10px 0 4px}button,input,textarea{font:inherit}
+input[type=number]{width:8ch}textarea{width:100%;min-height:190px;font:14px/1.5 Consolas,monospace}
+button{background:#163a33;color:white;border:0;border-radius:6px;padding:7px 11px;margin:4px 4px 4px 0;cursor:pointer}
+button:disabled{opacity:.55}code{font-size:.88em}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#sheet{width:100%;display:block;cursor:crosshair}[hidden]{display:none!important}
+#status,#point{display:block;margin:.5em 0;color:#245e50}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}}
+</style>
+<header><a href="/">STRUDS Design Automation</a> / Drawing intake and drafting</header>
+<main>
+<h1>Centre lines and slab drafting</h1>
+<p>Upload a CAD PDF, scanned PDF, or a PNG or JPEG of a hand sketch. Trace the drawing, enter a known dimension, and export an editable review DXF.</p>
+<div class="workspace">
+<form id="draft-form">
+<label for="pdf">Drawing file</label><input id="pdf" name="drawing" type="file" accept=".pdf,.png,.jpg,.jpeg" required>
+<label for="page">Page (PDF)</label><input id="page" name="page" type="number" min="1" value="1" required>
+<label for="instructions">Drafting statements</label>
+<textarea id="instructions" name="instructions" spellcheck="false" placeholder="CROP 100,100 900,1200"></textarea>
+<button type="submit" value="preview">Preview draft</button>
+<button type="submit" value="export">Export review DXF</button>
+<button type="submit" value="handoff">Download STRUDS geometry</button>
+<button type="button" id="save-statements">Save statements</button>
+<p>Geometry JSON records coordinates for native STRUDS entry. The DXF is for CAD review.</p>
+<button type="button" id="sample">Load Verma first-floor statements</button>
+<output id="status" role="status">Choose a PDF and preview the draft.</output>
+<details>
+<summary>Rectangular slabs from an Excel node table</summary>
+<p>Paste one floor's node coordinates and slab rows. Calibrate the drawing first. STAAD Y is elevation. X and Z become the drawing plan axes.</p>
+<label for="node-table">Nodes (ID, X, Y, Z)</label>
+<textarea id="node-table" rows="5" spellcheck="false" placeholder="Node&#9;X&#9;Y&#9;Z&#10;101&#9;0&#9;3.2&#9;0&#10;102&#9;4&#9;3.2&#9;0&#10;103&#9;4&#9;3.2&#9;3&#10;104&#9;0&#9;3.2&#9;3"></textarea>
+<label for="node-unit">Node table units</label>
+<select id="node-unit"><option value="1">Metres</option><option value="0.001">Millimetres</option><option value="0.3048">Feet</option></select>
+<label for="node-origin">X, Z at the bottom-left of the crop (metres)</label>
+<input id="node-origin" value="0, 0" size="16">
+<label for="slab-table">Slabs (mark and four node IDs)</label>
+<textarea id="slab-table" rows="3" spellcheck="false" placeholder="Slab&#9;Node1&#9;Node2&#9;Node3&#9;Node4&#10;S2&#9;101&#9;102&#9;103&#9;104"></textarea>
+<button type="button" id="apply-tables">Apply node and slab tables</button>
+<output id="table-status" aria-live="polite"></output>
+</details>
+<details>
+<summary>Statement syntax</summary>
+<p>Click the preview to read drawing coordinates or select a trace tool to write statements. Enter points as <code>x,y</code> with the origin at the top left. For photos and sketches, trace a flat image and check more than one known dimension before using the draft. Enter one statement per line.</p>
+<pre>CROP 100,100 900,1200
+COLOR FF0000
+ALIGN 6
+SCALE 100,100 900,100 7620
+AXIS A1 100,100 500,100
+COLUMN C9 90,90 120,140
+NODEORIGIN 0 0
+NODE 101 0 3.2 0
+RECTSLAB S2 101 102 103 104
+MOVE C2 400,200
+DROP C3
+ADD C99 450,300 30 60
+SLAB S1 100,100 500,100 500,500 100,500
+OPENING O1 200,200 250,200 250,250 200,250</pre>
+<p><code>CROP</code> selects one plan from the sheet. <code>ALIGN</code> sets the centre alignment tolerance in PDF points. <code>SCALE</code> takes two points and their measured distance in millimetres. Repeat a slab or opening mark to replace its outline. <code>DROP</code> can also remove an outline.</p>
+</details>
+</form>
+<section aria-label="PDF and drafting preview">
+<h2>Review overlay</h2>
+<div id="trace" hidden>
+  <label for="tool">Trace tool</label>
+  <select id="tool">
+    <option value="">Read coordinates</option>
+    <option value="CROP">Select floor area</option>
+    <option value="SCALE">Calibrate dimension</option>
+    <option value="AXIS">Centre line</option>
+    <option value="COLUMN">Column rectangle</option>
+    <option value="SLAB">Slab outline</option>
+    <option value="OPENING">Opening outline</option>
+  </select>
+  <label id="trace-value-label" hidden><span id="trace-label"></span> <input id="trace-value" size="12"></label>
+  <div><button type="button" id="finish-trace">Apply trace</button>
+  <button type="button" id="clear-trace">Clear points</button></div>
+  <output id="trace-status" aria-live="polite"></output>
+</div>
+<output id="point" aria-live="polite">Click the sheet to read a point.</output>
+<svg id="sheet" hidden role="img" aria-label="PDF with column candidates, centre lines, slabs and openings"></svg>
+</section>
+</div>
+</main>
+<script>
+const form = document.getElementById('draft-form');
+const sheet = document.getElementById('sheet');
+const status = document.getElementById('status');
+const instructions = document.getElementById('instructions');
+const tool = document.getElementById('tool');
+const traceValue = document.getElementById('trace-value');
+const traceStatus = document.getElementById('trace-status');
+const tracePoints = [];
+const svgNS = 'http://www.w3.org/2000/svg';
+function draw(tag, attrs, label) {
+  const element = document.createElementNS(svgNS, tag);
+  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+  if (label) element.textContent = label;
+  sheet.append(element);
+}
+function preview(data) {
+  sheet.replaceChildren();
+  sheet.setAttribute('viewBox', `0 0 ${data.width} ${data.height}`);
+  draw('image', {width:data.width, height:data.height, opacity:.55, href:'data:image/png;base64,' + data.source});
+  const width = data.width / 550;
+  for (const [[x1,y1],[x2,y2]] of data.axes) {
+    draw('line', {x1,y1,x2,y2,stroke:'#00718b','stroke-width':width,'stroke-dasharray':`${width*3} ${width*2}`});
+  }
+  for (const [mark,[kind,points]] of Object.entries(data.outlines)) {
+    const color = {SLAB:'#13824f', OPENING:'#852798', AXIS:'#00718b'}[kind];
+    draw(kind === 'AXIS' ? 'polyline' : 'polygon', {points:points.map(p => p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':width});
+    draw('text',{x:points[0][0]+width,y:points[0][1]+width*5,fill:color,'font-size':width*4},mark);
+  }
+  for (const [mark,[x,y,w,h]] of Object.entries(data.columns)) {
+    draw('rect',{x:x-w/2,y:y-h/2,width:w,height:h,fill:'none',stroke:'#bf3325','stroke-width':width});
+    draw('circle',{cx:x,cy:y,r:width,fill:'#bf3325'});
+    draw('text',{x:x+width*2,y:y-width*2,fill:'#8a2419','font-size':width*4},mark);
+  }
+  sheet.removeAttribute('hidden');
+  document.getElementById('trace').hidden = false;
+  status.textContent = `Page ${form.elements.page.value} of ${data.pages} · ${Object.keys(data.columns).length} column candidates · ${data.axes.length} inferred centre lines · ${Object.keys(data.outlines).length} traced lines/outlines.` + (data.scale ? ' Scale entered.' : ' Set SCALE before exporting.') + (data.vector ? '' : ' Image source. Use the trace tools to add geometry.');
+}
+sheet.addEventListener('click', event => {
+  const point = new DOMPoint(event.clientX,event.clientY).matrixTransform(sheet.getScreenCTM().inverse());
+  const coordinate = `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+  document.getElementById('point').textContent = `Drawing point ${coordinate}`;
+  if (!tool.value) return;
+  if (!['SLAB', 'OPENING'].includes(tool.value) && tracePoints.length === 2) return;
+  tracePoints.push(coordinate);
+  draw('circle', {cx:point.x,cy:point.y,r:sheet.viewBox.baseVal.width/275,fill:'#cc6400',class:'trace-point'});
+  traceStatus.textContent = `${tracePoints.length} points selected.`;
+});
+document.getElementById('sample').addEventListener('click', async () => {
+  try {
+    const response = await fetch('/drafting/sample');
+    if (!response.ok) throw new Error('Sample statements are unavailable.');
+    instructions.value = await response.text();
+  } catch (error) { status.textContent = error.message; }
+});
+function clearTrace() {
+  tracePoints.length = 0;
+  sheet.querySelectorAll('.trace-point').forEach(point => point.remove());
+  traceStatus.textContent = '';
+}
+function resetSheet() {
+  clearTrace();
+  sheet.setAttribute('hidden', '');
+  document.getElementById('trace').hidden = true;
+}
+tool.addEventListener('change', () => {
+  clearTrace();
+  const label = {SCALE:'Known distance (mm)', AXIS:'Centre line mark', COLUMN:'Column mark (e.g. C12)',
+    SLAB:'Slab mark', OPENING:'Opening mark'}[tool.value];
+  document.getElementById('trace-value-label').hidden = !label;
+  document.getElementById('trace-label').textContent = label || '';
+  traceValue.value = '';
+});
+document.getElementById('clear-trace').addEventListener('click', clearTrace);
+document.getElementById('pdf').addEventListener('change', () => {
+  resetSheet();
+  form.elements.page.value = 1;
+});
+document.getElementById('page').addEventListener('change', resetSheet);
+document.getElementById('finish-trace').addEventListener('click', () => {
+  const verb = tool.value;
+  const polygon = ['SLAB','OPENING'].includes(verb);
+  if (!verb || (polygon ? tracePoints.length < 3 : tracePoints.length !== 2)) {
+    traceStatus.textContent = polygon ? 'Select at least three corners.' : 'Choose a tool and select two points.';
+    return;
+  }
+  const value = traceValue.value.trim().toUpperCase();
+  if (verb === 'SCALE' && !(Number.isFinite(Number(value)) && Number(value) > 0)) {
+    traceStatus.textContent = 'Enter the known distance in millimetres.';
+    return;
+  }
+  if (verb === 'COLUMN' ? !/^C[0-9]+$/.test(value) :
+      !['CROP','SCALE','COLUMN'].includes(verb) && !/^[A-Z][A-Z0-9_-]{0,19}$/.test(value)) {
+    traceStatus.textContent = 'Enter a valid mark.';
+    return;
+  }
+  const statement = ['CROP','SCALE'].includes(verb) ?
+    [verb, ...tracePoints, ...(verb === 'SCALE' ? [value] : [])] : [verb, value, ...tracePoints];
+  instructions.value = [instructions.value.trim(), statement.join(' ')].filter(Boolean).join('\n');
+  clearTrace();
+  form.requestSubmit(form.querySelector('button[value=preview]'));
+});
+const tableStatus = document.getElementById('table-status');
+function tableRows(id, headerPattern) {
+  return document.getElementById(id).value.trim().split(/\r?\n/)
+    .map((line, index) => ({fields:line.trim().split(/[\s,;]+/), row:index+1}))
+    .filter(({fields,row}) => fields[0] && !(row === 1 && headerPattern.test(fields[0])));
+}
+document.getElementById('apply-tables').addEventListener('click', () => {
+  try {
+    const unit = Number(document.getElementById('node-unit').value);
+    const origin = document.getElementById('node-origin').value.trim().split(/[\s,]+/);
+    if (origin.length !== 2 || origin.some(value => !value || !Number.isFinite(Number(value)))) {
+      throw new Error('Enter two numeric origin coordinates.');
+    }
+    const nodeRows = tableRows('node-table', /^(node|joint|id)$/i);
+    const slabRows = tableRows('slab-table', /^(slab|mark|id)$/i);
+    if (!nodeRows.length || !slabRows.length) throw new Error('Paste nodes and at least one slab row.');
+    const seen = new Set();
+    const nodeStatements = nodeRows.map(({fields,row}) => {
+      const [id,...xyz] = fields;
+      if (xyz.length !== 3 || !/^[1-9][0-9]*$/.test(id) || xyz.some(v => !Number.isFinite(Number(v)))) {
+        throw new Error(`Node row ${row} needs an ID and X, Y, Z.`);
+      }
+      if (seen.has(id)) throw new Error(`Node row ${row} repeats node ${id}.`);
+      seen.add(id);
+      return ['NODE',id,...xyz.map(value => Number(value)*unit)].join(' ');
+    });
+    const slabMarks = new Set();
+    const slabStatements = slabRows.map(({fields,row}) => {
+      const [name,...ids] = fields;
+      const mark = name.toUpperCase();
+      if (!/^[A-Z][A-Z0-9_-]{0,19}$/.test(mark) || ids.length !== 4 ||
+          new Set(ids).size !== 4 || ids.some(id => !seen.has(id))) {
+        throw new Error(`Slab row ${row} needs a mark and four distinct nodes from the table.`);
+      }
+      if (slabMarks.has(mark)) throw new Error(`Slab row ${row} repeats mark ${mark}.`);
+      slabMarks.add(mark);
+      return ['RECTSLAB',mark,...ids].join(' ');
+    });
+    const block = ['# BEGIN NODE TABLE', 'NODEORIGIN '+origin.join(' '),
+      ...nodeStatements,...slabStatements,'# END NODE TABLE'].join('\n');
+    const prior = /^# BEGIN NODE TABLE\r?\n[\s\S]*?^# END NODE TABLE$/m;
+    instructions.value = prior.test(instructions.value) ? instructions.value.replace(prior, () => block) :
+      [instructions.value.trim(),block].filter(Boolean).join('\n');
+    tableStatus.textContent = `${nodeRows.length} nodes and ${slabRows.length} slabs added to the statements.`;
+    form.requestSubmit(form.querySelector('button[value=preview]'));
+  } catch (error) {
+    tableStatus.textContent = error.message;
+  }
+});
+function downloadFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+document.getElementById('save-statements').addEventListener('click', () => {
+  if (!instructions.value.trim()) {
+    status.textContent = 'Add drafting statements before saving.';
+    return;
+  }
+  downloadFile(new Blob([instructions.value], {type:'text/plain'}), 'drafting-statements.txt');
+  status.textContent = 'Saved drafting statements.';
+});
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const action = event.submitter?.value || 'preview';
+  const data = new FormData(form);
+  data.set('action', action);
+  const buttons = form.querySelectorAll('button');
+  buttons.forEach(button => button.disabled = true);
+  status.textContent = 'Reading drawing…';
+  if (action === 'preview') clearTrace();
+  try {
+    const response = await fetch('/drafting', {method:'POST',body:data});
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Drafting request failed.');
+    }
+    if (action === 'preview') {
+      preview(await response.json());
+    } else {
+      const handoff = action === 'handoff';
+      downloadFile(await response.blob(), handoff ? 'struds-geometry-handoff.json' : 'pdf-drafting-review.dxf');
+      status.textContent = handoff ? 'Geometry handoff downloaded in metres.' : 'Review DXF exported in millimetres.';
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+});
+</script>
+</html>

@@ -128,6 +128,21 @@ def render_one(rec: SheetRecord, m: Model, out_dir: Path) -> Path:
     return dest
 
 
+def render_dxf(rec: SheetRecord, model: Model, path: Path) -> Path:
+    """Export an individual sheet using the same renderer as the PDF."""
+    renderer = RENDER.get(rec.type)
+    if renderer is None:
+        raise DispatchError(f"no renderer for {rec.type}")
+    sheet = _new(rec, model)
+    try:
+        renderer(rec, model, sheet)
+        return sheet.save_dxf(path)
+    finally:
+        from matplotlib import pyplot
+
+        pyplot.close(sheet.fig)
+
+
 def render_all(reg: Registry, m: Model, out_dir: Path, code: str = "A") -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = reg.for_binder(code)

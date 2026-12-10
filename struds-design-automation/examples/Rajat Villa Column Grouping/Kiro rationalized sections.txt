@@ -1,0 +1,11 @@
+# Ground-storey grouping demonstration. Review only.
+COLUMN C1 size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=A1
+COLUMN C2 size=300x450 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=B1
+COLUMN C3 size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=C1
+COLUMN C4 size=300x450 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=A2
+COLUMN C5 size=300x450 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=C2
+COLUMN C6 size=300x525 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=A3
+COLUMN C7 size=300x525 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=C3
+COLUMN C8 size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=A4
+COLUMN C9 size=230x450 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=B4
+COLUMN C10 size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+3.300 grid=C4

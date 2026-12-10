@@ -1,0 +1,5 @@
+# RAJAT VILLA desktop workflow. One statement per line.
+OPEN MODEL
+REPAIR SECTIONS
+ANALYZE MODEL
+SAVE AND EXPORT STAAD

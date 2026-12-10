@@ -12,25 +12,17 @@ One command drives the whole chain that was previously done by hand:
   phase 5  FOOTING   RCC Design > Footing > New
   phase 6  SAVE      File>Save + File>Export>STAAD (.std)
 
-Every phase is wrapped so a failure is logged and the run continues.  Nothing is
-destroyed: the current .bld is archived before restore, and menu commands are
-non-destructive until phase 6 (explicit Save).
-
-Usage:
-  python run_struds_pipeline.py                 # recover + all phases
-  python run_struds_pipeline.py --no-recover    # keep current .bld
-  python run_struds_pipeline.py --phase 1       # run a single phase (0..6)
-  python run_struds_pipeline.py --phase 1-3     # run a range of phases
-
-All steps append to  struds_pipeline_log.txt  beside this script.
+By default only an offline preflight runs. Use --phase N or --phase N-M
+with --execute to drive selected phases. Run --help for details.
 """
+from pathlib import Path
+import argparse
+import importlib.util
+import re
 import os, sys, time, shutil, ctypes, subprocess
-import win32gui, win32con
-import pyautogui
-import struds_ui as s
 
-pyautogui.FAILSAFE = False
-pyautogui.PAUSE    = 0.10
+from rajat_project import FIXED_MODEL, ISSUE_HOLD, project_review
+
 
 # ---- paths ------------------------------------------------------------------
 BASE   = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +33,8 @@ ESR    = os.path.join(PROJ, 'RAJAT.ESR')
 FDS    = os.path.join(PROJ, 'RAJATD.fds')
 LOG    = os.path.join(BASE, 'struds_pipeline_log.txt')
 STRUDS = r'C:\STRUDWIN\strudwin.exe'
+BACKUP_NAMES = ('RAJAT.bld.before_attach', 'RAJAT.bak', 'RAJAT_before_patch.bak')
+MIN_MODEL_SIZE = 5000
 
 # ---- win32 message / control ids -------------------------------------------
 WM_COMMAND   = 0x0111
@@ -89,6 +83,12 @@ def sep(title):
 def hwnd():
     return s.hwnd()
 
+def struds_dialogs():
+    pid = win32process.GetWindowThreadProcessId(hwnd())[1]
+    return [dialog for dialog in s.dialogs()
+            if win32process.GetWindowThreadProcessId(dialog[0])[1] == pid]
+
+
 def post(cid, delay=1.0):
     h = hwnd()
     win32gui.PostMessage(h, WM_COMMAND, cid, 0)
@@ -116,7 +116,7 @@ def wait_dialog(timeout=4.0, exclude_title=None):
     t0 = time.time()
     while time.time() - t0 < timeout:
         handle_assertions()
-        for dh, dt, dr in s.dialogs():
+        for dh, dt, dr in struds_dialogs():
             low = dt.lower()
             if any(k in low for k in ASSERT_TITLES):
                 continue
@@ -135,7 +135,7 @@ def handle_assertions():
     seen = False
     for _ in range(6):
         hit = None
-        for dh, dt, dr in s.dialogs():
+        for dh, dt, dr in struds_dialogs():
             if any(k in dt.lower() for k in ASSERT_TITLES):
                 hit = dh; break
         if not hit:
@@ -159,7 +159,7 @@ def dismiss(n=8, prefer=(1, 1000, 3002, 2)):
     for _ in range(n):
         time.sleep(0.25)
         handle_assertions()
-        d = s.dialogs()
+        d = struds_dialogs()
         if not d:
             return
         for dh, dt, dr in d:
@@ -226,27 +226,25 @@ def phase0_recover():
     sep('PHASE 0  RECOVER .bld')
     cur = size(BLD)
     log('current RAJAT.bld = %s bytes' % cur)
+    if cur >= MIN_MODEL_SIZE:
+        log('current RAJAT.bld is above the recovery threshold')
+        return True
     cands = []
-    for name in ('RAJAT.bld.before_attach', 'RAJAT.bak', 'RAJAT_before_patch.bak'):
+    for name in BACKUP_NAMES:
         p = os.path.join(PROJ, name)
-        if os.path.exists(p):
+        if size(p) >= MIN_MODEL_SIZE:
             cands.append((size(p), name, p))
     for sz, name, p in sorted(cands, reverse=True):
         log('  backup %-26s = %s bytes' % (name, sz))
     if not cands:
         log('NO BACKUP FOUND — cannot recover'); return False
-    if '--no-recover' in sys.argv:
-        log('--no-recover: keeping current .bld'); return True
-    if cur < 5000:                               # truncated → restore largest
-        best = sorted(cands, reverse=True)[0]
-        if os.path.exists(BLD):
-            arch = BLD + '.truncated_' + time.strftime('%Y%m%d_%H%M%S')
-            shutil.copy2(BLD, arch)
-            log('archived truncated .bld -> %s' % os.path.basename(arch))
-        shutil.copy2(best[2], BLD)
-        log('restored %s (%s bytes) -> RAJAT.bld' % (best[1], best[0]))
-    else:
-        log('current .bld >= 5 KB — no restore needed')
+    best = max(cands)
+    if os.path.exists(BLD):
+        arch = BLD + '.truncated_' + time.strftime('%Y%m%d_%H%M%S')
+        shutil.copy2(BLD, arch)
+        log('archived truncated .bld -> %s' % os.path.basename(arch))
+    shutil.copy2(best[2], BLD)
+    log('restored %s (%s bytes) -> RAJAT.bld' % (best[1], best[0]))
     return True
 
 # ---- phase 1 : launch + open ------------------------------------------------
@@ -292,7 +290,7 @@ def ensure_open():
 def find_dialog(sub, timeout=45.0):
     t0 = time.time()
     while time.time() - t0 < timeout:
-        for dh, dt, dr in s.dialogs():
+        for dh, dt, dr in struds_dialogs():
             if sub.lower() in dt.lower():
                 return dh
         time.sleep(0.3)
@@ -343,7 +341,7 @@ def phase1_launch():
     while time.time() - t0 < 45:
         if 'RAJAT' in doc_title().upper():
             break
-        ds = s.dialogs()
+        ds = struds_dialogs()
         if not ds:
             time.sleep(0.5); continue
         for dh, dt, dr in ds:
@@ -365,35 +363,36 @@ def phase1_launch():
 def set_floor(fi):
     post(ID_SET_FLOOR, 0.7)
     dlg = wait_dialog(2.0)
-    if dlg:
-        win32gui.SetForegroundWindow(dlg); time.sleep(0.2)
-        c = ctrl(dlg, 1816)
-        if c:
-            win32gui.SendMessage(c, CB_SETCURSEL, fi, 0)
-        time.sleep(0.15)
-        click_ctrl(dlg, 1000, 0.4)
-    dismiss(3)
+    if not dlg:
+        return False
+    win32gui.SetForegroundWindow(dlg); time.sleep(0.2)
+    combo = ctrl(dlg, 1816)
+    if not combo or win32gui.SendMessage(combo, CB_SETCURSEL, fi, 0) != fi:
+        return False
+    return click_ctrl(dlg, 1000, 0.4)
+
 
 def attach_section(section_match, floors=4, dump=False):
     """Open Attach Section, pick section, click ALL, close — on each floor."""
-    ok_any = False
     for fi in range(floors):
         if not alive():
-            log('  STRUDS died during attach (before floor %d)' % (fi + 1)); break
+            log('  STRUDS died during attach (before floor %d)' % (fi + 1)); return False
         try:
-            set_floor(fi)
+            if not set_floor(fi):
+                log(f"Could not select floor {fi + 1}")
+                return False
             post(ID_ATTACH_SEC, 1.5)
             dlg = wait_dialog(3.0)
             if not dlg:
-                log('  floor %d: no Attach-Section dialog' % (fi + 1)); continue
+                log('  floor %d: no Attach-Section dialog' % (fi + 1)); return False
             win32gui.SetForegroundWindow(dlg); time.sleep(0.3)
             if dump:
                 dump_dialog(dlg, 'AttachSection Floor%d' % (fi + 1))
             got = combo_select(dlg, ATTACH_SEC_COMBO, section_match)
             log('  floor %d: section=%r' % (fi + 1, got))
-            if not click_ctrl(dlg, ATTACH_SEC_ALL, 0.6):
-                click_ctrl(dlg, 2385, 0.6)
-            ok_any = True
+            if got is None or not click_ctrl(dlg, ATTACH_SEC_ALL, 0.6):
+                log('section selection or attachment control unavailable')
+                return False
             dismiss(6)
             for c2 in (ATTACH_SEC_CLOSE, 2388, 1001, 2):
                 if click_ctrl(dlg, c2, 0.3):
@@ -403,16 +402,17 @@ def attach_section(section_match, floors=4, dump=False):
             dismiss(4)
         except Exception as e:
             log('  floor %d: attach exception %r' % (fi + 1, e))
-            if not alive():
-                break
-    return ok_any
+            return False
+    return True
 
 def phase2_repair(dump=False):
     sep('PHASE 2  REPAIR SECTIONS')
     log('attach B230x450 to beams (ALL, 4 floors) ...')
-    attach_section('B230', 4, dump)
+    if not attach_section('B230x450', 4, dump):
+        return False
     log('attach C230x450 to columns (ALL, 4 floors) ...')
-    attach_section('C230', 4, dump)
+    if not attach_section('C230x450', 4, dump):
+        return False
     post(ID_FILE_SAVE, 2.5); dismiss(6)
     log('RAJAT.bld = %s bytes after save' % size(BLD))
     return True
@@ -438,7 +438,7 @@ def phase3_analyse():
     log('Perform Analysis ...')
     post(ID_ANAL_PERF, 30.0); dismiss(8)
     t1 = mtime(ESR)
-    ok = t1 > t0
+    ok = t1 > t0 and size(ESR) > 0
     log('ESR after:  %s bytes @ %s  -> %s' %
         (size(ESR), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
     return ok
@@ -479,8 +479,23 @@ def phase5_footing():
     return True
 
 # ---- phase 6 : save + export ------------------------------------------------
+def staad_export_has_geometry(path):
+    """Check that this STRUDWIN export includes populated STAAD geometry sections."""
+    try:
+        with open(path, encoding="utf-8-sig") as export:
+            text = export.read()
+    except (OSError, UnicodeError):
+        return False
+    required_sections = ("JOINT COORDINATES", "MEMBER INCIDENCES", "SUPPORTS")
+    return all(
+        re.search(rf"(?im)^[ \t]*{section}[ \t]*\r?\n[ \t]*\d+\b", text)
+        for section in required_sections
+    )
+
+
 def phase6_save():
     sep('PHASE 6  SAVE + EXPORT')
+    before = mtime(STD)
     post(ID_FILE_SAVE, 3.0); dismiss(8)
     log('RAJAT.bld = %s bytes @ %s' % (size(BLD), time.ctime(mtime(BLD))))
     post(ID_EXPORT_STD, 1.5)
@@ -494,6 +509,9 @@ def phase6_save():
             pyautogui.click((r[0] + r[2]) // 2, (r[1] + r[3]) // 2); time.sleep(0.3)
         click_ctrl(dlg, 1, 1.5); dismiss(5)
     log('RAJAT.std = %s bytes @ %s' % (size(STD), time.ctime(mtime(STD))))
+    if mtime(STD) <= before or not staad_export_has_geometry(STD):
+        log("Export did not produce updated joint coordinates, members, and supports")
+        return False
     return True
 
 PHASES = {
@@ -506,46 +524,129 @@ PHASES = {
     6: phase6_save,
 }
 
-def parse_phases():
-    todo = list(range(0, 7))
-    if '--phase' in sys.argv:
-        spec = sys.argv[sys.argv.index('--phase') + 1]
-        a, _, b = spec.partition('-')
-        todo = list(range(int(a), int(b) + 1)) if b else [int(a)]
-    if '--skip' in sys.argv:
-        sk = {int(x) for x in sys.argv[sys.argv.index('--skip') + 1].split(',')}
-        todo = [p for p in todo if p not in sk]
-    return todo
+DESKTOP_STATEMENTS = {
+    "OPEN MODEL": 1,
+    "REPAIR SECTIONS": 2,
+    "ANALYZE MODEL": 3,
+    "DESIGN MEMBERS": 4,
+    "DESIGN FOOTINGS": 5,
+    "SAVE AND EXPORT STAAD": 6,
+}
 
-def main():
-    sep('STRUDS PIPELINE START  %s' % time.strftime('%Y-%m-%d %H:%M:%S'))
-    dump = '--dump' in sys.argv
-    todo = parse_phases()
-    log('phases to run: %s%s' % (todo, '  (dump dialogs)' if dump else ''))
-    results = {}
-    for ph in todo:
-        if ph != 0:
-            # make sure STRUDS is alive + has RAJAT open (recover from a crash)
-            if not ensure_open():
-                log('cannot open RAJAT — skipping phase %d' % ph)
-                results[ph] = False
-                log('--> phase %d : %s' % (ph, 'FAIL/INCOMPLETE'))
-                continue
+
+def read_desktop_statements(path):
+    phases = []
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        statement = " ".join(line.partition("#")[0].upper().split())
+        if not statement:
+            continue
+        phase = DESKTOP_STATEMENTS.get(statement)
+        if phase is None:
+            choices = ", ".join(DESKTOP_STATEMENTS)
+            raise ValueError(f"{path}:{number}: unknown statement {statement!r}. Use: {choices}")
+        if phases and phase <= phases[-1]:
+            raise ValueError(f"{path}:{number}: repeat or out-of-order statement {statement!r}")
+        phases.append(phase)
+    if not phases:
+        raise ValueError(f"{path}: no workflow statements")
+    return phases
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Check or drive the STRUDWIN desktop workflow.")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--instructions", type=Path, metavar="FILE",
+                           help="run named desktop workflow statements from a text file")
+    selection.add_argument("--phase", metavar="N|N-M", help="phase or inclusive range (0 through 6)")
+    parser.add_argument("--skip", metavar="N,N", help="comma-separated phases to omit")
+    parser.add_argument("--no-recover", action="store_true", help="omit the recovery phase")
+    parser.add_argument("--dump", action="store_true", help="log section dialog controls")
+    parser.add_argument("--execute", action="store_true", help="run the selected phases live")
+    args = parser.parse_args(argv)
+    if args.execute and args.phase is None and args.instructions is None:
+        parser.error("--execute requires --phase or --instructions")
+    if args.instructions and (args.skip or args.no_recover):
+        parser.error("--instructions cannot be combined with --skip or --no-recover")
+    try:
+        first, dash, last = (args.phase or "1-3").partition("-")
+        start, end = int(first), int(last if dash else first)
+        skipped = {int(value) for value in args.skip.split(",")} if args.skip else set()
+    except ValueError:
+        parser.error("use --phase N or N-M and --skip N,N")
+    if not 0 <= start <= end <= 6 or not skipped <= PHASES.keys():
+        parser.error("phase numbers must be in 0..6 and ranges must be ascending")
+    if args.no_recover:
+        skipped.add(0)
+    phases = [phase for phase in range(start, end + 1) if phase not in skipped]
+    if args.instructions:
         try:
-            fn = PHASES[ph]
-            if ph == 2 and dump:
-                results[ph] = fn(True)
-            else:
-                results[ph] = fn()
-        except Exception as e:
-            log('PHASE %d EXCEPTION: %r' % (ph, e))
-            results[ph] = False
-        log('--> phase %d : %s' % (ph, 'OK' if results.get(ph) else 'FAIL/INCOMPLETE'))
-    sep('SUMMARY')
-    for ph in todo:
-        log('  phase %d : %s' % (ph, 'OK' if results.get(ph) else 'FAIL/INCOMPLETE'))
-    log('bld=%sB  std=%sB  esr=%sB  fds=%sB' % (size(BLD), size(STD), size(ESR), size(FDS)))
-    sep('STRUDS PIPELINE END')
+            phases = read_desktop_statements(args.instructions)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    if not phases:
+        parser.error("no phases selected")
+    if {4, 5}.intersection(phases):
+        parser.error(f"Design All and Footing New are on hold. {ISSUE_HOLD}")
 
-if __name__ == '__main__':
-    main()
+    print(f"Selected phases: {phases}")
+    print(f"Model: {BLD} ({size(BLD)} bytes)")
+    if not staad_export_has_geometry(STD):
+        print(f"STAAD geometry unavailable in {STD}. A populated export is required downstream.")
+    if not args.execute:
+        try:
+            review = project_review()
+        except (OSError, ValueError) as exc:
+            print(f"Reference grid check failed for {FIXED_MODEL.name}: {exc}", file=sys.stderr)
+            return 1
+        print(f"Reference grid: {len(review['nodes'])} supports in {review['model']}.")
+        print(f"Construction issue hold: {review['issue_hold']}")
+    problems = []
+    needs_ui = any(phase != 0 for phase in phases)
+    if needs_ui:
+        if not os.path.isfile(STRUDS):
+            problems.append(f"Missing executable: {STRUDS}")
+        for module in ("win32gui", "win32process", "pyautogui", "pywinauto"):
+            if importlib.util.find_spec(module) is None:
+                problems.append(f"Missing Python module: {module}")
+    if size(BLD) < MIN_MODEL_SIZE:
+        backup_available = 0 in phases and any(
+            size(os.path.join(PROJ, name)) >= MIN_MODEL_SIZE for name in BACKUP_NAMES
+        )
+        if not backup_available:
+            problems.append(f"Model below the recovery threshold and no usable recovery selected: {BLD}")
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems:
+        return 1
+    if not args.execute:
+        print("Preflight passed. No live phases executed.")
+        return 0
+
+    if needs_ui:
+        global win32gui, win32process, pyautogui, s
+        try:
+            import win32gui
+            import win32process
+            import pyautogui
+            import struds_ui as s
+        except (ImportError, OSError) as exc:
+            print(f"Could not initialize STRUDWIN automation: {exc}", file=sys.stderr)
+            return 1
+        pyautogui.PAUSE = 0.10
+
+    for phase in phases:
+        try:
+            if phase > 1 and not ensure_open():
+                raise RuntimeError("RAJAT could not be opened")
+            ok = phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
+        except Exception as exc:
+            log(f"Phase {phase} exception: {exc!r}")
+            ok = False
+        log(f"Phase {phase}: {'OK' if ok else 'FAIL/INCOMPLETE'}")
+        if not ok:
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

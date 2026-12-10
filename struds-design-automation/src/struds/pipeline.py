@@ -18,7 +18,6 @@ from struds.binder import compile as binder_build
 from struds.binder.registry import Registry, SheetRecord
 from struds.design import adapter, marks
 from struds.draw import dispatch
-from struds.draw.grid import GridFrame
 
 # kind prefix -> (schedule, plan, section, detail) sheet types, in binder order
 SHEET_FAMILY = {
@@ -73,20 +72,8 @@ def render_sheets(model, reg: Registry, out_dir: Path) -> list[Path]:
 
 def build_model(nodes: list, project: str, rev: str, approver: str,
                 ledger_path: Path) -> object:
-    """IR nodes -> draw Model. Falls back to an empty model if design is impossible."""
-    try:
-        return adapter.build(nodes, project, rev, approver, marks.Ledger(ledger_path))
-    except adapter.AdapterError:
-        return _empty_model(project, rev, approver)
-
-
-def _empty_model(project: str, rev: str, approver: str):
-    from struds.draw.dispatch import Model
-    frame = GridFrame.from_axes("A", ["1"])
-    from struds.draw.detail_junction import JunctionDetail
-    return Model(frame=frame, columns=[], beams=[], slabs=[], footings=[], bbs=[],
-                 junction=JunctionDetail("-", "-", 0, 0, 0, 0, 0, 0, "-"),
-                 project=project, rev=rev, approver=approver)
+    """Build the drawing model or propagate the adapter's blocking diagnostic."""
+    return adapter.build(nodes, project, rev, approver, marks.Ledger(ledger_path))
 
 
 def run(nodes: list, project: str, rev: str, title: str, approver: str,

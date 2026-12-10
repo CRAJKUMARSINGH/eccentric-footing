@@ -103,7 +103,7 @@ def api_build(b: BuildBody) -> dict:
         raise HTTPException(409, str(e)) from None
     codes = tuple(c for c in b.code if c in "AB") or ("A", "B")
     job = QUEUE.submit("build", lambda j: _run_build(j, nodes, b, codes),
-                       total=4 + len(codes))
+                       total=2 + len(codes))
     return {"job": job.id}
 
 

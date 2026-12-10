@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,8 +34,10 @@ class Gate:
                 project TEXT, rev TEXT, required TEXT, status TEXT, ts TEXT,
                 PRIMARY KEY(project, rev, required))""")
 
-    def _c(self) -> sqlite3.Connection:
-        return sqlite3.connect(self.db)
+    @contextmanager
+    def _c(self):
+        with closing(sqlite3.connect(self.db)) as connection, connection:
+            yield connection
 
     def record_check(self, project: str, rev: str, rep) -> str:
         v = rep.verdict()

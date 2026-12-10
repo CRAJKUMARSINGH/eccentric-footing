@@ -20,7 +20,7 @@
 #
 # REFINEMENTS vs previous version — aligned to fieldReady preview:
 #   • fck = 25 N/mm² (M25), fy = 415 N/mm²  (matches fieldReady inputs)
-#   • Founding depth Df = 1.800 m             (matches fieldReady 1,800 mm)
+#   • The current project basis supplies founding depth and net SBC.
 #   • Footing bar dia = 16 mm                 (matches fieldReady T12 bars)
 #   • PCC blinding = 150 mm wider all round   (matches fieldReady note)
 #   • SBC_NET flag: when True, gross = SBC + γ_s × Df  (IS 1904:2021 Cl 18)
@@ -32,15 +32,18 @@
 #   • Bond stress updated for M25: τbd,t = 2.24 N/mm², τbd,c = 2.80 N/mm²
 import math, os
 
+from rajat_project import ISSUE_HOLD, load_basis
+
+BASIS = load_basis()
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR  = os.path.join(BASE_DIR, 'RAJAT VILLA', 'FOOTING DESIGN')
-os.makedirs(OUT_DIR, exist_ok=True)
 
 # ---- constants (IS 456:2000, M25 / Fe415) — aligned to fieldReady sheet -----
 FCK      = 25.0        # N/mm^2  — M25 concrete (fieldReady input: 25 N/mm²)
 FY       = 415.0       # N/mm^2  — Fe415 (fieldReady input: 415 N/mm²)
-SBC      = 250.0       # kN/m^2  safe bearing capacity — GROSS (user-confirmed)
-SBC_NET  = False       # SBC is already gross; no overburden add-back
+SBC      = float(BASIS["net_sbc_kpa"])  # kN/m², confirmed net
+SBC_NET  = True
 LF       = 1.5         # IS 456 Cl 36.4.1  (1.5 × (DL + LL))
 COV      = 0.050       # m  bottom cover of pad (fieldReady: 50 mm)
 BAR      = 0.012       # m  footing bar dia — T12 (market standard; STRUDS used #10)
@@ -50,7 +53,7 @@ PCC_EXT  = 0.150       # m  PCC wider all round than pad (fieldReady: 150 mm ext
 GAMMA_C  = 25.0        # kN/m^3  RC (fieldReady: 25 kN/m³)
 GAMMA_PCC= 24.0        # kN/m^3  PCC
 GAMMA_S  = 18.0        # kN/m^3  backfill soil (fieldReady: 18.0 kN/m³)
-DF       = 1.800       # m  founding depth top-of-pad to GL (fieldReady: 1,800 mm)
+DF       = BASIS["founding_depth_mm"] / 1000  # m, project founding depth
 ASPECT_MAX = 2.0       # max L/B for constructible pad (market practice ≤ 2)
 K_XU     = 0.479       # xu,max/d  Fe415  IS 456 Table D
 R_COEF   = 0.36 * FCK * K_XU * (1 - 0.42 * K_XU)   # Annex G: ~3.445 for M25
@@ -62,7 +65,7 @@ PT_MIN   = 0.12        # % minimum steel of GROSS section  IS 456 Cl 34.5.1
 # Gross SBC = net SBC + overburden (IS 1904:2021 Cl 18)
 # When SBC is net the soil report already deducts self-weight; to compare
 # against gross pressure we add back γ_s × Df.
-SBC_GROSS = SBC + GAMMA_S * DF if SBC_NET else SBC   # = 180 + 18×1.8 = 212.4 kN/m²
+SBC_GROSS = SBC + GAMMA_S * DF if SBC_NET else SBC  # draft conversion using assumed soil density
 
 # strap / grade beam (fieldReady: strap 400×1,000 mm in example)
 STRAP_COV  = 0.050       # m  cover to strap main steel
@@ -75,9 +78,7 @@ STRAP_SPAN_MAX = 6.0     # m  beyond this span, flag for review
 # boundary-side projection beyond the column face (property line side)
 # fieldReady: "Overhang past the line is normally zero — the pad may not cross
 # the property line."  We keep cover only: column face sits on the property line.
-OUTER = 0.300   # 300 mm boundary setback — user-confirmed practical setback
-                # (column face 300 mm inside property line; pad may use the
-                # setback, drastically reducing eccentricity vs cover-only)
+OUTER = COV  # prototype projection only; surveyed plot offsets are unresolved
 
 # ---- verified STRUDS footing data ------------------------------------------
 # RAJATFDR.html / RAJATFDT.html list FACTORED loads (1.5DL+1.5LL).
@@ -291,7 +292,11 @@ def size_single_pad(l, b, P1, WMx, WMy, pos):
             tau_p = Vp/(b0*d) if b0*d>0 else 1e9
             tau_all = 0.25*math.sqrt(FCK)*1000
             if tau_p > tau_all: continue
-            key = (round(L*B,3), round(abs(L-B),3))
+            # Prefer a COMPACT (near-square) pad: minimise the aspect ratio, then
+            # the plan area.  Minimising area first (as before) drove the solver to
+            # the aspect-ratio limit and produced elongated, impractical pads.
+            aspect = max(L,B)/min(L,B)
+            key = (round(aspect,3), round(L*B,3))
             if best is None or key < best[0]:
                 best = (key, L, B)
     if best is None: return None
@@ -340,40 +345,29 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
             if D>2.0: break  # allow up to 2.0 m for heavy footings
     else:
         # strap arrangement: pad sized for UNIFORM pressure (strap carries moment).
-        # Strategy: MINIMISE the boundary-normal dimension to keep the eccentricity
-        # (and hence the strap moment) small; the parallel dimension picks up area.
-        D_est = 0.45
+        # Keep the pad COMPACT (near-square, aspect ≤ ASPECT_MAX).  The earlier
+        # version minimised the boundary-normal dimension, which pushed all the
+        # area into the other axis and forced absurd elongated pads (e.g. 1400×2575).
+        D_est = 0.75
+        if pos == 'edge_x':
+            Lmin, Bmin = l + 2*OUTER + 0.10, b + 0.30
+        elif pos == 'edge_y':
+            Lmin, Bmin = l + 0.30, b + 2*OUTER + 0.10
+        else:  # corner
+            Lmin, Bmin = l + 2*OUTER + 0.10, b + 2*OUTER + 0.10
         L = B = None
-        best_e = None
-        for D0 in [1.10, 0.90, 0.75]:
-            # boundary-normal and parallel dimensions
-            if pos == 'edge_x':
-                bn_min, p_min = l+2*OUTER+0.10, b+0.30
-                bn_max = 5.0          # search up to 5 m to handle heavy loads
-            elif pos == 'edge_y':
-                bn_min, p_min = b+2*OUTER+0.10, l+0.30
-                bn_max = 5.0
-            else:  # corner: both sides boundary — minimise the larger moment axis
-                bn_min, p_min = max(l,b)+2*OUTER+0.10, min(l,b)+2*OUTER+0.10
-                bn_max = 5.0
-            for bn in [round(x*0.025,3) for x in range(int(bn_min/0.025),int(bn_max/0.025)+1)]:
-                Sw_est = self_weight(bn, bn, D0)[0]   # rough
-                area_req = (P1 + Sw_est) / SBC
-                p_req = area_req / bn
-                p = math.ceil(max(p_min, p_req)/0.025)*0.025
-                if max(bn,p)/min(bn,p) > ASPECT_MAX: continue
-                Sw,_,_,_ = self_weight(bn, p, D0) if pos in ('edge_x','edge_y') else self_weight(p, bn, D0)
-                if pos == 'edge_x':
-                    Li, Bi = bn, p
-                elif pos == 'edge_y':
-                    Li, Bi = p, bn
-                else:
-                    Li, Bi = bn, p
+        best = None
+        for Li in [round(x*0.025,3) for x in range(int(Lmin/0.025), int(4.0/0.025)+1)]:
+            for Bi in [round(x*0.025,3) for x in range(int(Bmin/0.025), int(4.0/0.025)+1)]:
+                if max(Li,Bi)/min(Li,Bi) > ASPECT_MAX: continue
+                Sw,_,_,_ = self_weight(Li, Bi, D_est)
                 if (P1+Sw)/(Li*Bi) > SBC_GROSS+1e-6: continue
-                e_norm = (bn/2 - (l if pos=='edge_x' else (b if pos=='edge_y' else max(l,b)))/2 - OUTER)
-                if best_e is None or e_norm < best_e:
-                    best_e = e_norm; L, B = Li, Bi
-            if L: break
+                aspect = max(Li,Bi)/min(Li,Bi)
+                key = (round(aspect,3), round(Li*Bi,3))
+                if best is None or key < best[0]:
+                    best = (key, Li, Bi)
+        if best is not None:
+            L, B = best[1], best[2]
         if L is None:
             return {'name':name,'infeasible':True,'pos':pos}
         D=0.30
@@ -809,98 +803,105 @@ T12 — {r['nx']} nos @ {r['spx']:.0f} mm c/c (inward) / T12 — {r['ny']} nos @
 </body></html>"""
 
 # ================= main ======================================================
-res = []
-for name, l, b, P1, WMx, WMy, pos in FOOTINGS:
-    r = design_pad(name, l, b, P1, WMx, WMy, pos, STRAPS.get(name, []))
-    res.append(r)
-    open(os.path.join(OUT_DIR, f"{name}.html"), 'w', encoding='utf-8').write(rep(r))
-    if r.get('infeasible'):
-        print('INFEASIBLE', name)
-    else:
-        smax = max((s['D'] for s in r['straps']), default=0.0)
-        print(f"wrote {name}: {r['L']*1000:.0f}x{r['B']*1000:.0f}x{r['D']*1000:.0f} "
-              f"{r['arrangement']} q={r['qmax_svc']:.0f} frac={r['bp']['fraction']:.2f} "
-              f"strapMaxD={smax*1000:.0f} ok={r['ok_all']}")
 
-# interior FG2 (concentric) for completeness
-n2, l2, b2, P1_2, WMx2, WMy2, mode2 = FG2
-r2 = design_pad(n2, l2, b2, P1_2, WMx2, WMy2, mode2, [])
-res.append(r2)
-open(os.path.join(OUT_DIR, f"{n2}.html"), 'w', encoding='utf-8').write(rep(r2))
-if not r2.get('infeasible'):
-    print(f"wrote {n2}: {r2['L']*1000:.0f}x{r2['B']*1000:.0f}x{r2['D']*1000:.0f} center q={r2['qmax_svc']:.0f}")
-
-# ---- strap schedule --------------------------------------------------------
-sched = []
-for r in res:
-    for s in r.get('straps', []):
-        sched.append((r['name'], s['target'], s['dir'], s['e'], s['Mu'], s['D'], s['nt'], s['sv'], s['bw'], s['over'], s['long_span']))
-strs = ''.join(
-    f"<tr><td>{a} → {t}</td><td>{d}</td><td>{e*1000:.0f}</td><td>{mu:.0f}</td>"
-    f"<td>{bw*1000:.0f}×{D*1000:.0f}</td><td>{nt}–T20 top / 2–T20 bot</td><td>T8 @ {sv}</td>"
-    f"<td style='color:{'#b00' if (over or longsp) else '#070'};font-weight:bold'>"
-    f"{'REVIEW (long span)' if longsp and not over else 'REVIEW (depth)' if over else 'OK'}</td></tr>"
-    for a, t, d, e, mu, D, nt, sv, bw, over, longsp in sched)
-strap_html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Strap / Grade Beam Schedule — RAJAT VILLA</title>
-<style>{CSS}</style></head><body>
-<h1>Strap / Grade Beam Schedule — RAJAT VILLA</h1>
-<p>IS 456:2000 | M25/Fe415 | M<sub>u</sub> = 1.5·(P₁·e + M<sub>col</sub>). Hogging moment → main steel at TOP.
-fieldReady: "A beam ties the edge pad to the next footing. It hogs over its whole length, so its main steel is at the top."
-Beam width = column dimension perpendicular to strap axis + 2×{STRAP_COV*1000:.0f} mm cover (min 300 mm).</p>
-<table><tr><th>Strap</th><th>Axis</th><th>e (mm)</th><th>M<sub>u</sub> (kN·m)</th>
-<th>Section (mm)</th><th>Main bars (top)</th><th>Stirrups</th><th>Status</th></tr>{strs}</table>
-<p class="note">Cover {STRAP_COV*1000:.0f} mm to main steel, T20 main bars, T8 stirrups.
-<b>Provide a minimum 100 mm void below every strap — it must NOT bear on soil</b> (fieldReady Guide tab).
-Straps marked REVIEW (depth > {STRAP_DMAX*1000:.0f} mm or span > {STRAP_SPAN_MAX:.0f} m):
-consider a <b>combined footing</b> or <b>raft</b> instead of an isolated strap footing.</p>
-</body></html>"""
-open(os.path.join(OUT_DIR, 'STRAP_BEAM_DESIGN.html'), 'w', encoding='utf-8').write(strap_html)
-
-# ---- master summary --------------------------------------------------------
-def prow(r):
-    if r.get('infeasible'):
-        return f"<tr><td>{r['name']}</td><td colspan=7>INFEASIBLE</td></tr>"
-    st = 'OK' if r['ok_all'] else 'REVIEW'
-    smax = max((s['D'] for s in r['straps']), default=0.0)
-    strap = ', '.join(f"{s['target']}({s['dir']})" for s in r['straps']) or '—'
-    return (f"<tr><td><a href='{r['name']}.html'>{r['name']}</a></td><td>{mode_text(r['pos'])}</td>"
-            f"<td>{arr_text(r['arrangement'])}</td>"
-            f"<td>{r['L']*1000:.0f}×{r['B']*1000:.0f}×{r['D']*1000:.0f}</td><td>{r['qmax_svc']:.1f}</td>"
-            f"<td>T12–{r['nx']}@{r['spx']:.0f} / T12–{r['ny']}@{r['spy']:.0f}</td>"
-            f"<td>{strap}{(' (' + str(int(smax*1000)) + ' mm)') if smax else ''}</td>"
-            f"<td style='color:{'#070' if r['ok_all'] else '#b00'};font-weight:bold'>{st}</td></tr>")
-
-summ = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Eccentric Footing Summary — RAJAT VILLA</title>
-<style>{CSS}</style></head><body>
-<h1>RAJAT VILLA — Eccentric Footing Design Summary (IS 456:2000, fieldReady methodology)</h1>
-<p>SBC {SBC:.0f} kN/m² <b>{'net' if SBC_NET else 'gross'}</b> → gross = {SBC_GROSS:.1f} kN/m² |
-M25/Fe415 | T12 footing bars | Df = {DF*1000:.0f} mm | Date: 09/12/2026</p>
-<p>Boundary projection = {OUTER*1000:.0f} mm (column face on property line). Two arrangements:
-<b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
-<b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
-Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
-<p>FG1,FG3,FG9 = edge Y boundary | FG4,FG5,FG6,FG7 = edge X boundary | FG8,FG10 = corner | FG2 = interior.</p>
-<p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
-IS 1904:2021 Cl 15 and 18. NOT a construction document — qualified engineer sign-off required.</p>
-<table><tr><th>Footing</th><th>Position</th><th>Arrangement</th><th>Pad L×B×D (mm)</th><th>q_max (kN/m²)</th>
-<th>Bars inward / across</th><th>Strap → target (depth mm)</th><th>Status</th></tr>
-{''.join(prow(r) for r in res)}</table>
-<p class="note">Self weight = RC pad + PCC + backfill above pad. Min steel 0.12% gross (IS 456 Cl 34.5.1).
-Punching perimeter: 3-sided for edge columns (Cl 31.6.2), 2-sided for corner columns.
-τc,allow = ks·0.25·√fck for M25 concrete. Bearing checked against gross SBC = {SBC_GROSS:.1f} kN/m².</p>
-</body></html>"""
-open(os.path.join(OUT_DIR, 'FOOTING_DESIGN_SUMMARY.html'), 'w', encoding='utf-8').write(summ)
-
-with open(os.path.join(OUT_DIR, 'edge_corner_summary.csv'), 'w', encoding='utf-8') as f:
-    f.write('Footing,Position,Arrangement,LxBxD_mm,q_service_kNm2,ContactFrac,Inward,Across,Strap_to,Strap_D_mm,Status\n')
-    for r in res:
+def _generate_reports():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    res = []
+    for name, l, b, P1, WMx, WMy, pos in FOOTINGS:
+        r = design_pad(name, l, b, P1, WMx, WMy, pos, STRAPS.get(name, []))
+        res.append(r)
+        open(os.path.join(OUT_DIR, f"{name}.html"), 'w', encoding='utf-8').write(rep(r))
         if r.get('infeasible'):
-            f.write(f"{r['name']},INFEASIBLE\n"); continue
-        smax = max((s['D'] for s in r['straps']), default=0.0)
-        strap = ';'.join(f"{s['target']}:{s['dir']}" for s in r['straps'])
-        f.write(f"{r['name']},{r['pos']},{r['arrangement']},{r['L']:.3f}x{r['B']:.3f}x{r['D']:.3f},"
-                f"{r['qmax_svc']:.1f},{r['bp']['fraction']:.2f},"
-                f"T12-{r['nx']}@{r['spx']:.0f},T12-{r['ny']}@{r['spy']:.0f},{strap},{smax*1000:.0f},"
-                f"{'OK' if r['ok_all'] else 'REVIEW'}\n")
+            print('INFEASIBLE', name)
+        else:
+            smax = max((s['D'] for s in r['straps']), default=0.0)
+            print(f"wrote {name}: {r['L']*1000:.0f}x{r['B']*1000:.0f}x{r['D']*1000:.0f} "
+                  f"{r['arrangement']} q={r['qmax_svc']:.0f} frac={r['bp']['fraction']:.2f} "
+                  f"strapMaxD={smax*1000:.0f} ok={r['ok_all']}")
 
-print('DONE', len(res))
+    # interior FG2 (concentric) for completeness
+    n2, l2, b2, P1_2, WMx2, WMy2, mode2 = FG2
+    r2 = design_pad(n2, l2, b2, P1_2, WMx2, WMy2, mode2, [])
+    res.append(r2)
+    open(os.path.join(OUT_DIR, f"{n2}.html"), 'w', encoding='utf-8').write(rep(r2))
+    if not r2.get('infeasible'):
+        print(f"wrote {n2}: {r2['L']*1000:.0f}x{r2['B']*1000:.0f}x{r2['D']*1000:.0f} center q={r2['qmax_svc']:.0f}")
+
+    # ---- strap schedule --------------------------------------------------------
+    sched = []
+    for r in res:
+        for s in r.get('straps', []):
+            sched.append((r['name'], s['target'], s['dir'], s['e'], s['Mu'], s['D'], s['nt'], s['sv'], s['bw'], s['over'], s['long_span']))
+    strs = ''.join(
+        f"<tr><td>{a} → {t}</td><td>{d}</td><td>{e*1000:.0f}</td><td>{mu:.0f}</td>"
+        f"<td>{bw*1000:.0f}×{D*1000:.0f}</td><td>{nt}–T20 top / 2–T20 bot</td><td>T8 @ {sv}</td>"
+        f"<td style='color:{'#b00' if (over or longsp) else '#070'};font-weight:bold'>"
+        f"{'REVIEW (long span)' if longsp and not over else 'REVIEW (depth)' if over else 'OK'}</td></tr>"
+        for a, t, d, e, mu, D, nt, sv, bw, over, longsp in sched)
+    strap_html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Strap / Grade Beam Schedule — RAJAT VILLA</title>
+    <style>{CSS}</style></head><body>
+    <h1>Strap / Grade Beam Schedule — RAJAT VILLA</h1>
+    <p>IS 456:2000 | M25/Fe415 | M<sub>u</sub> = 1.5·(P₁·e + M<sub>col</sub>). Hogging moment → main steel at TOP.
+    fieldReady: "A beam ties the edge pad to the next footing. It hogs over its whole length, so its main steel is at the top."
+    Beam width = column dimension perpendicular to strap axis + 2×{STRAP_COV*1000:.0f} mm cover (min 300 mm).</p>
+    <table><tr><th>Strap</th><th>Axis</th><th>e (mm)</th><th>M<sub>u</sub> (kN·m)</th>
+    <th>Section (mm)</th><th>Main bars (top)</th><th>Stirrups</th><th>Status</th></tr>{strs}</table>
+    <p class="note">Cover {STRAP_COV*1000:.0f} mm to main steel, T20 main bars, T8 stirrups.
+    <b>Provide a minimum 100 mm void below every strap — it must NOT bear on soil</b> (fieldReady Guide tab).
+    Straps marked REVIEW (depth > {STRAP_DMAX*1000:.0f} mm or span > {STRAP_SPAN_MAX:.0f} m):
+    consider a <b>combined footing</b> or <b>raft</b> instead of an isolated strap footing.</p>
+    </body></html>"""
+    open(os.path.join(OUT_DIR, 'STRAP_BEAM_DESIGN.html'), 'w', encoding='utf-8').write(strap_html)
+
+    # ---- master summary --------------------------------------------------------
+    def prow(r):
+        if r.get('infeasible'):
+            return f"<tr><td>{r['name']}</td><td colspan=7>INFEASIBLE</td></tr>"
+        st = 'OK' if r['ok_all'] else 'REVIEW'
+        smax = max((s['D'] for s in r['straps']), default=0.0)
+        strap = ', '.join(f"{s['target']}({s['dir']})" for s in r['straps']) or '—'
+        return (f"<tr><td><a href='{r['name']}.html'>{r['name']}</a></td><td>{mode_text(r['pos'])}</td>"
+                f"<td>{arr_text(r['arrangement'])}</td>"
+                f"<td>{r['L']*1000:.0f}×{r['B']*1000:.0f}×{r['D']*1000:.0f}</td><td>{r['qmax_svc']:.1f}</td>"
+                f"<td>T12–{r['nx']}@{r['spx']:.0f} / T12–{r['ny']}@{r['spy']:.0f}</td>"
+                f"<td>{strap}{(' (' + str(int(smax*1000)) + ' mm)') if smax else ''}</td>"
+                f"<td style='color:{'#070' if r['ok_all'] else '#b00'};font-weight:bold'>{st}</td></tr>")
+
+    summ = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Eccentric Footing Summary — RAJAT VILLA</title>
+    <style>{CSS}</style></head><body>
+    <h1>RAJAT VILLA — Eccentric Footing Design Summary (IS 456:2000, fieldReady methodology)</h1>
+    <p>SBC {SBC:.0f} kN/m² <b>{'net' if SBC_NET else 'gross'}</b> → gross = {SBC_GROSS:.1f} kN/m² |
+    M25/Fe415 | T12 footing bars | Df = {DF*1000:.0f} mm | Date: 09/12/2026</p>
+    <p>Boundary projection = {OUTER*1000:.0f} mm (column face on property line). Two arrangements:
+    <b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
+    <b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
+    Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
+    <p>FG1,FG3,FG9 = edge Y boundary | FG4,FG5,FG6,FG7 = edge X boundary | FG8,FG10 = corner | FG2 = interior.</p>
+    <p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
+    IS 1904:2021 Cl 15 and 18. NOT a construction document — qualified engineer sign-off required.</p>
+    <table><tr><th>Footing</th><th>Position</th><th>Arrangement</th><th>Pad L×B×D (mm)</th><th>q_max (kN/m²)</th>
+    <th>Bars inward / across</th><th>Strap → target (depth mm)</th><th>Status</th></tr>
+    {''.join(prow(r) for r in res)}</table>
+    <p class="note">Self weight = RC pad + PCC + backfill above pad. Min steel 0.12% gross (IS 456 Cl 34.5.1).
+    Punching perimeter: 3-sided for edge columns (Cl 31.6.2), 2-sided for corner columns.
+    τc,allow = ks·0.25·√fck for M25 concrete. Bearing checked against gross SBC = {SBC_GROSS:.1f} kN/m².</p>
+    </body></html>"""
+    open(os.path.join(OUT_DIR, 'FOOTING_DESIGN_SUMMARY.html'), 'w', encoding='utf-8').write(summ)
+
+    with open(os.path.join(OUT_DIR, 'edge_corner_summary.csv'), 'w', encoding='utf-8') as f:
+        f.write('Footing,Position,Arrangement,LxBxD_mm,q_service_kNm2,ContactFrac,Inward,Across,Strap_to,Strap_D_mm,Status\n')
+        for r in res:
+            if r.get('infeasible'):
+                f.write(f"{r['name']},INFEASIBLE\n"); continue
+            smax = max((s['D'] for s in r['straps']), default=0.0)
+            strap = ';'.join(f"{s['target']}:{s['dir']}" for s in r['straps'])
+            f.write(f"{r['name']},{r['pos']},{r['arrangement']},{r['L']:.3f}x{r['B']:.3f}x{r['D']:.3f},"
+                    f"{r['qmax_svc']:.1f},{r['bp']['fraction']:.2f},"
+                    f"T12-{r['nx']}@{r['spx']:.0f},T12-{r['ny']}@{r['spy']:.0f},{strap},{smax*1000:.0f},"
+                    f"{'OK' if r['ok_all'] else 'REVIEW'}\n")
+
+    print('DONE', len(res))
+
+
+if __name__ == "__main__":
+    raise SystemExit(ISSUE_HOLD)

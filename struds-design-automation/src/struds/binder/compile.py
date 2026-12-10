@@ -10,6 +10,7 @@ from pathlib import Path
 import pymupdf as fitz
 
 from struds.binder import manifest, order, pdfa
+from struds.binder.page_layout import HEIGHT, MARGIN, WIDTH, append_sheet
 from struds.binder.registry import Registry, SheetRecord
 
 
@@ -32,26 +33,26 @@ class BuildRequest:
 
 def _cover(req: BuildRequest, total: int) -> fitz.Document:
     doc = fitz.open()
-    p = doc.new_page(width=595, height=842)
-    p.insert_text((60, 110), req.title.upper(), fontsize=22, fontname="helv")
-    p.insert_text((60, 150), f"PROJECT {req.project}", fontsize=13, fontname="helv")
-    p.insert_text((60, 175), f"REVISION {req.rev}", fontsize=13, fontname="helv")
-    p.insert_text((60, 200), dt.date.today().isoformat(), fontsize=11, fontname="helv")
-    p.insert_text((60, 225), f"{total} SHEETS", fontsize=11, fontname="helv")
-    p.insert_text((60, 780), f"APPROVED {req.approver}", fontsize=10, fontname="helv")
+    p = doc.new_page(width=WIDTH, height=HEIGHT)
+    p.insert_textbox(fitz.Rect(MARGIN, 105, WIDTH - MARGIN, 205),
+                     req.title.upper(), fontsize=23, fontname="hebo")
+    p.insert_text((MARGIN, 235), f"PROJECT {req.project}  |  REVISION {req.rev}", fontsize=13)
+    p.insert_text((MARGIN, 260), f"{dt.date.today().isoformat()}  |  {total} SHEETS", fontsize=11)
+    p.insert_text((MARGIN, HEIGHT - MARGIN - 8), f"APPROVED {req.approver}", fontsize=10)
     return doc
 
 
 def _revision_register(req: BuildRequest, rows: list[SheetRecord]) -> fitz.Document:
     doc = fitz.open()
-    p = doc.new_page(width=595, height=842)
-    p.insert_text((50, 60), "REVISION REGISTER", fontsize=14, fontname="helv")
-    y = 95
-    for r in rows:
-        p.insert_text((50, y), f"{r.number}   {r.type}   {r.scope}", fontsize=8, fontname="helv")
-        y += 12
-        if y > 800:
-            p = doc.new_page(width=595, height=842); y = 60
+    page = None
+    y = HEIGHT
+    for row in rows:
+        if y > HEIGHT - MARGIN - 5:
+            page = doc.new_page(width=WIDTH, height=HEIGHT)
+            page.insert_text((MARGIN, MARGIN + 16), "REVISION REGISTER", fontsize=14)
+            y = MARGIN + 38
+        page.insert_text((MARGIN, y), f"{row.number}   {row.type}   {row.scope}", fontsize=9)
+        y += 13
     return doc
 
 
@@ -88,15 +89,20 @@ def build(req: BuildRequest, registry: Registry) -> dict:
     tmp = Path(tempfile.mkdtemp(prefix="struds-build-"))
     try:
         out = fitz.open()
-        out.insert_pdf(_cover(req, len(rows)))
-        out.insert_pdf(_revision_register(req, rows))
+        with _cover(req, len(rows)) as cover, _revision_register(req, rows) as register:
+            expected = len(cover) + len(register)
+            out.insert_pdf(cover)
+            out.insert_pdf(register)
         index: dict[int, SheetRecord] = {}
         for rec in rows:
             index[len(out)] = rec
             with fitz.open(rec.file) as src:
-                out.insert_pdf(src)
+                if not len(src):
+                    raise BuildError(f"empty sheet file: {rec.file}")
+                for page_index in range(len(src)):
+                    append_sheet(out, src, page_index)
+                    expected += 1
 
-        expected = len(rows) + 2
         if out.page_count != expected:
             raise BuildError(f"page count {out.page_count} != expected {expected}")
 
@@ -139,6 +145,7 @@ def build(req: BuildRequest, registry: Registry) -> dict:
 def _sign(pdf: Path, approver: str) -> None:
     """Placeholder hook: real PKCS#7 signing slots in here."""
     with fitz.open(pdf) as doc:
-        page = doc[-1]
-        page.insert_text((360, 812), f"/s/ {approver}", fontsize=8, fontname="helv")
+        page = doc[0]
+        page.insert_text((WIDTH / 2, HEIGHT - MARGIN - 8),
+                         f"/s/ {approver}", fontsize=8, fontname="helv")
         doc.saveIncr()

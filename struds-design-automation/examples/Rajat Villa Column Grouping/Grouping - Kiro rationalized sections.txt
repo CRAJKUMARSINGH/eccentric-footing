@@ -1,0 +1,70 @@
+COMPONENT GROUPING REVIEW
+Comparison of declared properties. Grouping does not approve a common design.
+
+Input diagnostics:
+WARN E_SLENDERNESS line 2: COLUMN C1 slenderness 14.3 > 12
+WARN E_SLENDERNESS line 4: COLUMN C3 slenderness 14.3 > 12
+WARN E_SLENDERNESS line 9: COLUMN C8 slenderness 14.3 > 12
+WARN E_SLENDERNESS line 10: COLUMN C9 slenderness 14.3 > 12
+WARN E_SLENDERNESS line 11: COLUMN C10 slenderness 14.3 > 12
+
+CG-1 | Column | candidate only
+  Members: C1, C3, C8, C10
+  Shared inputs: concrete=M25; steel=FE415; section_mm=(230, 300); storey_height_mm=3300; zone=Z3
+  Review before adopting a common detail: effective lengths, axial load and biaxial moment combinations, and detailing
+
+CG-2 | Column | candidate only
+  Members: C2, C4, C5
+  Shared inputs: concrete=M25; steel=FE415; section_mm=(300, 450); storey_height_mm=3300; zone=Z3
+  Review before adopting a common detail: effective lengths, axial load and biaxial moment combinations, and detailing
+
+CG-3 | Column | candidate only
+  Members: C6, C7
+  Shared inputs: concrete=M25; steel=FE415; section_mm=(300, 525); storey_height_mm=3300; zone=Z3
+  Review before adopting a common detail: effective lengths, axial load and biaxial moment combinations, and detailing
+
+CG-4 | Column | candidate only
+  Members: C9
+  Shared inputs: concrete=M25; steel=FE415; section_mm=(230, 450); storey_height_mm=3300; zone=Z3
+  Review before adopting a common detail: effective lengths, axial load and biaxial moment combinations, and detailing
+
+SYMMETRY AND LOAD GROUPS
+Source: RAJAT_FIXED.std verified ground grid and STRUDS detailed footing report, working columns in 1.50DL + 1.50LL report. Report plan Y mapped to STAAD plan Z for magnitude screening.
+Magnitude screening only. Signed moment symmetry is unverified.
+SCG-1: C1, C3 | Grid corner | section (230, 300) mm
+  Mirror match: C1 / C3 via mirror X
+  p_kn: 462.82 | C1 | STRUDS working output
+  mx_knm: 4.89 | C1 | STRUDS working output
+  mz_knm: 3.88 | C1 | STRUDS working output
+SCG-2: C2 | Front/rear grid edge | section (300, 450) mm
+  p_kn: 1074.34 | C2 | STRUDS working output
+  mx_knm: 16.82 | C2 | STRUDS working output
+  mz_knm: 0.0 | C2 | STRUDS working output
+SCG-3: C4, C5 | Side grid edge | section (300, 450) mm
+  Mirror match: C4 / C5 via mirror X
+  p_kn: 833.71 | C4 | STRUDS working output
+  mx_knm: 4.41 | C4 | STRUDS working output
+  mz_knm: 23.67 | C4 | STRUDS working output
+SCG-4: C6, C7 | Side grid edge | section (300, 525) mm
+  Mirror match: C6 / C7 via mirror X
+  p_kn: 855.92 | C6 | STRUDS working output
+  mx_knm: 2.13 | C6 | STRUDS working output
+  mz_knm: 24.36 | C6 | STRUDS working output
+SCG-5: C8, C10 | Grid corner | section (230, 300) mm
+  Mirror match: C8 / C10 via mirror X
+  p_kn: 272.96 | C8 | STRUDS working output
+  mx_knm: 2.29 | C8 | STRUDS working output
+  mz_knm: 3.66 | C8 | STRUDS working output
+SCG-6: C9 | Front/rear grid edge | section (230, 450) mm
+  p_kn: 719.58 | C9 | STRUDS working output
+  mx_knm: 23.79 | C9 | STRUDS working output
+  mz_knm: 0.0 | C9 | STRUDS working output
+  Kept separate: C1 / C8 | supplied load cases do not match under the mirror mapping
+  Kept separate: C1 / C10 | supplied load cases do not match under the mirror mapping
+  Kept separate: C2 / C9 | section, grade, steel or zone differs; supplied load cases do not match under the mirror mapping
+  Kept separate: C3 / C8 | supplied load cases do not match under the mirror mapping
+  Kept separate: C3 / C10 | supplied load cases do not match under the mirror mapping
+  Kept separate: C4 / C6 | section, grade, steel or zone differs; supplied load cases do not match under the mirror mapping
+  Kept separate: C4 / C7 | section, grade, steel or zone differs; supplied load cases do not match under the mirror mapping
+  Kept separate: C5 / C6 | section, grade, steel or zone differs; supplied load cases do not match under the mirror mapping
+  Kept separate: C5 / C7 | section, grade, steel or zone differs; supplied load cases do not match under the mirror mapping

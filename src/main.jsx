@@ -6,7 +6,7 @@ import './style.css';
 
 const fmt = (n,digits=3) => Number.isFinite(n) ? new Intl.NumberFormat('en',{maximumFractionDigits:digits}).format(n===0?0:n) : '—';
 const cornerNames=['−X / −Y','+X / −Y','+X / +Y','−X / +Y'];
-const units={SI:{d:'m',f:'kN',m:'kN·m',q:'kPa'},US:{d:'ft',f:'kip',m:'kip·ft',q:'ksf'}};
+const u={d:'m',f:'kN',m:'kN·m',q:'kPa'};
 
 function Field({label,unit,value,set,min}) {
   return <label className="field"><span>{label}</span><span className="entry"><input type="number" step="any" min={min} value={value} onChange={e=>set(e.target.value)} /><small>{unit}</small></span></label>;
@@ -61,7 +61,6 @@ function Plan({length,width,result,unit}) {
 function App() {
   const [model,setModel]=useState(examples.biaxial);
   const [preset,setPreset]=useState('biaxial');
-  const u=units[model.units];
   const update=changes=>{setModel({...model,...changes});setPreset('');};
   const setLoad=(index,key,value)=>update({loads:model.loads.map((load,i)=>i===index?{...load,[key]:value}:load)});
   const values=[model.length,model.width,model.weight,...model.loads.flatMap(load=>Object.values(load))];
@@ -79,13 +78,13 @@ function App() {
       </div>
       <div className="layout">
         <div className="stack">
-          <section><div className="sectionHead"><h2>Footing geometry</h2><label>Input units <select value={model.units} onChange={e=>update({units:e.target.value})}><option value="SI">SI</option><option value="US">US</option></select></label></div>
+          <section><div className="sectionHead"><h2>Footing geometry</h2></div>
             <div className="fields">
               <Field label="Length along X" unit={u.d} value={model.length} set={length=>update({length})} min="0"/>
               <Field label="Width along Y" unit={u.d} value={model.width} set={width=>update({width})} min="0"/>
               <Field label="Centered weight" unit={u.f} value={model.weight} set={weight=>update({weight})} min="0"/>
             </div>
-            <p className="note">Include centered footing, cover and surcharge weights here. Changing units reinterprets the entered numbers.</p>
+            <p className="note">Include centered footing, cover and surcharge weights here.</p>
           </section>
           <section><div className="sectionHead"><h2>Applied loads</h2><button onClick={()=>update({loads:[...model.loads,{...blankLoad}]})}>+ Add load</button></div>
             <p className="note">Use downward-positive vertical forces, signed offsets from the footing center, and right-hand-rule moments with Z upward.</p><p className="note edgeNote">For a column face flush with an edge, use the signed offset to the column centerline. Along X, the offset magnitude is (footing length − column size along X) / 2. Along Y, use the footing width and column size along Y. For a corner column, enter both offsets on the same load row. Add each other column on its own row.</p>

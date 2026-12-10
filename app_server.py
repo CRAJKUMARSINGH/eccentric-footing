@@ -7,35 +7,142 @@ Run: python app_server.py  → opens http://localhost:5000
 
 1.txt connections wired here (3 of 3):
   POST /parse    — validates instruction.txt via Lark grammar before generation
-  dated filenames — every output PDF carries YYYYMMDD_HHMM stamp
+  /generate/*   — reports the footing issue hold
   /status        — lists all dated PDFs with sizes
 """
-import os, sys, json, subprocess, threading, webbrowser, time
+import sys, threading, webbrowser, time
 from pathlib import Path
-from datetime import datetime
 
-try:
-    from flask import Flask, request, jsonify, send_file, send_from_directory
-except ImportError:
-    subprocess.check_call([sys.executable, '-m', 'pip', 'install', 'flask', '-q'])
-    from flask import Flask, request, jsonify, send_file, send_from_directory
+from flask import Flask, request, jsonify, send_file, send_from_directory
 
-BASE = Path(__file__).parent
+from rajat_project import ISSUE_HOLD, project_review
+
+BASE = Path(__file__).resolve().parent
 OUT  = BASE / 'RAJAT VILLA' / 'FOOTING DESIGN'
-OUT.mkdir(parents=True, exist_ok=True)
+COLLECTIONS = BASE / "output" / "STRUDS Collections"
+COLLECTION_FILENAMES = {
+    "STRUDS HTML Collection.pdf",
+    "STRUDS DXF Drawing Collection.zip",
+    "STRUDS DXF Print Binder.pdf",
+}
+
 
 # Add src/ so the struds package is importable at server start
 _src = str(BASE / 'src')
 if _src not in sys.path:
     sys.path.insert(0, _src)
 
-app = Flask(__name__, static_folder=str(BASE), static_url_path='')
-
+app = Flask(__name__, static_folder=None)
+app.json.sort_keys = False
+FOOTING_HOLD = ISSUE_HOLD
 
 # ── Landing page ──────────────────────────────────────────────────────────────
 @app.route('/')
 def index():
     return send_from_directory(str(BASE), 'structcalc_landing.html')
+
+
+@app.get("/calculator/")
+def calculator():
+    if not (BASE / "dist" / "index.html").is_file():
+        return (
+            'Calculator assets are missing. Build the frontend with pnpm run build. '
+            '<a href="/">Return to the project review</a>',
+            503,
+        )
+    return send_from_directory(BASE / "dist", "index.html")
+
+
+@app.get("/calculator/assets/<path:filename>")
+def calculator_asset(filename):
+    return send_from_directory(BASE / "dist" / "assets", filename)
+
+
+@app.get("/drafting")
+def drafting():
+    return send_from_directory(BASE, "pdf_drafting.html")
+
+
+@app.get("/drafting/sample")
+def drafting_sample():
+    return send_from_directory(BASE / "fixtures", "verma_first_floor_draft.txt", mimetype="text/plain")
+
+
+@app.post("/drafting")
+def draft_pdf():
+    from io import BytesIO
+    from pdf_drafting import draft
+
+    if request.content_length and request.content_length > 21 * 1024 * 1024:
+        return jsonify(error="Upload a drawing no larger than 20 MiB."), 413
+    file = request.files.get("drawing")
+    if file is None:
+        file = request.files.get("pdf")
+    if file is None:
+        return jsonify(error="Choose a drawing."), 400
+    upload = file.read(20 * 1024 * 1024 + 1)
+    if len(upload) > 20 * 1024 * 1024:
+        return jsonify(error="Upload a drawing no larger than 20 MiB."), 413
+    try:
+        import pymupdf
+    except ImportError:
+        return jsonify(error="Install drafting support with pip install -e .[collections]."), 503
+    action = request.form.get("action", "preview")
+    if action not in {"preview", "export", "handoff"}:
+        return jsonify(error="Choose preview, DXF export or geometry handoff."), 400
+    export = action == "export"
+    try:
+        result = draft(upload, int(request.form.get("page", "1")),
+                       request.form.get("instructions", ""), export, handoff=action == "handoff")
+    except (ValueError, RuntimeError, pymupdf.FileDataError) as exc:
+        return jsonify(error=str(exc)), 422
+    except ImportError:
+        return jsonify(error="Install drafting support with pip install -e .[collections]."), 503
+    if export:
+        return send_file(BytesIO(result), mimetype="application/dxf", as_attachment=True,
+                         download_name="pdf-drafting-review.dxf")
+    response = jsonify(result)
+    if action == "handoff":
+        response.headers["Content-Disposition"] = 'attachment; filename="struds-geometry-handoff.json"'
+    return response
+
+
+@app.get("/new-project")
+def new_project():
+    return send_from_directory(BASE, "new_project.html")
+
+
+@app.post("/new-project")
+def import_project():
+    from project_intake import prepare_project
+
+    if request.content_length and request.content_length > 21 * 1024 * 1024:
+        return jsonify(error="Upload a workbook no larger than 20 MiB."), 413
+    workbook = request.files.get("workbook")
+    if workbook is None or Path(workbook.filename).suffix.lower() != ".xlsx":
+        return jsonify(error="Choose an .xlsx workbook."), 400
+    upload = workbook.read(20 * 1024 * 1024 + 1)
+    if len(upload) > 20 * 1024 * 1024:
+        return jsonify(error="Upload a workbook no larger than 20 MiB."), 413
+    try:
+        return jsonify(prepare_project(upload, request.form))
+    except ImportError:
+        return jsonify(error="Install workbook support with pip install -e .[collections]."), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+
+
+@app.get("/project")
+def project():
+    try:
+        return jsonify(project_review())
+    except (OSError, ValueError) as exc:
+        return jsonify(error=str(exc)), 422
+
+
+@app.get("/sample-instructions")
+def sample_instructions():
+    return send_from_directory(BASE / "fixtures", "sample_valid.txt", mimetype="text/plain")
 
 
 # ── PARSE  (1.txt Fix: validates DSL before PDF generation) ───────────────────
@@ -47,12 +154,16 @@ def parse_instruction():
     Called by the UI before Generate so grammar errors surface immediately.
     """
     if request.is_json:
-        text = (request.json or {}).get('text', '')
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict) or not isinstance(payload.get('text'), str):
+            return jsonify(ok=False, nodes=0, errors=['Expected a JSON text string'], warnings=[]), 400
+        text = payload['text']
     elif 'file' in request.files:
         text = request.files['file'].read().decode('utf-8', errors='replace')
     else:
         text = request.get_data(as_text=True)
 
+    text = text.removeprefix('\ufeff')
     if not text.strip():
         return jsonify({'ok': False, 'nodes': 0,
                         'errors': ['Empty input'], 'warnings': []})
@@ -76,39 +187,10 @@ def parse_instruction():
 
 # ── Generate ──────────────────────────────────────────────────────────────────
 @app.route('/generate/binder_a', methods=['POST'])
-def gen_binder_a():
-    _patch_design_data(request.json or {})
-    r = _run_script('generate_binder_a.py')
-    fname = _latest_pdf('BINDER_A')
-    if r['ok']:
-        return jsonify({'status': 'ok', 'file': fname,
-                        'size': _fsize(fname), 'log': r['log']})
-    return jsonify({'status': 'error', 'log': r['log']}), 500
-
-
 @app.route('/generate/binder_b', methods=['POST'])
-def gen_binder_b():
-    _patch_design_data(request.json or {})
-    r = _run_script('generate_binder_b.py')
-    fname = _latest_pdf('BINDER_B')
-    if r['ok']:
-        return jsonify({'status': 'ok', 'file': fname,
-                        'size': _fsize(fname), 'log': r['log']})
-    return jsonify({'status': 'error', 'log': r['log']}), 500
-
-
 @app.route('/generate/both', methods=['POST'])
-def gen_both():
-    _patch_design_data(request.json or {})
-    r_a = _run_script('generate_binder_a.py')
-    r_b = _run_script('generate_binder_b.py')
-    fa = _latest_pdf('BINDER_A')
-    fb = _latest_pdf('BINDER_B')
-    return jsonify({
-        'status': 'ok' if (r_a['ok'] and r_b['ok']) else 'partial',
-        'binder_a': {'ok': r_a['ok'], 'file': fa, 'size': _fsize(fa), 'log': r_a['log']},
-        'binder_b': {'ok': r_b['ok'], 'file': fb, 'size': _fsize(fb), 'log': r_b['log']},
-    })
+def generation_on_hold():
+    return jsonify(status='blocked', log=FOOTING_HOLD), 409
 
 
 # ── Download ──────────────────────────────────────────────────────────────────
@@ -116,9 +198,16 @@ def gen_both():
 def download(filename):
     safe = Path(filename).name          # prevent path traversal
     path = OUT / safe
-    if path.exists() and path.suffix == '.pdf':
+    if path.is_file() and path.suffix.lower() == '.pdf':
         return send_file(str(path), as_attachment=True, download_name=safe)
     return jsonify({'error': 'File not found'}), 404
+
+
+@app.get("/collections/<filename>")
+def download_collection(filename):
+    if filename not in COLLECTION_FILENAMES:
+        return jsonify(error="Collection not found"), 404
+    return send_from_directory(COLLECTIONS, filename, as_attachment=True)
 
 
 # ── Status ────────────────────────────────────────────────────────────────────
@@ -127,49 +216,14 @@ def status():
     files = {f.name: f.stat().st_size
              for f in sorted(OUT.glob('*.pdf'), key=lambda p: p.stat().st_mtime,
                              reverse=True)[:20]}
-    return jsonify({'status': 'running', 'pdfs': files})
-
-
-# ── Helpers ───────────────────────────────────────────────────────────────────
-def _run_script(script_name):
-    script = BASE / script_name
-    if not script.exists():
-        return {'ok': False, 'log': f'{script_name} not found'}
-    try:
-        r = subprocess.run(
-            [sys.executable, '-B', str(script)],
-            capture_output=True, text=True, cwd=str(BASE), timeout=180
-        )
-        return {'ok': r.returncode == 0, 'log': (r.stdout + r.stderr).strip() or 'OK'}
-    except subprocess.TimeoutExpired:
-        return {'ok': False, 'log': 'Timeout after 180 s'}
-    except Exception as e:
-        return {'ok': False, 'log': str(e)}
-
-
-def _latest_pdf(prefix):
-    """Return name of most recently modified PDF starting with prefix."""
-    matches = sorted(OUT.glob(f'{prefix}*.pdf'), key=lambda p: p.stat().st_mtime)
-    return matches[-1].name if matches else f'{prefix}.pdf'
-
-
-def _fsize(name):
-    p = OUT / name
-    return p.stat().st_size if p.exists() else 0
-
-
-def _patch_design_data(data):
-    if not data:
-        return
-    with open(BASE / '_project_override.json', 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2)
+    return jsonify(status='running', pdfs=files, generation_hold=FOOTING_HOLD)
 
 
 # ── Launch ────────────────────────────────────────────────────────────────────
 if __name__ == '__main__':
     print('StructCalc — http://localhost:5000')
     print('  POST /parse          — validate instruction.txt (Lark grammar)')
-    print('  POST /generate/both  — build both dated PDFs')
+    print('  POST /generate/both  — report the footing issue hold')
     print('  GET  /download/<f>   — download a PDF')
     threading.Thread(target=lambda: (time.sleep(1.2),
                      webbrowser.open('http://localhost:5000')), daemon=True).start()

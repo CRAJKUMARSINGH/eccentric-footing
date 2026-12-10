@@ -1,0 +1,6 @@
+CHECK RUN  project=P-709 rev=R1
+input 48bfdc72e46fd085  rules 836  errors 0  warns 0
+------------------------------------------------------------------------------
+no findings
+
+VERDICT PASS

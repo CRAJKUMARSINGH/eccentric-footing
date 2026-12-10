@@ -1,0 +1,202 @@
+# Tutorial 09 | four storeys, nine square bays per floor
+# Equivalent service beam UDL excludes full self-weight added by the repo.
+# Level 1 at +3.000 m
+COLUMN C1 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=A1 group=CG-1
+COLUMN C2 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=A2 group=CG-1
+COLUMN C3 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=A3 group=CG-1
+COLUMN C4 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=A4 group=CG-1
+COLUMN C5 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=B1 group=CG-1
+COLUMN C6 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=B2 group=CG-1
+COLUMN C7 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=B3 group=CG-1
+COLUMN C8 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=B4 group=CG-1
+COLUMN C9 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=C1 group=CG-1
+COLUMN C10 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=C2 group=CG-1
+COLUMN C11 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=C3 group=CG-1
+COLUMN C12 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=C4 group=CG-1
+COLUMN C13 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=D1 group=CG-1
+COLUMN C14 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=D2 group=CG-1
+COLUMN C15 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=D3 group=CG-1
+COLUMN C16 size=350x350 grade=M25 steel=Fe500 from=+0.000 to=+3.000 grid=D4 group=CG-1
+BEAM B1 size=250x450 grade=M25 steel=Fe500 from=A1 to=A2 load=UDL6.8 support=C1,C2 group=BG-1
+BEAM B2 size=250x450 grade=M25 steel=Fe500 from=A1 to=B1 load=UDL6.8 support=C1,C5 group=BG-1
+BEAM B3 size=250x450 grade=M25 steel=Fe500 from=A2 to=A3 load=UDL6.8 support=C2,C3 group=BG-1
+BEAM B4 size=250x450 grade=M25 steel=Fe500 from=A2 to=B2 load=UDL14.7 support=C2,C6 group=BG-1
+BEAM B5 size=250x450 grade=M25 steel=Fe500 from=A3 to=A4 load=UDL6.8 support=C3,C4 group=BG-1
+BEAM B6 size=250x450 grade=M25 steel=Fe500 from=A3 to=B3 load=UDL14.7 support=C3,C7 group=BG-1
+BEAM B7 size=250x450 grade=M25 steel=Fe500 from=A4 to=B4 load=UDL6.8 support=C4,C8 group=BG-1
+BEAM B8 size=250x450 grade=M25 steel=Fe500 from=B1 to=B2 load=UDL14.7 support=C5,C6 group=BG-1
+BEAM B9 size=250x450 grade=M25 steel=Fe500 from=B1 to=C1 load=UDL6.8 support=C5,C9 group=BG-1
+BEAM B10 size=250x450 grade=M25 steel=Fe500 from=B2 to=B3 load=UDL14.7 support=C6,C7 group=BG-1
+BEAM B11 size=250x450 grade=M25 steel=Fe500 from=B2 to=C2 load=UDL14.7 support=C6,C10 group=BG-1
+BEAM B12 size=250x450 grade=M25 steel=Fe500 from=B3 to=B4 load=UDL14.7 support=C7,C8 group=BG-1
+BEAM B13 size=250x450 grade=M25 steel=Fe500 from=B3 to=C3 load=UDL14.7 support=C7,C11 group=BG-1
+BEAM B14 size=250x450 grade=M25 steel=Fe500 from=B4 to=C4 load=UDL6.8 support=C8,C12 group=BG-1
+BEAM B15 size=250x450 grade=M25 steel=Fe500 from=C1 to=C2 load=UDL14.7 support=C9,C10 group=BG-1
+BEAM B16 size=250x450 grade=M25 steel=Fe500 from=C1 to=D1 load=UDL6.8 support=C9,C13 group=BG-1
+BEAM B17 size=250x450 grade=M25 steel=Fe500 from=C2 to=C3 load=UDL14.7 support=C10,C11 group=BG-1
+BEAM B18 size=250x450 grade=M25 steel=Fe500 from=C2 to=D2 load=UDL14.7 support=C10,C14 group=BG-1
+BEAM B19 size=250x450 grade=M25 steel=Fe500 from=C3 to=C4 load=UDL14.7 support=C11,C12 group=BG-1
+BEAM B20 size=250x450 grade=M25 steel=Fe500 from=C3 to=D3 load=UDL14.7 support=C11,C15 group=BG-1
+BEAM B21 size=250x450 grade=M25 steel=Fe500 from=C4 to=D4 load=UDL6.8 support=C12,C16 group=BG-1
+BEAM B22 size=250x450 grade=M25 steel=Fe500 from=D1 to=D2 load=UDL6.8 support=C13,C14 group=BG-1
+BEAM B23 size=250x450 grade=M25 steel=Fe500 from=D2 to=D3 load=UDL6.8 support=C14,C15 group=BG-1
+BEAM B24 size=250x450 grade=M25 steel=Fe500 from=D3 to=D4 load=UDL6.8 support=C15,C16 group=BG-1
+SLAB S1 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B2,B8,B4,B1 load=DL1.5,LL2.0 group=SG-1
+SLAB S2 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B4,B10,B6,B3 load=DL1.5,LL2.0 group=SG-1
+SLAB S3 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B6,B12,B7,B5 load=DL1.5,LL2.0 group=SG-1
+SLAB S4 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B9,B15,B11,B8 load=DL1.5,LL2.0 group=SG-1
+SLAB S5 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B11,B17,B13,B10 load=DL1.5,LL2.0 group=SG-1
+SLAB S6 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B13,B19,B14,B12 load=DL1.5,LL2.0 group=SG-1
+SLAB S7 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B16,B22,B18,B15 load=DL1.5,LL2.0 group=SG-1
+SLAB S8 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B18,B23,B20,B17 load=DL1.5,LL2.0 group=SG-1
+SLAB S9 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B20,B24,B21,B19 load=DL1.5,LL2.0 group=SG-1
+# Level 2 at +6.000 m
+COLUMN C17 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=A1 group=CG-1
+COLUMN C18 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=A2 group=CG-1
+COLUMN C19 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=A3 group=CG-1
+COLUMN C20 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=A4 group=CG-1
+COLUMN C21 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=B1 group=CG-1
+COLUMN C22 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=B2 group=CG-1
+COLUMN C23 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=B3 group=CG-1
+COLUMN C24 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=B4 group=CG-1
+COLUMN C25 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=C1 group=CG-1
+COLUMN C26 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=C2 group=CG-1
+COLUMN C27 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=C3 group=CG-1
+COLUMN C28 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=C4 group=CG-1
+COLUMN C29 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=D1 group=CG-1
+COLUMN C30 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=D2 group=CG-1
+COLUMN C31 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=D3 group=CG-1
+COLUMN C32 size=350x350 grade=M25 steel=Fe500 from=+3.000 to=+6.000 grid=D4 group=CG-1
+BEAM B25 size=250x450 grade=M25 steel=Fe500 from=A1 to=A2 load=UDL6.8 support=C17,C18 group=BG-1
+BEAM B26 size=250x450 grade=M25 steel=Fe500 from=A1 to=B1 load=UDL6.8 support=C17,C21 group=BG-1
+BEAM B27 size=250x450 grade=M25 steel=Fe500 from=A2 to=A3 load=UDL6.8 support=C18,C19 group=BG-1
+BEAM B28 size=250x450 grade=M25 steel=Fe500 from=A2 to=B2 load=UDL14.7 support=C18,C22 group=BG-1
+BEAM B29 size=250x450 grade=M25 steel=Fe500 from=A3 to=A4 load=UDL6.8 support=C19,C20 group=BG-1
+BEAM B30 size=250x450 grade=M25 steel=Fe500 from=A3 to=B3 load=UDL14.7 support=C19,C23 group=BG-1
+BEAM B31 size=250x450 grade=M25 steel=Fe500 from=A4 to=B4 load=UDL6.8 support=C20,C24 group=BG-1
+BEAM B32 size=250x450 grade=M25 steel=Fe500 from=B1 to=B2 load=UDL14.7 support=C21,C22 group=BG-1
+BEAM B33 size=250x450 grade=M25 steel=Fe500 from=B1 to=C1 load=UDL6.8 support=C21,C25 group=BG-1
+BEAM B34 size=250x450 grade=M25 steel=Fe500 from=B2 to=B3 load=UDL14.7 support=C22,C23 group=BG-1
+BEAM B35 size=250x450 grade=M25 steel=Fe500 from=B2 to=C2 load=UDL14.7 support=C22,C26 group=BG-1
+BEAM B36 size=250x450 grade=M25 steel=Fe500 from=B3 to=B4 load=UDL14.7 support=C23,C24 group=BG-1
+BEAM B37 size=250x450 grade=M25 steel=Fe500 from=B3 to=C3 load=UDL14.7 support=C23,C27 group=BG-1
+BEAM B38 size=250x450 grade=M25 steel=Fe500 from=B4 to=C4 load=UDL6.8 support=C24,C28 group=BG-1
+BEAM B39 size=250x450 grade=M25 steel=Fe500 from=C1 to=C2 load=UDL14.7 support=C25,C26 group=BG-1
+BEAM B40 size=250x450 grade=M25 steel=Fe500 from=C1 to=D1 load=UDL6.8 support=C25,C29 group=BG-1
+BEAM B41 size=250x450 grade=M25 steel=Fe500 from=C2 to=C3 load=UDL14.7 support=C26,C27 group=BG-1
+BEAM B42 size=250x450 grade=M25 steel=Fe500 from=C2 to=D2 load=UDL14.7 support=C26,C30 group=BG-1
+BEAM B43 size=250x450 grade=M25 steel=Fe500 from=C3 to=C4 load=UDL14.7 support=C27,C28 group=BG-1
+BEAM B44 size=250x450 grade=M25 steel=Fe500 from=C3 to=D3 load=UDL14.7 support=C27,C31 group=BG-1
+BEAM B45 size=250x450 grade=M25 steel=Fe500 from=C4 to=D4 load=UDL6.8 support=C28,C32 group=BG-1
+BEAM B46 size=250x450 grade=M25 steel=Fe500 from=D1 to=D2 load=UDL6.8 support=C29,C30 group=BG-1
+BEAM B47 size=250x450 grade=M25 steel=Fe500 from=D2 to=D3 load=UDL6.8 support=C30,C31 group=BG-1
+BEAM B48 size=250x450 grade=M25 steel=Fe500 from=D3 to=D4 load=UDL6.8 support=C31,C32 group=BG-1
+SLAB S10 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B26,B32,B28,B25 load=DL1.5,LL2.0 group=SG-1
+SLAB S11 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B28,B34,B30,B27 load=DL1.5,LL2.0 group=SG-1
+SLAB S12 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B30,B36,B31,B29 load=DL1.5,LL2.0 group=SG-1
+SLAB S13 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B33,B39,B35,B32 load=DL1.5,LL2.0 group=SG-1
+SLAB S14 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B35,B41,B37,B34 load=DL1.5,LL2.0 group=SG-1
+SLAB S15 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B37,B43,B38,B36 load=DL1.5,LL2.0 group=SG-1
+SLAB S16 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B40,B46,B42,B39 load=DL1.5,LL2.0 group=SG-1
+SLAB S17 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B42,B47,B44,B41 load=DL1.5,LL2.0 group=SG-1
+SLAB S18 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B44,B48,B45,B43 load=DL1.5,LL2.0 group=SG-1
+# Level 3 at +9.000 m
+COLUMN C33 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=A1 group=CG-1
+COLUMN C34 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=A2 group=CG-1
+COLUMN C35 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=A3 group=CG-1
+COLUMN C36 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=A4 group=CG-1
+COLUMN C37 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=B1 group=CG-1
+COLUMN C38 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=B2 group=CG-1
+COLUMN C39 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=B3 group=CG-1
+COLUMN C40 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=B4 group=CG-1
+COLUMN C41 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=C1 group=CG-1
+COLUMN C42 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=C2 group=CG-1
+COLUMN C43 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=C3 group=CG-1
+COLUMN C44 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=C4 group=CG-1
+COLUMN C45 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=D1 group=CG-1
+COLUMN C46 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=D2 group=CG-1
+COLUMN C47 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=D3 group=CG-1
+COLUMN C48 size=350x350 grade=M25 steel=Fe500 from=+6.000 to=+9.000 grid=D4 group=CG-1
+BEAM B49 size=250x450 grade=M25 steel=Fe500 from=A1 to=A2 load=UDL6.8 support=C33,C34 group=BG-1
+BEAM B50 size=250x450 grade=M25 steel=Fe500 from=A1 to=B1 load=UDL6.8 support=C33,C37 group=BG-1
+BEAM B51 size=250x450 grade=M25 steel=Fe500 from=A2 to=A3 load=UDL6.8 support=C34,C35 group=BG-1
+BEAM B52 size=250x450 grade=M25 steel=Fe500 from=A2 to=B2 load=UDL14.7 support=C34,C38 group=BG-1
+BEAM B53 size=250x450 grade=M25 steel=Fe500 from=A3 to=A4 load=UDL6.8 support=C35,C36 group=BG-1
+BEAM B54 size=250x450 grade=M25 steel=Fe500 from=A3 to=B3 load=UDL14.7 support=C35,C39 group=BG-1
+BEAM B55 size=250x450 grade=M25 steel=Fe500 from=A4 to=B4 load=UDL6.8 support=C36,C40 group=BG-1
+BEAM B56 size=250x450 grade=M25 steel=Fe500 from=B1 to=B2 load=UDL14.7 support=C37,C38 group=BG-1
+BEAM B57 size=250x450 grade=M25 steel=Fe500 from=B1 to=C1 load=UDL6.8 support=C37,C41 group=BG-1
+BEAM B58 size=250x450 grade=M25 steel=Fe500 from=B2 to=B3 load=UDL14.7 support=C38,C39 group=BG-1
+BEAM B59 size=250x450 grade=M25 steel=Fe500 from=B2 to=C2 load=UDL14.7 support=C38,C42 group=BG-1
+BEAM B60 size=250x450 grade=M25 steel=Fe500 from=B3 to=B4 load=UDL14.7 support=C39,C40 group=BG-1
+BEAM B61 size=250x450 grade=M25 steel=Fe500 from=B3 to=C3 load=UDL14.7 support=C39,C43 group=BG-1
+BEAM B62 size=250x450 grade=M25 steel=Fe500 from=B4 to=C4 load=UDL6.8 support=C40,C44 group=BG-1
+BEAM B63 size=250x450 grade=M25 steel=Fe500 from=C1 to=C2 load=UDL14.7 support=C41,C42 group=BG-1
+BEAM B64 size=250x450 grade=M25 steel=Fe500 from=C1 to=D1 load=UDL6.8 support=C41,C45 group=BG-1
+BEAM B65 size=250x450 grade=M25 steel=Fe500 from=C2 to=C3 load=UDL14.7 support=C42,C43 group=BG-1
+BEAM B66 size=250x450 grade=M25 steel=Fe500 from=C2 to=D2 load=UDL14.7 support=C42,C46 group=BG-1
+BEAM B67 size=250x450 grade=M25 steel=Fe500 from=C3 to=C4 load=UDL14.7 support=C43,C44 group=BG-1
+BEAM B68 size=250x450 grade=M25 steel=Fe500 from=C3 to=D3 load=UDL14.7 support=C43,C47 group=BG-1
+BEAM B69 size=250x450 grade=M25 steel=Fe500 from=C4 to=D4 load=UDL6.8 support=C44,C48 group=BG-1
+BEAM B70 size=250x450 grade=M25 steel=Fe500 from=D1 to=D2 load=UDL6.8 support=C45,C46 group=BG-1
+BEAM B71 size=250x450 grade=M25 steel=Fe500 from=D2 to=D3 load=UDL6.8 support=C46,C47 group=BG-1
+BEAM B72 size=250x450 grade=M25 steel=Fe500 from=D3 to=D4 load=UDL6.8 support=C47,C48 group=BG-1
+SLAB S19 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B50,B56,B52,B49 load=DL1.5,LL2.0 group=SG-1
+SLAB S20 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B52,B58,B54,B51 load=DL1.5,LL2.0 group=SG-1
+SLAB S21 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B54,B60,B55,B53 load=DL1.5,LL2.0 group=SG-1
+SLAB S22 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B57,B63,B59,B56 load=DL1.5,LL2.0 group=SG-1
+SLAB S23 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B59,B65,B61,B58 load=DL1.5,LL2.0 group=SG-1
+SLAB S24 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B61,B67,B62,B60 load=DL1.5,LL2.0 group=SG-1
+SLAB S25 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B64,B70,B66,B63 load=DL1.5,LL2.0 group=SG-1
+SLAB S26 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B66,B71,B68,B65 load=DL1.5,LL2.0 group=SG-1
+SLAB S27 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B68,B72,B69,B67 load=DL1.5,LL2.0 group=SG-1
+# Level 4 at +12.000 m
+COLUMN C49 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=A1 group=CG-1
+COLUMN C50 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=A2 group=CG-1
+COLUMN C51 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=A3 group=CG-1
+COLUMN C52 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=A4 group=CG-1
+COLUMN C53 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=B1 group=CG-1
+COLUMN C54 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=B2 group=CG-1
+COLUMN C55 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=B3 group=CG-1
+COLUMN C56 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=B4 group=CG-1
+COLUMN C57 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=C1 group=CG-1
+COLUMN C58 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=C2 group=CG-1
+COLUMN C59 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=C3 group=CG-1
+COLUMN C60 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=C4 group=CG-1
+COLUMN C61 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=D1 group=CG-1
+COLUMN C62 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=D2 group=CG-1
+COLUMN C63 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=D3 group=CG-1
+COLUMN C64 size=350x350 grade=M25 steel=Fe500 from=+9.000 to=+12.000 grid=D4 group=CG-1
+BEAM B73 size=250x450 grade=M25 steel=Fe500 from=A1 to=A2 load=UDL6.8 support=C49,C50 group=BG-1
+BEAM B74 size=250x450 grade=M25 steel=Fe500 from=A1 to=B1 load=UDL6.8 support=C49,C53 group=BG-1
+BEAM B75 size=250x450 grade=M25 steel=Fe500 from=A2 to=A3 load=UDL6.8 support=C50,C51 group=BG-1
+BEAM B76 size=250x450 grade=M25 steel=Fe500 from=A2 to=B2 load=UDL14.7 support=C50,C54 group=BG-1
+BEAM B77 size=250x450 grade=M25 steel=Fe500 from=A3 to=A4 load=UDL6.8 support=C51,C52 group=BG-1
+BEAM B78 size=250x450 grade=M25 steel=Fe500 from=A3 to=B3 load=UDL14.7 support=C51,C55 group=BG-1
+BEAM B79 size=250x450 grade=M25 steel=Fe500 from=A4 to=B4 load=UDL6.8 support=C52,C56 group=BG-1
+BEAM B80 size=250x450 grade=M25 steel=Fe500 from=B1 to=B2 load=UDL14.7 support=C53,C54 group=BG-1
+BEAM B81 size=250x450 grade=M25 steel=Fe500 from=B1 to=C1 load=UDL6.8 support=C53,C57 group=BG-1
+BEAM B82 size=250x450 grade=M25 steel=Fe500 from=B2 to=B3 load=UDL14.7 support=C54,C55 group=BG-1
+BEAM B83 size=250x450 grade=M25 steel=Fe500 from=B2 to=C2 load=UDL14.7 support=C54,C58 group=BG-1
+BEAM B84 size=250x450 grade=M25 steel=Fe500 from=B3 to=B4 load=UDL14.7 support=C55,C56 group=BG-1
+BEAM B85 size=250x450 grade=M25 steel=Fe500 from=B3 to=C3 load=UDL14.7 support=C55,C59 group=BG-1
+BEAM B86 size=250x450 grade=M25 steel=Fe500 from=B4 to=C4 load=UDL6.8 support=C56,C60 group=BG-1
+BEAM B87 size=250x450 grade=M25 steel=Fe500 from=C1 to=C2 load=UDL14.7 support=C57,C58 group=BG-1
+BEAM B88 size=250x450 grade=M25 steel=Fe500 from=C1 to=D1 load=UDL6.8 support=C57,C61 group=BG-1
+BEAM B89 size=250x450 grade=M25 steel=Fe500 from=C2 to=C3 load=UDL14.7 support=C58,C59 group=BG-1
+BEAM B90 size=250x450 grade=M25 steel=Fe500 from=C2 to=D2 load=UDL14.7 support=C58,C62 group=BG-1
+BEAM B91 size=250x450 grade=M25 steel=Fe500 from=C3 to=C4 load=UDL14.7 support=C59,C60 group=BG-1
+BEAM B92 size=250x450 grade=M25 steel=Fe500 from=C3 to=D3 load=UDL14.7 support=C59,C63 group=BG-1
+BEAM B93 size=250x450 grade=M25 steel=Fe500 from=C4 to=D4 load=UDL6.8 support=C60,C64 group=BG-1
+BEAM B94 size=250x450 grade=M25 steel=Fe500 from=D1 to=D2 load=UDL6.8 support=C61,C62 group=BG-1
+BEAM B95 size=250x450 grade=M25 steel=Fe500 from=D2 to=D3 load=UDL6.8 support=C62,C63 group=BG-1
+BEAM B96 size=250x450 grade=M25 steel=Fe500 from=D3 to=D4 load=UDL6.8 support=C63,C64 group=BG-1
+SLAB S28 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B74,B80,B76,B73 load=DL1.5,LL2.0 group=SG-1
+SLAB S29 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B76,B82,B78,B75 load=DL1.5,LL2.0 group=SG-1
+SLAB S30 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B78,B84,B79,B77 load=DL1.5,LL2.0 group=SG-1
+SLAB S31 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B81,B87,B83,B80 load=DL1.5,LL2.0 group=SG-1
+SLAB S32 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B83,B89,B85,B82 load=DL1.5,LL2.0 group=SG-1
+SLAB S33 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B85,B91,B86,B84 load=DL1.5,LL2.0 group=SG-1
+SLAB S34 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B88,B94,B90,B87 load=DL1.5,LL2.0 group=SG-1
+SLAB S35 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B90,B95,B92,B89 load=DL1.5,LL2.0 group=SG-1
+SLAB S36 type=2WAY span=4000x4000 thick=175 grade=M25 steel=Fe500 support=B92,B96,B93,B91 load=DL1.5,LL2.0 group=SG-1

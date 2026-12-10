@@ -1,0 +1,71 @@
+{
+  "units": "mm",
+  "hall_grid": [
+    3000,
+    4000
+  ],
+  "floor_elevations": [
+    0,
+    3000,
+    6000,
+    9000,
+    12000,
+    15000,
+    18000,
+    21000,
+    24000,
+    27000
+  ],
+  "column_grid": {
+    "C1": [
+      0,
+      0
+    ],
+    "C2": [
+      3000,
+      0
+    ],
+    "C3": [
+      0,
+      4000
+    ],
+    "C4": [
+      3000,
+      4000
+    ]
+  },
+  "strap_links": {
+    "SB1": [
+      "C1",
+      "C2"
+    ],
+    "SB2": [
+      "C3",
+      "C4"
+    ]
+  },
+  "draft_view_checks": {
+    "plan": {
+      "closed_outlines": 2,
+      "marks": [
+        "SB1",
+        "SB2"
+      ]
+    },
+    "longitudinal": {
+      "closed_outlines": 2,
+      "marks": [
+        "SB1",
+        "SB2"
+      ]
+    },
+    "transverse": {
+      "closed_outlines": 2,
+      "marks": [
+        "SB1",
+        "SB2"
+      ]
+    }
+  },
+  "native_struds_evidence": "unverified: no native test export was supplied or produced"
+}

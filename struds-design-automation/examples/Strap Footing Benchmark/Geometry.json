@@ -1,0 +1,20 @@
+{
+  "project": "3 x 4 m hall | ten repeated levels | synthetic benchmark",
+  "storeys": 10,
+  "hall_mm": [3000, 4000],
+  "floor_dead_kpa": 5,
+  "floor_live_kpa": 2,
+  "pads": {
+    "F1": {"centre": [400, 400], "size": [1200, 1200], "column": [0, 0]},
+    "F2": {"centre": [3000, 0], "size": [1200, 1200], "column": [3000, 0]},
+    "F3": {"centre": [400, 3600], "size": [1200, 1200], "column": [0, 4000]},
+    "F4": {"centre": [3000, 4000], "size": [1200, 1200], "column": [3000, 4000]}
+  },
+  "column_mm": 300,
+  "pad_top_mm": -800,
+  "pad_depth_mm": 500,
+  "straps": {
+    "SB1": {"pads": ["F1", "F2"], "width_mm": 250, "depth_mm": 450, "top_mm": -650},
+    "SB2": {"pads": ["F3", "F4"], "width_mm": 250, "depth_mm": 450, "top_mm": -650}
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "moment_basis": "magnitudes",
+  "source": "RAJAT_FIXED.std verified ground grid and STRUDS detailed footing report, working columns in 1.50DL + 1.50LL report. Report plan Y mapped to STAAD plan Z for magnitude screening.",
+  "columns": {
+    "C1": {
+      "x_mm": 0,
+      "z_mm": 0,
+      "condition": "Grid corner",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 462.82,
+          "mx_knm": 4.89,
+          "mz_knm": 3.88
+        }
+      }
+    },
+    "C2": {
+      "x_mm": 3810,
+      "z_mm": 0,
+      "condition": "Front/rear grid edge",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 1074.34,
+          "mx_knm": 16.82,
+          "mz_knm": 0.0
+        }
+      }
+    },
+    "C3": {
+      "x_mm": 7620,
+      "z_mm": 0,
+      "condition": "Grid corner",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 462.82,
+          "mx_knm": 4.89,
+          "mz_knm": 3.88
+        }
+      }
+    },
+    "C4": {
+      "x_mm": 0,
+      "z_mm": 4060,
+      "condition": "Side grid edge",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 833.71,
+          "mx_knm": 4.41,
+          "mz_knm": 23.67
+        }
+      }
+    },
+    "C5": {
+      "x_mm": 7620,
+      "z_mm": 4060,
+      "condition": "Side grid edge",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 833.71,
+          "mx_knm": 4.41,
+          "mz_knm": 23.67
+        }
+      }
+    },
+    "C6": {
+      "x_mm": 0,
+      "z_mm": 8120,
+      "condition": "Side grid edge",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 855.92,
+          "mx_knm": 2.13,
+          "mz_knm": 24.36
+        }
+      }
+    },
+    "C7": {
+      "x_mm": 7620,
+      "z_mm": 8120,
+      "condition": "Side grid edge",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 855.92,
+          "mx_knm": 2.13,
+          "mz_knm": 24.36
+        }
+      }
+    },
+    "C8": {
+      "x_mm": 0,
+      "z_mm": 12180,
+      "condition": "Grid corner",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 272.96,
+          "mx_knm": 2.29,
+          "mz_knm": 3.66
+        }
+      }
+    },
+    "C9": {
+      "x_mm": 3810,
+      "z_mm": 12180,
+      "condition": "Front/rear grid edge",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 719.58,
+          "mx_knm": 23.79,
+          "mz_knm": 0.0
+        }
+      }
+    },
+    "C10": {
+      "x_mm": 7620,
+      "z_mm": 12180,
+      "condition": "Grid corner",
+      "cases": {
+        "STRUDS working output": {
+          "p_kn": 272.96,
+          "mx_knm": 2.29,
+          "mz_knm": 3.66
+        }
+      }
+    }
+  }
+}

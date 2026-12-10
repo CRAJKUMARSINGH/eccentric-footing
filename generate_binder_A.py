@@ -49,8 +49,8 @@ FRAME_H = PAGE_H - 2 * MARGIN - TITLE_STRIP
 # ---------------------------------------------------------------------------
 C_BLACK   = colors.black
 C_WHITE   = colors.white
-C_GREY20  = colors.HexColor("#cccccc")   # 20% grey
-C_GREY10  = colors.HexColor("#e6e6e6")   # 10% grey (alternating rows)
+C_GREY20  = colors.white
+C_GREY10  = colors.white
 C_NONE    = colors.transparent
 
 # ---------------------------------------------------------------------------
@@ -1276,4 +1276,6 @@ def _build():
 
 
 if __name__ == "__main__":
-    _build()
+    raise SystemExit(
+        "RAJAT VILLA binder generation is on hold pending the footing inputs in AGENTS.md."
+    )
