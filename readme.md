@@ -238,3 +238,16 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
   future designs.
 
 - 2026-12-10 09:00
+
+## Beautification pass (pwd-tools palette)
+- Pulled deployed CSS from https://pwd-tools-priyanka.netlify.app/
+  (/assets/index-*.css): navy/slate primary hsl(222 47% 11%) ~#0f172a,
+  warm orange accents #e67e22/#98420b/#7b2d00, creams #fff9e6/#fffde7,
+  light blue #e3f2fd, dark green #002c22; font stack Mangal/Nirmala UI.
+- struds-design-automation/src/struds/web/static/index.html: palette
+  swapped to navy+amber/orange theme (header gradient navy->#7b2d00,
+  orange buttons/tags/progress, cream cards, green Binder-B accent).
+- structcalc_landing.html: same palette via CSS vars (--ink #0f172a,
+  --accent #b45309, --bg #faf7f1, Mangal font) + warm-tinted table
+  backgrounds.
+- Committed + pushed to master on github.com/CRAJKUMARSINGH/eccentric-footing.
