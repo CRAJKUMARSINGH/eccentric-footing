@@ -7,7 +7,7 @@
 ---
 
 ## Standing Orders (always active)
-1. **Keep folders always, even if empty** — do not delete `ATTACHED ASSETS`, `CODE-JUNCTION`, or any project folder just because it is empty. If a script needs to tidy files, remove files inside but leave the folder.
+1. **Keep folders always, even if empty** — do not delete `ATTACHED ASSETS\1.txt`, `CODE-JUNCTION`, or any project folder just because it is empty. If a script needs to tidy files, remove files inside but leave the folder.
 2. **Session log** — `creat.md` and `readme.md` are mirrors and must be refreshed at least every 12 minutes with the latest conversation/action state.
 
 ---
@@ -153,7 +153,7 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
   `STRAP_BEAM_DESIGN.html`.
 
 ### struds-design-automation — ALL TESTS PASS (53/53)
-- Extracted all spec code blocks from `ATTACHED ASSETS.txt` into
+- Extracted all spec code blocks from `ATTACHED ASSETS\1.txt` into
   `struds-design-automation/` (grammar, parser, IR, txn, cli, draw/*, sched,
   opt, binder, rules, gate, explain, projects, review, web, design, tests).
 - Fixed spec-internal bugs so the suite is green:
