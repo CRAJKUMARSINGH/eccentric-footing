@@ -26,11 +26,14 @@ sys.path.insert(0, os.path.dirname(__file__))
 from design_data import DESIGN_DATA, GROUPS, FOOTINGS, FOOTING_CHECKS, BEAMS, SLAB, PROJECT, SBC_NET
 
 # ---------------------------------------------------------------------------
-# Output path
+# Output path — dated filename avoids ambiguity; fixed name kept for server download
 # ---------------------------------------------------------------------------
+import datetime as _dt
 OUT_DIR = os.path.join(os.path.dirname(__file__), "RAJAT VILLA", "FOOTING DESIGN")
 os.makedirs(OUT_DIR, exist_ok=True)
-OUT_PDF = os.path.join(OUT_DIR, "BINDER_A_CALCULATIONS.pdf")
+_stamp  = _dt.datetime.now().strftime("%Y%m%d_%H%M")
+OUT_PDF = os.path.join(OUT_DIR, f"BINDER_A_CALCULATIONS_{_stamp}.pdf")
+OUT_PDF_FIXED = os.path.join(OUT_DIR, "BINDER_A_CALCULATIONS.pdf")  # server alias
 
 # ---------------------------------------------------------------------------
 # Page setup
@@ -1265,8 +1268,11 @@ def _build():
     story += _s13_basis()
 
     doc.build(story, canvasmaker=_TitleBlockCanvas)
+    import shutil as _sh
+    _sh.copy2(OUT_PDF, OUT_PDF_FIXED)   # keep fixed-name copy for server download
     size = os.path.getsize(OUT_PDF)
-    print("OK  BINDER_A_CALCULATIONS.pdf  --  {:,} bytes  -->  {}".format(size, OUT_PDF))
+    print("OK  BINDER_A_CALCULATIONS_{}.pdf  --  {:,} bytes  -->  {}".format(
+        _stamp, size, OUT_PDF))
 
 
 if __name__ == "__main__":

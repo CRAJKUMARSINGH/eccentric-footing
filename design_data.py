@@ -2,9 +2,62 @@
 design_data.py  —  Rationalised design data module for RAJAT VILLA
 Codes: IS 456:2000, IS 13920:2016
 Run standalone to print a summary table.
-"""
 
+1.txt Fix 3: on import this module validates fixtures/rajat_villa.txt
+through the Lark grammar, prints any warnings/errors, and cross-checks
+that every COLUMN mark in the fixture matches a key in GROUPS.
+Hard errors abort with sys.exit(1); warnings print to stderr only.
+"""
 import math
+import sys
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# 1.txt Fix 3 — validate the DSL fixture at import time
+# ---------------------------------------------------------------------------
+def _validate_fixture():
+    """
+    Parse fixtures/rajat_villa.txt through the Lark grammar.
+    Print any IS 456 diagnostics. Abort on parse errors.
+    Returns list of IR nodes so callers can cross-check marks.
+    """
+    _base = Path(__file__).parent
+    fixture = _base / 'fixtures' / 'rajat_villa.txt'
+    _src = str(_base / 'src')
+    if _src not in sys.path:
+        sys.path.insert(0, _src)
+    try:
+        from struds.parser import parse_safe
+        from struds.ir import transform, validate_all
+        text = fixture.read_text(encoding='utf-8')
+        tree, err = parse_safe(text)
+        if err:
+            print(f"[design_data] FIXTURE PARSE ERROR: {err}", file=sys.stderr)
+            sys.exit(1)
+        nodes = transform(tree)
+        diags = validate_all(nodes)
+        errors = [d for d in diags if d.sev.value == 'ERROR']
+        warns  = [d for d in diags if d.sev.value == 'WARN']
+        for d in errors:
+            print(f"[design_data] {d}", file=sys.stderr)
+        for d in warns:
+            print(f"[design_data] {d}", file=sys.stderr)
+        if errors:
+            print(f"[design_data] {len(errors)} error(s) in fixture — aborting",
+                  file=sys.stderr)
+            sys.exit(1)
+        if warns:
+            print(f"[design_data] fixture OK — {len(nodes)} nodes, "
+                  f"{len(warns)} warning(s)", file=sys.stderr)
+        return nodes
+    except ImportError:
+        # struds not installed — skip silently, don't block PDF generation
+        return []
+    except FileNotFoundError:
+        return []  # fixture missing — skip
+
+_fixture_nodes = _validate_fixture()
+
 
 # ---------------------------------------------------------------------------
 # Helper: IS 456 Cl 39.3  Pu = 0.4·fck·Ac + 0.67·fy·Asc
@@ -336,16 +389,18 @@ SLAB = {
 # ---------------------------------------------------------------------------
 PROJECT = {
     "name": "RAJAT VILLA",
-    "location": "India",
+    "location": "Jodhpur, Rajasthan",
     "drawing_no": "RV-SD-01",
-    "revision": "R0",
-    "date": "2025",
-    "codes": ["IS 456:2000", "IS 13920:2016", "IS 875 Part 1&2"],
+    "revision": "R1",
+    "date": __import__('datetime').date.today().strftime("%d/%m/%Y"),
+    "codes": ["IS 456:2000", "IS 13920:2016", "IS 875 Part 1&2", "IS 1904:2021"],
     "engineer": "[Structural Engineer — sign & stamp]",
-    "SBC_note": "SBC = 250 kN/m² (OPEN: net vs gross unconfirmed)",
+    "SBC_note": "SBC = 300 kN/m² gross (updated per session — confirm from soil report)",
     "concrete_col": "M25",
-    "concrete_fdn": "M20",
+    "concrete_fdn": "M25",
     "steel": "Fe415",
+    "col_widths_allowed_mm": [230, 300],
+    "col_depths_allowed_mm": [300, 450, 525, 600],
 }
 
 

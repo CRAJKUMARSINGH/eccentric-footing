@@ -32,7 +32,10 @@ from design_data import (
 # ---------------------------------------------------------------------------
 OUT_DIR = os.path.join(os.path.dirname(__file__), "RAJAT VILLA", "FOOTING DESIGN")
 os.makedirs(OUT_DIR, exist_ok=True)
-OUT_PDF = os.path.join(OUT_DIR, "BINDER_B_SCHEDULES_DRAWINGS.pdf")
+import datetime as _dt
+_stamp  = _dt.datetime.now().strftime("%Y%m%d_%H%M")
+OUT_PDF = os.path.join(OUT_DIR, f"BINDER_B_SCHEDULES_DRAWINGS_{_stamp}.pdf")
+OUT_PDF_FIXED = os.path.join(OUT_DIR, "BINDER_B_SCHEDULES_DRAWINGS.pdf")
 
 # ---------------------------------------------------------------------------
 # Page geometry
@@ -1046,8 +1049,11 @@ def _build():
     story += _p10_beam_slab()
 
     doc.build(story, canvasmaker=_TBC)
+    import shutil as _sh
+    _sh.copy2(OUT_PDF, OUT_PDF_FIXED)
     size = os.path.getsize(OUT_PDF)
-    print("OK  BINDER_B_SCHEDULES_DRAWINGS.pdf  --  {:,} bytes  -->  {}".format(size, OUT_PDF))
+    print("OK  BINDER_B_SCHEDULES_DRAWINGS_{}.pdf  --  {:,} bytes  -->  {}".format(
+        _stamp, size, OUT_PDF))
 
 
 if __name__ == "__main__":

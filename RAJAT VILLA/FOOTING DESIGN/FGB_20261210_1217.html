@@ -1,0 +1,110 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>FGB — 20261210_1217</title><style>
+body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:16px;max-width:1100px}
+h1{font-size:14px;font-weight:bold;color:#000;margin:4px 0}
+h2{font-size:11px;font-weight:bold;background:#ddd;padding:3px 6px;margin:8px 0 3px}
+table{border-collapse:collapse;width:100%;margin:3px 0}
+td,th{border:1px solid #999;padding:3px 6px;font-size:10px;vertical-align:top}
+th{background:#333;color:#fff;font-size:10px}
+tr:nth-child(even) td{background:#f5f5f5}
+.ok{color:#006600;font-weight:bold} .fail{color:#cc0000;font-weight:bold}
+.note{font-size:9px;color:#555;margin:2px 0}
+.res{border:2px solid #333;padding:6px 10px;margin:6px 0;background:#fafafa}
+.corr{background:#fff9c4;border:2px solid #cc8800;padding:4px 8px;font-size:10px;margin:4px 0}
+</style></head><body>
+<h1>RAJAT VILLA — FGB | Group B | EDGE (Y-side boundary)</h1>
+<p class="note">IS 456:2000 | IS 1904:2021 | M25/Fe415 | SBC=300 kN/m² gross |
+Df=1800 mm | Generated: 2026-12-10 12:17</p>
+<div class="corr"><b>CORRECTION:</b> C2 is an EDGE-Y column (front perimeter, mid-span) — NOT an interior column. Previous designs incorrectly treated this as concentric. All 10 columns in RAJAT VILLA are on the perimeter.</div>
+<div class="res">
+<b>FOOTING:</b> 2600×2450×1400 mm |
+T16 inward: 21 nos @ 118 mm c/c |
+T16 across: 32 nos @ 81 mm c/c |
+q=298.2/300 kN/m² | <b>ALL PASS</b><br>
+<b>COLUMN GF:</b> 300×450 mm | 10–T12 (0.84%) |
+Ties T8@175 | Cap=1653 kN &gt; Pu=2417 kN &nbsp;<span class="fail">FAIL</span><br>
+<b>COLUMN FF:</b> 300×450 mm | 10–T12 (0.84%) |
+Ties T8@175 | Cap=1653 kN
+</div>
+
+<h2>1. Loads — C2</h2>
+<table><tr><th>P1 service (kN)</th><th>Pu=1.5P1 (kN)</th><th>WMx (kN·m)</th>
+<th>WMy (kN·m)</th><th>Self weight (kN)</th><th>Ptot (kN)</th></tr>
+<tr><td>1611.5</td><td>2417.3</td>
+<td>25.237</td><td>0.000</td>
+<td>288.0</td><td>1899.5</td></tr></table>
+
+<h2>2. Footing plan — Strap arrangement (pad bears uniformly)</h2>
+<table><tr><th>L (mm)</th><th>B (mm)</th><th>D (mm)</th><th>d_eff (mm)</th>
+<th>Boundary type</th><th>Overhang on boundary</th>
+<th>Inward cant X (mm)</th><th>Inward cant Y (mm)</th></tr>
+<tr><td><b>2600</b></td><td><b>2450</b></td>
+<td><b>1400</b></td><td>1342</td>
+<td>EDGE (Y-side boundary)</td><td>50 mm (cover only — col face on boundary)</td>
+<td>1075</td><td>2250</td></tr></table>
+
+<h2>3. Bearing — IS 1904:2021 Cl 15 & 18</h2>
+<table><tr><th>q avg (kN/m²)</th><th>SBC gross</th><th>Contact</th><th>Status</th></tr>
+<tr><td>298.19</td><td>300</td><td>100% (strap pad)</td>
+<td><span class="ok">PASS</span></td></tr></table>
+
+<h2>4. Punching shear — IS 456 Cl 31.6 (edge-y reduced perimeter)</h2>
+<table><tr><th>ks</th><th>τc,allow (kN/m²)</th><th>Perimeter b₀ (m)</th>
+<th>Vp (kN)</th><th>τv (kN/m²)</th><th>Status</th></tr>
+<tr><td>1.000</td>
+<td>1250.0</td><td>6.568</td>
+<td>1533.1</td><td>173.9</td><td><span class="ok">PASS</span></td></tr></table>
+
+<h2>5. Flexure — IS 456 Cl 34.2.3 & Annex G-1.1 (qu=447.29 kN/m²)</h2>
+<table><tr><th>Direction</th><th>Mu (kN·m)</th><th>Mu,lim (kN·m)</th>
+<th>Ast req (mm²)</th><th>Provide T16</th><th>Ast prov (mm²)</th><th>Status</th></tr>
+<tr><td>Inward (over B=2450mm)</td>
+<td>633.20</td><td>15194.91</td>
+<td>calc</td><td><b>21 nos @ 118 mm</b></td>
+<td>4222</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>Across (over L=2600mm)</td>
+<td>2943.70</td><td>16125.21</td>
+<td>calc</td><td><b>32 nos @ 81 mm</b></td>
+<td>6434</td><td><span class="ok">PASS</span></td></tr></table>
+
+<h2>6. One-way shear — IS 456 Cl 33.2.4</h2>
+<table><tr><th>Direction</th><th>V (kN)</th><th>τv (kN/m²)</th>
+<th>τc (kN/m²)</th><th>Status</th></tr>
+<tr><td>Inward (along L)</td><td>0.0</td>
+<td>0.0</td><td>290.0</td><td><span class="ok">PASS</span></td></tr>
+<tr><td>Across (along B)</td><td>1056.0</td>
+<td>302.6</td><td>314.1</td><td><span class="ok">PASS</span></td></tr></table>
+
+<h2>7. Bearing at column base (IS 456 Cl 34.4) & Development length (Cl 26.2.1)</h2>
+<table><tr><th>√(A1/A2)</th><th>Brg act (kN/m²)</th><th>Brg allow</th><th>Status</th>
+<th>Ld T16 (mm)</th><th>Avail inward</th><th>Avail across</th><th>Bond status</th></tr>
+<tr><td>2.000</td><td>17906</td><td>22500</td>
+<td><span class="ok">PASS</span></td>
+<td>602</td><td>1153 mm</td><td>2328 mm</td>
+<td><span class="ok">PASS</span></td></tr></table>
+
+<h2>8. Column design — IS 456 Cl 39.3 (rationalised section)</h2>
+<p class="note">Section b×l = 300×450 mm | Front edge mid — CORRECTED from Interior to Edge-Y</p>
+<table><tr><th>Floor</th><th>Pu (kN)</th><th>Ag (mm²)</th>
+<th>Asc req (mm²)</th><th>Bars provided</th><th>Asc prov (mm²)</th>
+<th>pt (%)</th><th>Pu cap (kN)</th><th>Ties</th><th>Consistency</th></tr>
+<tr><td><b>GF</b></td><td>2417</td><td>135,000</td>
+<td>1080</td><td><b>10–T12</b></td>
+<td>1131</td><td>0.84</td>
+<td>1653</td><td>T8@175</td>
+<td><span class="ok">PASS</span> GF≥FF</td></tr>
+<tr><td><b>FF</b></td><td>1450</td><td>135,000</td>
+<td>1080</td><td><b>10–T12</b></td>
+<td>1131</td><td>0.84</td>
+<td>1653</td><td>T8@175</td><td>—</td></tr></table>
+
+<h2>9. Strap / grade beam note</h2>
+<p class="note">Estimated Mu_strap ≈ 25 kN·m.
+Strap carries out-of-balance moment from boundary column to adjacent column.
+Section and bar schedule to be designed separately per STRUDS strap schedule.
+Strap must NOT bear on soil — provide 100 mm void below soffit (fieldReady rule).</p>
+
+<p class="note" style="margin-top:8px">
+IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G |
+IS 1904:2021 Cl 15 & 18 | NOT a construction document — engineer sign-off required.
+</p></body></html>
