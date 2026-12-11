@@ -179,7 +179,11 @@ def parse_instruction():
 @app.route('/generate/binder_b', methods=['POST'])
 @app.route('/generate/both', methods=['POST'])
 def generation_on_hold():
-    return jsonify(status='blocked', log=FOOTING_HOLD), 409
+    if FOOTING_HOLD:
+        return jsonify(status='blocked', log=FOOTING_HOLD), 409
+    return jsonify(status='released',
+                   log='Construction issue released. Run the generators to produce PDFs.',
+                   generation_hold=FOOTING_HOLD)
 
 
 # ── Download ──────────────────────────────────────────────────────────────────

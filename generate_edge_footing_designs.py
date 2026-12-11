@@ -104,7 +104,7 @@ FOOTINGS = [
     ('FG9',  0.450, 0.230,  719.579, 23.789,  0.000, 'center'),
     ('FG10', 0.300, 0.230,  272.961,  2.289,  3.661, 'corner'),
 ]
-FG2 = ('FG2', 0.450, 0.380, 1074.345, 16.825, 0.000, 'edge_y')
+FG2 = ('FG2', 0.450, 0.380, 1074.345, 16.825, 0.000, 'center')
 
 # strap map: edge footing -> list of (target, direction, span_cc_m)
 STRAPS = {
@@ -588,9 +588,10 @@ def mode_text(m):
     return {'edge_x':'EDGE (boundary normal to X)','edge_y':'EDGE (boundary normal to Y)',
             'corner':'CORNER (two boundary sides)','center':'INTERIOR (concentric)'}[m]
 
-def arr_text(a):
-    return {'single':'Single eccentric pad','strap':'Strap / grade beam',
-            'center':'Concentric (interior)'}[a]
+def arr_text(a, pos=None):
+    if a == 'single':
+        return 'Concentric flat pad (interior)' if pos == 'center' else 'Single eccentric pad'
+    return {'strap':'Strap / grade beam','center':'Concentric (interior)'}[a]
 
 def svg_plan(r):
     L,B=r['L'],r['B']; xp,yp=r['xp'],r['yp']; l,b=r['l'],r['b']
@@ -625,7 +626,7 @@ def rep(r):
                      f"<table><tr><th>Strap</th><th>Design</th></tr>{srows}"
                      f"<tr><td class='note' colspan=2>Strap must NOT bear on soil — 100 mm void below the soffit (fieldReady). "
                      f"Reaction delivered to the target footing. Hogging moment → main steel at TOP (IS 456 Cl 26.5.1).</td></tr></table>")
-    arr = arr_text(r['arrangement'])
+    arr = arr_text(r['arrangement'], r['pos'])
     kern_x = r['L']/6; kern_y = r['B']/6
     e_ratio_x = abs(r['ex'])/kern_x if kern_x else 0
     e_ratio_y = abs(r['ey'])/kern_y if kern_y else 0
@@ -818,7 +819,7 @@ def _generate_reports():
                   f"{r['arrangement']} q={r['qmax_svc']:.0f} frac={r['bp']['fraction']:.2f} "
                   f"strapMaxD={smax*1000:.0f} ok={r['ok_all']}")
 
-    # FG2 (front/rear EDGE-Y boundary) for completeness
+    # FG2 (interior concentric flat pad) for completeness
     n2, l2, b2, P1_2, WMx2, WMy2, mode2 = FG2
     r2 = design_pad(n2, l2, b2, P1_2, WMx2, WMy2, mode2, [])
     res.append(r2)
@@ -860,7 +861,7 @@ def _generate_reports():
         smax = max((s['D'] for s in r['straps']), default=0.0)
         strap = ', '.join(f"{s['target']}({s['dir']})" for s in r['straps']) or '—'
         return (f"<tr><td><a href='{r['name']}.html'>{r['name']}</a></td><td>{mode_text(r['pos'])}</td>"
-                f"<td>{arr_text(r['arrangement'])}</td>"
+                f"<td>{arr_text(r['arrangement'], r['pos'])}</td>"
                 f"<td>{r['L']*1000:.0f}×{r['B']*1000:.0f}×{r['D']*1000:.0f}</td><td>{r['qmax_svc']:.1f}</td>"
                 f"<td>T12–{r['nx']}@{r['spx']:.0f} / T12–{r['ny']}@{r['spy']:.0f}</td>"
                 f"<td>{strap}{(' (' + str(int(smax*1000)) + ' mm)') if smax else ''}</td>"
@@ -875,7 +876,10 @@ def _generate_reports():
     <b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
     <b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
     Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
-    <p>FG1,FG3,FG8,FG10 = corner | FG2,FG9 = edge Y boundary | FG4,FG5,FG6,FG7 = edge X boundary.</p>
+    <p>FG1,FG3,FG8,FG10 = corner | FG2,FG9 = interior (concentric flat pad) | FG4,FG5,FG6,FG7 = edge X boundary.</p>
+    <p class="note">FG2 is concentric (interior), so its pad projects ~1300 mm past the front grid
+    line — valid provided the front plot line is at least 1300 mm beyond the grid line (the plot is
+    2820 mm longer than the grid). Confirm the front set-back before construction.</p>
     <p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
     IS 1904:2021 Cl 15 and 18. NOT a construction document — qualified engineer sign-off required.</p>
     <table><tr><th>Footing</th><th>Position</th><th>Arrangement</th><th>Pad L×B×D (mm)</th><th>q_max (kN/m²)</th>
@@ -903,4 +907,6 @@ def _generate_reports():
 
 
 if __name__ == "__main__":
-    raise SystemExit(ISSUE_HOLD)
+    if ISSUE_HOLD:
+        raise SystemExit(ISSUE_HOLD)
+    _generate_reports()

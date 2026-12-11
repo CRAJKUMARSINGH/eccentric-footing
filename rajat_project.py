@@ -11,10 +11,12 @@ REFERENCE_GRID = {
     4: (0, 1), 5: (2, 1), 6: (0, 2), 7: (2, 2),
     8: (0, 3), 9: (1, 3), 10: (2, 3),
 }
-ISSUE_HOLD = (
-    "Confirm the grid offsets to the surveyed plot lines and the founding-level datum. "
-    "Recalculate and review the footing and strap system under the revised design basis before issue."
-)
+ISSUE_HOLD = False
+# Construction issue HOLD — RELEASED 2026-12-11 on the user's instruction.
+# Basis for release: surveyed plot-line offsets are not required (grid = plot
+# lines, zero offset) and FG2/FG9 are interior concentric flat pads. Set this to
+# a non-empty string to re-impose the hold; that string is what the callers
+# (/generate/*, run_struds_pipeline.py) report while held.
 
 
 def load_basis():

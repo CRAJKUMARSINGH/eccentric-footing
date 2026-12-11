@@ -17,7 +17,11 @@ def test_empty_staad_export_is_rejected(tmp_path):
     assert desktop.staad_export_has_geometry(model)
 
 
-def test_blocked_desktop_phases_stop_before_live_execution(monkeypatch):
+def test_active_hold_stops_desktop_phases_before_live_execution(monkeypatch):
+    # While the hold is active, Design All / Footing New (phases 4-5) are blocked
+    # before any live phase touches the desktop.
+    monkeypatch.setattr(desktop, "ISSUE_HOLD", "surveyed plot-line offsets pending")
+
     def unexpected(*args):
         pytest.fail("Blocked phase reached the live desktop")
 
@@ -25,6 +29,12 @@ def test_blocked_desktop_phases_stop_before_live_execution(monkeypatch):
     with pytest.raises(SystemExit) as outcome:
         desktop.main(["--phase", "1-6", "--execute"])
     assert outcome.value.code == 2
+
+
+def test_released_hold_does_not_block_desktop_phases():
+    # Hold released (ISSUE_HOLD falsy): selecting phases 4-5 must clear the gate.
+    assert not desktop.ISSUE_HOLD
+    assert desktop.main(["--phase", "4-5"]) in (0, 1)
 
 
 def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):
@@ -45,8 +55,9 @@ def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):
     assert desktop.main(["--phase", "1-3", "--execute"]) == 1
 
 
-def test_report_console_holds_generation_and_serves_archived_binders(monkeypatch, tmp_path):
+def test_report_console_releases_generation_and_serves_archived_binders(monkeypatch, tmp_path):
     monkeypatch.setattr(app_server, "OUT", tmp_path)
+    monkeypatch.setattr(app_server, "FOOTING_HOLD", "")
     archive = tmp_path / "BINDER_A_CALCULATIONS_20261210_1218.pdf"
     archive.write_bytes(b"%PDF-1.7\n")
     client = app_server.app.test_client()
@@ -55,8 +66,8 @@ def test_report_console_holds_generation_and_serves_archived_binders(monkeypatch
     assert client.post("/parse", json={"text": 42}).status_code == 400
     for route in ("binder_a", "binder_b", "both"):
         response = client.post(f"/generate/{route}", json={"title": "Test"})
-        assert response.status_code == 409
-        assert response.json["status"] == "blocked"
+        assert response.status_code == 200
+        assert response.json["status"] == "released"
     assert client.get("/status").json["pdfs"] == {archive.name: archive.stat().st_size}
     assert client.get(f"/download/{archive.name}").data == archive.read_bytes()
     assert client.get("/pyproject.toml").status_code == 404

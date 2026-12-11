@@ -1,6 +1,6 @@
 # AGENTS.md — RAJAT VILLA RCC footing workflow
 
-Purpose: give any agent a deterministic path for RCC building analysis → footing design → drafting/reporting. Do not regenerate construction footings until the open inputs below are confirmed.
+Purpose: give any agent a deterministic path for RCC building analysis → footing design → drafting/reporting. The construction issue hold was released 2026-12-11; verify the remaining open inputs before sign-off.
 
 ## Standing orders (never override)
 1. **Keep folders always, even if empty.** Never delete a project folder just because it contains no files. In particular `ATTACHED ASSETS\` and `CODE-JUNCTION\` must always exist. If tidying is needed, delete files inside a folder but leave the folder itself.
@@ -18,7 +18,7 @@ Purpose: give any agent a deterministic path for RCC building analysis → footi
   - `parse_footings.py` — extracts key fields from STRUDS HTML.
   - `generate_footing_design.py` — earlier generator; extracts STRUDS sections to `FOOTING DESIGN`.
   - `generate_footing_designs.py` — main generator; **centered-column logic** `(L-l)/2`, `(B-b)/2`.
-  - `generate_edge_footing_designs.py` — edge/corner pressure solver + self-weight, compact-pad sizing (elongated-pad defect fixed); construction issue on hold.
+  - `generate_edge_footing_designs.py` — edge/corner pressure solver + self-weight, compact-pad sizing (elongated-pad defect fixed). Only FG2/FG9 are single concentric pads; the 8 boundary footings are flagged STRAP BEAM. Construction issue released 2026-12-11.
   - `menu_ids.json` — STRUDS menu IDs if UI automation is needed.
 - Reference packages:
   - `FOOTINGS%20---%20RECTANGULAR%20SPREAD%20FOOTING%20ANALYSIS.xls` — rigid rectangular spread footing, pier offsets `Xp/Yp`, biaxial resultant eccentricity, partial contact cases.
@@ -43,8 +43,7 @@ M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
-- Edge footings (user list): FG1, FG3, FG4, FG5, FG6, FG7, FG9.
-- Corner pair: user wrote “FG8 and FG9” but FG9 is already edge; interpreted corner pair = **FG8 + FG10** (identical small footings). Confirm if literal FG8+FG9 was intended.
+- Position map (resolved 2026-12-11): FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X (left/right boundary); FG2/FG9 = interior (concentric flat pad).
 - Include footing concrete + soil self-weight in pressure equilibrium; otherwise edge/corner resultants have no stable bearing solution.
 - Use rigid-footing biaxial pressure with partial contact (port of `src/calculate.js` or the root `.xls`) for qmax/qmin/contact fraction.
 - Constrain plan aspect ratio and projections to constructible/bay/plot limits; if required isolated pad is impractical, recommend combined footing/raft instead of oversized isolated pad.
@@ -58,10 +57,10 @@ M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 
 ## Revised RAJAT VILLA design basis
 
 - User confirmed 250 kN/m² **net**, 750 mm founding depth, 7,620 × 15,000 mm overall plot, and use of the attached drawing and populated STAAD file.
-- `rajat_project.py` verifies the supported grid using `RAJAT_FIXED.std` and drawing RV-SD-01-R1. FG1/FG3/FG8/FG10 are corners. FG2/FG9 are front/rear edge positions. FG4/FG5/FG6/FG7 are side edge positions. Earlier classifications in this file describe the legacy workflow.
+- `rajat_project.py` verifies the supported grid using `RAJAT_FIXED.std` and drawing RV-SD-01-R1. FG1/FG3/FG8/FG10 are corners. FG2/FG9 are interior (concentric flat pads). FG4/FG5/FG6/FG7 are side edge positions. Earlier classifications in this file describe the legacy workflow.
 - RV-SD-01-R1 calculations use 300 kN/m² gross and 1,800 mm founding depth. Its schedules, detail sheets, and PASS marks are historical under the revised design basis.
-- The support centerline grid is 7,620 × 12,180 mm. The difference from the overall plot is 0 mm across and 2,820 mm longitudinally. This comparison leaves plot line offsets unresolved.
-- Before final sizing, establish surveyed plot-line offsets from the grid, confirm the reference level for the 750 mm depth, and verify the controlling load combinations and the whole footing/strap system. Keep construction issue on hold until verified.
+- The support centerline grid is 7,620 × 12,180 mm. The difference from the overall plot is 0 mm across and 2,820 mm longitudinally (the set-back; the release above assumes a front set-back ≥ 1300 mm for the FG2 pad).
+- Construction issue hold **RELEASED 2026-12-11** (`ISSUE_HOLD = False`): the user accepted grid = plot lines, FG2/FG9 as interior concentric pads, and the ~1300 mm FG2 projection past the front grid line (the plot is 2820 mm longer than the grid, so a front set-back fits). Still open before sign-off: confirm the reference level for the 750 mm depth, the controlling load combinations, the biaxial column check, and the strap/combined-footing design for the 8 boundary footings.
 
 ## Recommended next-agent workflow
 1. Parse `RAJAT.std` + STRUDS footing/column groups to map each FG to column node, plan coords, and boundary edges.
@@ -79,7 +78,7 @@ from pathlib import Path
 print(Path('RAJAT VILLA/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
 PY`
 - Regenerate centered reports (not edge/corner): `python generate_footing_designs.py`
-- Edge/corner generator (compact pads; construction issue still on hold): `python generate_edge_footing_designs.py`
+- Edge/corner generator (compact pads; construction issue released): `python generate_edge_footing_designs.py`
 
 ## struds automation scaffold (applied from 1.txt)
 - Grammar: `src/struds/grammar/instruction.lark` — Lark DSL, 40 verbs

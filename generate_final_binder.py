@@ -15,10 +15,10 @@ VERIFIED COLUMN LAYOUT (from RAJAT_FIXED.std SUPPORTS nodes 1-10):
 
    X →   5.569 m    9.379 m   13.189 m
 Z ↓
--9.734   C1(cnr)   C2(edgeY)  C3(cnr)   ← FRONT  row — 3 cols
+-9.734   C1(cnr)   C2(int)   C3(cnr)   ← FRONT  row — 3 cols
 -13.794  C4(edgeX)   NONE    C5(edgeX)  ← MID-1  row — 2 cols LEFT+RIGHT ONLY
 -17.854  C6(edgeX)   NONE    C7(edgeX)  ← MID-2  row — 2 cols LEFT+RIGHT ONLY
--21.914  C8(cnr)   C9(edgeY) C10(cnr)   ← REAR   row — 3 cols
+-21.914  C8(cnr)   C9(int)   C10(cnr)   ← REAR   row — 3 cols
 
 Total: 3+2+2+3 = 10 columns. NO column at mid X in rows 2 and 3.
 
@@ -26,10 +26,10 @@ FG mapping (STRUDS RAJATFDR.html — one-to-one):
   FG1→C1  FG2→C2  FG3→C3  FG4→C4  FG5→C5
   FG6→C6  FG7→C7  FG8→C8  FG9→C9  FG10→C10
 
-Boundary type (every column touches at least one plot edge):
-  C1,C3,C8,C10 = CORNER  (2 boundary sides each)
-  C2,C9        = EDGE-Y  (front/rear boundary)
-  C4,C5,C6,C7  = EDGE-X  (left/right boundary)
+Position type:
+  C1,C3,C8,C10 = CORNER   (2 boundary sides each)
+  C2,C9        = INTERIOR (concentric flat pad — user decision 2026-12-11)
+  C4,C5,C6,C7  = EDGE-X   (left/right boundary)
 """
 
 import math, os, shutil
@@ -135,14 +135,14 @@ def rndup(x,s=0.025): return math.ceil(x/s)*s
 # col_id, FG, col_b(m), col_l(m), P1(kN), WMx(kNm), WMy(kNm), pos, struds_bars_F1
 COLUMNS = [
     ('C1', 'FG1', 0.230,0.300,  694.227,  7.330, 5.814,'corner', '230×300 | 6-T16 | T8@230'),
-    ('C2', 'FG2', 0.300,0.450, 1611.517, 25.237, 0.000,'edge_y', '300×450 | 14-T16 | T8@250'),
+    ('C2', 'FG2', 0.300,0.450, 1611.517, 25.237, 0.000,'center', '300×450 | 14-T16 | T8@250'),
     ('C3', 'FG3', 0.230,0.300,  694.227,  7.330, 5.814,'corner', '230×300 | 6-T16 | T8@230'),
     ('C4', 'FG4', 0.380,0.450, 1250.567,  6.611,35.502,'edge_x', '300×450 | 14-T16 | T8@250'),
     ('C5', 'FG5', 0.380,0.450, 1250.567,  6.611,35.502,'edge_x', '300×450 | 14-T16 | T8@250'),
     ('C6', 'FG6', 0.380,0.450, 1283.881,  3.200,36.533,'edge_x', '300×450 | 14-T16 | T8@250'),
     ('C7', 'FG7', 0.305,0.525, 1283.881,  3.200,36.533,'edge_x', '300×450 | 14-T16 | T8@250'),
     ('C8', 'FG8', 0.230,0.300,  409.442,  3.433, 5.492,'corner', '230×300 | 6-T12  | T8@190'),
-    ('C9', 'FG9', 0.230,0.450, 1079.369, 35.684, 0.000,'edge_y', '230×450 | 16-T16 | T8@230'),
+    ('C9', 'FG9', 0.230,0.450, 1079.369, 35.684, 0.000,'center', '230×450 | 16-T16 | T8@230'),
     ('C10','FG10',0.230,0.300,  409.442,  3.433, 5.492,'corner', '230×300 | 6-T12  | T8@190'),
 ]
 
@@ -177,6 +177,8 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
     elif pos=='edge_x':
         B=rndup(max(math.sqrt(Af*0.9), b_col+0.5))
         L=rndup(max(Af/B, l_col+2*OUTER+0.4))
+    elif pos=='center':
+        L=rndup(max(math.sqrt(Af), l_col+0.5)); B=rndup(max(math.sqrt(Af), b_col+0.5))
     else:  # edge_y
         L=rndup(max(math.sqrt(Af*0.9), l_col+0.5))
         B=rndup(max(Af/L, b_col+2*OUTER+0.4))
@@ -194,6 +196,7 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
         # cantilevers
         if pos=='corner':   cx=L-l_col/2-OUTER; cy=B-b_col/2-OUTER
         elif pos=='edge_x': cx=L-l_col/2-OUTER; cy=(B-b_col)/2
+        elif pos=='center': cx=(L-l_col)/2;     cy=(B-b_col)/2
         else:               cx=(L-l_col)/2;     cy=B-b_col/2-OUTER
 
         # punching
@@ -201,6 +204,7 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
         tau_pa=ks*0.25*math.sqrt(FCK)*1000
         if pos=='corner':   per=(l_col+d)+(b_col+d)
         elif pos=='edge_x': per=(l_col+2*d)+2*(b_col+d)
+        elif pos=='center': per=2*(l_col+d)+2*(b_col+d)
         else:               per=2*(l_col+d)+(b_col+2*d)
         Vp=qu*max(0,L*B-min(l_col+d,L)*min(b_col+d,B))
         tv_p=Vp/(per*d); pun_ok=tv_p<=tau_pa
@@ -233,6 +237,7 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
     Sw=footing_sw(L,B,D); Ptot=P1+Sw; q=Ptot/(L*B); qu=LF*q
     if pos=='corner':   cx=L-l_col/2-OUTER; cy=B-b_col/2-OUTER
     elif pos=='edge_x': cx=L-l_col/2-OUTER; cy=(B-b_col)/2
+    elif pos=='center': cx=(L-l_col)/2;     cy=(B-b_col)/2
     else:               cx=(L-l_col)/2;     cy=B-b_col/2-OUTER
     Mux=qu*B*cx**2/2; Muy=qu*L*cy**2/2
     def _ast2(M,w,dv):
@@ -255,6 +260,7 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
     tau_pa=ks*0.25*math.sqrt(FCK)*1000
     if pos=='corner':   per=(l_col+d)+(b_col+d)
     elif pos=='edge_x': per=(l_col+2*d)+2*(b_col+d)
+    elif pos=='center': per=2*(l_col+d)+2*(b_col+d)
     else:               per=2*(l_col+d)+(b_col+2*d)
     Vp=qu*max(0,L*B-min(l_col+d,L)*min(b_col+d,B))
     tv_p=Vp/(per*d); pun_ok=tv_p<=tau_pa
@@ -270,12 +276,15 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
             and brg_ok and bk_ok and Mux<=Mulim_x and Muy<=Mulim_y)
 
     # ── TASK 2 — single eccentric pad vs strap decision ──────────────────────
-    # Governing eccentricity: pick the larger of Mx/P and My/P
-    e_x = WMx / P1 if P1 > 0 else 0.0   # eccentricity along X axis (m)
-    e_y = WMy / P1 if P1 > 0 else 0.0   # eccentricity along Y axis (m)
-    # Plan dimensions: L runs in Z, B runs in X — use the dimension that opposes the moment
-    # Mx causes moment about X → resisted by L (Z-dimension)
-    # My causes moment about Y → resisted by B (X-dimension)
+    # Total eccentricity = geometric boundary offset + M/P.  The offset is the
+    # essential term: with a cover-only boundary overhang the column centre sits
+    # about L/2 from the pad centre, so e > L/6 and a single pad cannot comply
+    # with IS 1904:2021 Cl 15 (contact >= 2/3).
+    xp = (L - l_col) / 2 - OUTER if pos in ('edge_x', 'corner') else 0.0
+    yp = (B - b_col) / 2 - OUTER if pos in ('edge_y', 'corner') else 0.0
+    e_x = xp + (WMx / P1 if P1 > 0 else 0.0)   # L-direction eccentricity
+    e_y = yp + (WMy / P1 if P1 > 0 else 0.0)   # B-direction eccentricity
+    # Mx is resisted by L, My by B.
     e_gov = max(e_x, e_y)
     # governing plan dimension for eccentricity direction
     if e_x >= e_y:
@@ -315,6 +324,8 @@ def design_footing(col_id, fg_id, cb, cl, P1, WMx, WMy, pos):
         arrangement = 'STRAP BEAM'
         # strap Mu estimate: moment transferred = P1 * e_gov
         Mu_strap = P1 * e_gov   # kN·m (service; multiply by LF for ULS)
+    # A footing that needs a strap is not "all pass" as an isolated pad.
+    all_ok = all_ok and single_pad_ok
 
     return dict(col=col_id, fg=fg_id, pos=pos, b_col=b_col, l_col=l_col,
                 P1=P1, WMx=WMx, WMy=WMy, L=L, B=B, D=D, d=d,
@@ -489,6 +500,9 @@ class LayoutDrawing(Flowable):
                 pad_z = cz - OUTER*1000 if cz==0 else cz + OUTER*1000 - B
             elif fpos=='edge_x':
                 pad_x = cx - OUTER*1000 if cx==0 else cx + OUTER*1000 - L
+                pad_z = cz - B/2
+            elif fpos=='center':
+                pad_x = cx - L/2
                 pad_z = cz - B/2
             else:  # edge_y
                 pad_x = cx - L/2
@@ -668,7 +682,8 @@ for cid,fgid,cb,cl,P1,WMx,WMy,pos,struds in COLUMNS:
     gf=cd['gf']; ff=cd['ff']
     pos_lbl={'corner':'CORNER (2 boundary sides)',
              'edge_x':'EDGE-X (left/right boundary)',
-             'edge_y':'EDGE-Y (front/rear boundary)'}[pos]
+             'edge_y':'EDGE-Y (front/rear boundary)',
+             'center':'INTERIOR (concentric flat pad)'}[pos]
     all_ok=fd['all_ok']
 
     story += sec(f'SECTION 5 — {fgid} / {cid} — {pos_lbl}',
@@ -738,7 +753,7 @@ basis=[
     ['Dev. length','Ld=602 mm (T16); L-hook 128 mm credited','IS 456 Cl 26.2.1 & 26.2.2.1'],
     ['Strap beam','Carries out-of-balance moment, 100 mm void below','fieldReady / IS 456 Cl 22'],
     ['Self weight','RC pad + PCC blinding + backfill (γ=18 kN/m³)','IS 1904:2021 Cl 18'],
-    ['CORRECTION','C2/FG2 redesigned as EDGE-Y (was wrongly Interior)','Verified from RAJAT_FIXED.std'],
+    ['DECISION','C2/FG2 and C9/FG9 designed as INTERIOR concentric flat pads','User decision 2026-12-11'],
     ['CORRECTION','Rows 2&3 have no mid column — 10 cols total, all perimeter','Verified from RAJAT_FIXED.std'],
 ]
 story.append(T([[P(r[0],BLD if i==0 else NRM), P(r[1]), P(r[2],SML)]
@@ -750,10 +765,15 @@ story += [SP(3),
       f'gross allowable = {SBC:.1f} kN/m² (IS 1904:2021 Cl 18). Verify against soil report.', NOTE),
     P('2. Per-floor column loads from STAAD — GF/FF 60% split is an estimate.', NOTE),
     P('3. Biaxial column check (IS 456 Cl 39.6) for C2,C4-C7,C9 with large moments.', NOTE),
-    P('4. All 10 footings are within the kern (e ≤ L/6, contact ≥ 2/3) → no strap beam '
-      'required; FG9 (EDGE-Y, e≈33 mm) is a single isolated pad. Provide straps only if '
-      'the plot line/offset survey contradicts this.', NOTE),
-    P('5. NOT a construction document — qualified structural engineer sign-off required.', NOTE)]
+    P('4. The single-pad check includes the cover-only boundary offset '
+      '(e = L/2 − col/2 − 50 mm), so only the two interior footings (FG2, FG9) comply as '
+      'single pads. The 8 boundary footings need a strap / combined footing '
+      '(design in the edge/corner report set, STRAP_BEAM_DESIGN.html).', NOTE),
+    P('5. FG2 is designed as an interior concentric pad, so its pad projects ~1300 mm past '
+      'the front grid line. Valid provided the front plot line is at least 1300 mm beyond '
+      'the grid line: the plot is 2820 mm longer than the grid, so a front set-back fits. '
+      'Confirm the front set-back before construction.', NOTE),
+    P('6. NOT a construction document — qualified structural engineer sign-off required.', NOTE)]
 
 # ── Build PDF ─────────────────────────────────────────────────────────────────
 # bottomMargin includes TB_H (8 mm) so the footer strip is outside the flowable area

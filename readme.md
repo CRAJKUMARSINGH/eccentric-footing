@@ -463,9 +463,24 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - Added `struds-design-automation/tests/golden/test_binder.py` (golden marker): builds BINDER-A and BINDER-B via `struds.binder.compile` and asserts every page is A4 landscape, the print margin is 15 mm, and no page contains colour (B&W).
 - Verified: `pytest tests/golden tests/unit` → 60 passed.
 
-### Open items (updated)
-- FG→position classification conflict remains: AGENTS.md lists FG1/FG3/FG8/FG10 corner and FG2/FG9 edge_y; the edge engine now uses FG1/FG3 edge_y, FG8/FG10 corner, FG2/FG9 centre. `generate_final_binder.py` still labels FG9 edge_y (the arrangement is SINGLE PAD either way).
-- Construction issue stays on hold (ISSUE_HOLD) pending surveyed plot-line offsets and the founding-level datum.
+### Open items (updated 2026-12-11)
+- FG→position classification RESOLVED: FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X; FG2/FG9 = INTERIOR concentric flat pad. `generate_edge_footing_designs.py` and `generate_final_binder.py` both use `center` for FG2/FG9; the binder prints "INTERIOR (concentric flat pad)".
+- Construction issue hold RELEASED: `ISSUE_HOLD = False` in `rajat_project.py`. The `run_struds_pipeline.py` phase 4-5 gate, the `app_server.py` `/generate/*` route and the edge-generator `__main__` guard all pass. Set `ISSUE_HOLD` to a reason string to re-impose.
+
+### Session actions — 2026-12-11 (release + binder reconciliation)
+
+#### Decisions confirmed with the user (AskUserQuestion)
+- FG2 = INTERIOR concentric; FG9 = INTERIOR concentric (keep `center`).
+- Release the construction hold fully (`ISSUE_HOLD = False`).
+- Fix the binder's single-pad-vs-strap decision to include the cover-only boundary offset.
+- FG2 concentric pad projects ~1300 mm past the front grid line — ACCEPTED (plot is 2820 mm longer than the grid, so a front set-back fits).
+
+#### Code changes
+- `generate_final_binder.py`: the arrangement decision now adds the boundary offset `xp=(L−l)/2−OUTER`, `yp=(B−b)/2−OUTER` to `M/P`, so `e_gov` drives it; `all_ok = all_ok and single_pad_ok`. Result: FG2 2600×2600×700 and FG9 2125×2125×575 = SINGLE PAD (ALL PASS); FG1/FG3/FG4/FG5/FG6/FG7/FG8/FG10 = STRAP BEAM / REVIEW.
+- `generate_edge_footing_designs.py`: `arr_text` takes `pos`; summary line + FG2 note updated; `__main__` runs when the hold is released.
+- `rajat_project.py` (`ISSUE_HOLD = False`), `run_struds_pipeline.py` (gate only while held), `app_server.py` (`/generate/*` → 200 `released`).
+- `tests/test_workflow.py`: the two hold tests were updated to the released state (`test_active_hold_stops_desktop_phases_before_live_execution`, `test_released_hold_does_not_block_desktop_phases`, `test_report_console_releases_generation_and_serves_archived_binders`). `python -m pytest tests -q` → 19 passed.
+- Regenerated: `FG2.html`, `FG9.html`, `FOOTING_DESIGN_SUMMARY.html`, `edge_corner_summary.csv`, `RAJAT_VILLA_FINAL_BINDER.pdf`.
 
 ## Binder run + parallel-agent assimilation (2026-12-10)
 

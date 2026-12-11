@@ -585,7 +585,7 @@ def main(argv=None):
             parser.error(str(exc))
     if not phases:
         parser.error("no phases selected")
-    if {4, 5}.intersection(phases):
+    if ISSUE_HOLD and {4, 5}.intersection(phases):
         parser.error(f"Design All and Footing New are on hold. {ISSUE_HOLD}")
 
     print(f"Selected phases: {phases}")
