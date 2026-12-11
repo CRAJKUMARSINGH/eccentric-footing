@@ -496,3 +496,21 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
   New Project flow); collect_struds_binders.py + output/STRUDS Collections
   (HTML/DXF binders); app_server /parse + audit fixes; React build base fix.
 - Verified: 58 packaged tests + 18 root tests all pass.
+
+## Session update — components + OpenSTAAD bridge finished (2026-12-11)
+
+- Finished the in-progress `struds.components` design package: `is456.py` (shared
+  IS 456 helpers), `eccentric_footing.py` (rigid-pad biaxial / partial-contact
+  bearing + ULS one-way, punching with reduced edge/corner perimeter, and
+  flexure), `staircase.py`, `liftwell.py`, `shear_wall.py`, all dispatched
+  through `REGISTRY` (name → design fn + description).
+- Wired the dispatch into the app, matching the existing `staad` hook pattern:
+  `struds component <name> [key=value ...]` in `cli.py` (lists names, JSON
+  in/out) and `GET /components` + `POST /component/<name>` in `app_server.py`.
+  OpenSTAAD (`src/struds/staad_openstaad.py`) is exposed as `struds staad` and
+  `GET /staad` (offline preflight by default; `--execute` drives the live GUI).
+- Added `tests/test_components.py` (designer smoke/behaviour, CLI dispatch,
+  Flask routes, OpenSTAAD preflight). `python -m pytest -q` → 30 passed.
+- Gitignored `_staad_probe/` (local probe artefact) and guarded the
+  `footing_calculator.html` plan draw when the pressure result is null.
+

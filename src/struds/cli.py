@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""struds CLI — parse | check | version
+"""struds CLI — parse | check | component | staad | version
 Usage:
-    struds parse  <file>   — show parse tree
-    struds check  <file>   — validate + IS 456 semantic checks
-    struds version         — print version
+    struds parse     <file>   — show parse tree
+    struds check     <file>   — validate + IS 456 semantic checks
+    struds component <name>   — design a component (staircase, lift_well, …)
+    struds staad     [--execute] — OpenSTAAD preflight / live bridge
+    struds version            — print version
 """
 import sys
 from pathlib import Path
@@ -49,13 +51,56 @@ def cmd_version(_):
     print(f"struds {__version__}")
 
 
-CMDS = {"parse": cmd_parse, "check": cmd_check, "version": cmd_version}
+def cmd_staad(args):
+    """OpenSTAAD bridge — preflight by default, --execute to drive the live GUI."""
+    from struds.staad_openstaad import main as staad_main
+    sys.exit(staad_main(args))
+
+
+def cmd_component(args):
+    """Design a component via the struds.components REGISTRY.
+
+    Usage: ``struds component <name> [key=value ...]`` — values are parsed as
+    JSON when possible, else kept as strings. Prints the design dict as JSON.
+    """
+    import json
+    from struds.components import REGISTRY
+
+    if not args or args[0] in ("-h", "--help"):
+        print("Usage: struds component <name> [key=value ...]")
+        for name, (_fn, desc) in REGISTRY.items():
+            print(f"  {name:20s} {desc}")
+        sys.exit(0)
+    name = args[0]
+    if name not in REGISTRY:
+        print(f"Unknown component {name!r}. Valid: {', '.join(REGISTRY)}", file=sys.stderr)
+        sys.exit(1)
+    params = {}
+    for token in args[1:]:
+        key, sep, value = token.partition("=")
+        if not sep:
+            print(f"Malformed parameter {token!r} (expected key=value)", file=sys.stderr)
+            sys.exit(1)
+        try:
+            params[key] = json.loads(value)
+        except json.JSONDecodeError:
+            params[key] = value
+    try:
+        result = REGISTRY[name][0](**params)
+    except (TypeError, ValueError) as exc:
+        print(f"Design failed: {exc}", file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps(result, indent=2))
+
+
+CMDS = {"parse": cmd_parse, "check": cmd_check, "version": cmd_version,
+        "staad": cmd_staad, "component": cmd_component}
 
 
 def main():
     argv = sys.argv[1:]
     if not argv or argv[0] in ("-h", "--help"):
-        print("Usage: struds <parse|check|version> [file]")
+        print("Usage: struds <parse|check|staad|component|version> [file]")
         sys.exit(0)
     cmd = argv[0].lower()
     if cmd not in CMDS:

@@ -129,6 +129,38 @@ def project():
         return jsonify(error=str(exc)), 422
 
 
+@app.get("/staad")
+def staad():
+    """Offline OpenSTAAD preflight: STAAD install + model summary (no COM)."""
+    from struds.staad_openstaad import preflight
+    from rajat_project import FIXED_MODEL
+    return jsonify(preflight(FIXED_MODEL))
+
+
+@app.get("/components")
+def components():
+    """List the available component designers (name -> description)."""
+    from struds.components import REGISTRY
+    return jsonify({name: desc for name, (_fn, desc) in REGISTRY.items()})
+
+
+@app.post("/component/<name>")
+def component(name):
+    """Design component ``name`` from a JSON body of parameters."""
+    from struds.components import REGISTRY
+    if name not in REGISTRY:
+        return jsonify(error=f"Unknown component {name!r}", available=sorted(REGISTRY)), 404
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        payload = {}
+    try:
+        return jsonify(REGISTRY[name][0](**payload))
+    except TypeError as exc:
+        return jsonify(error=str(exc)), 400
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+
+
 @app.get("/sample-instructions")
 def sample_instructions():
     return send_from_directory(BASE / "fixtures", "sample_valid.txt", mimetype="text/plain")

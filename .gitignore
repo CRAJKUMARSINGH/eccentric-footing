@@ -51,6 +51,7 @@ struds_state.png
 struds_ui.py
 struds_pipeline_log.txt
 struds_update_log.txt
+_staad_probe/
 
 # pnpm lockfile (large, regeneratable)
 pnpm-lock.yaml

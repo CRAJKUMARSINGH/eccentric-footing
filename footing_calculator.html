@@ -485,7 +485,8 @@ function render(){
     tr.append(td1, td2); tbody.appendChild(tr);
   });
 
-  $('plan').replaceChildren(drawPlan(L, W, solved ? result : null));
+  const plannable = result && Number.isFinite(result.ex) && Number.isFinite(result.ey);
+  $('plan').replaceChildren(drawPlan(L, W, plannable ? result : null));
 
   $('d-M').textContent = `Mx = ${nf(result?.Mx)} kN·m · My = ${nf(result?.My)} kN·m`;
   $('d-kern').textContent = `K = ${nf(result?.kern)} · Full contact for K ≤ 1`;
