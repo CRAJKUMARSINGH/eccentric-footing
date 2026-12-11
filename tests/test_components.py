@@ -99,3 +99,18 @@ def test_designer_page_and_landing_link():
     assert b"Component designer" in page.data
     assert b"/component/" in page.data
     assert b"/design/" in client.get("/").data
+
+
+def test_lift_route_serves_generated_sketch(monkeypatch, tmp_path):
+    import app_server
+    monkeypatch.setattr(app_server, "OUT", tmp_path / "FOOTING DESIGN")
+    client = app_server.app.test_client()
+
+    assert client.get("/lift").status_code == 404
+
+    sketch = tmp_path / "LIFT DESIGN" / "RAJAT_VILLA_LIFT_SKETCH.html"
+    sketch.parent.mkdir(parents=True)
+    sketch.write_text("<html>LIFT-1</html>", encoding="utf-8")
+    response = client.get("/lift")
+    assert response.status_code == 200
+    assert b"LIFT-1" in response.data

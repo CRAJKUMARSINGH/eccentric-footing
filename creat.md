@@ -527,4 +527,27 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - `tests/test_components.py`: added a `/design/` page + landing-link test.
   `python -m pytest -q` → 31 passed.
 
+## Session update — lift design from PDF drawing (2026-12-11)
+
+- Source done: `RAJAT VILLA\Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf`. The plan
+  is a rotated vector page; verbatim shaft from the plan title = **LIFT 5'-0"×5'-0"**
+  (clear 1524 × 1524 mm), ground + first floor.
+- `lift_design.py` — stores the LIFT-1 basis into `RAJAT VILLA\project_basis.json`
+  (`"lift"` key: clear 1524×1524, wall 200, 2 levels, floor height 3300, rated 544 kg,
+  car 700, cwt 950, machine 500, seismic 0.10, pit 1500, base 250, M25/Fe415) with an
+  `assumed[]` list to confirm; runs `struds.components.liftwell.design(...)`; writes the
+  JSON record, schedule CSV and sketch HTML; then calls `lift_drafting.write_dxf`.
+- `lift_drafting.py` — ezdxf R2010 (mm) drawing: layers LIFT-WALL/CLEAR/BASE/RFT/TEXT/
+  DIM/LEVEL/HATCH; PLAN, SECTION A-A and wall reinforcement elevation; guarded by
+  `doc.audit().errors`.
+- Outputs under `RAJAT VILLA\LIFT DESIGN\`: `RAJAT_VILLA_LIFT_DESIGN.json`,
+  `RAJAT_VILLA_LIFT_SCHEDULE.csv`, `RAJAT_VILLA_LIFT_SKETCH.html`, `RAJAT_VILLA_LIFT.dxf`
+  (63 entities, clean audit).
+- Design result (feasible=True): P_service 254 kN, wall_sw 227.57 kN, equipment 26.43 kN;
+  wall_vert 10φ@180 (10/face), wall_horiz 10φ@190 (34/face), base mesh 10φ@190 both ways.
+- `app_server.py`: added `GET /lift` (serves the generated sketch HTML, 404 until generated).
+  `structcalc_landing.html`: added a "Lift design" nav link.
+- `tests/test_components.py`: added `test_lift_route_serves_generated_sketch`.
+  `python -m pytest -q` → 32 passed.
+
 

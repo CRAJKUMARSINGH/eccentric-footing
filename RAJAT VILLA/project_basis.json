@@ -1,11 +1,50 @@
 {
   "net_sbc_kpa": 250,
   "founding_depth_mm": 750,
-  "plot_mm": [7620, 15000],
+  "plot_mm": [
+    7620,
+    15000
+  ],
   "reference": {
     "drawing": "RV-SD-01-R1",
     "gross_sbc_kpa": 300,
     "founding_depth_mm": 1800,
-    "pad_depths_mm": [950, 1400, 950, 1175, 1175, 1150, 1150, 725, 1125, 725]
+    "pad_depths_mm": [
+      950,
+      1400,
+      950,
+      1175,
+      1175,
+      1150,
+      1150,
+      725,
+      1125,
+      725
+    ]
+  },
+  "lift": {
+    "mark": "LIFT-1",
+    "source_drawing": "Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf",
+    "shaft": "5'-0\" x 5'-0\"",
+    "clear_x_mm": 1524.0,
+    "clear_y_mm": 1524.0,
+    "wall_mm": 200.0,
+    "levels": 2,
+    "floor_height_mm": 3300.0,
+    "rated_load_kg": 544.0,
+    "car_kg": 700.0,
+    "counterweight_kg": 950.0,
+    "machine_kg": 500.0,
+    "seismic_coeff": 0.1,
+    "pit_depth_mm": 1500.0,
+    "base_thickness_mm": 250.0,
+    "fck": 25.0,
+    "fy": 415.0,
+    "assumed": [
+      "wall_mm (200 mm RCC assumed; not dimensioned on the plan)",
+      "floor_height_mm (3300 mm floor-to-floor; not shown on the plan)",
+      "pit_depth_mm / base_thickness_mm (1500 / 250 mm typical residential pit)",
+      "car / counterweight / machine masses (typical 6-8 person villa lift)"
+    ]
   }
 }
