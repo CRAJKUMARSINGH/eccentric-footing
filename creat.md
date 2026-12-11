@@ -550,4 +550,19 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - `tests/test_components.py`: added `test_lift_route_serves_generated_sketch`.
   `python -m pytest -q` → 32 passed.
 
+## Session update — lift drawing PDF, A4 landscape, black & white (2026-12-11)
+
+- User preference: drawings as PDF, black and white, A4 landscape. Applied to the lift set.
+- `lift_design.py`: added `write_pdf(record, path)` — ReportLab `SimpleDocTemplate` on
+  `landscape(A4)` (297×210 mm), 15 mm margins, 8 mm black title-block footer, monochrome
+  only (black / white / grey — no colour emitted). Four sheets: SHAFT PLAN,
+  SHAFT SECTION A-A, TYPICAL WALL REINFORCEMENT, SCHEDULE + assumptions. Drawings are
+  custom `Flowable` views (`_View`/_PlanView/_SectionView/_RftView`) that map a
+  model-millimetre bbox onto the sheet with 45° grey hatching on the walls.
+- Output: `RAJAT VILLA\LIFT DESIGN\RAJAT_VILLA_LIFT_DRAWINGS.pdf`. Verified with PyMuPDF —
+  4 pages, each 841.9 × 595.3 pt (A4 landscape), 0 non-grey pixels (pure B&W).
+- `write_all` now also emits `pdf`; `python lift_design.py` reports all five outputs.
+- `tests/test_components.py`: added `test_lift_drawing_pdf_is_a4_landscape_and_greyscale`.
+  `python -m pytest -q` → 33 passed.
+
 

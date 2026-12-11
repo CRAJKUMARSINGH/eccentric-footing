@@ -35,6 +35,14 @@ if _SRC not in sys.path:
 
 from struds.components import liftwell  # noqa: E402
 
+from reportlab.lib.pagesizes import A4, landscape  # noqa: E402
+from reportlab.lib.units import mm  # noqa: E402
+from reportlab.lib import colors  # noqa: E402
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle  # noqa: E402
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table,  # noqa: E402
+                                TableStyle, PageBreak)
+from reportlab.platypus.flowables import Flowable  # noqa: E402
+
 SOURCE_DRAWING = "Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf"
 RCC_KN_M3 = 25.0
 STEEL_KG_M3 = 7850.0
@@ -289,16 +297,314 @@ th{{width:42%;color:#546b79;font-weight:600}}td{{font-variant-numeric:tabular-nu
 """, encoding="utf-8")
 
 
+# ── A4-landscape black-and-white drawing PDF ─────────────────────────────────
+# Monochrome only (black / white / grey): no colour is emitted anywhere.
+PAGE = landscape(A4)          # 297 × 210 mm
+PW, PH = PAGE
+MG = 15 * mm                  # uniform margin
+TB = 8 * mm                   # title-block footer strip
+CW = PW - 2 * MG              # content width
+CONTENT_H = PH - 2 * MG - TB  # content height available to flowables
+FRAME_W = CW - 14             # reportlab frame reserves 6 pt padding per side
+FRAME_H = CONTENT_H - 14
+BLK = colors.black
+WHT = colors.white
+GREY = colors.HexColor("#888888")
+HDR_FILL = colors.HexColor("#333333")
+ROW_ALT = colors.HexColor("#f0f0f0")
+_SS = getSampleStyleSheet()
+
+
+def _sty(name, **kw):
+    return ParagraphStyle(name, parent=_SS["Normal"], **kw)
+
+
+H2 = _sty("LiftH2", fontName="Helvetica-Bold", fontSize=12, textColor=BLK, spaceAfter=2)
+NOTE = _sty("LiftNote", fontName="Helvetica", fontSize=7, textColor=GREY, leading=9)
+
+
+class _View(Flowable):
+    """Base class: maps a model-millimetre bbox onto a centred drawing band."""
+
+    def __init__(self, bbox, title, subtitle="", pad=10 * mm):
+        super().__init__()
+        self.width = FRAME_W
+        self.height = FRAME_H
+        mx0, my0, mx1, my1 = bbox
+        self.mx0, self.my0 = mx0, my0
+        self._title, self._sub = title, subtitle
+        band = self.height - 17 * mm            # title strip reserved at the top
+        mw, mh = (mx1 - mx0), (my1 - my0)
+        self.s = min((self.width - 2 * pad) / mw, (band - 2 * pad) / mh)
+        self.ox = (self.width - mw * self.s) / 2
+        self.oy = (band - mh * self.s) / 2
+
+    def X(self, mx):
+        return self.ox + (mx - self.mx0) * self.s
+
+    def Y(self, my):
+        return self.oy + (my - self.my0) * self.s
+
+    def L(self, ml):
+        return ml * self.s
+
+    # drawing primitives (stroke widths / fonts stay in points - page-true) --
+    def _rect(self, c, x0, y0, x1, y1, lw=0.7, fill=WHT, stroke=BLK):
+        c.setLineWidth(lw)
+        c.setStrokeColor(stroke)
+        x, y, w, h = self.X(x0), self.Y(y0), self.L(x1 - x0), self.L(y1 - y0)
+        if fill is None:
+            c.rect(x, y, w, h, fill=0, stroke=1)
+        else:
+            c.setFillColor(fill)
+            c.rect(x, y, w, h, fill=1, stroke=1)
+
+    def _line(self, c, x0, y0, x1, y1, lw=0.7, color=BLK, dash=None):
+        c.setLineWidth(lw)
+        c.setStrokeColor(color)
+        if dash:
+            c.setDash(dash)
+        c.line(self.X(x0), self.Y(y0), self.X(x1), self.Y(y1))
+        if dash:
+            c.setDash([])
+
+    def _text(self, c, s, x, y, size=7, bold=False, color=BLK, anchor="l"):
+        c.setFillColor(color)
+        c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+        px, py = self.X(x), self.Y(y)
+        if anchor == "c":
+            c.drawCentredString(px, py, s)
+        elif anchor == "r":
+            c.drawRightString(px, py, s)
+        else:
+            c.drawString(px, py, s)
+
+    def _hatch(self, c, x0, y0, x1, y1, step=150.0, lw=0.25):
+        """Grey 45-degree hatching clipped to a model rectangle."""
+        c.saveState()
+        path = c.beginPath()
+        path.rect(self.X(x0), self.Y(y0), self.L(x1 - x0), self.L(y1 - y0))
+        c.clipPath(path, stroke=0, fill=0)
+        c.setLineWidth(lw)
+        c.setStrokeColor(GREY)
+        b = y0 - x1
+        while b <= y1 - x0:
+            c.line(self.X(x0), self.Y(x0 + b), self.X(x1), self.Y(x1 + b))
+            b += step
+        c.restoreState()
+
+    def draw(self):
+        c = self.canv
+        c.saveState()
+        c.setFillColor(BLK)
+        c.setFont("Helvetica-Bold", 12)
+        c.drawString(0, self.height - 11 * mm, self._title)
+        if self._sub:
+            c.setFont("Helvetica", 7)
+            c.setFillColor(GREY)
+            c.drawString(0, self.height - 15 * mm, self._sub)
+        c.setStrokeColor(BLK)
+        c.setLineWidth(0.8)
+        c.line(0, self.height - 12.5 * mm, self.width, self.height - 12.5 * mm)
+        c.restoreState()
+        c.saveState()
+        self.body(c)
+        c.restoreState()
+
+
+class _PlanView(_View):
+    def __init__(self, record):
+        b = record["basis"]
+        self.b = b
+        outer = b["clear_x_mm"] + 2 * b["wall_mm"]
+        super().__init__((-500, -475, outer + 500, outer + 650),
+                         f"{b['mark']} — SHAFT PLAN",
+                         "RCC box shaft · 1 drawing unit = 1 mm · N.T.S. · all dimensions in mm")
+
+    def body(self, c):
+        b = self.b
+        wall, clear = b["wall_mm"], b["clear_x_mm"]
+        outer = clear + 2 * wall
+        door = min(900.0, clear - 200.0)
+        panels = ((0, 0, wall, outer), (outer - wall, 0, wall, outer),
+                  (wall, 0, clear, wall), (wall, outer - wall, clear, wall))
+        for x, y, w, h in panels:
+            self._hatch(c, x, y, x + w, y + h)
+        for x, y, w, h in panels:
+            self._rect(c, x, y, x + w, y + h, lw=0.7, fill=None)
+        self._rect(c, wall, wall, wall + clear, wall + clear, lw=1.0)   # clear opening
+
+        # lift-door opening in the lower wall
+        dx0 = wall + (clear - door) / 2
+        self._rect(c, dx0, -40, dx0 + door, wall - 0.5, lw=0.5, fill=WHT, stroke=WHT)
+        self._line(c, dx0, 0, dx0, wall, lw=1.0)
+        self._line(c, dx0 + door, 0, dx0 + door, wall, lw=1.0)
+
+        self._text(c, f"CLEAR {clear:.0f} x {clear:.0f}", wall + clear / 2, wall + clear / 2,
+                   8, bold=True, anchor="c")
+        self._text(c, f"OUTER {outer:.0f} x {outer:.0f}", outer / 2, -320, 8, anchor="c")
+        self._text(c, f"LIFT DOOR {door:.0f}", dx0 + door / 2, -520, 7, anchor="c")
+        self._text(c, f"WALL {wall:.0f}", -120, outer / 2, 7, anchor="r")
+        self._text(c, "PIT 250 mm BLINDING / 250 mm BASE BELOW", outer / 2, outer + 320,
+                   7, color=GREY, anchor="c")
+
+
+class _SectionView(_View):
+    def __init__(self, record):
+        b = record["basis"]
+        self.b = b
+        self.h = record["design"]["geometry"]["total_height_mm"]
+        outer = b["clear_x_mm"] + 2 * b["wall_mm"]
+        depth = b["pit_depth_mm"] + b["base_thickness_mm"]
+        super().__init__((-700, -depth - 500, outer + 1500, self.h + 500),
+                         f"{b['mark']} — SHAFT SECTION A-A",
+                         "Pit · base slab · shaft walls · floor levels · N.T.S. · mm")
+
+    def body(self, c):
+        b, height = self.b, self.h
+        wall, clear = b["wall_mm"], b["clear_x_mm"]
+        outer = clear + 2 * wall
+        base_t, pit = b["base_thickness_mm"], b["pit_depth_mm"]
+
+        for x in (0, clear + wall):                                   # two walls
+            self._rect(c, x, 0, x + wall, height, lw=0.8)
+            self._hatch(c, x, 0, x + wall, height)
+        self._rect(c, 0, -base_t, outer, 0, lw=0.8)                   # base slab
+        self._hatch(c, 0, -base_t, outer, 0)
+        self._rect(c, 0, -base_t - pit, outer, -base_t, lw=0.8, fill=None)  # pit void
+
+        for i in range(b["levels"] + 1):
+            y = i * b["floor_height_mm"]
+            self._line(c, -300, y, outer + 300, y, lw=0.4, color=GREY, dash=[3, 2])
+            self._text(c, f"+{y / 1000:.2f} m", outer + 380, y - 30, 7, color=GREY)
+
+        self._text(c, f"BASE SLAB {base_t:.0f}", outer / 2, -base_t / 2 - 40, 7, anchor="c")
+        self._text(c, f"PIT {pit:.0f}", outer / 2, -base_t - pit / 2, 7, anchor="c")
+        self._text(c, f"WALL {wall:.0f}", -170, height / 2, 7, anchor="r")
+
+
+class _RftView(_View):
+    def __init__(self, record):
+        self.record = record
+        panel = record["design"]["wall"]["geometry"]["length_mm"]
+        step = record["basis"]["floor_height_mm"]
+        super().__init__((-600, -800, panel + 600, step + 800),
+                         f"{record['basis']['mark']} — TYPICAL WALL REINFORCEMENT",
+                         "One horizontal storey of wall, one face (mirror for far face) · mm")
+
+    def body(self, c):
+        wall = self.record["design"]["wall"]
+        vert, horiz = wall["web_vertical"], wall["web_horizontal"]
+        length = wall["geometry"]["length_mm"]
+        step = self.record["basis"]["floor_height_mm"]
+        self._rect(c, 0, 0, length, step, lw=0.8)
+
+        n_v = max(vert["n"], 2)
+        for i in range(n_v):
+            x = length * i / (n_v - 1)
+            self._line(c, x, 0, x, step, lw=0.4)
+        n_h = max(int(step // horiz["spacing_mm"]), 2)
+        for i in range(n_h):
+            y = step * i / (n_h - 1)
+            self._line(c, 0, y, length, y, lw=0.4)
+
+        self._text(c, f"VERTICAL {vert['dia_mm']:.0f} dia @ {vert['spacing_mm']:.0f} c/c "
+                      f"— {vert['n']} bars each face", length / 2, step + 300, 8, anchor="c")
+        self._text(c, f"HORIZONTAL {horiz['dia_mm']:.0f} dia @ {horiz['spacing_mm']:.0f} c/c "
+                      f"— {horiz['n']} bars each face", length / 2, -340, 8, anchor="c")
+
+
+class _Footer:
+    """Black title-block strip at the foot of every A4-landscape sheet."""
+
+    def __init__(self, record):
+        self.record = record
+        self.page = 0
+
+    def __call__(self, canv, doc):
+        self.page += 1
+        canv.saveState()
+        canv.setFillColor(BLK)
+        canv.rect(0, 0, PW, TB, fill=1, stroke=0)
+        canv.setFillColor(WHT)
+        canv.setFont("Helvetica-Bold", 7)
+        canv.drawString(MG, TB * 0.35,
+                        f"RAJAT VILLA — {self.record['basis']['mark']} — RCC SHAFT DRAWINGS")
+        canv.drawCentredString(
+            PW / 2, TB * 0.35,
+            f"IS 456:2000 | {self.record['schedule']['concrete_grade']}/"
+            f"{self.record['schedule']['steel_grade']} | A4 LANDSCAPE | B&W | N.T.S.")
+        canv.drawRightString(PW - MG, TB * 0.35, f"DWG RV-LIFT-01 | Sheet {self.page}")
+        canv.setStrokeColor(BLK)
+        canv.setLineWidth(0.8)
+        canv.line(MG, PH - MG, PW - MG, PH - MG)
+        canv.restoreState()
+
+
+def _schedule_table(record):
+    rows = [["Item", "Value"]]
+    for key, value in record["schedule"].items():
+        text = " x ".join(map(str, value)) if isinstance(value, list) else str(value)
+        rows.append([key.replace("_", " ").title(), text])
+    style = [
+        ("BACKGROUND", (0, 0), (-1, 0), HDR_FILL),
+        ("TEXTCOLOR", (0, 0), (-1, 0), WHT),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 7),
+        ("TEXTCOLOR", (0, 1), (-1, -1), BLK),
+        ("GRID", (0, 0), (-1, -1), 0.3, GREY),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [WHT, ROW_ALT]),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+    ]
+    table = Table(rows, colWidths=[FRAME_W * 0.42, FRAME_W * 0.58])
+    table.setStyle(TableStyle(style))
+    return table
+
+
+def write_pdf(record: dict, path: Path) -> Path:
+    """Write the A4-landscape, black-and-white lift drawing set and return it."""
+    doc = SimpleDocTemplate(
+        str(path), pagesize=PAGE, leftMargin=MG, rightMargin=MG,
+        topMargin=MG, bottomMargin=MG + TB,
+        title=f"RAJAT VILLA — {record['component']} lift drawings",
+        author="StructCalc")
+    story = [
+        _PlanView(record), PageBreak(),
+        _SectionView(record), PageBreak(),
+        _RftView(record), PageBreak(),
+        Paragraph(f"{record['component']} — SCHEDULE", H2),
+        Spacer(1, 2 * mm),
+        _schedule_table(record),
+        Spacer(1, 4 * mm),
+        Paragraph("<b>Assumptions to confirm before construction:</b> "
+                  + "; ".join(record["basis"]["assumed"])
+                  + ". Sizes not dimensioned on the source plan are assumed; "
+                  "verify with the architectural drawing and the lift vendor.", NOTE),
+        Spacer(1, 1 * mm),
+        Paragraph("NOT a construction document — qualified structural engineer "
+                  "sign-off required. IS 456:2000 Cl 32 (shear walls).", NOTE),
+    ]
+    footer = _Footer(record)
+    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    return path
+
+
 def write_all(record: dict, out: Path = OUT) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     files = {
         "json": out / "RAJAT_VILLA_LIFT_DESIGN.json",
         "schedule_csv": out / "RAJAT_VILLA_LIFT_SCHEDULE.csv",
         "sketch_html": out / "RAJAT_VILLA_LIFT_SKETCH.html",
+        "pdf": out / "RAJAT_VILLA_LIFT_DRAWINGS.pdf",
     }
     write_json(record, files["json"])
     write_schedule_csv(record["schedule"], files["schedule_csv"])
     write_sketch_html(record, files["sketch_html"])
+    write_pdf(record, files["pdf"])
     return files
 
 

@@ -114,3 +114,23 @@ def test_lift_route_serves_generated_sketch(monkeypatch, tmp_path):
     response = client.get("/lift")
     assert response.status_code == 200
     assert b"LIFT-1" in response.data
+
+
+def test_lift_drawing_pdf_is_a4_landscape_and_greyscale(tmp_path):
+    fitz = pytest.importorskip("pymupdf")
+    import lift_design
+
+    path = lift_design.write_pdf(lift_design.build(), tmp_path / "lift.pdf")
+    assert path.stat().st_size > 2000
+    doc = fitz.open(path)
+    try:
+        assert doc.page_count == 4
+        for page in doc:
+            width, height = page.rect.width, page.rect.height
+            assert width > height                                     # landscape
+            assert abs(width - 841.89) < 1.5 and abs(height - 595.28) < 1.5   # A4
+        samples = doc[0].get_pixmap(colorspace=fitz.csRGB, dpi=50).samples
+        assert all(samples[i] == samples[i + 1] == samples[i + 2]
+                   for i in range(0, len(samples), 3))            # black & white only
+    finally:
+        doc.close()
