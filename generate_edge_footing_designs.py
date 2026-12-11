@@ -94,8 +94,8 @@ OUTER = COV  # prototype projection only; surveyed plot offsets are unresolved
 # Convention: Mx = moment about x-x (causes bending in Y, governs B dimension)
 #             My = moment about y-y (causes bending in X, governs L dimension)
 FOOTINGS = [
-    ('FG1',  0.300, 0.230,  462.818,  4.887,  3.876, 'edge_y'),
-    ('FG3',  0.300, 0.230,  462.818,  4.887,  3.876, 'edge_y'),
+    ('FG1',  0.300, 0.230,  462.818,  4.887,  3.876, 'corner'),
+    ('FG3',  0.300, 0.230,  462.818,  4.887,  3.876, 'corner'),
     ('FG4',  0.450, 0.380,  833.711,  4.407, 23.668, 'edge_x'),
     ('FG5',  0.450, 0.380,  833.711,  4.407, 23.668, 'edge_x'),
     ('FG6',  0.450, 0.380,  855.921,  2.133, 24.356, 'edge_x'),
@@ -104,7 +104,7 @@ FOOTINGS = [
     ('FG9',  0.450, 0.230,  719.579, 23.789,  0.000, 'center'),
     ('FG10', 0.300, 0.230,  272.961,  2.289,  3.661, 'corner'),
 ]
-FG2 = ('FG2', 0.450, 0.380, 1074.345, 16.825, 0.000, 'center')
+FG2 = ('FG2', 0.450, 0.380, 1074.345, 16.825, 0.000, 'edge_y')
 
 # strap map: edge footing -> list of (target, direction, span_cc_m)
 STRAPS = {
@@ -818,13 +818,13 @@ def _generate_reports():
                   f"{r['arrangement']} q={r['qmax_svc']:.0f} frac={r['bp']['fraction']:.2f} "
                   f"strapMaxD={smax*1000:.0f} ok={r['ok_all']}")
 
-    # interior FG2 (concentric) for completeness
+    # FG2 (front/rear EDGE-Y boundary) for completeness
     n2, l2, b2, P1_2, WMx2, WMy2, mode2 = FG2
     r2 = design_pad(n2, l2, b2, P1_2, WMx2, WMy2, mode2, [])
     res.append(r2)
     open(os.path.join(OUT_DIR, f"{n2}.html"), 'w', encoding='utf-8').write(rep(r2))
     if not r2.get('infeasible'):
-        print(f"wrote {n2}: {r2['L']*1000:.0f}x{r2['B']*1000:.0f}x{r2['D']*1000:.0f} center q={r2['qmax_svc']:.0f}")
+        print(f"wrote {n2}: {r2['L']*1000:.0f}x{r2['B']*1000:.0f}x{r2['D']*1000:.0f} {r2['pos']} q={r2['qmax_svc']:.0f}")
 
     # ---- strap schedule --------------------------------------------------------
     sched = []
@@ -875,7 +875,7 @@ def _generate_reports():
     <b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
     <b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
     Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
-    <p>FG1,FG3 = edge Y boundary | FG4,FG5,FG6,FG7 = edge X boundary | FG8,FG10 = corner | FG2,FG9 = interior/concentric.</p>
+    <p>FG1,FG3,FG8,FG10 = corner | FG2,FG9 = edge Y boundary | FG4,FG5,FG6,FG7 = edge X boundary.</p>
     <p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
     IS 1904:2021 Cl 15 and 18. NOT a construction document — qualified engineer sign-off required.</p>
     <table><tr><th>Footing</th><th>Position</th><th>Arrangement</th><th>Pad L×B×D (mm)</th><th>q_max (kN/m²)</th>

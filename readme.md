@@ -466,3 +466,18 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 ### Open items (updated)
 - FG→position classification conflict remains: AGENTS.md lists FG1/FG3/FG8/FG10 corner and FG2/FG9 edge_y; the edge engine now uses FG1/FG3 edge_y, FG8/FG10 corner, FG2/FG9 centre. `generate_final_binder.py` still labels FG9 edge_y (the arrangement is SINGLE PAD either way).
 - Construction issue stays on hold (ISSUE_HOLD) pending surveyed plot-line offsets and the founding-level datum.
+
+## Binder run + parallel-agent assimilation (2026-12-10)
+
+- Ran `struds build fixtures/demo.txt` (P-101/R1): verdict PASS;
+  BINDER-A 21 pp / 19 sheets, BINDER-B 18 pp / 16 sheets under
+  struds-design-automation/out/ (gitignored working output).
+- Assimilated parallel agent work: revised RAJAT VILLA design basis in
+  AGENTS.md (SBC 250 kN/m² NET, 750 mm founding, 7,620 x 15,000 mm plot,
+  FG reclassification via rajat_project.py + RAJAT_FIXED.std + RV-SD-01-R1);
+  new struds modules grouping.py + column_symmetry.py with tests;
+  DXF sheet export (sheet.save_dxf + dispatch.render_dxf); rewritten
+  structcalc_landing.html (pine/gold theme, drawing intake, slab tables,
+  New Project flow); collect_struds_binders.py + output/STRUDS Collections
+  (HTML/DXF binders); app_server /parse + audit fixes; React build base fix.
+- Verified: 58 packaged tests + 18 root tests all pass.
