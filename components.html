@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component Designer | StructCalc</title>
+<meta name="description" content="Design RCC components — staircase, lift well, shear wall and eccentric pad footing — against IS 456. Offline, no build step.">
+<style>
+/* ── Design tokens (shared with the footing calculator) ────────────────────── */
+:root{
+  --font-sans:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --step--1:.78rem; --step-0:.9rem; --step-1:1rem; --step-2:1.18rem; --step-3:1.4rem;
+  --step-4:clamp(1.7rem,3.6vw,2.5rem);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:18px; --space-5:26px; --space-6:38px;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(16,32,48,.08),0 2px 8px rgba(16,32,48,.06);
+  --shadow-2:0 8px 28px rgba(16,32,48,.14);
+  --bg:#eef2f6; --surface:#ffffff; --surface-2:#f4f8f9; --ink:#122a3a; --muted:#546b79;
+  --line:#cfdde4; --line-strong:#b6c9d3;
+  --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#d9f0ec;
+  --good:#1c7a51; --good-soft:#dff3e9; --warn:#9a5b12; --warn-soft:#fbe9cf; --bad:#a5322a; --bad-soft:#f7ddd9;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d151b; --surface:#141f27; --surface-2:#1a2831; --ink:#e7eff3; --muted:#9fb3c0;
+    --line:#26363f; --line-strong:#34474f;
+    --accent:#2dd4bf; --accent-ink:#04201d; --accent-soft:#123833;
+    --good:#5ddba0; --good-soft:#123b2c; --warn:#f0b366; --warn-soft:#3a2a12; --bad:#f29289; --bad-soft:#3a1815;
+    --shadow-1:0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.4);
+    --shadow-2:0 10px 30px rgba(0,0,0,.55);
+  }
+}
+/* ── Base ──────────────────────────────────────────────────────────────────── */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--step-1)/1.55 var(--font-sans)}
+h1,h2,h3,p{margin:0}
+a{color:var(--accent)}
+header{background:var(--surface);border-bottom:3px solid var(--accent);box-shadow:var(--shadow-1)}
+.top{max-width:1260px;margin:auto;padding:0 var(--space-5);display:flex;align-items:center;gap:var(--space-3);min-height:68px;font-weight:750}
+.top small{display:block;font-weight:450;color:var(--muted);margin-top:2px}
+.top a.logo{display:grid;place-items:center;font-size:25px;background:var(--accent-soft);width:39px;height:39px;border-radius:var(--radius-sm);color:var(--accent);text-decoration:none}
+main{max-width:1260px;margin:auto;padding:0 var(--space-5) var(--space-6)}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--space-3);margin:var(--space-5) 0 var(--space-4);flex-wrap:wrap}
+.intro p{margin-top:5px;color:var(--muted)}
+h1{font-size:var(--step-4);letter-spacing:-.03em;line-height:1.08}
+h2{font-size:var(--step-3);letter-spacing:-.02em}
+h3{font-size:var(--step-2)}
+.btn{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:9px 16px;font:inherit;font-weight:750;cursor:pointer}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{cursor:wait;opacity:.6}
+/* ── Layout ────────────────────────────────────────────────────────────────── */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-4)}
+.stack{display:grid;gap:var(--space-4);align-content:start}
+section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4);min-width:0;box-shadow:var(--shadow-1)}
+.sectionHead{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);margin-bottom:var(--space-3);flex-wrap:wrap}
+label,.field{font-size:var(--step-0);font-weight:650}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.field{display:grid;gap:var(--space-2)}
+.entry{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);min-width:0;transition:border-color .12s,box-shadow .12s}
+.entry:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.entry input{width:100%;min-width:0;font:inherit;color:var(--ink);background:transparent;border:0;padding:9px 5px 9px 8px;outline:0}
+.entry small{padding-right:6px;color:var(--muted);white-space:nowrap}
+select{width:100%;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:9px;font:inherit}
+.picker{display:grid;gap:var(--space-2);max-width:420px}
+.note{color:var(--muted);font-size:var(--step-0);line-height:1.5;margin-top:var(--space-3)}
+/* ── Results ───────────────────────────────────────────────────────────────── */
+.pill{border-radius:999px;padding:5px 12px;font-weight:750;font-size:var(--step--1);background:var(--warn-soft);color:var(--warn)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+h3{margin:var(--space-4) 0 var(--space-2)}
+h3:first-of-type{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:var(--step-0)}
+th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);vertical-align:top}
+th:last-child,td:last-child{text-align:right}
+td.ok{color:var(--good);font-weight:700}
+td.no{color:var(--bad);font-weight:700}
+td.k{font-family:var(--font-mono);font-size:var(--step--1)}
+details{margin-top:var(--space-4)}
+details pre{margin:var(--space-3) 0 0;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3);overflow:auto;font-size:var(--step--1);max-height:460px}
+footer{max-width:1260px;margin:auto;padding:var(--space-4) var(--space-5);color:var(--muted);font-size:var(--step--1);border-top:1px solid var(--line)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+@media(max-width:440px){.top,main,footer{padding-inline:var(--space-3)}section{padding:var(--space-3)}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="logo" href="/" aria-label="Back to project review">&#8862;</a>
+    <div>Component Designer<small>Staircase &middot; lift well &middot; shear wall &middot; pad footing &middot; IS 456</small></div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <div>
+      <h1>Component designer</h1>
+      <p>Pick a component, set the inputs, and run the IS 456 design.</p>
+    </div>
+    <button class="btn" id="run">Run design</button>
+  </div>
+
+  <div class="layout">
+    <!-- ── Inputs ─────────────────────────────────────────────────────────── -->
+    <div class="stack">
+      <section>
+        <div class="sectionHead"><h2>Component</h2></div>
+        <label class="picker">Type<select id="component"><option>Loading…</option></select></label>
+        <p class="note" id="blurb">Choose a component to load its inputs.</p>
+      </section>
+      <section>
+        <div class="sectionHead"><h2>Inputs</h2></div>
+        <div class="fields" id="inputs"></div>
+      </section>
+    </div>
+
+    <!-- ── Results ────────────────────────────────────────────────────────── -->
+    <div class="stack">
+      <section>
+        <div class="sectionHead"><h2>Result</h2><span id="status" class="pill" role="status">Not run</span></div>
+        <p class="note" id="hint">Press <strong>Run design</strong> to evaluate the current inputs.</p>
+        <div id="out"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>StructCalc &middot; component designer &middot; no build step, works offline</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ── Field schemas (mirror the Python designer signatures) ─────────────────── */
+const SCHEMA = {
+  eccentric_footing: {
+    blurb: 'Rectangular pad footing under axial load + biaxial moment. A cover-only overhang on a constrained side makes the load genuinely eccentric.',
+    fields: [
+      {key:'P_kN',       label:'Axial load P',    unit:'kN',   value:700},
+      {key:'Mx_kNm',     label:'Moment Mx',       unit:'kN·m', value:7.33},
+      {key:'My_kNm',     label:'Moment My',       unit:'kN·m', value:5.81},
+      {key:'col_x_mm',   label:'Column along X',  unit:'mm',   value:230},
+      {key:'col_y_mm',   label:'Column along Y',  unit:'mm',   value:300},
+      {key:'length_mm',  label:'Pad length L',    unit:'mm',   value:2500},
+      {key:'width_mm',   label:'Pad width B',     unit:'mm',   value:2500},
+      {key:'depth_mm',   label:'Pad depth D',     unit:'mm',   value:650},
+      {key:'net_sbc_kpa',label:'Net SBC',         unit:'kPa',  value:250},
+      {key:'df_mm',      label:'Founding depth',  unit:'mm',   value:750},
+      {key:'position',   label:'Position',        select:['center','edge_x','edge_y','corner'], value:'center'},
+    ],
+  },
+  staircase: {
+    blurb: 'Dog-legged RCC staircase — one-way waist slab (end-restrained) plus the mid-landing slab.',
+    fields: [
+      {key:'floor_to_floor_m',label:'Floor height',  unit:'m',    value:3.30},
+      {key:'riser_mm',        label:'Riser',          unit:'mm',   value:150},
+      {key:'tread_mm',        label:'Tread',          unit:'mm',   value:300},
+      {key:'flight_width_m',  label:'Flight width',   unit:'m',    value:1.20},
+      {key:'waist_mm',        label:'Waist (start)',  unit:'mm',   value:150},
+      {key:'landing_thk_mm',  label:'Landing depth',  unit:'mm',   value:150},
+      {key:'live_kNm2',       label:'Live load',      unit:'kN/m²',value:3.0},
+      {key:'finish_kNm2',     label:'Finish load',    unit:'kN/m²',value:0.6},
+    ],
+  },
+  lift_well: {
+    blurb: 'RCC lift shaft — four shear-wall panels carrying self-weight plus machine/car/counterweight, and a pit base slab.',
+    fields: [
+      {key:'clear_x_mm',       label:'Clear X',        unit:'mm',  value:1800},
+      {key:'clear_y_mm',       label:'Clear Y',        unit:'mm',  value:1800},
+      {key:'wall_mm',          label:'Wall thickness', unit:'mm',  value:200},
+      {key:'floor_height_mm',  label:'Floor height',   unit:'mm',  value:3300},
+      {key:'levels',           label:'Levels',         unit:'',    value:2},
+      {key:'rated_load_kg',    label:'Rated load',     unit:'kg',  value:544},
+      {key:'car_kg',           label:'Car mass',       unit:'kg',  value:700},
+      {key:'counterweight_kg', label:'Counterweight',  unit:'kg',  value:950},
+      {key:'machine_kg',       label:'Machine mass',   unit:'kg',  value:500},
+      {key:'seismic_coeff',    label:'Seismic coeff',  unit:'',    value:0.10},
+      {key:'lift_factor',      label:'Load factor',    unit:'',    value:1.5},
+      {key:'base_thickness_mm',label:'Base slab depth',unit:'mm',  value:250},
+    ],
+  },
+  shear_wall: {
+    blurb: 'Rectangular shear-wall panel per IS 456 Cl 32 — minimum thickness, in-plane shear and boundary-element trigger.',
+    fields: [
+      {key:'thickness_mm',   label:'Thickness',   unit:'mm',   value:200},
+      {key:'wall_length_mm', label:'Length',      unit:'mm',   value:1800},
+      {key:'wall_height_mm', label:'Height',      unit:'mm',   value:3300},
+      {key:'Pu_kN',          label:'Axial Pu',    unit:'kN',   value:0},
+      {key:'Mu_kNm',         label:'Moment Mu',   unit:'kN·m', value:0},
+      {key:'Vu_kN',          label:'Shear Vu',    unit:'kN',   value:0},
+    ],
+  },
+};
+
+/* ── Build the input form ──────────────────────────────────────────────────── */
+const values = {};
+function renderFields(){
+  const spec = SCHEMA[$('component').value];
+  const host = $('inputs');
+  host.replaceChildren();
+  values[$('component').value] = values[$('component').value] || {};
+  for (const f of spec.fields){
+    const store = values[$('component').value];
+    if (store[f.key] === undefined) store[f.key] = f.value;
+    const lab = document.createElement('label');
+    lab.className = 'field';
+    const cap = document.createElement('span');
+    cap.textContent = f.label;
+    lab.appendChild(cap);
+    if (f.select){
+      const sel = document.createElement('select');
+      for (const opt of f.select){
+        const o = document.createElement('option');
+        o.value = opt; o.textContent = opt;
+        sel.appendChild(o);
+      }
+      sel.value = store[f.key];
+      sel.addEventListener('change', () => { store[f.key] = sel.value; });
+      lab.appendChild(sel);
+    } else {
+      const entry = document.createElement('span');
+      entry.className = 'entry';
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.step = 'any'; inp.value = store[f.key];
+      inp.addEventListener('input', () => { store[f.key] = inp.value === '' ? undefined : Number(inp.value); });
+      const sm = document.createElement('small');
+      sm.textContent = f.unit || '';
+      entry.append(inp, sm);
+      lab.appendChild(entry);
+    }
+    host.appendChild(lab);
+  }
+}
+
+/* ── Run the design ────────────────────────────────────────────────────────── */
+function fmt(v){
+  if (typeof v === 'boolean') return v ? 'OK' : 'FAIL';
+  if (typeof v === 'number' && Number.isFinite(v)) return String(Number(v.toFixed(3)));
+  if (v && typeof v === 'object') return JSON.stringify(v);
+  return String(v ?? '—');
+}
+function table(obj){
+  const t = document.createElement('table');
+  const tb = document.createElement('tbody');
+  for (const [k, v] of Object.entries(obj)){
+    const tr = document.createElement('tr');
+    const kd = document.createElement('td'); kd.className = 'k'; kd.textContent = k;
+    const vd = document.createElement('td');
+    vd.textContent = fmt(v);
+    if (typeof v === 'boolean') vd.className = v ? 'ok' : 'no';
+    tr.append(kd, vd); tb.appendChild(tr);
+  }
+  t.appendChild(tb);
+  return t;
+}
+function render(result){
+  const out = $('out');
+  out.replaceChildren();
+  const pill = $('status');
+  const ok = result && result.feasible === true;
+  pill.textContent = result?.feasible === undefined ? 'Done' : (ok ? 'Feasible' : 'Needs revision');
+  pill.className = 'pill' + (result?.feasible === undefined ? '' : (ok ? ' good' : ' bad'));
+  $('hint').hidden = true;
+  const order = ['type', 'checks', 'geometry', 'loads'];
+  for (const key of order){
+    if (!(key in result)) continue;
+    if (key === 'type'){ const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Type: ' + result.type; out.appendChild(p); continue; }
+    const h = document.createElement('h3'); h.textContent = key[0].toUpperCase() + key.slice(1);
+    out.appendChild(h); out.appendChild(table(result[key]));
+  }
+  const det = document.createElement('details');
+  const sum = document.createElement('summary'); sum.textContent = 'Full result (JSON)';
+  const pre = document.createElement('pre'); pre.textContent = JSON.stringify(result, null, 2);
+  det.append(sum, pre); out.appendChild(det);
+}
+async function run(){
+  const name = $('component').value;
+  const body = Object.fromEntries(Object.entries(values[name] || {})
+    .filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  $('run').disabled = true;
+  $('status').textContent = 'Running…';
+  $('status').className = 'pill';
+  try {
+    const res = await fetch('/component/' + encodeURIComponent(name), {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Design failed');
+    render(data);
+  } catch (error) {
+    $('out').replaceChildren();
+    $('hint').hidden = false; $('hint').textContent = error.message;
+    $('status').textContent = 'Error'; $('status').className = 'pill bad';
+  } finally { $('run').disabled = false; }
+}
+
+/* ── Wiring ────────────────────────────────────────────────────────────────── */
+$('component').addEventListener('change', () => {
+  const name = $('component').value;
+  $('blurb').textContent = SCHEMA[name]?.blurb || 'Set the inputs and run the design.';
+  renderFields();
+  $('out').replaceChildren();
+  $('hint').hidden = false; $('hint').textContent = 'Press Run design to evaluate the current inputs.';
+  $('status').textContent = 'Not run'; $('status').className = 'pill';
+});
+$('run').addEventListener('click', run);
+
+(async function init(){
+  const sel = $('component');
+  try {
+    const list = await (await fetch('/components')).json();
+    const names = Object.keys(list);
+    sel.replaceChildren();
+    for (const name of names){
+      const o = document.createElement('option');
+      o.value = name; o.textContent = SCHEMA[name]?.blurb ? name.replace(/_/g, ' ') : name;
+      sel.appendChild(o);
+    }
+    if (!names.length) throw new Error('No components registered');
+  } catch (error) {
+    sel.replaceChildren();
+    const o = document.createElement('option'); o.textContent = 'Unavailable'; sel.appendChild(o);
+    $('blurb').textContent = 'Component list unavailable. ' + error.message;
+    return;
+  }
+  $('blurb').textContent = SCHEMA[sel.value]?.blurb || '';
+  renderFields();
+  run();
+})();
+</script>
+</body>
+</html>

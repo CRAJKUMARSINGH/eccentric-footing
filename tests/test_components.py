@@ -89,3 +89,13 @@ def test_staad_preflight_route_is_offline():
     report = response.json
     assert report["prog_id"] == "StaadPro.OpenSTAAD"
     assert "model_exists" in report and "joints" in report
+
+
+def test_designer_page_and_landing_link():
+    import app_server
+    client = app_server.app.test_client()
+    page = client.get("/design/")
+    assert page.status_code == 200
+    assert b"Component designer" in page.data
+    assert b"/component/" in page.data
+    assert b"/design/" in client.get("/").data

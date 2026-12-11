@@ -47,6 +47,11 @@ def calculator():
     return send_from_directory(str(BASE), "footing_calculator.html")
 
 
+@app.get("/design/")
+def design():
+    return send_from_directory(str(BASE), "components.html")
+
+
 @app.get("/drafting")
 def drafting():
     return send_from_directory(BASE, "pdf_drafting.html")

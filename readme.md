@@ -514,3 +514,17 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - Gitignored `_staad_probe/` (local probe artefact) and guarded the
   `footing_calculator.html` plan draw when the pressure result is null.
 
+## Session update — component designer UI (2026-12-11)
+
+- Added `components.html` and `GET /design/` so the lift well, staircase, shear
+  wall and eccentric pad footing can be **designed in the app** (not just the
+  API). The page lists components from `GET /components`, renders a per-component
+  input form (schema mirrors the Python signatures) and posts to
+  `POST /component/<name>`, showing a feasible/needs-revision pill, the checks,
+  geometry and loads tables, and the full JSON.
+- Vanilla HTML/CSS/JS, no build step, dark-mode aware, matching the footing
+  calculator styling. Added a "Component designer" link to the landing nav.
+- `tests/test_components.py`: added a `/design/` page + landing-link test.
+  `python -m pytest -q` → 31 passed.
+
+
