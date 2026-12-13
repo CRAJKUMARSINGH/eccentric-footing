@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import os
 from io import BytesIO
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -61,7 +62,9 @@ class Sheet:
         if not self.landscape:
             w, h = h, w
         self.w, self.h = w, h
-        self.fig = plt.figure(figsize=(w / 25.4, h / 25.4), dpi=300)
+        # Agg allocates a full raster canvas to measure bounds, even for vector PDFs.
+        dpi = int(os.environ.get("STRUDS_DPI", "150"))
+        self.fig = plt.figure(figsize=(w / 25.4, h / 25.4), dpi=dpi)
         self.ax = self.fig.add_axes((0, 0, 1, 1))
         self.ax.set_xlim(0, w)
         self.ax.set_ylim(0, h)
