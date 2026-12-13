@@ -425,8 +425,18 @@ function drawPlan(L, W, result){
 
   /* resultant location */
   if (result && Number.isFinite(result.ex) && Number.isFinite(result.ey)){
-    const rx = px(result.ex), ry = py(result.ey);
-    root.appendChild(svg('circle', {cx:rx, cy:ry, r:7, fill:'#bf4b2a', stroke:'#fff', 'stroke-width':2}));
+    const dx = result.ex * scale, dy = -result.ey * scale;
+    // Keep far-off resultants visible at the plan edge along their true bearing.
+    const fit = Math.min(1, 308 / Math.abs(dx), 130 / Math.abs(dy));
+    const rx = cx + dx * fit, ry = cy + dy * fit;
+    if (fit < 1) {
+      root.appendChild(svg('line', {x1:cx, y1:cy, x2:rx, y2:ry,
+        stroke:'#bf4b2a', 'stroke-dasharray':'5 4'}));
+    }
+    const marker = svg('circle', {cx:rx, cy:ry, r:7, fill:'#bf4b2a', stroke:'#fff', 'stroke-width':2});
+    marker.appendChild(svg('title', {}, 'Resultant X ' + nf(result.ex,3) + ' m, Y ' +
+      nf(result.ey,3) + ' m' + (fit < 1 ? ' (outside view)' : '')));
+    root.appendChild(marker);
   }
 
   /* dimensions */
@@ -447,8 +457,8 @@ function drawPlan(L, W, result){
     root.appendChild(svg('polygon',
       {points:`${cx-halfBase},${baseY} ${cx-halfBase},${yL} ${cx+halfBase},${yR} ${cx+halfBase},${baseY}`,
        fill:'var(--soil)', 'fill-opacity':.45, stroke:'var(--soil)', 'stroke-width':1.5}));
-    root.appendChild(svg('text', {x:cx-halfBase-6, y:yL, 'text-anchor':'end', 'font-size':11.5, fill:'var(--muted)'}, `${nf(qL,1)} kPa`));
-    root.appendChild(svg('text', {x:cx+halfBase+6, y:yR, 'text-anchor':'start', 'font-size':11.5, fill:'var(--muted)'}, `${nf(qR,1)} kPa`));
+    root.appendChild(svg('text', {x:cx-halfBase+5, y:yL-5, 'text-anchor':'start', 'font-size':11.5, fill:'var(--muted)'}, `${nf(qL,1)} kPa`));
+    root.appendChild(svg('text', {x:cx+halfBase-5, y:yR-5, 'text-anchor':'end', 'font-size':11.5, fill:'var(--muted)'}, `${nf(qR,1)} kPa`));
   } else {
     root.appendChild(svg('text', {x:cx, y:capY, 'text-anchor':'middle', 'font-size':12, fill:'var(--muted)'}, 'pressure diagram appears for a valid footing'));
   }
