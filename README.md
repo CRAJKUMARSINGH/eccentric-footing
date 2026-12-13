@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-13 23:56 — Func Eccentricity W0–W4 applied to `src/struds/`
+**Last updated:** 2026-12-14 — Func Eccentricity W0–W4 committed + pushed (`7f579f0`)
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -699,3 +699,10 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - **Tree decision:** `src/struds/` canonical; `struds-design-automation/FROZEN.md` marker added.
 - **Tests:** `test_qty.py`/`test_tables.py`/`test_is456.py` → 31 passed; `test_bearing_status.py` → 13 passed. Full suite 96 passed / 12 pre-existing `app_server` route failures (unchanged, = spec's deferred W6.5).
 - **Doc deviations corrected:** `Qty` unit exponents made physically consistent; `tau_c` callers beyond `eccentric_footing.py` fixed; two W4 test values (`depth_mm` 80→50 so the guard trips; `My_kNm` 180→250 so the solver path is entered) reconciled to their stated intent.
+
+## Session update — W0–W4 commit + push (2026-12-14)
+
+- Committed the W0–W4 work plus the accumulated session backlog as one commit (amended to fold in the mirrored session log): `7f579f0` — "feat: Func Eccentricity W0-W4 + accumulated session backlog".
+- Pushed `master -> origin/master` (`584a3cb..7f579f0`); then fast-forwarded `origin/main` to match (`1d85ab0..7f579f0`) so the two branches stay identical per the workspace rule.
+- Working tree clean; `creat.md`/`readme.md` are byte-identical mirrors.
+- Next per spec: W5, the iterator/sizing controller consuming `governing` and `_REASONS`.

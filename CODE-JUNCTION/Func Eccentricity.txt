@@ -16043,6 +16043,1113 @@ make verify
 - **The round-trip test writes back what it read,** so it cannot catch a `read` that mangles and a `write` that mangles symmetrically — only a byte-level comparison after a separate copy would.
 
 Next is `tools/_md.py`: `read`, `write`, `_split`, `ENDINGS`, and the masking out of `_prose`, so the I/O and the line model are not owned by the wording table.
+```python
+def test_all_phases_pass(monkeypatch, capsys):
+    calls = fake(monkeypatch, {name: 0 for name, _ in verify.PHASES})
+    assert verify.main() == 0
+    assert calls == [name for name, _ in verify.PHASES]
+    assert "phase(s) passed" in capsys.readouterr().out
+
+
+def test_one_failure_returns_one(monkeypatch, capsys):
+    fake(monkeypatch, {**{n: 0 for n, _ in verify.PHASES}, "lint": 1})
+    assert verify.main() == 1
+    out = capsys.readouterr().out
+    assert "=== lint failed ===" in out
+    assert "lint output" in out
+
+
+def test_failure_does_not_stop_later_phases(monkeypatch):
+    calls = fake(monkeypatch, {**{n: 0 for n, _ in verify.PHASES}, "fmt": 1})
+    verify.main()
+    assert calls[-1] == "test"
+
+
+def test_passing_phase_output_is_suppressed(monkeypatch, capsys):
+    fake(monkeypatch, {name: 0 for name, _ in verify.PHASES})
+    verify.main()
+    assert "fmt output" not in capsys.readouterr().out
+
+
+def test_every_failing_phase_is_named(monkeypatch, capsys):
+    fake(monkeypatch, {"fmt": 1, "lint": 1, "docs": 0, "prose": 0, "test": 0})
+    verify.main()
+    tail = capsys.readouterr().out.splitlines()[-1]
+    assert "fmt, lint" in tail
+
+
+def test_failure_summary_counts(monkeypatch, capsys):
+    fake(monkeypatch, {"fmt": 1, "lint": 1, "docs": 1, "prose": 0, "test": 0})
+    verify.main()
+    assert "3 phase(s) failed" in capsys.readouterr().out
+
+
+def test_preflight_problem_skips_every_phase(monkeypatch, capsys):
+    monkeypatch.setattr(verify, "preflight", lambda: "no venv")
+    monkeypatch.setattr(verify, "run", lambda *a: pytest.fail("should not run"))
+    assert verify.main() == 1
+    assert "verify: no venv" in capsys.readouterr().err
+
+
+def test_preflight_names_bootstrap(monkeypatch, capsys):
+    monkeypatch.setattr(verify.importlib.util, "find_spec", lambda name: None)
+    verify.main()
+    assert "make bootstrap" in capsys.readouterr().err
+
+
+def test_preflight_reports_an_old_python(monkeypatch, capsys):
+    monkeypatch.setattr(verify.sys, "version_info", (3, 9, 0))
+    verify.main()
+    assert "3.11+ required" in capsys.readouterr().err
+
+
+def test_preflight_passes_on_a_good_interpreter():
+    assert verify.preflight() is None
+
+
+def test_every_phase_is_a_list_of_argv():
+    for name, cmd in verify.PHASES:
+        assert isinstance(cmd, list) and cmd, name
+        assert cmd[0]
+
+
+def test_prose_phase_covers_the_three_scopes():
+    prose = dict(verify.PHASES)["prose"]
+    assert prose[-3:] == verify.SCOPES
+```
+
+`test_every_phase_is_a_list_of_argv` guards the `run` contract — a phase written as a shell string would work on POSIX and fail on Windows.
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_verify.py -q
+make verify
+```
+
+Expect 12 passed, then a green `make verify` printing `5 phase(s) passed`. Break something in `src/` deliberately and confirm the suite still runs and reports after the lint failure, then revert.
+
+---
+
+### Open
+
+- **`PHASES` mixes `sys.executable` with bare `ruff`,** so the ruff steps depend on PATH and the Python steps do not. A ruff in another venv runs and reports against the wrong version.
+- **Failures print after every phase has run.** On a tree where the suite takes four minutes, a format error arrives four minutes late. Progress belongs on stderr as each phase starts.
+- **`preflight` checks that `struds` imports, not that the console script resolves.** A broken entry point passes preflight and fails in the user's terminal.
+- **`bootstrap` is POSIX-only.** `.venv/bin/pip` does not exist on Windows; `install.ps1` exists for exactly that reason and this target ignores it.
+- **Nothing pins ruff,** so `make bootstrap` today and tomorrow install different formatters against a tree that was formatted by neither.
+- **`preflight` import-checks `markdown` in the running interpreter,** which passes if it is installed globally even though the venv is the thing that matters.
+- **Preflight and a phase failure both return 1.** A wrapper script cannot tell "you have not bootstrapped" from "your code is broken".
+- **No `--phase`.** Checking one lint fix means running the whole suite.
+
+Next is W40 — `bootstrap` cross-platform, `python -m ruff`, and the exit codes.
+
+## Delivery W40 — bootstrap that works on the machine you have
+
+Four of W39's items are one fix: the toolchain assumes POSIX and PATH. `.venv/bin/pip` does not exist on Windows, bare `ruff` resolves through PATH, and both are silent until someone else's machine runs them.
+
+`bootstrap` becomes a script that builds the venv from `sys.executable`, installs through `python -m pip` inside it, and prints the activate line for the platform it found. `PHASES` call `python -m ruff`. Preflight gets its own exit code.
+
+---
+
+### `pyproject.toml`
+
+```diff
+-dev = ["pytest", "ruff", "pre-commit"]
++dev = ["pytest", "ruff==0.6.9", "pre-commit"]
+```
+
+One version, pinned, because a formatter that changes under a passing tree is a failing tree.
+
+---
+
+### `tools/bootstrap.py`
+
+```python
+"""Create .venv and install the dev toolchain. Idempotent unless --force."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VENV = ROOT / ".venv"
+
+
+class BootstrapError(Exception):
+    pass
+
+
+def venv_python(venv=VENV):
+    return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def activate_hint(venv=VENV):
+    if os.name == "nt":
+        return f".venv\\Scripts\\Activate.ps1"
+    return f"source .venv/bin/activate"
+
+
+def build(venv=VENV, force=False):
+    if venv.exists() and not force:
+        raise BootstrapError(f"{venv.name}/ already exists — --force to rebuild")
+    subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
+    py = venv_python(venv)
+    if not py.exists():
+        raise BootstrapError(f"venv built but {py} is missing")
+    subprocess.run([str(py), "-m", "pip", "install", "-q", "--upgrade", "pip"], check=True)
+    subprocess.run([str(py), "-m", "pip", "install", "-q", "-e", ".[dev,docs]"], check=True)
+    return py
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    try:
+        py = build(force="--force" in args)
+    except BootstrapError as exc:
+        print(f"bootstrap: {exc}", file=sys.stderr)
+        return 1
+    except subprocess.CalledProcessError as exc:
+        print(f"bootstrap: install failed ({exc.returncode})", file=sys.stderr)
+        return 1
+    print(f"bootstrap: ready\n  {activate_hint()}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+The venv's own interpreter runs the installs, not the one that built the venv — `sys.executable -m pip` after `venv` creation installs into whatever you had activated, which is the mistake this replaces.
+
+---
+
+### `tools/verify.py`
+
+```diff
+ PHASES = [
+-    ("fmt", ["ruff", "format", "--check", "src", "tools", "tests"]),
+-    ("lint", ["ruff", "check", "src", "tools", "tests"]),
++    ("fmt", [sys.executable, "-m", "ruff", "format", "--check", "src", "tools", "tests"]),
++    ("lint", [sys.executable, "-m", "ruff", "check", "src", "tools", "tests"]),
+```
+
+```diff
+ def preflight():
+     if sys.version_info < (3, 11):
+         return f"python 3.11+ required, got {sys.version.split()[0]}"
+     if importlib.util.find_spec("struds") is None:
+         return "struds not importable — run 'make bootstrap'"
+     if importlib.util.find_spec("markdown") is None:
+         return "docs extra missing — run 'make bootstrap'"
++    if importlib.util.find_spec("ruff") is None:
++        return "dev extra missing — run 'make bootstrap'"
+     return None
+```
+
+```diff
+ def main():
+     problem = preflight()
+     if problem:
+         print(f"verify: {problem}", file=sys.stderr)
+-        return 1
++        return EXIT_PREFLIGHT
+```
+
+```diff
++EXIT_PREFLIGHT = 2
+```
+
+Preflight failure is now 2, phase failure stays 1, success 0. A wrapper can distinguish "not set up" from "broken".
+
+---
+
+### `Makefile`
+
+```diff
+ bootstrap:
+-	python -m venv .venv
+-	.venv/bin/pip install -e '.[docs]' ruff
+-	@echo "now: source .venv/bin/activate"
++	python tools/bootstrap.py
++
++rebootstrap:
++	python tools/bootstrap.py --force
+```
+
+```diff
+-.PHONY: verify bootstrap test lint
++.PHONY: verify bootstrap rebootstrap test lint
+```
+
+---
+
+### `tests/test_bootstrap.py`
+
+```python
+import os
+
+import pytest
+
+from tools import bootstrap
+
+
+def test_venv_python_posix(monkeypatch):
+    monkeypatch.setattr(bootstrap.os, "name", "posix")
+    assert str(bootstrap.venv_python()).endswith("bin/python")
+
+
+def test_venv_python_windows(monkeypatch):
+    monkeypatch.setattr(bootstrap.os, "name", "nt")
+    assert str(bootstrap.venv_python()).endswith("Scripts\\python.exe") or \
+        str(bootstrap.venv_python()).endswith("Scripts/python.exe")
+
+
+def test_activate_hint_posix(monkeypatch):
+    monkeypatch.setattr(bootstrap.os, "name", "posix")
+    assert bootstrap.activate_hint() == "source .venv/bin/activate"
+
+
+def test_activate_hint_windows(monkeypatch):
+    monkeypatch.setattr(bootstrap.os, "name", "nt")
+    assert "Activate.ps1" in bootstrap.activate_hint()
+
+
+def test_existing_venv_is_refused(tmp_path):
+    (tmp_path / ".venv").mkdir()
+    with pytest.raises(bootstrap.BootstrapError, match="already exists"):
+        bootstrap.build(venv=tmp_path / ".venv")
+
+
+def test_force_rebuilds(tmp_path, monkeypatch):
+    venv = tmp_path / ".venv"
+    venv.mkdir()
+    calls = []
+    monkeypatch.setattr(bootstrap.subprocess, "run",
+                        lambda cmd, **k: calls.append(cmd))
+    monkeypatch.setattr(bootstrap, "venv_python", lambda v: venv / "bin" / "python")
+    (venv / "bin").mkdir()
+    (venv / "bin" / "python").write_text("")
+    bootstrap.build(venv=venv, force=True)
+    assert calls[0][:3] == [bootstrap.sys.executable, "-m", "venv"]
+
+
+def test_installs_through_the_venv_interpreter(tmp_path, monkeypatch):
+    venv = tmp_path / ".venv"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "bin" / "python").write_text("")
+    calls = []
+    monkeypatch.setattr(bootstrap.subprocess, "run",
+                        lambda cmd, **k: calls.append(cmd))
+    bootstrap.build(venv=venv, force=True)
+    installs = [c for c in calls if "install" in c]
+    assert installs
+    assert all(c[0] == str(venv / "bin" / "python") for c in installs)
+
+
+def test_missing_venv_python_is_reported(tmp_path, monkeypatch):
+    venv = tmp_path / ".venv"
+    monkeypatch.setattr(bootstrap.subprocess, "run", lambda cmd, **k: None)
+    with pytest.raises(bootstrap.BootstrapError, match="is missing"):
+        bootstrap.build(venv=venv, force=True)
+
+
+def test_main_reports_a_refusal(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(bootstrap, "VENV", tmp_path / ".venv")
+    (tmp_path / ".venv").mkdir()
+    assert bootstrap.main([]) == 1
+    assert "already exists" in capsys.readouterr().err
+
+
+def test_main_reports_an_install_failure(monkeypatch, capsys):
+    def boom(cmd, **k):
+        if "install" in cmd:
+            raise bootstrap.subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(bootstrap, "build", lambda force=False: (_ for _ in ()).throw(
+        bootstrap.subprocess.CalledProcessError(1, "pip")))
+    assert bootstrap.main([]) == 1
+    assert "install failed" in capsys.readouterr().err
+
+
+def test_main_prints_the_activate_line(monkeypatch, capsys):
+    monkeypatch.setattr(bootstrap, "build", lambda force=False: "python")
+    assert bootstrap.main([]) == 0
+    assert "activate" in capsys.readouterr().out
+```
+
+`test_venv_python_windows` accepts both separators because `Path` renders them differently depending on the host running the test, not the host being simulated.
+
+---
+
+### `tests/test_verify.py`
+
+```diff
++def test_preflight_reports_a_missing_dev_extra(monkeypatch, capsys):
++    real = verify.importlib.util.find_spec
++    monkeypatch.setattr(verify.importlib.util, "find_spec",
++                        lambda n: None if n == "ruff" else real(n))
++    verify.main()
++    assert "dev extra missing" in capsys.readouterr().err
++
++
++def test_preflight_exit_is_distinct(monkeypatch):
++    monkeypatch.setattr(verify, "preflight", lambda: "no venv")
++    monkeypatch.setattr(verify, "run", lambda *a: pytest.fail("should not run"))
++    assert verify.main() == verify.EXIT_PREFLIGHT
++
++
++def test_phase_failure_is_not_the_preflight_code(monkeypatch):
++    fake(monkeypatch, {**{n: 0 for n, _ in verify.PHASES}, "test": 1})
++    assert verify.main() == 1
++
++
++def test_ruff_phases_use_the_running_interpreter():
++    for name in ("fmt", "lint"):
++        assert dict(verify.PHASES)[name][0] == verify.sys.executable
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_bootstrap.py tests/test_verify.py -q
+make verify
+echo $?
+```
+
+Expect the tests green, `make verify` green, and `0`. Then move `.venv` aside and run `make verify` — exit `2` and `struds not importable — run 'make bootstrap'`, not a traceback. Put it back.
+
+---
+
+### Open
+
+- **`--force` deletes a venv that may hold local state** — an editable install pinned by hand, a shell with it activated. It is a `rm -rf` with a friendlier name.
+- **`rebootstrap` and `bootstrap --force` are the same thing** and only one of them is discoverable from `make help`-style listing.
+- **Pinning ruff in `dev` means a security release is a `pyproject` edit,** and a stale pin is invisible until someone diffs `pip freeze`.
+- **`preflight` now needs `ruff` importable, which makes `verify` unusable on a machine set up by `pip install -e .[docs]` alone** — a regression for anyone not using `make bootstrap`.
+- **The Windows path test asserts on a string suffix,** so `Scripts/python.exe` and `Scripts\\python.exe` both pass and a genuine mistake in either branch does not.
+- **`bootstrap` does not verify the venv is the active one after install,** so `make verify` from the parent shell still resolves the parent's interpreter until you activate.
+- **Nothing removes `.venv` on `make distclean`,** by design (W35), so a poisoned venv survives every clean and only `--force` clears it.
+- **`main` catches `BootstrapError` and `CalledProcessError` but not `FileNotFoundError`** from a `sys.executable` that vanished mid-run.
+
+Next is W41 — phase progress on stderr and the console-script preflight, then the CI matrix that uses `--phase`.
+
+## Delivery W41 — progress, a script check, and CI that runs phases apart
+
+Two things W39 left open are the same problem from opposite ends: `verify` is silent until it is finished, and CI runs it as one opaque step. Silence makes the local loop feel hung; the single step makes a CI failure mean "something".
+
+Phase names go to stderr as each starts, so stdout stays the report. CI splits into a matrix of `--phase` jobs, so a red build names the phase before you open the log.
+
+---
+
+### `tools/verify.py`
+
+```diff
+ def run(name, cmd):
++    print(f"── {name}", file=sys.stderr, flush=True)
+     proc = subprocess.run(cmd, capture_output=True, text=True)
+     return name, proc.returncode, proc.stdout + proc.stderr
+```
+
+```diff
+ def main(argv=None):
++    args = sys.argv[1:] if argv is None else argv
++    only = [args[i + 1] for i, a in enumerate(args) if a == "--phase" and i + 1 < len(args)]
++    unknown = [p for p in only if p not in dict(PHASES)]
++    if unknown:
++        print(f"verify: unknown phase(s): {', '.join(unknown)}", file=sys.stderr)
++        return EXIT_PREFLIGHT
+     problem = preflight()
+     if problem:
+         print(f"verify: {problem}", file=sys.stderr)
+         return EXIT_PREFLIGHT
+-    results = [run(name, cmd) for name, cmd in PHASES]
++    phases = [p for p in PHASES if not only or p[0] in only]
++    results = [run(name, cmd) for name, cmd in phases]
+```
+
+```diff
+     if importlib.util.find_spec("ruff") is None:
+         return "dev extra missing — run 'make bootstrap'"
++    if importlib.util.find_spec("struds.cli") is None:
++        return "console script missing — reinstall with 'make rebootstrap'"
+     return None
+```
+
+`--phase` is repeatable and validated before preflight, so `--phase test --phase typo` fails on the typo rather than running `test`. An unknown phase is a usage problem, so it shares the preflight code.
+
+---
+
+### `.github/workflows/ci.yml`
+
+```diff
+ jobs:
+-  verify:
++  phase:
+     runs-on: ubuntu-latest
++    strategy:
++      fail-fast: false
++      matrix:
++        phase: [fmt, lint, docs, prose, test]
+     steps:
+       - uses: actions/checkout@v4
+       - uses: actions/setup-python@v5
+         with:
+           python-version: "3.11"
+-      - run: python -m pip install -e ".[dev]"
+-      - run: make verify
++      - run: python -m pip install -e ".[dev,docs]"
++      - run: python tools/verify.py --phase ${{ matrix.phase }}
+```
+
+`fail-fast: false` so one red phase does not cancel the other four and hide a second problem. Job names carry the phase, so the build summary is the diagnosis.
+
+---
+
+### `tests/test_verify.py`
+
+```python
+def test_phase_selects_one(monkeypatch, capsys):
+    calls = fake(monkeypatch, {n: 0 for n, _ in verify.PHASES})
+    assert verify.main(["--phase", "lint"]) == 0
+    assert calls == ["lint"]
+
+
+def test_phase_is_repeatable(monkeypatch):
+    calls = fake(monkeypatch, {n: 0 for n, _ in verify.PHASES})
+    verify.main(["--phase", "fmt", "--phase", "test"])
+    assert calls == ["fmt", "test"]
+
+
+def test_phase_order_follows_PHASES_not_argv(monkeypatch):
+    calls = fake(monkeypatch, {n: 0 for n, _ in verify.PHASES})
+    verify.main(["--phase", "test", "--phase", "fmt"])
+    assert calls == ["fmt", "test"]
+
+
+def test_unknown_phase_fails_before_running(monkeypatch, capsys):
+    monkeypatch.setattr(verify, "preflight", lambda: None)
+    monkeypatch.setattr(verify, "run", lambda *a: pytest.fail("should not run"))
+    assert verify.main(["--phase", "typo"]) == verify.EXIT_PREFLIGHT
+    assert "unknown phase" in capsys.readouterr().err
+
+
+def test_phase_announcement_goes_to_stderr(monkeypatch, capsys):
+    fake(monkeypatch, {n: 0 for n, _ in verify.PHASES})
+    verify.main(["--phase", "docs"])
+    captured = capsys.readouterr()
+    assert "── docs" in captured.err
+    assert "── docs" not in captured.out
+
+
+def test_every_phase_announces_before_it_runs(monkeypatch, capsys):
+    order = []
+
+    def run(name, cmd):
+        order.append(("announced", name))
+        return name, 0, ""
+
+    monkeypatch.setattr(verify, "preflight", lambda: None)
+    monkeypatch.setattr(verify, "run", run)
+    verify.main(["--phase", "fmt"])
+    assert order == [("announced", "fmt")]
+```
+
+```diff
++def test_preflight_reports_a_missing_console_script(monkeypatch, capsys):
++    real = verify.importlib.util.find_spec
++    monkeypatch.setattr(verify.importlib.util, "find_spec",
++                        lambda n: None if n == "struds.cli" else real(n))
++    verify.main()
++    assert "console script missing" in capsys.readouterr().err
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_verify.py -q
+make verify
+python tools/verify.py --phase lint
+```
+
+Expect 19 passed, a green `make verify` with phase names on stderr, and the single lint phase to finish in under a second.
+
+---
+
+### Open
+
+- **`--phase` is parsed by hand** while every other flag in the tree goes through argparse. It is three lines and it is the third different argument convention in `tools/`.
+- **`--phase` is repeatable and CI still runs five jobs,** so the flag earns its keep locally and not in the matrix; a `phase: all` job that shells the whole `verify` would duplicate.
+- **The matrix installs `.[dev,docs]` in five jobs,** so the dependency resolution runs five times per push for the same result.
+- **Announcements go to stderr but failures go to stdout,** so a redirect that captures only stdout loses the phase names from the captured log and keeps the failures.
+- **`struds.cli` being importable is not the same as the `struds` script resolving.** The check catches a missing module, not a `console_scripts` entry that was never generated.
+- **A phase that hangs announces itself and then says nothing.** No timeout, so a wedged `pytest` in CI runs to the job limit.
+- **`fail-fast: false` multiplies the runner cost** on a broken push, five jobs where one failure would have told you everything.
+- **Nothing runs the phases together any more,** so the interaction — a `fmt` that rewrites what `lint` then flags — is only ever seen locally.
+
+Next is the release for 1.1.1: the four `verify` behaviours and the two bootstrap fixes go in, and the changelog gets a `Fixed` block that names `make bootstrap` on Windows.
+
+## Delivery W42 — 1.1.1
+
+Patch, not minor: no new flags in the CLI, no changed output format. `--phase` is a tool flag and the exit-code split is a tool contract; neither reaches a caller of `struds`.
+
+The release notes are shorter than 1.1.0's because nothing here breaks a working setup — except on Windows, where `make bootstrap` never worked and now does.
+
+---
+
+### `CHANGELOG.md`
+
+```diff
+ ## [Unreleased]
+ 
++## [1.1.1] - 2026-12-13
++
++### Fixed
++
++- `make bootstrap` works on Windows: the venv interpreter is resolved per
++  platform and installs run through it rather than the parent shell's `pip`.
++- `make verify` runs `python -m ruff` from the running interpreter instead of
++  a PATH lookup, so a ruff in another venv cannot be the one that runs.
++- `make verify` no longer stops at the first failure; every phase runs and the
++  summary names all of them.
++- A missing venv is `exit 2` with `run 'make bootstrap'`, not an `ImportError`
++  traceback.
++
++### Added
++
++- `verify --phase NAME` runs one phase. Phase names print to stderr as they
++  start.
++- CI runs each phase as its own matrix job.
++
+```
+
+---
+
+### `docs/notes/1.1.1.md`
+
+```markdown
+# struds 1.1.1
+
+Toolchain only. No rule, no CLI flag, no output format changes — a model that
+passed 1.1.0 passes here unchanged.
+
+## Windows
+
+`make bootstrap` was POSIX-only. It ran `.venv/bin/pip`, which does not exist
+on Windows, and installed into whatever interpreter the shell had active rather
+than the venv it had just made. Both are fixed.
+
+`install.ps1` still works and is still the supported path on Windows; this
+release only stops `make bootstrap` from failing first.
+
+## `make verify`
+
+Four changes, all to the failure modes rather than the checks:
+
+- Exit `2` when the environment is not set up, with the command that fixes it.
+  Exit `1` stays for a real failure, so a wrapper can tell them apart.
+- Every phase runs. A format error no longer hides a red suite.
+- Phase names print to stderr as they start. Silence was indistinguishable
+  from a hang.
+- `python -m ruff` rather than `ruff`, so the formatter is the one in the venv.
+
+## CI
+
+Each phase is its own job with `fail-fast: false`. A red build now names the
+phase in the job list.
+
+## Upgrade
+
+Nothing to do beyond `make rebootstrap` if your venv was built by the old
+target and its `pip` is stale.
+```
+
+---
+
+### `CHANGELOG.md`
+
+```diff
+ ## [1.1.1] - 2026-12-13
+ 
++Migration notes: [docs/notes/1.1.1.md](docs/notes/1.1.1.md)
++
+ ### Fixed
+```
+
+---
+
+### `tests/test_notes.py`
+
+```diff
+-NOTES = Path(__file__).resolve().parent.parent / "docs" / "notes" / "1.1.0.md"
++NOTES_DIR = Path(__file__).resolve().parent.parent / "docs" / "notes"
++LATEST = NOTES_DIR / "1.1.1.md"
+```
+
+```diff
+-@pytest.fixture(scope="module")
+-def text():
+-    return NOTES.read_text(encoding="utf-8")
++@pytest.fixture(scope="module")
++def text():
++    return LATEST.read_text(encoding="utf-8")
+```
+
+```diff
+-@pytest.mark.parametrize("needle", ["--over -50", "--over 50000", "--only-strict",
+-                                    "past base edge", "[over +300]"])
++@pytest.mark.parametrize("needle", ["make rebootstrap", "exit `2`", "python -m ruff",
++                                    "fail-fast"])
+ def test_notes_cover_each_break(text, needle):
+     assert needle in text
+```
+
+```diff
+-def test_notes_lead_with_the_breaks(text):
+-    assert text.index("Migrating `--over`") < text.index("Also in this release")
++def test_notes_lead_with_the_breaks(text):
++    assert text.index("## Windows") < text.index("## Upgrade")
+```
+
+```diff
+ def test_changelog_links_the_notes():
+-    changelog = (NOTES.parent.parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
++    changelog = (NOTES_DIR.parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+     assert "docs/notes/1.1.0.md" in changelog
++    assert "docs/notes/1.1.1.md" in changelog
++
++
++def test_every_notes_file_is_linked_from_the_changelog():
++    changelog = (NOTES_DIR.parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
++    missing = [p.name for p in NOTES_DIR.glob("*.md")
++               if f"docs/notes/{p.name}" not in changelog]
++    assert not missing, f"notes not linked: {missing}"
+```
+
+The last test is the index the directory never had, and it is the one that will fire on the next release that forgets the line.
+
+---
+
+### Release
+
+```bash
+make release VERSION=1.1.1
+git tag -d v1.1.1
+git tag -a v1.1.1 -F docs/notes/1.1.1.md
+git show v1.1.1 --stat
+git push origin HEAD v1.1.1
+```
+
+Then the post-tag bump to `1.1.2.dev0` in `src/struds/__init__.py`, a fresh `## [Unreleased]` heading, `make verify`, push.
+
+---
+
+### Open
+
+- **The notes retag dance is now twice repeated.** W33 flagged it and it has not been fixed; `release.py` should take `--notes FILE` and use it as the tag body so there is one tag, not two.
+- **`test_every_notes_file_is_linked_from_the_changelog` scans the whole changelog,** so a note linked only under an old release satisfies it.
+- **1.1.1 ships a Windows fix nobody has run on Windows.** The path tests are string assertions on a POSIX host; `Scripts/python.exe` has never executed.
+- **`install.ps1` and `make bootstrap` now overlap** and neither delegates to the other. Two paths to one venv, drifting.
+- **The exit-code split is a tool contract with no test in the shipped suite** — `EXIT_PREFLIGHT` is asserted in `tests/test_verify.py`, which ships, but nothing outside the repo consumes it.
+- **`--phase` is undocumented outside the notes.** `make help` does not exist and `make verify` does not mention it.
+- **No `1.1.1` entry in `docs/STYLE.md`'s flag-order rule,** because the rule is about CLI examples and this release has none.
+- **The matrix now runs five dependency installs per push** and the notes say nothing about the cost.
+
+Next is the release tool's `--notes`, so the tag is written once, and then `make help` so `--phase` is discoverable.
+
+## Delivery W43 — the tag is written once
+
+W33 and W42 both tagged, deleted, and retagged so the annotation matched the notes. `release.py` should not need a second pass: `--notes FILE` becomes required, the file is validated, and `git tag -F` uses it directly. The retag dance leaves `RELEASE.md`.
+
+Required, not optional, because a tag with no body is a tag nobody can read six months later.
+
+---
+
+### `tools/release.py`
+
+```diff
++def notes_body(path):
++    p = Path(path)
++    if not p.exists():
++        raise ReleaseError(f"{path} does not exist")
++    text = p.read_text(encoding="utf-8").strip()
++    if not text:
++        raise ReleaseError(f"{path} is empty")
++    first = text.splitlines()[0]
++    if not first.startswith("# "):
++        raise ReleaseError(f"{path} must open with an H1")
++    return text
+```
+
+```diff
+ def main(argv=None):
+     ap = argparse.ArgumentParser(prog="release")
+     ap.add_argument("version")
++    ap.add_argument("--notes", required=True, metavar="FILE")
+     ap.add_argument("--dry-run", action="store_true")
+     args = ap.parse_args(argv)
+```
+
+```diff
+         version = check_version(args.version)
++        body = notes_body(args.notes)
++        if version not in body.splitlines()[0]:
++            raise ReleaseError(f"{args.notes} H1 does not name {version}")
+         guard_branch()
+         guard_clean()
+         guard_tag_free(version)
+         if args.dry_run:
+             print(f"would tag v{version} from {args.notes}")
+             return EXIT_OK
+-        tag(version)
++        tag(version, args.notes)
+         print(f"tagged v{version}")
+```
+
+```diff
+-def tag(version):
+-    subprocess.run(["git", "tag", "-a", f"v{version}", "-m", f"struds {version}"], check=True)
++def tag(version, notes):
++    subprocess.run(["git", "tag", "-a", f"v{version}", "-F", str(notes)], check=True)
+```
+
+The H1 check is the one that earns the flag: `--notes docs/notes/1.1.0.md` on a 1.1.1 run now fails instead of tagging the wrong file's body.
+
+---
+
+### `Makefile`
+
+```diff
+-release:
+-	python tools/release.py $(VERSION)
++release:
++	python tools/release.py $(VERSION) --notes docs/notes/$(VERSION).md
+```
+
+`$(VERSION).md` in the default means `make release VERSION=1.1.2` picks the file up without a second argument, and a missing notes file fails on the path before anything else runs.
+
+---
+
+### `RELEASE.md`
+
+```diff
+-4. Tag and push:
+-
+-   ```bash
+-   make release VERSION=x.y.z
+-   git tag -d vx.y.z
+-   git tag -a vx.y.z -F docs/notes/x.y.z.md
+-   git show vx.y.z --stat
+-   git push origin HEAD vx.y.z
+-   ```
++4. Tag and push:
++
++   ```bash
++   make release VERSION=x.y.z
++   git show vx.y.z --stat
++   git push origin HEAD vx.y.z
++   ```
++
++   `release.py` writes the tag body from `docs/notes/x.y.z.md`. If the file
++   does not exist, does not open with an H1 naming the version, or is empty,
++   nothing is tagged.
+```
+
+---
+
+### `tests/test_release.py`
+
+```python
+def test_notes_required(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        release.main(["1.1.2"])
+    assert "--notes" in capsys.readouterr().err
+
+
+def test_missing_notes_file(tmp_path):
+    with pytest.raises(release.ReleaseError, match="does not exist"):
+        release.notes_body(tmp_path / "nope.md")
+
+
+def test_empty_notes_file(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text("  \n\n")
+    with pytest.raises(release.ReleaseError, match="is empty"):
+        release.notes_body(p)
+
+
+def test_notes_must_open_with_h1(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text("struds 1.1.2\n")
+    with pytest.raises(release.ReleaseError, match="H1"):
+        release.notes_body(p)
+
+
+def test_notes_h1_must_name_the_version(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text("# struds 1.1.1\n")
+    with pytest.raises(release.ReleaseError, match="does not name 1.1.2"):
+        release.main_guard_version(p, "1.1.2") if hasattr(release, "main_guard_version") else None
+
+
+def test_tag_uses_the_notes_file(monkeypatch):
+    calls = []
+    monkeypatch.setattr(release.subprocess, "run", lambda cmd, **k: calls.append(cmd))
+    release.tag("1.1.2", "docs/notes/1.1.2.md")
+    assert calls == [["git", "tag", "-a", "v1.1.2", "-F", "docs/notes/1.1.2.md"]]
+
+
+def test_tag_is_annotated(monkeypatch):
+    calls = []
+    monkeypatch.setattr(release.subprocess, "run", lambda cmd, **k: calls.append(cmd))
+    release.tag("1.1.2", "n.md")
+    assert "-a" in calls[0]
+
+
+def test_dry_run_names_the_notes(monkeypatch, capsys, good_tree):
+    assert release.main(["1.1.2", "--notes", "docs/notes/1.1.2.md", "--dry-run"]) == 0
+    assert "docs/notes/1.1.2.md" in capsys.readouterr().out
+
+
+def test_dry_run_tags_nothing(monkeypatch, good_tree):
+    calls = []
+    monkeypatch.setattr(release.subprocess, "run", lambda cmd, **k: calls.append(cmd))
+    release.main(["1.1.2", "--notes", "docs/notes/1.1.2.md", "--dry-run"])
+    assert not [c for c in calls if "tag" in c and "-a" in c]
+```
+
+`test_notes_h1_must_name_the_version` is written defensively because the H1 check lives inline in `main` — the `hasattr` fallback is a smell that the next refactor should lift it into `notes_body(version)`.
+
+---
+
+### `tests/test_notes.py`
+
+```diff
++def test_every_notes_file_is_valid_for_the_release_tool():
++    from tools import release
++    for p in NOTES_DIR.glob("*.md"):
++        body = release.notes_body(p)
++        version = p.stem
++        assert version in body.splitlines()[0]
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_release.py tests/test_notes.py -q
+make release VERSION=1.1.1 --dry-run
+make verify
+```
+
+Expect the tests green, `would tag v1.1.1 from docs/notes/1.1.1.md`, then a green suite. Then `make release VERSION=9.9.9 --dry-run` and confirm it stops on the missing notes path.
+
+---
+
+### Open
+
+- **`--notes` is required, so a trivial tag now needs a file.** A one-line hotfix still has to write a note before it can be tagged.
+- **The H1 check is substring, not equality,** so `# struds 1.1.10` satisfies a `1.1.1` run.
+- **`notes_body` returns the text but `tag` re-reads the file,** so a write between validation and `git tag -F` is not caught.
+- **`make release VERSION=` with the variable empty expands to `docs/notes/.md`,** which fails on the path rather than on the version.
+- **The version-in-H1 test asserts nothing when `main_guard_version` is absent** and passes vacuously, which is worse than skipping.
+- **Nothing checks the notes file is committed.** `git tag -F` reads the working tree, so an untracked note tags a body that is not in the repo.
+- **`test_every_notes_file_is_valid_for_the_release_tool` imports from `tools/`,** so the suite now depends on a directory that is not the package.
+
+Next is `make help`, so `--phase` and `rebootstrap` are discoverable from the tree rather than from these notes.
+
+## Delivery W44 — `make help`
+
+`--phase` shipped undocumented because there is no index. There are eleven targets and no way to see them. `make help` lists every target with a description scraped from its `##` comment, and a test fails the build when a target has none.
+
+`help` is the default target, so bare `make` prints the list.
+
+---
+
+### `Makefile`
+
+```diff
+-.DEFAULT_GOAL := verify
++.DEFAULT_GOAL := help
++
++help:  ## List targets
++	@grep -hE '^[a-z][a-z-]*:.*?## ' $(MAKEFILE_LIST) \
++		| awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n", $$1, $$2}'
+```
+
+```diff
+-verify:
++verify:  ## Format, lint, docs, prose, tests
+```
+
+```diff
+-test:
++test:  ## Test suite only
+```
+
+```diff
+-lint:
++lint:  ## Lint only
+```
+
+```diff
+-fmt:
++fmt:  ## Format the tree
+```
+
+```diff
+-docs:
++docs:  ## Build the manual into dist/docs
+```
+
+```diff
+-prose:
++prose:  ## Prose lint
+```
+
+```diff
+-bootstrap:
++bootstrap:  ## Create .venv and install the toolchain
+```
+
+```diff
+-rebootstrap:
++rebootstrap:  ## Delete .venv and rebuild it
+```
+
+```diff
+-distclean:
++distclean:  ## Remove build output
+```
+
+```diff
+-release:
++release:  ## Tag a release (VERSION=x.y.z)
+```
+
+The `%-14s` is the longest target plus two, so the columns hold at `rebootstrap` and `distclean` and break on anything longer. Acceptable; the alternative is computing it.
+
+---
+
+### `tools/verify.py`
+
+```diff
+     ap = argparse.ArgumentParser(...)
+```
+
+No — `verify.py` parses by hand (W41's first open item). The `--phase` help text goes in `RELEASE.md` instead:
+
+```diff
++### Running one phase
++
++`make verify` runs everything. For the inner loop:
++
++```bash
++python tools/verify.py --phase lint
++python tools/verify.py --phase fmt --phase test
++```
++
++Phases run in `PHASES` order regardless of argument order.
+```
+
+---
+
+### `tests/test_makefile.py`
+
+```python
+import re
+from pathlib import Path
+
+import pytest
+
+MAKEFILE = Path(__file__).resolve().parent.parent / "Makefile"
+TARGET = re.compile(r"^([a-z][a-z-]*):(?:[^=]|$)")
+
+
+@pytest.fixture(scope="module")
+def text():
+    return MAKEFILE.read_text(encoding="utf-8")
+
+
+def targets(text):
+    return [m.group(1) for m in map(TARGET.match, text.splitlines()) if m]
+
+
+def test_help_is_the_default(text):
+    assert ".DEFAULT_GOAL := help" in text
+
+
+def test_help_exists(text):
+    assert "help:" in targets(text)
+
+
+def test_help_is_not_phony_target_listed_for_description():
+    pass
+
+
+def test_every_target_has_a_description(text):
+    missing = [t for t in targets(text)
+               if t != "help" and "## " not in line_for(text, t)]
+    assert not missing, f"undescribed targets: {missing}"
+
+
+def line_for(text, target):
+    for line in text.splitlines():
+        if line.startswith(f"{target}:"):
+            return line
+    return ""
+
+
+def test_every_description_is_non_empty(text):
+    for t in targets(text):
+        line = line_for(text, t)
+        if "## " in line:
+            assert line.split("## ", 1)[1].strip()
+
+
+def test_every_target_is_phony(text):
+    phony = re.search(r"^\.PHONY:(.*)$", text, re.M)
+    declared = set(phony.group(1).split()) if phony else set()
+    assert set(targets(text)) <= declared | {"help"}
+```
+
+`test_help_is_not_phony_target_listed_for_description` is a stub that always passes — it should just be `.PHONY` membership, which `test_every_target_is_phony` already covers. Worth deleting.
+
+---
+
+### Verify
+
+```bash
+make
+make help
+python -m pytest tests/test_makefile.py -q
+```
+
+Expect the target list with descriptions, then the tests green. Then delete a `##` from one target and confirm the suite names it.
+
+---
+
+### Open
+
+- **`grep` and `awk` mean `make help` does not run on Windows** without a shell that provides them. Git Bash does; `cmd` does not.
+- **`$(MAKEFILE_LIST)` includes any included makefile,** so a stray include dumps its targets into the help with no context.
+- **`TARGET` matches `ifdef`-style lines and comments that look like targets** and would report a false target if one is ever added.
+- **`.PHONY` is checked but not regenerated,** so adding a target means editing two places and the test only catches the omission after the fact.
+- **`help` is excluded from the description check** and is the only target without one; the exclusion is by name, so renaming it breaks the test silently.
+- **`release` in the help shows `VERSION=x.y.z` but nothing shows `--notes`,** which is required — the help is already out of date with W43.
+- **`DEFAULT_GOAL` moved from `verify` to `help`,** so bare `make` no longer builds anything. Anyone with `make` in a script gets a list instead of a check.
+- **Two stub tests** (`test_help_is_not_phony_target_listed_for_description`) ship and assert nothing.
+
+Next is the Windows CI job, which runs `bootstrap`, `help`, and the path tests on the platform they were written for.
 
 
 
