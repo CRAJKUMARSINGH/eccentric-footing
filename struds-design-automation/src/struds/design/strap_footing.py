@@ -1,0 +1,403 @@
+"""
+Reusable combined/strap footing module.
+
+Covers three arrangements for a boundary column (IS 456:2000 + IS 1904:2021):
+
+A. SINGLE ECCENTRIC PAD — column near edge, footing grows inward.
+   Decision: use when e ≤ L/6 (resultant inside the kern) AND q_max ≤ SBC.
+   Output:   L, B, D, q_max, q_min, contact_fraction, bars inward, bars across.
+
+B. STRAP / GRADE BEAM — strap carries out-of-balance moment to adjacent column.
+   Decision: use when single pad would require e > L/6 OR an impractically long pad.
+   Output:   pad size (uniform pressure), strap section, Mu_strap, bars, stirrups.
+
+C. COMBINED FOOTING — when strap span > 6 m or depth > 1.5 m.
+   Output:   combined pad L×B×D covering both columns, Mu_max, Mu_min, bars.
+
+IS 456 clauses referenced in every output dict:
+  34.1–34.3  footing design
+  31.6       punching shear
+  33.2.4.1   one-way shear
+  26.2.1     development length
+  22, 26.5   strap beam
+  IS 1904:2021  Cl 15 (contact fraction), Cl 18 (gross SBC)
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Literal
+
+# ── material defaults (can be overridden) ────────────────────────────────────
+FCK_DEFAULT = 25        # M25
+FY_DEFAULT  = 415       # Fe415
+BAR_DEFAULT = 16        # T16 footing bars
+STRAP_BAR   = 20        # T20 strap main bars
+COV_DEFAULT = 50        # mm
+OUTER_DEFAULT = 50      # mm boundary overhang (column face on plot edge)
+GC = 25.0               # kN/m³ RC
+GPS = 24.0              # kN/m³ PCC
+GS = 18.0               # kN/m³ soil
+PCC_T = 100             # mm PCC blinding
+PCC_EXT = 150           # mm wider all round
+STRAP_SPAN_MAX = 6_000  # mm — beyond this, recommend combined footing
+STRAP_D_MAX    = 1_500  # mm — beyond this, recommend combined footing
+
+
+# ── data classes ─────────────────────────────────────────────────────────────
+@dataclass(slots=True)
+class PadResult:
+    arrangement: Literal["SINGLE_PAD", "STRAP", "COMBINED"]
+    L: int          # mm
+    B: int          # mm
+    D: int          # mm
+    q_max: float    # kN/m²
+    q_min: float    # kN/m²
+    contact_frac: float
+    bars_inward: str    # e.g. "14-T16@150"
+    bars_across: str
+    d_eff: int          # mm
+    all_ok: bool
+    clauses: list[str] = field(default_factory=list)
+    notes: list[str]   = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class StrapResult:
+    from_mark: str
+    to_mark: str
+    axis: str           # 'x' or 'y'
+    span_mm: int
+    e_mm: int           # eccentricity that the strap carries
+    Mu_kNm: float
+    bw: int             # mm beam width
+    D: int              # mm beam depth
+    n_bars: int
+    bar_dia: int        # mm T20 / T25
+    stirrup_dia: int    # mm
+    stirrup_spc: int    # mm
+    status: str         # OK | REVIEW (long_span) | REVIEW (depth)
+    clauses: list[str]  = field(default_factory=list)
+
+
+# ── helpers ───────────────────────────────────────────────────────────────────
+def _rndup(x: float, step: int = 25) -> int:
+    return math.ceil(x / step) * step
+
+
+def _self_weight(L: int, B: int, D: int, df_mm: int) -> float:
+    """kN — RC pad + PCC + backfill above pad."""
+    rc   = GC   * L/1000 * B/1000 * D/1000
+    pcc  = GPS  * (L/1000 + 2*PCC_EXT/1000) * (B/1000 + 2*PCC_EXT/1000) * PCC_T/1000
+    soil = GS   * L/1000 * B/1000 * max(0, (df_mm - D)/1000)
+    return rc + pcc + soil
+
+
+def _ast(Mu_kNm: float, b_mm: int, d_mm: int, fck: int, fy: int) -> float:
+    """mm² Annex G-1.1."""
+    if Mu_kNm <= 0:
+        return 0.0
+    Mu = Mu_kNm * 1e6
+    disc = 1 - (4.6 * Mu) / (fck * b_mm * d_mm**2)
+    if disc < 0:
+        return 1e9   # over-reinforced sentinel
+    return 0.5 * (fck / fy) * (1 - math.sqrt(disc)) * b_mm * d_mm
+
+
+def _bars(Ast_mm2: float, width_mm: int, dia: int,
+          cov: int = COV_DEFAULT) -> tuple[int, float, int]:
+    """Return (n, Ast_prov, spacing_mm)."""
+    a1 = math.pi * dia**2 / 4
+    n  = max(2, math.ceil(Ast_mm2 / a1))
+    n  = max(n, 2 + math.ceil((width_mm - 2*cov) / 200))
+    spc = (width_mm - 2*cov) / (n - 1) if n > 1 else (width_mm - 2*cov)
+    return n, n * a1, int(min(200, spc))
+
+
+def _tau_c(pt: float) -> float:
+    """IS 456 Table 19 M25 (10% higher than M20)."""
+    TBL = [(0.15,0.29),(0.25,0.36),(0.50,0.49),(0.75,0.57),(1.00,0.64),
+           (1.25,0.70),(1.50,0.74),(1.75,0.78),(2.00,0.82),(2.50,0.86),(3.00,0.86)]
+    if pt <= TBL[0][0]: return TBL[0][1]
+    for (p1,t1),(p2,t2) in zip(TBL, TBL[1:]):
+        if p1 <= pt <= p2:
+            return t1 + (t2-t1)*(pt-p1)/(p2-p1)
+    return TBL[-1][1]
+
+
+# ── ARRANGEMENT A: single eccentric pad ──────────────────────────────────────
+def design_single_pad(
+    col_b: int, col_l: int,
+    P1_kN: float, WMx_kNm: float, WMy_kNm: float,
+    pos: str,                      # 'corner'|'edge_x'|'edge_y'
+    sbc_kPa: float,
+    fck: int = FCK_DEFAULT,
+    fy:  int = FY_DEFAULT,
+    bar: int = BAR_DEFAULT,
+    cov: int = COV_DEFAULT,
+    outer: int = OUTER_DEFAULT,
+    df_mm: int = 1800,
+) -> PadResult:
+    """
+    Size a single eccentric pad for a boundary column.
+    Returns a PadResult with arrangement='SINGLE_PAD'.
+    """
+    from struds.design.strap_footing import (
+        _rndup, _self_weight, _ast, _bars, _tau_c
+    )
+    cb = col_b/1000; cl = col_l/1000; out = outer/1000
+
+    # starting size
+    Af = P1_kN / sbc_kPa
+    if pos == 'corner':
+        L = _rndup(max(math.sqrt(Af)*1.15, cl+2*out+0.4)*1000)
+        B = _rndup(max(math.sqrt(Af)*1.15, cb+2*out+0.4)*1000)
+    elif pos == 'edge_x':
+        B = _rndup(max(math.sqrt(Af*0.9), cb+0.5)*1000)
+        L = _rndup(max(Af/(B/1000), cl+2*out+0.4)*1000)
+    else:  # edge_y
+        L = _rndup(max(math.sqrt(Af*0.9), cl+0.5)*1000)
+        B = _rndup(max(Af/(L/1000), cb+2*out+0.4)*1000)
+
+    # column offsets from pad centroid
+    def xp(L_mm):
+        return L_mm/2 - col_l/2 - outer if 'x' in pos or 'corner' in pos else 0
+
+    def yp(B_mm):
+        return B_mm/2 - col_b/2 - outer if 'y' in pos or 'corner' in pos else 0
+
+    D = 300
+    for _ in range(140):
+        Sw   = _self_weight(L, B, D, df_mm)
+        Ptot = P1_kN + Sw
+        # eccentricities from footing centroid (mm)
+        ex = xp(L) + WMy_kNm/Ptot*1000
+        ey = yp(B) + WMx_kNm/Ptot*1000
+        # kern check
+        kx = L/6; ky = B/6
+        in_kern = abs(ex) <= kx and abs(ey) <= ky
+        A = L/1000 * B/1000
+        if in_kern:
+            q_max = Ptot/A * (1 + 6*abs(ex)/L + 6*abs(ey)/B)
+            q_min = Ptot/A * (1 - 6*abs(ex)/L - 6*abs(ey)/B)
+            frac  = 1.0
+        else:
+            # triangular — governing axis
+            if abs(ex)/kx >= abs(ey)/ky:
+                cx = max(0.0, 3*(L/2 - abs(ex)))/1000
+                q_max = 2*Ptot/(B/1000*cx) if cx > 0 else 1e9
+            else:
+                cy = max(0.0, 3*(B/2 - abs(ey)))/1000
+                q_max = 2*Ptot/(L/1000*cy) if cy > 0 else 1e9
+            q_min = 0.0
+            frac  = max(0.0, 1 - 2*max(abs(ex)/L, abs(ey)/B))
+
+        if q_max > sbc_kPa + 1e-3 or frac < 2/3:
+            # grow the pad
+            if pos == 'edge_x': B = _rndup(B + 25)
+            elif pos == 'edge_y': L = _rndup(L + 25)
+            else: L = _rndup(L+25); B = _rndup(B+25)
+            continue
+
+        # depth
+        d = D - cov - bar//2
+        qu = 1.5 * q_max
+        betaC = min(cb,cl)/max(cb,cl); ks = min(1.0, 0.5+betaC)
+        tau_pa = ks*0.25*math.sqrt(fck)*1000
+        if pos=='corner':   per=(cl+d/1000)+(cb+d/1000)
+        elif pos=='edge_x': per=(cl+2*d/1000)+2*(cb+d/1000)
+        else:               per=2*(cl+d/1000)+(cb+2*d/1000)
+        Vp = qu*(L/1000*B/1000 - min(cl+d/1000,L/1000)*min(cb+d/1000,B/1000))
+        tv_p = Vp/(per*d/1000); pun_ok = tv_p <= tau_pa
+
+        if pos=='corner':   cantx=L/2-col_l/2-outer; canty=B/2-col_b/2-outer
+        elif pos=='edge_x': cantx=L-col_l/2-outer;   canty=(B-col_b)/2
+        else:               cantx=(L-col_l)/2;        canty=B-col_b/2-outer
+
+        Mux = qu*(B/1000)*(cantx/1000)**2/2
+        Muy = qu*(L/1000)*(canty/1000)**2/2
+        Ax  = max(_ast(Mux,B,d,fck,fy), 0.0012*B*D)
+        Ay  = max(_ast(Muy,L,d,fck,fy), 0.0012*L*D)
+        nx,Axp,spx = _bars(Ax,B,bar,cov)
+        ny,Ayp,spy = _bars(Ay,L,bar,cov)
+        ptx = Axp/(B*d)*100; pty = Ayp/(L*d)*100
+        V1x = qu*(B/1000)*max(0,(cantx-d)/1000)
+        V1y = qu*(L/1000)*max(0,(canty-d)/1000)
+        ok1w = (V1x/(B/1000*d/1000) <= _tau_c(ptx)*1000 and
+                V1y/(L/1000*d/1000) <= _tau_c(pty)*1000)
+
+        if pun_ok and ok1w:
+            break
+        D = _rndup(D + 25)
+        if D > 2000:
+            break
+
+    all_ok = (q_max <= sbc_kPa and frac >= 2/3 and pun_ok and ok1w)
+    return PadResult(
+        arrangement='SINGLE_PAD',
+        L=L, B=B, D=D, q_max=round(q_max,2), q_min=round(q_min,2),
+        contact_frac=round(frac,3),
+        bars_inward=f"{nx}-T{bar}@{spx}",
+        bars_across=f"{ny}-T{bar}@{spy}",
+        d_eff=d,
+        all_ok=all_ok,
+        clauses=['IS456:34.1','IS456:31.6','IS456:33.2.4.1',
+                 'IS456:26.2.1','IS1904:2021:Cl15','IS1904:2021:Cl18'],
+        notes=[] if all_ok else ['Check: pad may need strap — see design_strap()'],
+    )
+
+
+# ── ARRANGEMENT B: strap beam ─────────────────────────────────────────────────
+def design_strap(
+    from_mark: str,
+    to_mark: str,
+    axis: str,              # 'x' or 'y'
+    span_cc_mm: int,        # centre-to-centre between columns
+    P1_kN: float,           # load on the EDGE column
+    e_mm: int,              # eccentricity = geometric offset mm
+    WM_kNm: float,          # column base moment in the strap direction
+    col_perp_mm: int,       # column dimension perpendicular to strap axis
+    fck: int = FCK_DEFAULT,
+    fy:  int = FY_DEFAULT,
+) -> StrapResult:
+    """
+    Design a strap/grade beam.
+    Mu = 1.5 × (P1 × e + Mcol)  — hogging throughout, top steel.
+    """
+    Mu  = 1.5 * (P1_kN * e_mm/1000 + WM_kNm)
+    bw  = max(300, _rndup(col_perp_mm + 2*50))  # col dim + 2 × cover
+    # depth from balanced-moment limit
+    R   = 0.36 * fck * 0.479 * (1 - 0.42*0.479)   # ~3.445 for M25
+    d_req = math.sqrt(Mu*1e6 / (R * bw)) if Mu > 0 else 0.0
+    D   = _rndup(max(450, int(d_req + 50 + STRAP_BAR//2 + 8)))
+    d   = D - 50 - 8 - STRAP_BAR//2
+
+    # steel
+    Ast = max(_ast(Mu, bw, d, fck, fy),
+              0.85/fy * bw * d)  # IS 456 Cl 26.5.1 beam min
+    a20 = math.pi * STRAP_BAR**2 / 4
+    n   = max(2, math.ceil(Ast / a20))
+
+    # stirrups
+    Vu  = Mu / (0.7 * span_cc_mm/1000) if span_cc_mm > 0 else 0
+    tv  = Vu*1000 / (bw * d)
+    tc  = _tau_c(100 * n * a20 / (bw * d))
+    asv2 = 2 * math.pi * 8**2 / 4   # 2-legged T8
+    need = max(0.0, tv - tc) * bw / (0.87 * fy)
+    sv   = int(asv2/need) if need > 1e-9 else 300
+    sv   = int(max(75, min(300, (sv//25)*25)))
+
+    over      = D > STRAP_D_MAX
+    long_span = span_cc_mm > STRAP_SPAN_MAX
+    if long_span:
+        status = "REVIEW (long_span — consider combined footing)"
+    elif over:
+        status = "REVIEW (depth > 1500 mm)"
+    else:
+        status = "OK"
+
+    return StrapResult(
+        from_mark=from_mark, to_mark=to_mark, axis=axis,
+        span_mm=span_cc_mm, e_mm=e_mm,
+        Mu_kNm=round(Mu, 1), bw=bw, D=D,
+        n_bars=n, bar_dia=STRAP_BAR, stirrup_dia=8, stirrup_spc=sv,
+        status=status,
+        clauses=['IS456:22','IS456:26.5.1','IS456:33.2','IS456:34.2',
+                 'fieldReady_methodology'],
+    )
+
+
+# ── ARRANGEMENT C: combined footing ──────────────────────────────────────────
+def design_combined(
+    P1_kN: float, P2_kN: float,
+    col1_b: int, col1_l: int,
+    col2_b: int, col2_l: int,
+    span_cc_mm: int,
+    sbc_kPa: float,
+    fck: int = FCK_DEFAULT,
+    fy:  int = FY_DEFAULT,
+    bar: int = BAR_DEFAULT,
+    cov: int = COV_DEFAULT,
+    outer: int = OUTER_DEFAULT,
+    df_mm: int = 1800,
+) -> dict:
+    """
+    Rectangular combined footing carrying two columns.
+    Length is chosen so the centroid of the footing coincides with the
+    resultant of the two column loads (uniform pressure, no eccentricity).
+    Returns a plain dict with geometry and steel — to be wrapped in a
+    PadResult by the caller.
+    """
+    Ptot = P1_kN + P2_kN
+    # resultant location from col1 face
+    x_r  = P2_kN * span_cc_mm / Ptot   # mm from col1 centre
+
+    # footing extends `outer` beyond col1 (boundary side)
+    # Length L chosen so footing centroid = x_r
+    # centroid = outer + col1_l/2 + L_inner/2  for inner side
+    # L_inner = x_r * 2 - outer - col1_l/2  ... plus col2 projection
+    L = _rndup(2 * (outer + x_r))
+    # width from required area
+    Sw_est = _self_weight(L, L, 800, df_mm)
+    B = _rndup((Ptot + Sw_est) / sbc_kPa / (L/1000) * 1000)
+    B = max(B, _rndup(max(col1_b, col2_b) + 2*outer))
+
+    # depth
+    D = 500
+    for _ in range(80):
+        Sw   = _self_weight(L, B, D, df_mm)
+        q_u  = 1.5 * (Ptot + Sw) / (L/1000 * B/1000)
+        d    = D - cov - bar//2
+        # max BM between columns (approximate trapezoidal)
+        x_max = x_r   # mm from col1 centre
+        Mu_max = q_u * (B/1000) * (x_max/1000)**2 / 2 * 1e3   # rough kN·m
+        Ast    = max(_ast(Mu_max, B, d, fck, fy), 0.0012*B*D)
+        nx,Axp,spx = _bars(Ast, B, bar, cov)
+        ptx    = Axp/(B*d)*100
+        V1     = q_u * (B/1000) * max(0, (x_max-d)/1000)
+        ok1w   = V1/(B/1000*d/1000) <= _tau_c(ptx)*1000
+        if ok1w: break
+        D = _rndup(D + 25)
+        if D > 2000: break
+
+    return dict(
+        arrangement='COMBINED', L=L, B=B, D=D,
+        q_avg=round((Ptot+_self_weight(L,B,D,df_mm))/(L/1000*B/1000), 1),
+        bars_long=f"{nx}-T{bar}@{spx}",
+        notes=['Resultant centred — uniform pressure. '
+               'Check punching under each column separately.',
+               'IS456:34 | IS1904:2021'],
+    )
+
+
+# ── convenience: pick arrangement automatically ───────────────────────────────
+def auto_arrange(
+    col_b: int, col_l: int,
+    P1_kN: float, WMx_kNm: float, WMy_kNm: float,
+    pos: str, sbc_kPa: float,
+    span_to_next_mm: int = 0,
+    **kw,
+) -> tuple[str, PadResult | dict]:
+    """
+    Try single pad first; fall back to strap/combined if pad fails kern.
+    Returns (arrangement_name, result_object).
+    """
+    pad = design_single_pad(col_b, col_l, P1_kN, WMx_kNm, WMy_kNm,
+                            pos, sbc_kPa, **kw)
+    if pad.all_ok:
+        return 'SINGLE_PAD', pad
+
+    # strap viable?
+    if 0 < span_to_next_mm <= STRAP_SPAN_MAX:
+        # estimate eccentricity from pad size
+        if 'x' in pos or 'corner' in pos:
+            e = pad.L//2 - col_l//2 - kw.get('outer', OUTER_DEFAULT)
+        else:
+            e = pad.B//2 - col_b//2 - kw.get('outer', OUTER_DEFAULT)
+        s = design_strap('?', '?', 'x' if 'x' in pos else 'y',
+                         span_to_next_mm, P1_kN, max(0, e), WMy_kNm, col_b)
+        if s.status == 'OK':
+            return 'STRAP', s
+
+    # combined (caller must supply P2 etc — just flag it)
+    return 'COMBINED_RECOMMENDED', pad

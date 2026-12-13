@@ -152,6 +152,135 @@ def api_download_sheet(name: str) -> FileResponse:
     return FileResponse(p, filename=name)
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# NEW ENDPOINTS — four pending capabilities now wired
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── 1. Saved-design library ────────────────────────────────────────────────────
+class SaveBody(BaseModel):
+    project: str; rev: str; mark: str; kind: str; payload: dict
+
+class DiffBody(BaseModel):
+    project: str; mark: str; rev_a: str; rev_b: str
+
+@app.post("/api/library/save")
+def lib_save(b: SaveBody) -> dict:
+    from struds.design.saved_library import Library
+    rid = Library(DB).save(b.project, b.rev, b.mark, b.kind, b.payload)
+    return {"saved": True, "id": rid}
+
+@app.get("/api/library/{project}")
+def lib_list(project: str) -> list:
+    from struds.design.saved_library import Library
+    recs = Library(DB).list_project(project)
+    return [{"project":r.project,"rev":r.rev,"mark":r.mark,
+             "kind":r.kind,"saved_at":r.saved_at} for r in recs]
+
+@app.get("/api/library/{project}/{rev}/{mark}")
+def lib_fetch(project: str, rev: str, mark: str) -> dict:
+    from struds.design.saved_library import Library
+    rec = Library(DB).fetch(project, rev, mark)
+    if not rec:
+        raise HTTPException(404, f"{mark} not in library")
+    return {"mark":rec.mark,"kind":rec.kind,
+            "payload":rec.payload,"saved_at":rec.saved_at}
+
+@app.post("/api/library/diff")
+def lib_diff(b: DiffBody) -> dict:
+    from struds.design.saved_library import Library
+    changes = Library(DB).diff(b.project, b.mark, b.rev_a, b.rev_b)
+    return {"mark":b.mark,"changes":
+            {k:{"a":v[0],"b":v[1]} for k,v in changes.items()}}
+
+
+# ── 2. Strap / combined footing calculator ────────────────────────────────────
+class StrapBody(BaseModel):
+    from_mark: str; to_mark: str; axis: str
+    span_cc_mm: int; P1_kN: float; e_mm: int; WM_kNm: float
+    col_perp_mm: int; fck: int = 25; fy: int = 415
+
+class PadBody(BaseModel):
+    col_b: int; col_l: int; P1_kN: float
+    WMx_kNm: float; WMy_kNm: float; pos: str
+    sbc_kPa: float = 300.0
+    fck: int = 25; fy: int = 415
+    span_to_next_mm: int = 0
+
+@app.post("/api/footing/pad")
+def calc_pad(b: PadBody) -> dict:
+    from struds.design.strap_footing import auto_arrange
+    name, res = auto_arrange(**b.model_dump())
+    if hasattr(res, '__dataclass_fields__'):
+        import dataclasses
+        return {"arrangement": name, **dataclasses.asdict(res)}
+    return {"arrangement": name, **res}
+
+@app.post("/api/footing/strap")
+def calc_strap(b: StrapBody) -> dict:
+    from struds.design.strap_footing import design_strap
+    import dataclasses
+    res = design_strap(**b.model_dump())
+    return dataclasses.asdict(res)
+
+
+# ── 3. DXF-to-calculator import ───────────────────────────────────────────────
+from fastapi import UploadFile
+import tempfile, shutil
+
+@app.post("/api/import/dxf")
+async def import_dxf(file: UploadFile) -> dict:
+    """Accept a DXF file or coordinate JSON; return column list + DSL instructions."""
+    from struds.draw.dxf_import import load, to_dsl
+    suffix = Path(file.filename or "upload.dxf").suffix
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        shutil.copyfileobj(file.file, tmp)
+        tmp_path = Path(tmp.name)
+    try:
+        cols = load(tmp_path)
+        dsl  = to_dsl(cols)
+        return {"columns": cols, "count": len(cols), "dsl": dsl}
+    except Exception as e:
+        raise HTTPException(422, str(e))
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
+# ── 4. Workbook → STAAD .std end-to-end ──────────────────────────────────────
+@app.post("/api/workbook/to_std")
+async def workbook_to_std(file: UploadFile) -> dict:
+    """
+    Upload an Excel floor workbook (.xlsx); returns .std text + DSL fixture
+    + struds check verdict.  This closes the end-to-end path from new workbook
+    to analysed STRUDS building model.
+    """
+    from struds.design.workbook_to_struds import WorkbookPipeline
+    suffix = Path(file.filename or "upload.xlsx").suffix
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        shutil.copyfileobj(file.file, tmp)
+        tmp_path = Path(tmp.name)
+    out_dir = OUT / "workbook_import"
+    try:
+        pipe   = WorkbookPipeline(tmp_path)
+        result = pipe.run(out_dir)
+        resp   = {
+            "check_ok":    result.check_ok,
+            "check_diags": result.check_diags,
+            "errors":      result.errors,
+        }
+        if result.std_path:
+            resp["std_text"] = result.std_path.read_text(encoding="utf-8")
+            resp["std_file"] = result.std_path.name
+        if result.dsl_path:
+            resp["dsl_text"] = result.dsl_path.read_text(encoding="utf-8")
+            resp["dsl_file"] = result.dsl_path.name
+        return resp
+    except Exception as e:
+        raise HTTPException(422, str(e))
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=8000)
+
