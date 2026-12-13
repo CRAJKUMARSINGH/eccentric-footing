@@ -5,7 +5,10 @@ from struds.components import REGISTRY
 
 
 def test_registry_exposes_named_designers():
-    assert set(REGISTRY) == {"staircase", "lift_well", "shear_wall", "eccentric_footing"}
+    assert set(REGISTRY) == {
+        "staircase", "lift_well", "shear_wall", "eccentric_footing",
+        "combined_footing_screen", "strap_footing_screen",
+    }
     for name, (fn, desc) in REGISTRY.items():
         assert callable(fn), name
         assert desc
@@ -134,3 +137,70 @@ def test_lift_drawing_pdf_is_a4_landscape_and_greyscale(tmp_path):
                    for i in range(0, len(samples), 3))            # black & white only
     finally:
         doc.close()
+
+
+def test_stair_drawing_pdf_is_a4_landscape_and_greyscale(tmp_path):
+    fitz = pytest.importorskip("pymupdf")
+    import staircase_design
+
+    record = staircase_design.build({"mark": "STAIR-1", "floor_to_floor_m": 3.30})
+    assert record["feasible"]
+    path = staircase_design.write_pdf(record, tmp_path / "stair.pdf")
+    assert path.stat().st_size > 2000
+    doc = fitz.open(path)
+    try:
+        assert doc.page_count == 3
+        for page in doc:
+            width, height = page.rect.width, page.rect.height
+            assert width > height                                     # landscape
+            assert abs(width - 841.89) < 1.5 and abs(height - 595.28) < 1.5   # A4
+        samples = doc[0].get_pixmap(colorspace=fitz.csRGB, dpi=50).samples
+        assert all(samples[i] == samples[i + 1] == samples[i + 2]
+                   for i in range(0, len(samples), 3))            # black & white only
+    finally:
+        doc.close()
+
+
+def test_stair_variant_catalogue_is_feasible(tmp_path):
+    import staircase_design
+
+    records = staircase_design.run_all(out=tmp_path)
+    assert set(records) == {"STAIR-1", "STAIR-2", "STAIR-3"}
+    assert all(r["feasible"] for r in records.values())
+    assert (tmp_path / "STAIR-1_DRAWINGS.pdf").is_file()
+
+
+def test_make_pack_builds_zip_and_extracts(tmp_path):
+    import make_pack
+
+    summary = make_pack.pack(zip_path=tmp_path / "pack.zip",
+                             extract=True, extract_dir=tmp_path / "out",
+                             do_refresh=False)
+    assert summary["zip"].is_file()
+    assert summary["files"] > 0
+    import zipfile
+    names = zipfile.ZipFile(summary["zip"]).namelist()
+    assert "auto-struct-deploy-pack/code/make_pack.py" in names
+    assert any(n.startswith("auto-struct-deploy-pack/lift/") for n in names)
+    assert (tmp_path / "out" / "code" / "make_pack.py").is_file()
+
+
+def test_two_column_footing_service_screens():
+    import math
+
+    from struds.components.two_column import combined, strap
+
+    uniform = combined(5, 2, 1, 4, 600, 600, 200, 100)
+    assert uniform["pressure_profile"] == [[0., 130.], [5, 130.]]
+    assert uniform["checks"]["RCC design"] == "WITHHELD"
+    assert abs(uniform["section_samples"][-1]["moment_kNm"]) < 1e-8
+    partial = combined(5, 2, .5, 1, 600, 600, 200)
+    assert partial["pressure_profile"] == [[0., 1200 / 2.25], [2.25, 0.]]
+    assert partial["checks"]["Gross pressure"] == "FAIL"
+    assert abs(partial["section_samples"][-1]["shear_kN"]) < 1e-8
+    assert abs(partial["section_samples"][-1]["moment_kNm"]) < 1e-8
+    reactions = strap(4, .4, 600, 600, 4, 4, 200, 50, 50)["loads"]
+    assert reactions["Exterior reaction kN"] == 710
+    assert reactions["Interior reaction kN"] == 590
+    assert math.isclose(reactions["Exterior reaction kN"] + reactions["Interior reaction kN"], 1300)
+    assert strap(4, 2, 600, 200, 4, 4, 200)["checks"]["Gross pressure"] == "WITHHELD"

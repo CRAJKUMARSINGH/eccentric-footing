@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""struds CLI — parse | check | component | staad | version
+"""struds CLI — parse | check | component | gen | staad | version
 Usage:
     struds parse     <file>   — show parse tree
     struds check     <file>   — validate + IS 456 semantic checks
     struds component <name>   — design a component (staircase, lift_well, …)
+    struds gen       <type> [key=value …] [--out FILE] — emit a STAAD .STD
     struds staad     [--execute] — OpenSTAAD preflight / live bridge
     struds version            — print version
 """
@@ -93,14 +94,65 @@ def cmd_component(args):
     print(json.dumps(result, indent=2))
 
 
+def cmd_gen(args):
+    """Emit a parametric STAAD.Pro .STD command file.
+
+    Usage: ``struds gen <type> [key=value ...] [--out FILE]`` where ``type`` is
+    one of the STAAD generators (shear-wall, lift-core, stair, sunshade). Without
+    ``--out`` the file text is written to stdout.
+    """
+    import json
+    from struds.staad_generators import GENERATORS
+
+    if not args or args[0] in ("-h", "--help"):
+        print("Usage: struds gen <type> [key=value ...] [--out FILE]")
+        for name in GENERATORS:
+            print(f"  {name}")
+        sys.exit(0)
+
+    out_path, tokens, i = None, [], 0
+    while i < len(args):
+        if args[i] == "--out" and i + 1 < len(args):
+            out_path = Path(args[i + 1])
+            i += 2
+        else:
+            tokens.append(args[i])
+            i += 1
+
+    name = tokens[0]
+    if name not in GENERATORS:
+        print(f"Unknown generator {name!r}. Valid: {', '.join(GENERATORS)}", file=sys.stderr)
+        sys.exit(1)
+    params = {}
+    for token in tokens[1:]:
+        key, sep, value = token.partition("=")
+        if not sep:
+            print(f"Malformed parameter {token!r} (expected key=value)", file=sys.stderr)
+            sys.exit(1)
+        try:
+            params[key] = json.loads(value)
+        except json.JSONDecodeError:
+            params[key] = value
+    try:
+        result = GENERATORS[name](**params)
+    except (TypeError, ValueError) as exc:
+        print(f"Generation failed: {exc}", file=sys.stderr)
+        sys.exit(2)
+    if out_path:
+        out_path.write_text(result.text, encoding="utf-8")
+        print(f"wrote {out_path} ({result.filename})")
+    else:
+        print(result.text)
+
+
 CMDS = {"parse": cmd_parse, "check": cmd_check, "version": cmd_version,
-        "staad": cmd_staad, "component": cmd_component}
+        "staad": cmd_staad, "component": cmd_component, "gen": cmd_gen}
 
 
 def main():
     argv = sys.argv[1:]
     if not argv or argv[0] in ("-h", "--help"):
-        print("Usage: struds <parse|check|staad|component|version> [file]")
+        print("Usage: struds <parse|check|staad|component|gen|version> [file]")
         sys.exit(0)
     cmd = argv[0].lower()
     if cmd not in CMDS:

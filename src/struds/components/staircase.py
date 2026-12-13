@@ -72,7 +72,7 @@ def design(floor_to_floor_m=3.30, riser_mm=150.0, tread_mm=300.0,
 
     vu = w_u * (L / 1000.0) / 2.0                       # kN per m width
     tv = vu * 1000.0 / (1000.0 * d)
-    tc = is456.tau_c(pt_main)
+    tc = is456.tau_c(pt_main, fck)
     tc_max = is456.tau_c_max(fck)
 
     # ── Landing slab (simply supported across the flight width) ───────────────

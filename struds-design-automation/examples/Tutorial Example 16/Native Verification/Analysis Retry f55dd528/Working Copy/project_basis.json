@@ -1,0 +1,11 @@
+{
+  "net_sbc_kpa": 250,
+  "founding_depth_mm": 750,
+  "plot_mm": [7620, 15000],
+  "reference": {
+    "drawing": "RV-SD-01-R1",
+    "gross_sbc_kpa": 300,
+    "founding_depth_mm": 1800,
+    "pad_depths_mm": [950, 1400, 950, 1175, 1175, 1150, 1150, 725, 1125, 725]
+  }
+}

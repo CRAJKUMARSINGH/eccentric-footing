@@ -1,0 +1,155 @@
+{
+  "project": "RAJAT VILLA",
+  "component": "LIFT-1",
+  "source": {
+    "drawing": "Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf",
+    "shaft": "5'-0\" x 5'-0\"",
+    "status": "drawing-derived geometric basis; structural sizes assumed"
+  },
+  "basis": {
+    "mark": "LIFT-1",
+    "source_drawing": "Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf",
+    "shaft": "5'-0\" x 5'-0\"",
+    "clear_x_mm": 1524.0,
+    "clear_y_mm": 1524.0,
+    "wall_mm": 200.0,
+    "levels": 2,
+    "floor_height_mm": 3300.0,
+    "rated_load_kg": 544.0,
+    "car_kg": 700.0,
+    "counterweight_kg": 950.0,
+    "machine_kg": 500.0,
+    "seismic_coeff": 0.1,
+    "pit_depth_mm": 1500.0,
+    "base_thickness_mm": 250.0,
+    "fck": 25.0,
+    "fy": 415.0,
+    "assumed": [
+      "wall_mm (200 mm RCC assumed; not dimensioned on the plan)",
+      "floor_height_mm (3300 mm floor-to-floor; not shown on the plan)",
+      "pit_depth_mm / base_thickness_mm (1500 / 250 mm typical residential pit)",
+      "car / counterweight / machine masses (typical 6-8 person villa lift)"
+    ]
+  },
+  "design": {
+    "type": "lift_well",
+    "geometry": {
+      "clear_x_mm": 1524.0,
+      "clear_y_mm": 1524.0,
+      "wall_mm": 200.0,
+      "levels": 2,
+      "floor_height_mm": 3300.0,
+      "total_height_mm": 6600,
+      "pit_depth_mm": 1500.0,
+      "base_thickness_mm": 250.0,
+      "perimeter_m": 6.9
+    },
+    "loads": {
+      "wall_self_weight_kN": 227.57,
+      "equipment_kN": 26.43,
+      "P_service_kN": 254.0,
+      "P_wall_kN": 63.5,
+      "Pu_wall_kN": 95.25,
+      "seismic_coeff": 0.1,
+      "V_base_kN": 25.4,
+      "V_wall_kN": 6.35,
+      "Mu_wall_kNm": 20.95
+    },
+    "wall": {
+      "type": "shear_wall",
+      "geometry": {
+        "thickness_mm": 200.0,
+        "length_mm": 1724.0,
+        "height_mm": 6600.0,
+        "Ag_mm2": 344800.0,
+        "d_eff_mm": 1379.0
+      },
+      "actions": {
+        "Pu_kN": 95.2485525,
+        "Mu_kNm": 20.95468155,
+        "Vu_kN": 6.3499035
+      },
+      "web_vertical": {
+        "dia_mm": 10.0,
+        "n": 10,
+        "spacing_mm": 180.0,
+        "provided_mm2": 785.0
+      },
+      "web_horizontal": {
+        "dia_mm": 10.0,
+        "n": 34,
+        "spacing_mm": 190.0,
+        "provided_mm2": 2670.0
+      },
+      "Ast_flexure_mm2": 42.0,
+      "Ast_vert_total_mm2": 414.0,
+      "checks": {
+        "thickness_ok": true,
+        "min_ratio_ok": true,
+        "shear_stress_tv": 0.023,
+        "shear_tc": 0.344,
+        "shear_tc_max": 3.1,
+        "shear_ok": true,
+        "axial_stress": 0.276,
+        "boundary_elements_required": false
+      },
+      "feasible": true
+    },
+    "base_slab": {
+      "span_mm": 1724,
+      "d_mm": 220,
+      "w_service_kNm2": 13.39,
+      "Mu_kNm": 7.46,
+      "Ast_req_mm2": 300.0,
+      "mesh": {
+        "dia_mm": 10.0,
+        "n": 6,
+        "spacing_mm": 190.0,
+        "provided_mm2": 471.0
+      }
+    },
+    "checks": {
+      "wall_thickness_ok": true,
+      "wall_shear": 0.023,
+      "wall_shear_ok": true,
+      "wall_boundary_elements": false,
+      "base_flexure_Mu": 7.46,
+      "base_flexure_ok": true,
+      "base_span_depth": 7.84,
+      "base_span_depth_ok": true
+    },
+    "feasible": true
+  },
+  "schedule": {
+    "mark": "LIFT-1",
+    "shaft_clear_mm": [
+      1524.0,
+      1524.0
+    ],
+    "shaft_outer_mm": [
+      1924.0,
+      1924.0
+    ],
+    "wall_thickness_mm": 200.0,
+    "levels": 2,
+    "floor_height_mm": 3300.0,
+    "shaft_height_mm": 6600,
+    "pit_depth_mm": 1500.0,
+    "base_thickness_mm": 250.0,
+    "concrete_grade": "M25",
+    "steel_grade": "Fe415",
+    "wall_vertical": "10 mm dia @ 180 c/c, 10 bars each face",
+    "wall_horizontal": "10 mm dia @ 190 c/c, 34 bars each face",
+    "base_mesh": "10 mm dia @ 190 c/c, both ways",
+    "design_summary": "Feasible per IS 456"
+  },
+  "quantities": {
+    "concrete_m3": 10.03,
+    "concrete_walls_m3": 9.11,
+    "concrete_base_m3": 0.93,
+    "steel_kg": 629.0,
+    "steel_kg_per_m3": 62.7,
+    "plan_area_m2": 3.7
+  },
+  "feasible": true
+}

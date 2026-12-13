@@ -192,3 +192,151 @@ def test_project_workbook_repeats_ground_and_preserves_override():
     assert after.json["floors"]["Second"] == before.json["floors"]["Second"]
     assert upload(4000, floors.replace("Override", "Missing")).status_code == 422
     assert upload(4000, floors.replace("6.4", "3.2")).status_code == 422
+
+
+def test_footing_dxf_accepts_only_closed_axis_aligned_rectangles():
+    from io import BytesIO, StringIO
+
+    ezdxf = pytest.importorskip("ezdxf")
+    drawing = ezdxf.new()
+    model = drawing.modelspace()
+    model.add_lwpolyline([(0, 0), (4000, 0), (4000, 2500), (0, 2500)], close=True)
+    model.add_polyline2d([(1900, 1100), (2300, 1100), (2300, 1400), (1900, 1400)], close=True)
+    model.add_lwpolyline([(0, 0), (100, 100), (0, 100), (100, 0)], close=True)
+    model.add_lwpolyline([(0, 0), (100, 0), (100, 100), (0, 100)])
+    stream = StringIO()
+    drawing.write(stream)
+    client = app_server.app.test_client()
+    response = client.post("/calculator/dxf", data={
+        "drawing": (BytesIO(stream.getvalue().encode()), "sample.dxf")
+    })
+    assert response.status_code == 200
+    assert [candidate["bounds"] for candidate in response.json["rectangles"]] == [
+        [0, 0, 4000, 2500], [1900, 1100, 2300, 1400],
+    ]
+    invalid = client.post("/calculator/dxf", data={"drawing": (BytesIO(b"bad"), "sample.dxf")})
+    assert invalid.status_code == 422
+
+
+def test_struds_file_open_queues_modal_click_without_focus(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    model = tmp_path / "RAJAT.bld"
+    calls = []
+    gui = SimpleNamespace(
+        GetClassName=lambda handle: "Edit",
+        IsWindowVisible=lambda handle: True,
+        IsWindowEnabled=lambda handle: True,
+        EnumChildWindows=lambda handle, callback, data: callback(11, data),
+        SendMessageTimeout=lambda *args: calls.append(("set", *args)) or 1,
+        PostMessage=lambda *args: calls.append(("post", *args)),
+    )
+    monkeypatch.setattr(desktop, "win32gui", gui, raising=False)
+    monkeypatch.setattr(desktop, "BLD", str(model))
+    monkeypatch.setattr(desktop, "dump_dialog", lambda *args: None)
+    monkeypatch.setattr(desktop, "log", lambda *args: None)
+    monkeypatch.setattr(desktop, "ctrl", lambda dialog, control: 12 if control == 1 else 0)
+
+    assert desktop._open_file_dialog(10)
+    assert calls == [
+        ("set", 11, desktop.WM_SETTEXT, 0, str(model), desktop.SMTO_ABORTIFHUNG, 2000),
+        ("post", 12, desktop.BM_CLICK, 0, 0),
+    ]
+
+    calls.clear()
+    gui.SendMessageTimeout = lambda *args: 0
+    assert not desktop._open_file_dialog(10)
+    assert not calls
+
+
+def test_struds_open_waits_when_main_window_is_temporarily_unavailable(monkeypatch):
+    titles = iter(["STRUDS 2009", "STRUDS 2009", "", "STRUDS 2009 - RAJAT"])
+    monkeypatch.setattr(desktop, "ensure_struds", lambda: True)
+    monkeypatch.setattr(desktop, "hwnd", lambda: 10)
+    monkeypatch.setattr(desktop, "doc_title", lambda: next(titles))
+    monkeypatch.setattr(desktop, "find_dialog", lambda *args: 12)
+    monkeypatch.setattr(desktop.time, "sleep", lambda *args: None)
+    monkeypatch.setattr(desktop, "log", lambda *args: None)
+
+    def window_unavailable():
+        raise RuntimeError("STRUDS hwnd not found")
+
+    monkeypatch.setattr(desktop, "struds_dialogs", window_unavailable)
+    assert desktop.phase1_launch()
+
+
+def test_project_exports_repeated_floor_joints_and_explicit_member(tmp_path):
+    from io import BytesIO
+
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Base"
+    for row in (("Node", "X", "Y", "Z"), (1, 0, 0, 0), (2, 4, 0, 0),
+                (3, 4, 0, 3), (4, 0, 0, 3),
+                ("Slab", "Node1", "Node2", "Node3", "Node4"), ("S1", 1, 2, 3, 4)):
+        sheet.append(row)
+    members = book.create_sheet("Members")
+    members.append(("Member", "Start Floor", "Start Node", "End Floor", "End Node"))
+    members.append(("C1", "Ground", 1, "First", 1))
+    supports = book.create_sheet("Supports")
+    supports.append(("Floor", "Node", "Type"))
+    supports.append(("Ground", 1, "FIXED"))
+    loads = book.create_sheet("Joint Loads")
+    loads.append(("Case", "Floor", "Node", "FX", "FY", "FZ", "MX", "MY", "MZ"))
+    loads.append((1, "First", 1, None, -20, None, None, None, None))
+    loads.append((2, "First", 1, None, -5, None, None, None, None))
+    combinations = book.create_sheet("Load Combinations")
+    combinations.append(("Combination", "Case", "Factor"))
+    combinations.append((3, 1, 1.5))
+    combinations.append((3, 2, 1.5))
+    sections = book.create_sheet("Member Sections")
+    sections.append(("Member", "YD mm", "ZD mm"))
+    sections.append(("C1", 450, 230))
+    thicknesses = book.create_sheet("Slab Thicknesses")
+    thicknesses.append(("Floor", "Slab", "Thickness mm"))
+    thicknesses.append(("Ground", "S1", 150))
+    thicknesses.append(("First", "S1", 175))
+    material = book.create_sheet("Material")
+    material.append(("E MPa", "Poisson", "Density kN/m3"))
+    material.append((22360, .2, 25))
+    client = app_server.app.test_client()
+
+    def submit():
+        upload = BytesIO()
+        book.save(upload)
+        upload.seek(0)
+        return client.post("/new-project", data={
+            "name": "Sandbox", "brief": "Explicit frame members", "sbc": "200",
+            "sbc_unit": "kPa", "workbook_unit": "m", "floors": "Ground,0,Base\nFirst,3.2,REPEAT",
+            "workbook": (upload, "floors.xlsx"),
+        })
+
+    response = submit()
+    assert response.status_code == 200, response.json
+    result = response.json
+    assert result["analysis_ready"] is False
+    text = result["staad_geometry_std"]
+    assert "5 0 3.2 0" in text
+    assert "MEMBER INCIDENCES\n1 1 5\nELEMENT INCIDENCES SHELL\n2 1 2 3 4\n3 5 6 7 8\n" in text
+    assert "PERFORM ANALYSIS" not in text
+    assert "MEMBER PROPERTY\n1 PRIS YD 0.45 ZD 0.23\n" in text
+    assert "ELEMENT PROPERTY\n2 THICKNESS 0.15\n3 THICKNESS 0.175\n" in text
+    assert "CONSTANTS\nE 22360000 ALL\nPOISSON 0.2 ALL\nDENSITY 25 ALL\n" in text
+    thicknesses.cell(row=3, column=3, value=0)
+    invalid = submit()
+    assert invalid.status_code == 422
+    assert "Slab Thicknesses row 3" in invalid.json["error"]
+    thicknesses.cell(row=3, column=3, value=175)
+    assert "SUPPORTS\n1 FIXED\n" in text
+    assert "JOINT LOAD\n5 FY -20\n" in text
+    assert "LOAD COMBINATION 3\n1 1.5 2 1.5\n" in text
+    combinations.cell(row=2, column=2, value=99)
+    invalid = submit()
+    assert invalid.status_code == 422
+    assert "existing primary case" in invalid.json["error"]
+    combinations.cell(row=2, column=2, value=1)
+    members.cell(row=2, column=5, value=99)
+    invalid = submit()
+    assert invalid.status_code == 422
+    assert "Unknown floor-node pair" in invalid.json["error"]

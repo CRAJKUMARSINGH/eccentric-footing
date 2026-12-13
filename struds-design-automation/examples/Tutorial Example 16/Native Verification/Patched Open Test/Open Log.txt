@@ -1,0 +1,22 @@
+[18:44:27] ==================================================================
+[18:44:27] PHASE 1  LAUNCH + OPEN
+[18:44:27] ==================================================================
+[18:44:27] STRUDS hwnd=3412174 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'
+[18:44:27]   --- dialog controls FileOpen (hwnd=3409134 title='Building File Open') ---
+[18:44:27]     Static         id=1091   rect=(443,281,484,294) 'Look &in:'
+[18:44:27]     ComboBox       id=1137   rect=(486,276,708,298) ''
+[18:44:27]     ToolbarWindow32 id=1088   rect=(711,276,843,302) ''
+[18:44:27]     SHELLDLL_DefView id=1121   rect=(438,304,846,442) ''
+[18:44:27]     SysListView32  id=1      rect=(438,304,846,442) 'FolderView'
+[18:44:27]     SysHeader32    id=0      rect=(438,304,846,328) ''
+[18:44:27]     Static         id=1090   rect=(440,453,512,466) 'File &name:'
+[18:44:27]     Edit           id=1152   rect=(513,451,746,471) ''
+[18:44:27]     Static         id=1089   rect=(440,484,512,497) 'Files of &type:'
+[18:44:27]     ComboBox       id=1136   rect=(513,481,746,502) ''
+[18:44:27]     Button         id=1040   rect=(513,512,624,528) 'Open as &read-only'
+[18:44:27]     Button         id=1      rect=(765,450,840,473) '&Open'
+[18:44:27]     Button         id=2      rect=(765,479,840,502) 'Cancel'
+[18:44:27]     ScrollBar      id=-1     rect=(835,519,852,536) ''
+[18:44:27]     #32770         id=0      rect=(432,271,432,536) ''
+[18:44:30] Phase 1 exception: RuntimeError('STRUDS hwnd not found')
+[18:44:30] Phase 1: FAIL/INCOMPLETE

@@ -63,6 +63,11 @@ pnpm-lock.yaml
 out/
 .trae-html-share-packages/
 
+# caches not already covered above
+.mypy_cache/
+.ruff_cache/
+ATTACHED ASSETS/preview_pages/
+
 # deploy pack (regenerate with: python make_pack.py --extract)
 auto-struct-deploy-pack.zip
 auto-struct-pack/

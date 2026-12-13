@@ -95,9 +95,9 @@ footer{max-width:1260px;margin:auto;padding:var(--space-4) var(--space-5);color:
   <div class="intro">
     <div>
       <h1>Component designer</h1>
-      <p>Pick a component, set the inputs, and run the IS 456 design.</p>
+      <p>Choose a component to run design checks or service screening.</p>
     </div>
-    <button class="btn" id="run">Run design</button>
+    <button class="btn" id="run">Run checks</button>
   </div>
 
   <div class="layout">
@@ -118,7 +118,7 @@ footer{max-width:1260px;margin:auto;padding:var(--space-4) var(--space-5);color:
     <div class="stack">
       <section>
         <div class="sectionHead"><h2>Result</h2><span id="status" class="pill" role="status">Not run</span></div>
-        <p class="note" id="hint">Press <strong>Run design</strong> to evaluate the current inputs.</p>
+        <p class="note" id="hint">Press <strong>Run checks</strong> to evaluate the current inputs.</p>
         <div id="out"></div>
       </section>
     </div>
@@ -132,7 +132,27 @@ footer{max-width:1260px;margin:auto;padding:var(--space-4) var(--space-5);color:
 const $ = id => document.getElementById(id);
 
 /* ── Field schemas (mirror the Python designer signatures) ─────────────────── */
+function field(key,label,unit,value) { return {key,label,unit,value}; }
 const SCHEMA = {
+  combined_footing_screen: {
+    blurb: 'Rigid rectangular pad with two axial service loads, centered weight, and uniaxial compression-only contact. Includes service shear and moment samples.',
+    fields: [
+      field('length_m','Pad length','m',5),field('width_m','Pad width','m',2),
+      field('x1_m','Column 1 from left edge','m',1),field('x2_m','Column 2 from left edge','m',4),
+      field('p1_kn','Column 1 service load','kN',600),field('p2_kn','Column 2 service load','kN',600),
+      field('weight_kn','Centered service weight','kN',100),field('gross_allowable_kpa','Gross allowable pressure','kPa',200),
+    ],
+  },
+  strap_footing_screen: {
+    blurb: 'Idealized equilibrium with concentric pad reactions and no strap contact with soil. Enter exterior column offset away from the interior pad.',
+    fields: [
+      field('spacing_m','Pad centroid spacing','m',4),field('exterior_offset_m','Exterior column outward offset','m',0.4),
+      field('p1_kn','Exterior column service load','kN',600),field('p2_kn','Interior column service load','kN',600),
+      field('area1_m2','Exterior bearing area','m²',4),field('area2_m2','Interior bearing area','m²',4),
+      field('weight1_kn','Exterior centered weight','kN',50),field('weight2_kn','Interior centered weight','kN',50),
+      field('gross_allowable_kpa','Gross allowable pressure','kPa',200),
+    ],
+  },
   eccentric_footing: {
     blurb: 'Rectangular pad footing under axial load + biaxial moment. A cover-only overhang on a constrained side makes the load genuinely eccentric.',
     fields: [
@@ -258,7 +278,7 @@ function render(result){
   out.replaceChildren();
   const pill = $('status');
   const ok = result && result.feasible === true;
-  pill.textContent = result?.feasible === undefined ? 'Done' : (ok ? 'Feasible' : 'Needs revision');
+  pill.textContent = result?.status || (result?.feasible === undefined ? 'Done' : (ok ? 'Feasible' : 'Needs revision'));
   pill.className = 'pill' + (result?.feasible === undefined ? '' : (ok ? ' good' : ' bad'));
   $('hint').hidden = true;
   const order = ['type', 'checks', 'geometry', 'loads'];
@@ -299,7 +319,7 @@ $('component').addEventListener('change', () => {
   $('blurb').textContent = SCHEMA[name]?.blurb || 'Set the inputs and run the design.';
   renderFields();
   $('out').replaceChildren();
-  $('hint').hidden = false; $('hint').textContent = 'Press Run design to evaluate the current inputs.';
+  $('hint').hidden = false; $('hint').textContent = 'Press Run checks to evaluate the current inputs.';
   $('status').textContent = 'Not run'; $('status').className = 'pill';
 });
 $('run').addEventListener('click', run);

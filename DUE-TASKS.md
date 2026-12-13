@@ -1,0 +1,109 @@
+# Due tasks — D-01 … D-11
+
+Every requirement accumulated in the thread, mapped to where it is satisfied:
+**here** (this repo / the deploy pack) or **your machine** (STRUDS, RAJAT data,
+Netlify login). Status reflects the current tree; tick a box when the acceptance
+evidence exists.
+
+---
+
+### D-01 — Landing page: Zone A (statements) + Zone B (Excel nodes)
+**Goal.** A landing page with fixed locations for the user-statement facility
+(Zone A) and the Excel node sheet (Zone B). A third zone, **Zone C** (PDF /
+hand-sketch / image upload for centre-line derivation), is specified in
+`STATEMENTS-GRAMMAR.md` §3.
+**Deliverable.** Landing mockup with Zone A and Zone B laid out.
+**Runs.** Here. **Acceptance.** Both zones are visible in one screenful and
+wired to their intake handlers. **Status.** [ ] mockup / [ ] wired.
+
+### D-02 — Binder discipline (A4 landscape, 15 mm, B&W)
+**Goal.** Every binder is whole-page A4 landscape, 15 mm margins only, black &
+white only, and no drawing fills less than 70 % of its frame.
+**Deliverable.** `BINDER-SPEC.md` + frame enforcement.
+**Runs.** Here. **Acceptance.** Checklist in `BINDER-SPEC.md` §5 all pass.
+**Status.** [x] spec · [ ] every binder re-verified.
+
+### D-03 — Five-week strap-beam plan
+**Goal.** A 5-week markdown plan for the strap-beam capability, Week 1 kickoff
+items actionable immediately.
+**Deliverable.** `5-WEEK-PLAN.md`.
+**Runs.** Here. **Acceptance.** Week 1 items each have a named owner and
+evidence. **Status.** [x] drafted · [ ] Week 1 native export reproduced.
+
+### D-04 — Tutorial 16 rerun (STRUDS, RAJAT data)
+**Goal.** Rerun STRUDS with the eccentric footing **inside** the plot limit and
+record which straps the repo draws.
+**Deliverable.** `TUTORIAL-16.md` (procedure) → result in
+`docs/tutorial_16_strap_analysis.md`.
+**Runs.** **Your machine** (needs STRUDS + RAJAT data). **Acceptance.** The
+record table is filled and cross-checked. **Status.** [ ] pending rerun.
+
+### D-05 — Structured statement grammar + correction loop
+**Goal.** A structured statement grammar and a correction loop so statemental
+instructions are validated and repaired before they are applied.
+**Deliverable.** `STATEMENTS-GRAMMAR.md` §1 (spec); code lands in Week 1 of the
+plan.
+**Runs.** Here. **Acceptance.** Invalid statements return a named error code and
+a suggested correction. **Status.** [x] spec · [ ] correction loop coded.
+
+### D-06 — Excel node-sheet ingestion (STAAD-Bentley tables)
+**Goal.** Ingest STAAD/Bentley-style node and rectangular-slab tables from an
+Excel sheet / CSV paste.
+**Deliverable.** `STATEMENTS-GRAMMAR.md` §2 (schema frozen for Week 1).
+**Runs.** Your machine supplies the sheet; the parser runs here.
+**Acceptance.** A pasted node + rect-slab sheet yields a STAAD `.STD` model.
+**Status.** [x] schema frozen · [ ] sheet importer wired.
+
+### D-07 — Ground-floor sheet repetition for floors 2..10
+**Goal.** Generate the repeated storey sheets from one ground-floor source
+instead of hand-copying.
+**Deliverable.** `5-WEEK-PLAN.md` Week 1 item 3.
+**Runs.** Here. **Acceptance.** Sheets for floors 2..10 are emitted from the
+ground-floor source. **Status.** [ ] pending.
+
+### D-08 — Centre-line derivation (PDF / sketch / image)
+**Goal.** Derive centre lines from a sample project PDF, a hand sketch or an
+uploaded image (Zone C).
+**Deliverable.** `STATEMENTS-GRAMMAR.md` §3; derivation is the Week 5 review
+workflow.
+**Runs.** Here. **Acceptance.** A reviewed centre-line set is produced with
+provenance and a review state. **Status.** [x] spec · [ ] derivation coded.
+
+### D-09 — STRUDS input bridge (no DXF import)
+**Goal.** Document the correct bridge: STRUDS does **not** take DXF. Native
+`.std` + OpenSTAAD in, DXF out only.
+**Deliverable.** `STRUDS-INPUT-BRIDGE.md`.
+**Runs.** Here. **Acceptance.** The bridge is documented end-to-end with the
+native path and the DXF-output-only limit. **Status.** [x] documented.
+
+### D-10 — Netlify deploy (auto-struct.netlify.app)
+**Goal.** Static deploy of `site/` with `netlify.toml`, `site/_headers` and the
+blank-remote fix (main vs. master).
+**Deliverable.** `DEPLOY-NETLIFY.md` + `netlify.toml` + `site/_headers`.
+**Runs.** **Your machine** (Netlify login). **Acceptance.**
+`https://auto-struct.netlify.app/` loads the calculator and the plan draws.
+**Status.** [x] files present · [ ] deploy confirmed.
+
+### D-11 — "Add to project" accumulation + strap auto-suggest
+**Goal.** An "Add to project" action that rolls designed components into a
+schedule / binder entry, and a strap auto-suggest that opens the strap designer
+with the failing pad pre-filled.
+**Deliverable.** `COMPONENT-ADDITION.md` (endpoints, `project_state.json`
+schema, binder integration, tests, §2 `strap_required` banner).
+**Runs.** Here. **Acceptance.** Adding two components produces one binder entry;
+an infeasible pad raises the strap banner with the pad pre-filled.
+**Status.** [x] spec · [ ] endpoints coded.
+
+---
+
+## Also open
+
+- [ ] **Deferred — Connect the STRUDS Astro landing page to FastAPI.** Revisit
+  only if the Flask and plain HTML decision in `AGENTS.md` changes. The scaffold
+  is in `struds-design-automation/_archive/web/`. Verify that the page can load
+  a sample from `/api/sample`, submit it to `/api/parse` on port 8000, and display
+  validation results and connection errors.
+
+- [ ] Push commit `868e127` (components) — and later commits — to `origin/master`.
+- [ ] Port the eccentric-footing engine to TypeScript **only if** the target site
+  is JS-side; the Python engine is the reference.

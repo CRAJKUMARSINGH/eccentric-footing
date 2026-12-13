@@ -55,17 +55,29 @@ fieldset{border:0;padding:0;margin:4px 0}legend{padding:0}
 <details>
 <summary>Workbook column headings</summary>
 <p>Use <code>Node | X | Y | Z</code> at the top of each floor table. Below the nodes, use <code>Slab | Node1 | Node2 | Node3 | Node4</code> for rectangular slab connectivity.</p>
+<p>For native STAAD geometry, use an optional <code>Members</code> worksheet headed <code>Member | Start Floor | Start Node | End Floor | End Node</code>. Floor names must match the floor statements.</p>
+<p>Optional STAAD inputs use worksheet names and headings exactly as shown:</p>
+<ul>
+<li><code>Member Sections</code> — Member | YD mm | ZD mm (local section axes)</li>
+<li><code>Slab Thicknesses</code> — Floor | Slab | Thickness mm</li>
+<li><code>Material</code> — E MPa | Poisson | Density kN/m3 (one row for the model)</li>
+<li><code>Supports</code> — Floor | Node | Type (FIXED or PINNED)</li>
+<li><code>Joint Loads</code> — Case | Floor | Node | FX | FY | FZ | MX | MY | MZ (kN and kN·m)</li>
+<li><code>Load Combinations</code> — Combination | Case | Factor (one row per case in each combination)</li>
+</ul>
 <p>Keep the tables in the first worksheet columns. Nodes in a floor worksheet share one Y coordinate. The floor statement supplies the model Y elevation.</p>
 </details>
 </section>
 </div>
 <button type="submit" id="preview">Preview project</button>
 <button type="button" id="save" class="secondary" disabled>Download project handoff</button>
+<button type="button" id="save-staad" class="secondary" disabled>Download STAAD draft input (.STD)</button>
 <output id="status" aria-live="polite"></output>
 </form>
 <section id="review" hidden>
 <h2>Floor review</h2>
 <p id="bearing"></p>
+<p id="analysis-status"></p>
 <table><thead><tr><th>Floor</th><th>Elevation (m)</th><th>Geometry source</th><th>Nodes</th><th>Slabs</th></tr></thead><tbody id="rows"></tbody></table>
 <ul id="warnings"></ul>
 <label for="plan-floor">Draft plan to preview</label>
@@ -79,6 +91,7 @@ const editor = document.getElementById('floors');
 const status = document.getElementById('status');
 const review = document.getElementById('review');
 const save = document.getElementById('save');
+const saveStaad = document.getElementById('save-staad');
 let project;
 const planFloor = document.getElementById('plan-floor');
 const plan = document.getElementById('plan');
@@ -117,6 +130,7 @@ planFloor.addEventListener('change',showPlan);
 function invalidate() {
   project = undefined;
   save.disabled = true;
+  saveStaad.disabled = true;
   review.hidden = true;
   status.textContent = '';
 }
@@ -144,7 +158,7 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   invalidate();
   const input = new FormData(form);
-  const controls = [...form.querySelectorAll('input, textarea, select, button')].filter(field => field !== save);
+  const controls = [...form.querySelectorAll('input, textarea, select, button')].filter(field => field !== save && field !== saveStaad);
   controls.forEach(field => field.disabled = true);
   status.textContent = 'Reading floor geometry…';
   try {
@@ -162,11 +176,16 @@ form.addEventListener('submit', async event => {
     const warnings = document.getElementById('warnings');
     warnings.replaceChildren();
     for (const message of data.warnings) warnings.appendChild(document.createElement('li')).textContent = message;
+    document.getElementById('analysis-status').textContent =
+      `${data.frame_members.length} frame connections, ${data.analysis_inputs.supports.length} supports, ` +
+      `${Object.keys(data.analysis_inputs.joint_loads).length} primary load cases and ` +
+      `${Object.keys(data.analysis_inputs.combinations).length} combinations. ${data.property_summary.member_sections} member sections and ${data.property_summary.slab_thicknesses} slab thicknesses. Live analysis pending.`;
     project = data;
     planFloor.replaceChildren(...Object.keys(data.floors).map(name => new Option(name,name)));
     showPlan();
     review.hidden = false;
     save.disabled = false;
+    saveStaad.disabled = false;
     status.textContent = `${Object.keys(data.floors).length} floors ready for draft geometry handoff.`;
   } catch (error) {
     status.textContent = error.message;
@@ -174,14 +193,19 @@ form.addEventListener('submit', async event => {
     controls.forEach(field => field.disabled = false);
   }
 });
-save.addEventListener('click', () => {
-  if (!project) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
+function exportProject(content,type,name) {
+  const url = URL.createObjectURL(new Blob([content],{type}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'struds-project-handoff.json';
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),30000);
+}
+save.addEventListener('click', () => {
+  if (project) exportProject(JSON.stringify(project,null,2),'application/json','struds-project-handoff.json');
+});
+saveStaad.addEventListener('click', () => {
+  if (project) exportProject(project.staad_geometry_std,'text/plain','staad-project-geometry.std');
 });
 </script>
 </html>

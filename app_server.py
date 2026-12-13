@@ -18,6 +18,8 @@ Endpoints:
   POST /generate/both         Build both binders
   GET  /download/<filename>   Download a dated PDF
   GET  /status                List existing PDFs with sizes
+  GET  /deploy-pack           Offline deploy pack page (copy make_pack.py)
+  GET  /api/deploy-pack       Deploy-pack files (make_pack.py first) as JSON
 
 Page geometry enforced in generate_final_binder.py:
   A4 landscape 297×210 mm | 15 mm margins | B&W vector
@@ -175,6 +177,46 @@ def status():
     return jsonify({"status": "running", "pdfs": pdfs})
 
 
+# ── Offline deploy pack ────────────────────────────────────────────────────────
+@app.route("/deploy-pack")
+def deploy_pack_page():
+    """Offline, self-contained deploy pack: copy make_pack.py and run it."""
+    return send_from_directory(str(BASE), "deploy_pack.html")
+
+
+@app.route("/api/deploy-pack")
+def deploy_pack_index():
+    """List the deploy-pack files (make_pack.py first) with their full text.
+
+    The page copies text straight from this JSON, so no download is needed —
+    the browser iframe download route is never used.
+    """
+    try:
+        import make_pack
+
+        order = ["make_pack.py", "README.md"] + \
+            list(make_pack.PACK_DOCS) + list(make_pack.DEPLOY_FILES) + \
+            list(make_pack.STARTER_FILES)
+        zip_name = make_pack.ZIP_NAME
+    except Exception as exc:  # pragma: no cover - defensive
+        return jsonify({"error": f"make_pack unavailable: {exc}"}), 500
+
+    files = []
+    for name in order:
+        path = BASE / name
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace")
+            files.append({"name": name,
+                          "bytes": len(text.encode("utf-8")),
+                          "text": text})
+    return jsonify({
+        "zip_name": zip_name,
+        "count": len(files),
+        "total_bytes": sum(item["bytes"] for item in files),
+        "files": files,
+    })
+
+
 # ── Helpers ────────────────────────────────────────────────────────────────────
 def _run(script: str) -> dict:
     p = BASE / script
@@ -217,6 +259,7 @@ if __name__ == "__main__":
     print("  /parse       → Lark grammar validation")
     print("  /generate/*  → PDF binders")
     print("  /status      → list PDFs")
+    print("  /deploy-pack → offline deploy pack (copy make_pack.py, run it)")
     print()
     print("STRUDS engine  → start separately: uvicorn struds.web.app:app --port 8000")
     print()

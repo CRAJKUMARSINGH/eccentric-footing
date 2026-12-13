@@ -17,9 +17,15 @@ from __future__ import annotations
 
 import math
 
+from ..errors import GeometryError, InputError
 from . import is456
 
 _CORNERS = ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0))
+
+_CONTACT_OK = ("full_contact", "partial_contact")
+_GOVERNING_ORDER = ("bearing_ok", "contact_ok", "punch_ok",
+                    "oneway_x_ok", "oneway_y_ok", "flexure_x_ok", "flexure_y_ok")
+_BLANK_MESH = {"dia_mm": 0.0, "n": 0, "spacing_mm": 0.0, "provided_mm2": 0.0}
 
 
 def _dot(a, b):
@@ -85,11 +91,18 @@ def bearing_pressure(P, length, width, ex=0.0, ey=0.0):
     Returns a dict with qmax/qmin (kPa), mean, contact fraction, mode and status.
     """
     if P <= 0:
-        return {"status": "no_net_compression", "qmax": 0.0, "qmin": 0.0}
+        return {"status": "no_net_compression", "kern": 0.0,
+                "reason": "net compression is zero", "qmax": 0.0, "qmin": 0.0,
+                "mean": 0.0, "contact_fraction": 0.0, "pressures": [0.0] * 4}
     x, y = 2.0 * ex / length, 2.0 * ey / width
     kern = 3.0 * (abs(x) + abs(y))
     if abs(x) >= 1.0 or abs(y) >= 1.0:
-        return {"status": "resultant_at_or_beyond_edge", "ex": ex, "ey": ey, "kern": kern}
+        return {"status": "resultant_at_or_beyond_edge", "kern": kern,
+                "reason": (f"resultant outside the pad: ex {ex * 1000:.0f} mm, "
+                           f"ey {ey * 1000:.0f} mm on {length * 1000:.0f} x "
+                           f"{width * 1000:.0f} mm"),
+                "qmax": 0.0, "qmin": 0.0, "mean": 0.0,
+                "contact_fraction": 0.0, "pressures": [0.0] * 4}
     target = (1.0, x, y)
     a = [1.0, 3.0 * x, 3.0 * y]
     matrix, area, values = _integrate(a)
@@ -115,12 +128,58 @@ def bearing_pressure(P, length, width, ex=0.0, ey=0.0):
             if not improved:
                 break
         if math.sqrt(sum((target[i] - values[i]) ** 2 for i in range(3))) >= 1e-9:
-            return {"status": "pressure_solver_did_not_converge", "ex": ex, "ey": ey}
+            return {"status": "pressure_solver_did_not_converge", "kern": kern,
+                    "reason": (f"solver stalled at ex {ex * 1000:.0f} mm, "
+                               f"ey {ey * 1000:.0f} mm"),
+                    "qmax": 0.0, "qmin": 0.0, "mean": 0.0,
+                    "contact_fraction": 0.0, "pressures": [0.0] * 4}
     mean = P / (length * width)
     pr = [max(0.0, _dot(a, _basis(p)) * mean) for p in _CORNERS]
     return {"status": "full_contact" if kern <= 1.0 else "partial_contact",
+            "reason": None,
             "qmax": max(pr), "qmin": min(pr), "mean": mean, "kern": kern,
             "contact_fraction": area / 4.0, "pressures": pr}
+
+
+def _bearing_only(bp, L, B, D, cx, cy, d, position, outer, length_mm, width_mm,
+                  depth_mm, col_x_mm, col_y_mm, outer_overhang_mm, Ptot, P_kN,
+                  Mx_kNm, My_kNm, ex, ey, sbc_gross, xl, xr, yb, yt):
+    """Result dict for a pad that never reached the section checks."""
+    checks = {
+        "bearing_ok": False, "qmax_kpa": 0.0, "qmin_kpa": 0.0,
+        "sbc_gross_kpa": round(sbc_gross, 1), "contact_fraction": 0.0,
+        "contact_ok": False, "oneway_x_tv": 0.0, "oneway_x_tc": 0.0,
+        "oneway_x_ok": True, "oneway_y_tv": 0.0, "oneway_y_tc": 0.0,
+        "oneway_y_ok": True, "punch_perimeter_m": 0.0, "punch_tv": 0.0,
+        "punch_tau_all": 0.0, "punch_ok": True, "flexure_x_Mu": 0.0,
+        "flexure_y_Mu": 0.0, "flexure_x_ok": True, "flexure_y_ok": True,
+    }
+    return {
+        "type": "pad_footing",
+        "geometry": {"length_mm": length_mm, "width_mm": width_mm, "depth_mm": depth_mm,
+                     "col_x_mm": col_x_mm, "col_y_mm": col_y_mm, "d_mm": round(d * 1000.0),
+                     "position": position, "outer_overhang_mm": outer_overhang_mm,
+                     "overhang_mm": {"x_left": round(xl * 1000), "x_right": round(xr * 1000),
+                                     "y_bot": round(yb * 1000), "y_top": round(yt * 1000)}},
+        "loads": {"P_kN": P_kN, "Mx_kNm": Mx_kNm, "My_kNm": My_kNm,
+                  "self_weight_kN": round(Ptot - P_kN, 2), "P_total_kN": round(Ptot, 2),
+                  "ex_mm": round(ex * 1000), "ey_mm": round(ey * 1000),
+                  "kern_m": round(bp.get("kern", 0.0), 3), "mode": bp["status"]},
+        "mesh": {"along_x": dict(_BLANK_MESH), "along_y": dict(_BLANK_MESH)},
+        "checks": checks, "feasible": False, "governing": "bearing_ok",
+        "infeasible_reason": bp.get("reason") or bp["status"], "detail_note": None,
+    }
+
+
+_REASONS = {
+    "bearing_ok": lambda c, bp: f"qmax {c['qmax_kpa']} > SBC {c['sbc_gross_kpa']} kPa",
+    "contact_ok": lambda c, bp: f"contact {c['contact_fraction']:.2f} < 0.667",
+    "punch_ok": lambda c, bp: f"punching {c['punch_tv']} > {c['punch_tau_all']} N/mm2",
+    "oneway_x_ok": lambda c, bp: f"one-way shear x {c['oneway_x_tv']} > {c['oneway_x_tc']} N/mm2",
+    "oneway_y_ok": lambda c, bp: f"one-way shear y {c['oneway_y_tv']} > {c['oneway_y_tc']} N/mm2",
+    "flexure_x_ok": lambda c, bp: f"Mu,x {c['flexure_x_Mu']} kNm over Mu,lim",
+    "flexure_y_ok": lambda c, bp: f"Mu,y {c['flexure_y_Mu']} kNm over Mu,lim",
+}
 
 
 def _projections(length, width, col_x, col_y, position, outer):
@@ -165,7 +224,29 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
     cx, cy = col_x_mm / 1000.0, col_y_mm / 1000.0
     d = (depth_mm - cover_mm - bar_dia / 2.0) / 1000.0
     outer = outer_overhang_mm / 1000.0
-    sbc_gross = sbc_gross_kpa if sbc_gross_kpa else net_sbc_kpa + gamma_soil * (df_mm / 1000.0)
+    if d <= 0:
+        raise GeometryError(
+            f"cover {cover_mm} + half bar {bar_dia / 2:.0f} leaves no effective depth "
+            f"in {depth_mm} mm", field="depth_mm")
+    if L <= cx or B <= cy:
+        raise GeometryError(
+            f"{length_mm} x {width_mm} mm pad is smaller than the "
+            f"{col_x_mm} x {col_y_mm} mm column", field="length_mm")
+    if position in ("edge_x", "corner") and L - outer <= cx:
+        raise GeometryError(f"outer overhang {outer_overhang_mm} mm leaves no pad "
+                            f"under the column in {length_mm} mm", field="outer_overhang_mm")
+    if position in ("edge_y", "corner") and B - outer <= cy:
+        raise GeometryError(f"outer overhang {outer_overhang_mm} mm leaves no pad "
+                            f"under the column in {width_mm} mm", field="outer_overhang_mm")
+    if position not in ("center", "edge_x", "edge_y", "corner"):
+        raise InputError(f"unknown position {position!r}", field="position")
+    if sbc_gross_kpa is not None:
+        sbc_gross = sbc_gross_kpa
+    elif net_sbc_kpa > 0:
+        sbc_gross = net_sbc_kpa + gamma_soil * (df_mm / 1000.0)
+    else:
+        raise InputError(f"net SBC {net_sbc_kpa} kPa is not positive "
+                         f"and no gross SBC was given", field="net_sbc_kpa")
 
     sw_rc = gamma_concrete * L * B * D
     sw_pcc = gamma_pcc * (L + 2 * pcc_ext_mm / 1000.0) * (B + 2 * pcc_ext_mm / 1000.0) * (pcc_thk_mm / 1000.0)
@@ -177,6 +258,11 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
     ex = eg_x + My_kNm / Ptot
     ey = eg_y + Mx_kNm / Ptot
     bp = bearing_pressure(Ptot, L, B, ex, ey)
+    if bp["status"] not in _CONTACT_OK:
+        return _bearing_only(bp, L, B, D, cx, cy, d, position, outer, length_mm,
+                             width_mm, depth_mm, col_x_mm, col_y_mm,
+                             outer_overhang_mm, Ptot, P_kN, Mx_kNm, My_kNm, ex, ey,
+                             sbc_gross, xl, xr, yb, yt)
 
     # ── ULS section checks ────────────────────────────────────────────────────
     qu = is456.GAMMA_F * bp["qmax"]                      # kPa net upward pressure
@@ -192,8 +278,13 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
                 is456.min_steel_slab(width_mm, depth_mm, fy))
     ast_y = max(is456.flexure_ast(min(Mu_y, mu_lim_y), length_mm, d * 1000.0, fck, fy),
                 is456.min_steel_slab(length_mm, depth_mm, fy))
-    mesh_x = is456.choose_bars(ast_x, width_mm, bar_dia, cover_mm, max_spc=200.0)
-    mesh_y = is456.choose_bars(ast_y, length_mm, bar_dia, cover_mm, max_spc=200.0)
+    detail_note = None
+    try:
+        mesh_x = is456.choose_bars(ast_x, width_mm, bar_dia, cover_mm, max_spc=200.0)
+        mesh_y = is456.choose_bars(ast_y, length_mm, bar_dia, cover_mm, max_spc=200.0)
+    except ValueError as exc:
+        mesh_x = mesh_y = {"dia_mm": bar_dia, "n": 0, "spacing_mm": 0.0, "provided_mm2": 0.0}
+        detail_note = str(exc)
 
     # One-way shear (critical section at distance d from the column face).
     vx = qu * max(0.0, proj_x - d) * B
@@ -202,7 +293,7 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
     tv_y = vy * 1000.0 / (L * 1000.0 * d * 1000.0)
     pt_x = mesh_x["provided_mm2"] / (width_mm * d * 1000.0) * 100.0
     pt_y = mesh_y["provided_mm2"] / (length_mm * d * 1000.0) * 100.0
-    tc_x, tc_y = is456.tau_c(pt_x), is456.tau_c(pt_y)
+    tc_x, tc_y = is456.tau_c(pt_x, fck), is456.tau_c(pt_y, fck)
 
     # Punching shear with the reduced perimeter.
     per = _punch_perimeter(cx, cy, d, position)
@@ -225,8 +316,8 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
         "flexure_x_Mu": round(Mu_x, 2), "flexure_y_Mu": round(Mu_y, 2),
         "flexure_x_ok": flex_x_ok, "flexure_y_ok": flex_y_ok,
     }
-    feasible = all(checks[k] for k in ("bearing_ok", "contact_ok", "oneway_x_ok",
-                                       "oneway_y_ok", "punch_ok", "flexure_x_ok", "flexure_y_ok"))
+    governing = next((k for k in _GOVERNING_ORDER if not checks[k]), None)
+    feasible = governing is None
 
     return {
         "type": "pad_footing",
@@ -242,4 +333,7 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
         "mesh": {"along_x": mesh_x, "along_y": mesh_y},
         "checks": checks,
         "feasible": feasible,
+        "governing": governing,
+        "infeasible_reason": None if feasible else _REASONS[governing](checks, bp),
+        "detail_note": detail_note,
     }

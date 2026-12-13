@@ -1,0 +1,78 @@
+import pytest
+
+from struds.components import eccentric_footing as ef
+from struds.errors import GeometryError, InputError
+
+PAD = dict(length_mm=2000, width_mm=2000, depth_mm=600)
+
+
+def test_no_net_compression_carries_qmax():
+    out = ef.bearing_pressure(0.0, 2.0, 2.0)
+    assert out["status"] == "no_net_compression"
+    assert out["qmax"] == 0.0 and out["qmin"] == 0.0
+    assert out["reason"]
+
+
+def test_resultant_off_the_edge_carries_qmax():
+    out = ef.bearing_pressure(800.0, 2.0, 2.0, ex=1.20, ey=0.0)
+    assert out["status"] == "resultant_at_or_beyond_edge"
+    assert out["qmax"] == 0.0
+    assert "outside the pad" in out["reason"]
+
+
+def test_solver_stall_carries_qmax(monkeypatch):
+    monkeypatch.setattr(ef, "_solve3", lambda m, r: None)
+    out = ef.bearing_pressure(800.0, 2.0, 2.0, ex=0.20, ey=0.20)
+    assert out["status"] == "pressure_solver_did_not_converge"
+    assert out["qmax"] == 0.0
+
+
+@pytest.mark.parametrize("status", ["no_net_compression",
+                                    "resultant_at_or_beyond_edge",
+                                    "pressure_solver_did_not_converge"])
+def test_every_status_has_the_same_keys(status):
+    sample = ef.bearing_pressure(0.0, 2.0, 2.0)
+    assert {"qmax", "qmin", "mean", "kern", "contact_fraction", "pressures"} <= sample.keys()
+
+
+def test_design_survives_an_off_edge_resultant():
+    out = ef.design(500.0, My_kNm=900.0, **PAD, net_sbc_kpa=250.0)
+    assert out["feasible"] is False
+    assert out["governing"] == "bearing_ok"
+    assert out["infeasible_reason"]
+    assert out["mesh"]["along_x"]["n"] == 0
+
+
+def test_design_survives_a_solver_stall(monkeypatch):
+    monkeypatch.setattr(ef, "_solve3", lambda m, r: None)
+    out = ef.design(500.0, My_kNm=250.0, **PAD, net_sbc_kpa=250.0)
+    assert out["feasible"] is False
+    assert out["loads"]["mode"] == "pressure_solver_did_not_converge"
+
+
+def test_bad_depth_raises_geometry_error():
+    with pytest.raises(GeometryError, match="effective depth"):
+        ef.design(500.0, **{**PAD, "depth_mm": 50}, net_sbc_kpa=250.0)
+
+
+def test_pad_smaller_than_column_raises():
+    with pytest.raises(GeometryError, match="smaller than the"):
+        ef.design(500.0, length_mm=200, width_mm=200, depth_mm=600,
+                  net_sbc_kpa=250.0)
+
+
+def test_unknown_position_raises():
+    with pytest.raises(InputError, match="position"):
+        ef.design(500.0, **PAD, net_sbc_kpa=250.0, position="middle")
+
+
+def test_zero_sbc_raises():
+    with pytest.raises(InputError, match="not positive"):
+        ef.design(500.0, **PAD, net_sbc_kpa=0.0)
+
+
+def test_governing_is_none_when_feasible():
+    out = ef.design(400.0, **PAD, net_sbc_kpa=250.0)
+    assert out["feasible"] is True
+    assert out["governing"] is None
+    assert out["infeasible_reason"] is None

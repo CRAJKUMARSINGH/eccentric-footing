@@ -1,0 +1,85 @@
+[23:34:29] ==================================================================
+[23:34:29] PHASE 1  LAUNCH + OPEN
+[23:34:29] ==================================================================
+[23:34:29] launching strudwin.exe ...
+[23:34:45] STRUDS hwnd=1051850 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'
+[23:34:46] STARTUP: queue Open Existing Building
+[23:34:58]   --- dialog controls FileOpen (hwnd=3346332 title='Building File Open') ---
+[23:34:58]     Static         id=1091   rect=(484,253,525,266) 'Look &in:'
+[23:34:58]     ComboBox       id=1137   rect=(527,248,749,270) ''
+[23:34:58]     ToolbarWindow32 id=1088   rect=(752,248,884,274) ''
+[23:34:58]     SHELLDLL_DefView id=1121   rect=(479,276,887,414) ''
+[23:34:58]     SysListView32  id=1      rect=(479,276,887,414) 'FolderView'
+[23:34:58]     SysHeader32    id=0      rect=(479,276,887,300) ''
+[23:34:58]     Static         id=1090   rect=(481,425,553,438) 'File &name:'
+[23:34:58]     Edit           id=1152   rect=(554,423,787,443) ''
+[23:34:58]     Static         id=1089   rect=(481,456,553,469) 'Files of &type:'
+[23:34:58]     ComboBox       id=1136   rect=(554,453,787,474) ''
+[23:34:58]     Button         id=1040   rect=(554,484,665,500) 'Open as &read-only'
+[23:34:58]     Button         id=1      rect=(806,422,881,445) '&Open'
+[23:34:58]     Button         id=2      rect=(806,451,881,474) 'Cancel'
+[23:34:58]     ScrollBar      id=-1     rect=(876,491,893,508) ''
+[23:34:58]     #32770         id=0      rect=(473,243,473,508) ''
+[23:35:09] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK
+[23:35:09] Phase 1: OK
+[23:35:11] STRUDS not running -> relaunch + open
+[23:35:11] ==================================================================
+[23:35:11] PHASE 1  LAUNCH + OPEN
+[23:35:11] ==================================================================
+[23:35:12] launching strudwin.exe ...
+[23:35:27] STRUDS hwnd=70850 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'
+[23:35:28] STARTUP: queue Open Existing Building
+[23:35:29]   --- dialog controls FileOpen (hwnd=1380976 title='Building File Open') ---
+[23:35:29]     Static         id=1091   rect=(484,253,525,266) 'Look &in:'
+[23:35:29]     ComboBox       id=1137   rect=(527,248,749,270) ''
+[23:35:29]     ToolbarWindow32 id=1088   rect=(752,248,884,274) ''
+[23:35:29]     SHELLDLL_DefView id=1121   rect=(479,276,887,414) ''
+[23:35:29]     SysListView32  id=1      rect=(479,276,887,414) 'FolderView'
+[23:35:29]     SysHeader32    id=0      rect=(479,276,887,300) ''
+[23:35:29]     Static         id=1090   rect=(481,425,553,438) 'File &name:'
+[23:35:29]     Edit           id=1152   rect=(554,423,787,443) ''
+[23:35:29]     Static         id=1089   rect=(481,456,553,469) 'Files of &type:'
+[23:35:29]     ComboBox       id=1136   rect=(554,453,787,474) ''
+[23:35:29]     Button         id=1040   rect=(554,484,665,500) 'Open as &read-only'
+[23:35:29]     Button         id=1      rect=(806,422,881,445) '&Open'
+[23:35:29]     Button         id=2      rect=(806,451,881,474) 'Cancel'
+[23:35:29]     ScrollBar      id=-1     rect=(876,491,893,508) ''
+[23:35:29]     #32770         id=0      rect=(473,243,473,508) ''
+[23:35:30] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK
+[23:35:31] ==================================================================
+[23:35:31] PHASE 3  ANALYSE
+[23:35:31] ==================================================================
+[23:35:31] ESR before: 80536 bytes @ Wed Dec  9 18:23:05 2026
+[23:35:31] SpaceFrame > Generate ...
+[23:35:43] Analysis options ...
+[23:35:45] Phase 3 exception: error(0, 'SetForegroundWindow', 'No error message is available')
+[23:35:45] Phase 3: FAIL/INCOMPLETE
+[23:37:47] ==================================================================
+[23:37:47] PHASE 3  ANALYSE
+[23:37:47] ==================================================================
+[23:37:47] ESR before: 80536 bytes @ Wed Dec  9 18:23:05 2026
+[23:37:47] Resuming from the open Analysis Options dialog
+[23:37:48] Perform Analysis ...
+[23:38:20] ESR after:  80536 bytes @ Wed Dec  9 18:23:05 2026  -> NOT updated
+[23:38:20] Phase 3: FAIL/INCOMPLETE
+[23:38:50] ==================================================================
+[23:38:50] PHASE 3  ANALYSE
+[23:38:50] ==================================================================
+[23:38:50] ESR before: 80536 bytes @ Wed Dec  9 18:23:05 2026
+[23:38:50] Resuming from the open Analysis Options dialog
+[23:38:50] Perform Analysis ...
+[23:38:53] Confirming the options requested by Perform Analysis
+[23:39:28] Analysis ended with dialog 'Performing Spaceframe Analysis'
+[23:39:28]   --- dialog controls Analysis pending (hwnd=267814 title='Performing Spaceframe Analysis') ---
+[23:39:28]     Button         id=1      rect=(647,507,722,530) 'OK'
+[23:39:28]     Edit           id=1809   rect=(479,216,889,497) ''
+[23:39:28] Analysis ended with dialog ''
+[23:39:28]   --- dialog controls Analysis pending (hwnd=791946 title='') ---
+[23:39:28]     Static         id=1015   rect=(570,328,842,341) 'Performing Spaceframe analysis ...'
+[23:39:28]     Static         id=65535  rect=(531,318,563,350) ''
+[23:39:28] Analysis ended with dialog ''
+[23:39:28]   --- dialog controls Analysis pending (hwnd=1447328 title='') ---
+[23:39:28]     Static         id=1015   rect=(570,328,842,341) 'Performing Spaceframe analysis ...'
+[23:39:28]     Static         id=65535  rect=(531,318,563,350) ''
+[23:39:28] ESR after:  80536 bytes @ Wed Dec  9 18:23:05 2026  -> NOT updated
+[23:39:28] Phase 3: FAIL/INCOMPLETE

@@ -183,3 +183,13 @@
 ## MANUAL UPDATE (user)
 - Slabs were DETACHED/DELETED manually in STRUDS.
 - Re-verify slab/beam loads and column sections (C230x450) via .std export before analysis; footing outputs remain STALE until re-analysis.
+
+## Defects found by the 16-week review (W0–W3)
+
+- [x] W3 `is456.tau_c` took no grade; single M25 row served every grade — fixed, `fck` now required
+- [x] W3 `_TC` tail understated Table 19 (0.86 at pt 3.00 for M25 vs 0.92) and skipped 2.25/2.75 — fixed via `codes/tables.py`
+- [x] W3 `choose_bars` forced spacing up to `min_spc` then lowered `n`, under-providing steel that passed its own check — fixed, raises now
+- [ ] W1 `eccentric_footing.design()` still takes bare floats; `Qty` boundary not wired
+- [ ] W4 `bearing_pressure` omits `qmax` on `resultant_at_or_beyond_edge`, so `design()` raises `KeyError` — fix before any partial-contact work
+- [ ] OPEN `min_steel_slab` docstring cites Cl 26.5.2.1, which is minimum *shear* reinforcement; verify the slab clause against a copy of IS 456
+- [ ] OPEN **tree question** — `src/struds/` and `struds-design-automation/src/struds/` both live, same job, no canonical marker

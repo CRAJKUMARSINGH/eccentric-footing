@@ -1,0 +1,135 @@
+Done & due
+Landing page mockup
+A4 binder preview
+Deploy pack (zip)
+Done - from your parallel agents (Devin / Replit)
+
+Extracted from the agent log you pasted. Nothing to redo here.
+DONE
+
+SVG footing preview in footing_calculator.html: rectangle, centerlines, column stubs, kern diamond, contact-area polygon, resultant marker, pressure trapezoid with kPa labels
+
+agent log (Devin)
+DONE
+
+Live verification: X-offset 2.5 m flipped to Partial contact (qmax 155.7 / qmin 0 kPa, 99.3% contact) and the SVG redrew instantly
+
+agent log (Devin)
+DONE
+
+Fix: resultant marker + pressure plan retained even when the resultant falls beyond the base edge (offset 15 case)
+
+agent log (Devin)
+DONE
+
+Stale app_server killed (old PID 1436 squatting on port 5000 with outdated code)
+
+agent log (Devin)
+DONE
+
+Pushed 4 unpushed commits: component designers, OpenSTAAD bridge, LIFT-1 design, lift PDF set + regenerated lift DXF; remote at e0e18fc, tree clean
+
+agent log (Devin)
+DONE
+
+Repo sync 30 files changed (+2869 / -1594); calculator on 127.0.0.1:5000/calculator/, binder generator on 127.0.0.1:8000
+
+agent log (Replit)
+DONE
+
+struds.components design package committed (868e127): is456.py (tau_c, tau_c,max, Mu,lim, Ast, bar selection, span/depth), eccentric_footing.py (biaxial / partial-contact bearing, ULS one-way, punching with reduced edge/corner perimeter, flexure), staircase.py, liftwell.py, shear_wall.py - dispatched through REGISTRY
+
+agent log (TRAE)
+DONE
+
+Wiring: struds component <name> CLI, GET /components, POST /component/<name>, OpenSTAAD preflight bridge (struds staad); test_components.py added - suite 31 passed
+
+agent log (TRAE)
+DONE
+
+Component-designer page live at /design/ (30719cc): lists all four designers, per-component form, Feasible / Needs-revision pill, Checks/Geometry/Loads tables; landing nav link added; stale PID 7044 cleared
+
+agent log (TRAE)
+DONE
+
+Key finding: corner/edge pad with cover-only overhang correctly reports infeasible bearing (partial contact leaves the kern) - the data-backed basis for strap-beam recommendation on boundary footings
+
+agent log (TRAE)
+Due - from all your accumulated instructions
+
+Every requirement from this thread, mapped to where it is being satisfied: here (this app / the deploy pack) or on your machine (STRUDS, Rajat data, netlify login).
+DUE - covered here
+
+Landing page with fixed locations for user-statement facility (Zone A) and Excel node sheet (Zone B) - "show me image of landing page location"
+
+Landing mockup tab (rendered here - screenshot it)
+DUE - covered here
+
+A4 landscape binder discipline: 15 mm margins only, black & white only, no half-page drawings (scale-fit >= 70% rule)
+
+Binder preview tab + BINDER-SPEC.md in the pack
+DUE - covered here
+
+5-week markdown instruction for the strap-beam capability (STRUDS cannot yield strap beam in plan/sections) - draft it and start implementing
+
+5-WEEK-PLAN.md in the pack (Week 1 kickoff items are actionable immediately)
+DUE - runs on your machine
+
+Tutorial 16: rerun STRUDS with eccentric footing NOT crossing plot limit (Rajat data), record what straps the repo draws
+
+TUTORIAL-16.md in the pack - must run where STRUDS + Rajat data live
+DUE - covered here
+
+Structured statement grammar + correction loop for statemental instructions
+
+STATEMENTS-GRAMMAR.md (spec) - code lands in Week 1 of the plan
+DUE - covered here
+
+Excel node-sheet ingestion, STAAD-Bentley style node + rect slab tables
+
+STATEMENTS-GRAMMAR.md Section 2 (schema frozen for Week 1)
+DUE - runs on your machine
+
+Ground-floor sheet repetition for floors 2..10
+
+5-WEEK-PLAN.md Week 1 item 3 (repo-side code)
+DUE - covered here
+
+Centre-line derivation from sample project PDF / hand sketch / image upload facility
+
+Zone C specified in STATEMENTS-GRAMMAR.md Section 3; derivation = Week 5 review workflow
+DUE - covered here
+
+STRUDS does not take DXF - correct bridge documented (native .std + OpenSTAAD; DXF output only)
+
+STRUDS-INPUT-BRIDGE.md in the pack
+DUE - runs on your machine
+
+Netlify deploy: netlify.toml + _headers + steps + site name auto-struct.netlify.app; blank-remote fix (main vs master)
+
+DEPLOY-NETLIFY.md + netlify.toml + site/_headers in the pack - deploy runs from your machine (netlify login)
+DUE - covered here
+
+Slab drafting additions via Excel table nodes
+
+STATEMENTS-GRAMMAR.md Slabs sheet; drafting engine in Week 2-5
+DUE - runs on your machine
+
+Port the eccentric-footing engine for the JS site (if the repo is JS-side)
+
+Say the word - the Python engine from the v0.1.0 patch ports to TS
+DUE - covered here
+
+TRAE's open question: "Add to project" action accumulating designed components into a schedule/binder entry - ANSWER: yes, add it; spec written
+
+COMPONENT-ADDITION.md added to the deploy pack (endpoints, project_state.json schema, binder integration, tests to add)
+DUE - runs on your machine
+
+Push commit 868e127 to origin/master (TRAE committed but did not push)
+
+Run on your machine: git push origin master
+DUE - covered here
+
+Exploit the infeasible-bearing finding: strap recommendation auto-suggests the strap designer with the failing pad pre-filled
+
+Specified in COMPONENT-ADDITION.md Section 2 (strap_required flag + banner)

@@ -39,6 +39,8 @@ MIN_MODEL_SIZE = 5000
 # ---- win32 message / control ids -------------------------------------------
 WM_COMMAND   = 0x0111
 WM_SETTEXT   = 0x000C
+BM_CLICK = 0x00F5
+SMTO_ABORTIFHUNG = 0x0002
 BM_SETCHECK  = 0x00F1
 CB_GETCOUNT  = 0x0146
 CB_GETLBTEXT = 0x0148
@@ -298,7 +300,6 @@ def find_dialog(sub, timeout=45.0):
 
 def _open_file_dialog(dh):
     """Handle a STRUDS 'Building File Open' style dialog: type BLD then OK."""
-    win32gui.SetForegroundWindow(dh); time.sleep(0.3)
     dump_dialog(dh, 'FileOpen')
     edits = []
     def _ec(ch, _):
@@ -308,56 +309,81 @@ def _open_file_dialog(dh):
         except Exception:
             pass
     win32gui.EnumChildWindows(dh, _ec, None)
-    if edits:
-        win32gui.SendMessage(edits[0], WM_SETTEXT, 0, BLD)
-        time.sleep(0.4)
-    for bid in (1, 1000, 0x406F):
-        if click_ctrl(dh, bid, 1.2):
-            break
+    if not edits:
+        log("Building File Open: no visible path field")
+        return False
+    try:
+        if not win32gui.SendMessageTimeout(
+            edits[0], WM_SETTEXT, 0, os.path.abspath(BLD), SMTO_ABORTIFHUNG, 2000
+        ):
+            log("Building File Open: path field rejected the model path")
+            return False
+    except Exception as exc:
+        log(f"Building File Open: could not set the model path: {exc}")
+        return False
+    for button_id in (1, 1000, 0x406F):
+        button = ctrl(dh, button_id)
+        if button and win32gui.IsWindowVisible(button) and win32gui.IsWindowEnabled(button):
+            # Opening a model can create another modal dialog. Never wait inside BM_CLICK.
+            win32gui.PostMessage(button, BM_CLICK, 0, 0)
+            return True
+    log("Building File Open: no enabled Open button")
+    return False
+
 
 def phase1_launch():
     sep('PHASE 1  LAUNCH + OPEN')
     if not ensure_struds():
         log('FAIL launch: no STRUDS hwnd'); return False
-    s.focus(); time.sleep(0.8)
     log('STRUDS hwnd=%s title=%r' % (hwnd(), doc_title()))
     if 'RAJAT' in doc_title().upper():
         log('RAJAT already open: %r' % doc_title()); return True
 
-    # STARTUP dialog -> FOPEN  (open existing building)
-    sd = find_dialog('STARTUP', 45)
-    if sd:
-        log('STARTUP dialog %s -> click FOPEN(2152)' % sd)
-        win32gui.SetForegroundWindow(sd); time.sleep(0.5)
-        c = ctrl(sd, 2152)
-        win32gui.SendMessage(c, 0x00F5, 0, 0)         # BM_CLICK
-        time.sleep(3.0)
-    else:
-        log('no STARTUP dialog -> posting File>Open')
-        post(ID_FILE_OPEN, 1.5)
+    # A retry can find the file dialog already open after a previous launch.
+    if not find_dialog('Building File Open', 1):
+        startup = find_dialog('STARTUP', 8)
+        if startup:
+            button = ctrl(startup, 2152)
+            if not button:
+                log("STARTUP: Open Existing Building button was not found")
+                return False
+            log("STARTUP: queue Open Existing Building")
+            win32gui.PostMessage(button, BM_CLICK, 0, 0)
+        else:
+            log('no STARTUP dialog -> posting File>Open')
+            post(ID_FILE_OPEN, 1.5)
 
     # resolve any follow-up dialogs until a RAJAT doc is present
     t0 = time.time(); handled = set()
     while time.time() - t0 < 45:
-        if 'RAJAT' in doc_title().upper():
-            break
-        ds = struds_dialogs()
+        title = doc_title()
+        if 'RAJAT' in title.upper():
+            log(f'after open: {title!r} -> OK')
+            return True
+        try:
+            ds = struds_dialogs()
+        except RuntimeError:
+            # The main window can be temporarily unavailable while the model loads.
+            time.sleep(0.5)
+            continue
         if not ds:
             time.sleep(0.5); continue
         for dh, dt, dr in ds:
             low = dt.lower()
             if 'select floor' in low:
-                win32gui.SetForegroundWindow(dh); time.sleep(0.2)
-                click_ctrl(dh, 1000, 0.8)
-            elif 'open' in low and dh not in handled:
-                handled.add(dh); _open_file_dialog(dh)
+                button = ctrl(dh, 1000)
+                if button and dh not in handled:
+                    win32gui.PostMessage(button, BM_CLICK, 0, 0)
+                    handled.add(dh)
+                    time.sleep(0.4)
+            elif 'building file open' in low and dh not in handled:
+                if not _open_file_dialog(dh):
+                    return False
+                handled.add(dh)
             else:
                 time.sleep(0.4)
-    dismiss(6)
-    time.sleep(1.0)
-    ok = 'RAJAT' in doc_title().upper()
-    log('after open: %r -> %s' % (doc_title(), 'OK' if ok else 'NO RAJAT DOC'))
-    return ok
+    log(f'after open: {doc_title()!r} -> NO RAJAT DOC')
+    return False
 
 # ---- phase 2 : repair sections ---------------------------------------------
 def set_floor(fi):
@@ -418,25 +444,59 @@ def phase2_repair(dump=False):
     return True
 
 # ---- phase 3 : analyse ------------------------------------------------------
+def wait_until_closed(dialog, timeout):
+    deadline = time.monotonic() + timeout
+    while win32gui.IsWindow(dialog) and win32gui.IsWindowVisible(dialog):
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.1)
+    return True
+
+
+def confirm_analysis_options(dialog):
+    space_frame = ctrl(dialog, 1075)
+    ok = ctrl(dialog, 1)
+    if not space_frame or not ok or not win32gui.IsWindowEnabled(ok):
+        log("Analysis Options: Spaceframe or OK control is unavailable")
+        return False
+    win32gui.SendMessageTimeout(space_frame, BM_SETCHECK, 1, 0, SMTO_ABORTIFHUNG, 2000)
+    win32gui.PostMessage(ok, BM_CLICK, 0, 0)
+    return True
+
+
 def phase3_analyse():
     sep('PHASE 3  ANALYSE')
     t0 = mtime(ESR)
     log('ESR before: %s bytes @ %s' % (size(ESR), time.ctime(t0) if t0 else 'n/a'))
-    log('SpaceFrame > Generate ...')
-    post(ID_SF_GENERATE, 12.0); dismiss(6)
-    log('Analysis options ...')
-    post(ID_ANAL_OPT, 1.5)
-    dlg = wait_dialog(2.0)
-    if dlg:
-        win32gui.SetForegroundWindow(dlg); time.sleep(0.2)
-        c = ctrl(dlg, 1075)                       # SpaceFrame checkbox
-        if c:
-            win32gui.SendMessage(c, BM_SETCHECK, 1, 0)
-        time.sleep(0.2)
-        click_ctrl(dlg, 1, 0.5)
-    dismiss(4)
+    dlg = find_dialog("Analysis Options", 0.8)
+    if not dlg:
+        log('SpaceFrame > Generate ...')
+        post(ID_SF_GENERATE, 12.0); dismiss(6)
+        log('Analysis options ...')
+        post(ID_ANAL_OPT, 1.5)
+        dlg = find_dialog("Analysis Options", 4.0)
+    else:
+        log("Resuming from the open Analysis Options dialog")
+    if not dlg or not confirm_analysis_options(dlg):
+        log("Analysis Options could not be confirmed")
+        return False
+    if not wait_until_closed(dlg, 5):
+        log("Analysis Options stayed open after confirmation")
+        return False
     log('Perform Analysis ...')
-    post(ID_ANAL_PERF, 30.0); dismiss(8)
+    post(ID_ANAL_PERF, 0.5)
+    confirmation = find_dialog("Analysis Options", 6)
+    if confirmation:
+        log("Confirming the options requested by Perform Analysis")
+        if not confirm_analysis_options(confirmation) or not wait_until_closed(confirmation, 5):
+            return False
+    deadline = time.monotonic() + 35
+    while time.monotonic() < deadline and mtime(ESR) <= t0:
+        time.sleep(0.5)
+    if mtime(ESR) <= t0:
+        for dialog, title, _ in struds_dialogs():
+            log(f"Analysis ended with dialog {title!r}")
+            dump_dialog(dialog, "Analysis pending")
     t1 = mtime(ESR)
     ok = t1 > t0 and size(ESR) > 0
     log('ESR after:  %s bytes @ %s  -> %s' %

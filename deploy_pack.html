@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy pack | STRUDS Design Automation</title>
+<style>
+:root{color-scheme:light;--paper:#fff9e6;--white:#fffdf7;--ink:#172033;--muted:#55483d;--line:#ead9bf;--navy:#0f172a;--rust:#98420b;--orange:#e67e22;--gold:#ffe1a9}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Segoe UI","Nirmala UI",Mangal,system-ui,sans-serif}
+a{color:#7b2d00;text-underline-offset:.25em}button{font:inherit;cursor:pointer}button:disabled{cursor:wait;opacity:.65}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{background:linear-gradient(110deg,var(--navy) 25%,#352021 68%,#7b2d00);color:#fff}
+header a{color:#fff2df;text-decoration:none}header a:hover{text-decoration:underline}
+.bar{padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff35}.brand{font-weight:750}
+.hero{padding:38px 0 42px}.kicker{color:var(--gold);font-weight:650;letter-spacing:.12em;text-transform:uppercase;font-size:.74rem}
+h1{font-family:Georgia,serif;font-size:clamp(2rem,4.5vw,3.4rem);font-weight:400;line-height:1.05;letter-spacing:-.045em;margin:9px 0 12px}
+h1+p{color:#fff2df;max-width:70ch;margin:0}
+main{padding:26px 0 52px}
+.note{background:var(--white);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:12px;padding:15px 18px;margin-bottom:18px;font-size:.92rem}
+.note b{color:var(--rust)}
+code{font: .86rem/1.5 Consolas,monospace;background:#fff0d7;border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+#summary{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.row{background:var(--white);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;box-shadow:0 4px 14px #552b0810}
+.row.first{border-left:5px solid var(--rust)}
+.row-head{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left;color:var(--ink)}
+.toggle .name{font-weight:700;font-size:.98rem;overflow-wrap:anywhere}
+.toggle .tag{font-size:.72rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rust);border-radius:999px;padding:2px 9px}
+.toggle .chev{color:var(--muted);font-size:.8rem;transition:transform .12s ease}
+.row.open .toggle .chev{transform:rotate(90deg)}
+.size{color:var(--muted);font-size:.82rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.copy{background:var(--rust);color:#fff;border:1px solid var(--rust);border-radius:8px;padding:6px 12px;font-size:.82rem;font-weight:700}
+.copy:hover{background:#7b2d00}.copy.done{background:#20574a;border-color:#20574a}
+pre{margin:0;padding:14px 16px;background:#fff0d7;border-top:1px solid var(--line);max-height:52vh;overflow:auto;white-space:pre;font: .8rem/1.5 Consolas,monospace}
+pre[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar wrap"><a class="brand" href="/">STRUDS Design Automation</a><nav aria-label="Sections"><a href="/">Home</a><a href="/new-project">New Project</a><a href="/calculator/">Pressure calculator</a><a href="/design/">Component designer</a></nav></div>
+  <div class="hero wrap">
+    <div class="kicker">Offline · zero download</div>
+    <h1>Deploy pack</h1>
+    <p>Copy <code>make_pack.py</code> (the first row) to any machine, then run it to rebuild the whole archive — no repository needed. The pack documents, deploy assets and starter modules are embedded in the script as an offline fallback.</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="note">
+    <b>How to use it.</b> Click a row to expand and read it, or press <b>Copy</b> to copy the whole file. Then run <code>python make_pack.py</code> for <code id="zipname">auto-struct-deploy-pack.zip</code>, or <code>python make_pack.py --extract</code> to also unpack into <code>auto-struct-pack/</code>.
+  </div>
+  <p id="summary">Loading the deploy pack…</p>
+  <div id="rows"></div>
+</main>
+<script>
+const bytes = n => n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const area = document.createElement('textarea');
+    area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+    document.body.appendChild(area); area.select();
+    document.execCommand('copy'); area.remove();
+  }
+  const old = button.textContent;
+  button.textContent = 'Copied'; button.classList.add('done');
+  setTimeout(() => { button.textContent = old; button.classList.remove('done'); }, 1400);
+}
+function render(data) {
+  document.getElementById('zipname').textContent = data.zip_name;
+  document.getElementById('summary').textContent =
+    data.count + ' files · ' + bytes(data.total_bytes) + ' total · make_pack.py is the first row.';
+  const rows = document.getElementById('rows');
+  data.files.forEach((file, index) => {
+    const row = document.createElement('section');
+    row.className = 'row' + (index === 0 ? ' first' : '');
+    const head = document.createElement('div');
+    head.className = 'row-head';
+
+    const toggle = document.createElement('button');
+    toggle.className = 'toggle'; toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', 'false');
+    const chev = document.createElement('span'); chev.className = 'chev'; chev.textContent = '▶';
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = file.name;
+    toggle.append(chev, name);
+    if (index === 0) { const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'start here'; toggle.append(tag); }
+
+    const size = document.createElement('span'); size.className = 'size'; size.textContent = bytes(file.bytes);
+    const copy = document.createElement('button'); copy.className = 'copy'; copy.type = 'button'; copy.textContent = 'Copy';
+    copy.addEventListener('click', () => copyText(file.text, copy));
+
+    const pre = document.createElement('pre'); pre.hidden = true; pre.textContent = file.text;
+    toggle.addEventListener('click', () => {
+      const open = row.classList.toggle('open');
+      pre.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+
+    head.append(toggle, size, copy);
+    row.append(head, pre);
+    rows.append(row);
+  });
+}
+fetch('/api/deploy-pack')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(render)
+  .catch(e => { document.getElementById('summary').textContent = 'Deploy pack unavailable. ' + e.message; });
+</script>
+</body>
+</html>

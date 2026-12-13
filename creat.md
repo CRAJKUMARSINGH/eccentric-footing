@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-10 21:46 — Archived dead Astro scaffold; UI stack decision recorded
+**Last updated:** 2026-12-13 23:56 — Func Eccentricity W0–W4 applied to `src/struds/`
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -565,4 +565,137 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - `tests/test_components.py`: added `test_lift_drawing_pdf_is_a4_landscape_and_greyscale`.
   `python -m pytest -q` → 33 passed.
 
+## Session update — staircase drawings + auto-struct deploy pack (2026-12-11)
 
+- `staircase_design.py` — mirrors `lift_design`: runs `struds.components.staircase.design`,
+  packages a record (basis / design / schedule / feasible) and renders a black-and-white
+  A4-landscape drawing set (STAIR PLAN, STAIR SECTION, SCHEDULE) through the shared
+  `design_pdf` framework. A three-variant catalogue (STAIR-1 3.30 m, STAIR-2 3.00 m,
+  STAIR-3 3.60 m) is emitted by `run_all()` / `python staircase_design.py` into
+  `RAJAT VILLA\STAIRCASE DESIGN\` (`<mark>_DRAWINGS.pdf`, `_DESIGN.json`, `_SCHEDULE.csv`).
+- `design_pdf.py` is the shared monochrome A4-landscape framework (15 mm margin, 8 mm
+  black title block, black/white/grey only) used by both the lift and stair sets.
+- `make_pack.py` — builds the despatchable pack:
+  - `python make_pack.py` → `auto-struct-deploy-pack.zip`
+  - `python make_pack.py --extract` → also unpacks into `auto-struct-pack/` (top folder
+    stripped, so files land directly in the folder).
+  Bundles the lift + staircase records / schedules / PDFs under `lift/` and `staircase/`,
+  the project basis under `project/`, the reproducible source under `code/`, a README and a
+  checksummed `MANIFEST.json` (36 files, ~218 KiB). Designs are regenerated before packing
+  unless `--no-build` is passed.
+- `tests/test_components.py`: added stair PDF (A4 landscape + greyscale), stair
+  variant-catalogue feasibility and make-pack build/extract tests.
+  `python -m pytest -q` → 41 passed.
+
+## Session update — STAAD .STD generators ported from the STRUDWIN (Retool) app (2026-12-13)
+
+- New `src/struds/staad_generators.py` — Python port of the STRUDWIN `utils/staad`
+  builders and the `import/table` node-table parser (source under
+  `CODE-JUNCTION/strudwin-source`): `MeshBuilder`, `emit_staad`, `edge_shares`,
+  `range_of`, `LoadCase`, `StaadFile`; generators `generate_shear_wall`,
+  `generate_lift_core`, `generate_staircase`, `generate_sunshade`; plus
+  `parse_node_table` + `generate_slab` (node table → STAAD plate model). SI units
+  (`UNIT METER KN`), IS 456 concrete material, IS 875 load cases and combinations.
+- CLI: `struds gen <type> [key=value …] [--out FILE]` where `<type>` ∈
+  {shear-wall, lift-core, stair, sunshade}.
+- Flask: `GET /staad/generators`, `POST /staad/generate/<kind>`, `POST /staad/slab`.
+- Tests: `tests/test_staad_generators.py` (10 tests). `python -m pytest -q` → 51 passed.
+
+
+
+## Root app enrichment
+
+- The pressure calculator saves and reopens named input sets in browser storage.
+- The calculator previews selected footing and column rectangles from ASCII DXF and transfers the dimensions and offset to the chosen load row.
+- The component screen includes combined and strap service equilibrium checks. RCC design remains withheld. Benchmarks covered uniform and partial contact, equilibrium closure and uplift.
+- Verified STRUDS and OpenSTAAD preflight. Native verification for a new workbook-derived building still requires defined member connectivity, sections, supports and loads, and a repeatable native model build.
+
+## STAAD draft input progress
+
+- New Project accepts optional Supports, Joint Loads and Load Combinations workbook sheets. Export maps declared floor-node references onto unique STAAD joint IDs and retains signed forces and moments.
+- Sandbox test checks a fixed ground joint, two loads on the repeated upper floor and the combined factors. It rejects a combination with an undefined primary case. The export remains a draft until structural properties and live analysis are verified.
+
+## Session update — deploy pack made self-contained (2026-12-13)
+
+- Wired the pack documents and starters into `make_pack.py` so the archive is
+  self-contained: new `PACK_DOCS` (5-WEEK-PLAN, TUTORIAL-16, DUE-TASKS,
+  COMPONENT-ADDITION, STRUDS-INPUT-BRIDGE, BINDER-SPEC, STATEMENTS-GRAMMAR,
+  DEPLOY-NETLIFY), `DEPLOY_FILES` (netlify.toml, site/_headers) and
+  `STARTER_FILES` (starter/*). `collect()` and `_readme()` updated so these ship
+  at the archive root; `starter/` is no longer a separate prerequisite.
+- Pack documents authored from repo knowledge (the Retool source is auth-gated):
+  BINDER-SPEC.md (A4-landscape / 15 mm / B&W binder discipline), 5-WEEK-PLAN.md
+  (strap-beam plan, Week 1 kickoff), TUTORIAL-16.md (re-run STRUDS with the
+  eccentric footing inside the plot; 11-strap record), DUE-TASKS.md (D-01..D-11
+  cards), COMPONENT-ADDITION.md ("Add to project" spec + `project_state.json`
+  schema + Flask endpoints), STRUDS-INPUT-BRIDGE.md (native `.std` + OpenSTAAD in,
+  DXF out), STATEMENTS-GRAMMAR.md (statement grammar + Excel node-sheet schema +
+  Zone C).
+- Starter modules (dependency-free) under `starter/`: `statements_grammar.py`,
+  `excel_nodes.py`, `strap_detect.py`, `struds_std.py` (+ `__init__.py`).
+- `make_pack.py` self-verification: refuses a wholly-empty pack before writing and
+  runs `testzip()` after writing. `python make_pack.py --extract` verified
+  (52 files, ~300 KiB: docs + netlify.toml + site/_headers + starter/*).
+- `tests/test_deploy_pack.py` added (9 tests). `pytest tests/test_deploy_pack.py`
+  -> 9 passed. Fixed a unit bug in `starter/strap_detect.py::_axis`: `e` was in
+  metres vs `kern` in mm and pressures were kN/mm²; now `e` in mm, `q` in kN/m².
+- `.gitignore`: ignore the generated `auto-struct-deploy-pack.zip` and
+  `auto-struct-pack/`.
+- Note: `pytest -q` still shows 12 pre-existing failures in
+  `tests/test_components.py` and `tests/test_workflow.py` — they expect an
+  `app_server.py` exposing `/components`, `/staad`, `/design/`, `/project`,
+  `/drafting`, `/new-project`, `/calculator/dxf` and `OUT`/`COLLECTIONS`, which
+  the committed `app_server.py` does not define. Unrelated to the pack work.
+
+## Session update — make_pack.py made fully self-contained (2026-12-13)
+
+- `make_pack.py` now embeds a frozen snapshot of the pack documents, deploy
+  assets and starter modules in an `EMBEDDED` dict, so a lone, copy-pasted
+  `make_pack.py` rebuilds the whole archive with no repository beside it.
+  On-disk files win when present; the embedded copy is the offline fallback.
+- `collect()` now returns `(name, Path | str)`; new `_content()` reads bytes from
+  disk or decodes the embedded string. The blank-pack guard and `testzip()`
+  integrity check are retained.
+- New `scripts/_embed_pack.py` regenerates the `EMBEDDED` snapshot (run it after
+  editing any pack doc/starter). It embedded 15 files.
+- `tests/test_deploy_pack.py`: added an offline-fallback test that packs with the
+  repository hidden. 10 tests pass. Verified standalone: a lone `make_pack.py`
+  in an empty temp dir emits the zip + extract with all docs and starters.
+
+## Session update — Deploy pack tab + self-verify refinements (2026-12-13)
+
+- New offline **Deploy pack page** at `/deploy-pack` (Flask, `app_server.py`):
+  rows are expandable and `make_pack.py` is the first row (with a "start here"
+  tag); each row has a Copy button so the whole file is copied straight from the
+  page — no download, so the iframe download block is irrelevant. Backed by
+  `GET /api/deploy-pack`, which returns the pack files (make_pack.py first) with
+  their full text. The landing-page nav now links to it.
+- New `deploy_pack.html` (repo root) renders the pack in the existing paper/navy
+  style.
+- `make_pack.py` self-verify hardened: added a per-entry non-empty guard for the
+  files the script owns (docs/deploy/starters) before writing; the wholly-empty
+  guard and `testzip()` integrity check remain. `--extract` still works.
+- `make_pack.py` now prints a **manifest with sizes** (per-file bytes) after the
+  zip; `pack()` returns the manifest rows.
+- `tests/test_deploy_pack.py`: 13 tests (added the empty-entry guard, sized
+  manifest, and the `/deploy-pack` page + `/api/deploy-pack` route). All pass.
+
+- 2026-12-13
+
+## STAAD structural property export
+
+- Added optional Member Sections, Slab Thicknesses and Material sheets with explicit values and validated references. Sandbox coverage checks property assignment, unit conversion and invalid thickness rejection. Live analysis remains unverified.
+
+- 2026-12-13 23:56
+
+## Func Eccentricity — W0–W4 applied
+
+- Source spec: `CODE-JUNCTION/Func Eccentricity.txt` (16-week programme). Applied its recommended first set (W0–W3) plus W4, to the canonical `src/struds/` tree.
+- **W0:** `.gitignore` cache ignores; `pyproject.toml` `slow` marker + `[tool.ruff.lint]` / `[tool.mypy]`.
+- **W1:** `src/struds/units/qty.py` — dimensional `Qty` type (checked arithmetic, `UnitError`).
+- **W2:** `src/struds/codes/tables.py` — IS 456 Table 19/20 τc and τc,max.
+- **W3:** `is456.py` grade-aware `tau_c(pt, fck)`, snapped-low `tau_c_max`, raising `choose_bars`; call-site fixes in `eccentric_footing.py`, `staircase.py`, `shear_wall.py`.
+- **W4:** `src/struds/errors.py` error tree; `bearing_pressure` now carries `qmax/qmin/mean/kern/contact_fraction` on **every** status (no more `KeyError`); `design()` guard clauses (`GeometryError`/`InputError`), `_bearing_only` short-circuit, `governing` + `infeasible_reason`.
+- **Tree decision:** `src/struds/` canonical; `struds-design-automation/FROZEN.md` marker added.
+- **Tests:** `test_qty.py`/`test_tables.py`/`test_is456.py` → 31 passed; `test_bearing_status.py` → 13 passed. Full suite 96 passed / 12 pre-existing `app_server` route failures (unchanged, = spec's deferred W6.5).
+- **Doc deviations corrected:** `Qty` unit exponents made physically consistent; `tau_c` callers beyond `eccentric_footing.py` fixed; two W4 test values (`depth_mm` 80→50 so the guard trips; `My_kNm` 180→250 so the solver path is entered) reconciled to their stated intent.

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Shared IS 456:2000 limit-state helpers for the component designers.
 
 Only the small, well-known pieces the components need: τc (Table 19), τc,max
@@ -11,36 +10,38 @@ from __future__ import annotations
 
 import math
 
+from ..codes.tables import PT_BREAKS, TAU_C, TAU_C_MAX
+
 GAMMA_F = 1.5  # partial safety factor, DL+LL (IS 456 Cl 36.4.1)
 
-# τc (N/mm²) vs pt % — IS 456 Table 19
-_TC = [(0.15, 0.29), (0.25, 0.36), (0.50, 0.49), (0.75, 0.57), (1.00, 0.64),
-       (1.25, 0.70), (1.50, 0.74), (1.75, 0.78), (2.00, 0.82), (2.50, 0.86), (3.00, 0.86)]
 
-# τc,max (N/mm²) — IS 456 Table 20
-_TC_MAX = {15: 2.5, 20: 2.8, 25: 3.1, 30: 3.5, 35: 3.7, 40: 4.0}
+def _grade_row(fck):
+    """Nearest Table 19 row at or below ``fck``; clamps to the ends."""
+    grade = int(round(fck))
+    if grade in TAU_C:
+        return TAU_C[grade]
+    keys = sorted(TAU_C)
+    return TAU_C[max((k for k in keys if k <= grade), default=keys[0])]
 
 
-def tau_c(pt):
-    """Design shear strength of concrete τc (N/mm²), IS 456 Table 19."""
-    if pt <= _TC[0][0]:
-        return _TC[0][1]
-    for (p1, t1), (p2, t2) in zip(_TC, _TC[1:]):
+def tau_c(pt, fck):
+    """Design shear strength of concrete τc (N/mm²), IS 456 Table 19.
+
+    ``fck`` is required — a grade-blind τc understates M20 and M30+.
+    """
+    row = _grade_row(fck)
+    if pt <= PT_BREAKS[0]:
+        return row[0]
+    for i, (p1, p2) in enumerate(zip(PT_BREAKS, PT_BREAKS[1:], strict=False)):
         if p1 <= pt <= p2:
-            return t1 + (t2 - t1) * (pt - p1) / (p2 - p1)
-    return _TC[-1][1]
+            return row[i] + (row[i + 1] - row[i]) * (pt - p1) / (p2 - p1)
+    return row[-1]
 
 
 def tau_c_max(fck):
-    """Maximum shear stress τc,max (N/mm²), IS 456 Table 20."""
-    if fck in _TC_MAX:
-        return _TC_MAX[fck]
-    keys = sorted(_TC_MAX)
-    lo = max((k for k in keys if k <= fck), default=keys[0])
-    hi = min((k for k in keys if k >= fck), default=keys[-1])
-    if lo == hi:
-        return _TC_MAX[lo]
-    return _TC_MAX[lo] + (_TC_MAX[hi] - _TC_MAX[lo]) * (fck - lo) / (hi - lo)
+    """Maximum shear stress τc,max (N/mm²), IS 456 Table 20. Snapped low."""
+    keys = sorted(TAU_C_MAX)
+    return TAU_C_MAX[max((k for k in keys if k <= fck), default=keys[0])]
 
 
 def xu_max_ratio(fy):
@@ -88,19 +89,27 @@ def round_down(x, step=0.025):
 def choose_bars(Ast_mm2, width_mm, dia_mm, cover_mm=40.0, max_spc=200.0, min_spc=75.0):
     """Pick a bar count/spacing that provides at least ``Ast_mm2`` over ``width_mm``.
 
-    Returns a dict (dia_mm, n, spacing_mm, provided_mm2). Spacing is capped at
-    ``max_spc`` and floored at ``min_spc`` for constructibility.
+    Steel governs the count, the spacing cap raises it, and the minimum spacing
+    can only lower it while the area still clears ``Ast_mm2``. A width too tight
+    for both raises instead of silently under-providing.
     """
     a = bar_area(dia_mm)
     clear = width_mm - 2 * cover_mm
+    if clear <= 0:
+        raise ValueError(f"{width_mm} mm less cover leaves no bar room")
     n = max(2, math.ceil(Ast_mm2 / a))
     n = max(n, math.ceil(clear / max_spc) + 1)
-    spc = round_down(clear / (n - 1), 10.0) if n > 1 else clear
-    if spc < min_spc:
-        spc = math.ceil(min_spc / 10.0) * 10.0
-        n = math.ceil(clear / spc) + 1
-    return {"dia_mm": dia_mm, "n": n, "spacing_mm": spc,
-            "provided_mm2": round(n * a, 0)}
+    while n > 2 and clear / (n - 1) < min_spc:
+        n -= 1
+    spc = min(clear / (n - 1), max_spc)
+    provided = n * a
+    if provided < Ast_mm2 - 1e-6:
+        raise ValueError(
+            f"{n} x {dia_mm} gives {provided:.0f} mm2 in {clear:.0f} mm clear, "
+            f"need {Ast_mm2:.0f} mm2 — go up a bar size or widen"
+        )
+    return {"dia_mm": dia_mm, "n": n, "spacing_mm": round(spc, 1),
+            "provided_mm2": round(provided, 0)}
 
 
 def span_depth_ok(L_mm, d_mm, support="continuous", fy=415):

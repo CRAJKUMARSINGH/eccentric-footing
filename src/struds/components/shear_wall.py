@@ -36,7 +36,7 @@ def design(thickness_mm=200.0, wall_length_mm=1800.0, wall_height_mm=3300.0,
     # In-plane shear (IS 456 Cl 32.4.3).
     tv = Vu_kN * 1000.0 / (t * d_eff) if Vu_kN > 0 else 0.0
     pt = vert["provided_mm2"] / ag * 100.0
-    tc = is456.tau_c(pt)
+    tc = is456.tau_c(pt, fck)
     tc_max = is456.tau_c_max(fck)
 
     axial_stress = Pu_kN * 1000.0 / ag
