@@ -7,7 +7,7 @@ Purpose: give any agent a deterministic path for RCC building analysis → footi
 2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
 
 ## Workspace layout
-- Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, branches `master` + `main` kept identical)
+- Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)
 - **Skeleton (restructured 2026-12-13):**
   - `app_server.py` + root `*.py` LIB modules (`rajat_project`, `pdf_drafting`, `project_intake`, `footing_dxf`, `parse_footings`, `design_data`, `struds_ui`, `lift_design`, `lift_drafting`) — Flask app + shared libraries; run `python app_server.py` → :5000
   - `run_struds_pipeline.py` — STRUDWIN/STAAD desktop automation entry (tests import it; keep at root)
