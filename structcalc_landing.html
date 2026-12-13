@@ -24,7 +24,7 @@ h2{font-family:Georgia,serif;font-size:1.82rem;font-weight:500;line-height:1.16;
 .muted{color:var(--muted);font-size:.91rem}.drawing{width:100%;height:auto;display:block;background:#e3f2fd;border:1px solid var(--line);border-radius:8px;margin:15px 0 10px;aspect-ratio:1.32}
 .legend{font-size:.85rem;color:var(--muted)}.flag{border-left:3px solid #9c6926;padding:8px 12px;margin:12px 0;background:#fff7e7;font-size:.88rem}
 table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:10px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #f0e5d2}th{color:var(--muted)}
-.log{display:block;background:#fff0d7;border-radius:7px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--navy);margin-top:10px}
+.log[hidden]{display:none}.log{display:block;background:#fff0d7;border-radius:7px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--navy);margin-top:10px}
 textarea{display:block;resize:vertical;min-height:120px;width:100%;padding:10px;margin:10px 0;border:1px solid #c9ad89;border-radius:7px;color:var(--ink);background:#fffdf7;font: .85rem/1.5 Consolas,monospace}
 .controls{display:flex;flex-wrap:wrap;gap:8px}.btn{display:inline-block;background:var(--rust);color:#fff;border:1px solid var(--rust);border-radius:8px;padding:8px 14px;font-size:.88rem;font-weight:700;text-decoration:none}.btn:hover{background:#7b2d00}.secondary{background:#fffdf7;color:#7b2d00}.secondary:hover{background:#fff0d7}
 :focus-visible{outline:3px solid #b37b39;outline-offset:3px}.archives{list-style:none;margin:8px 0 0;padding:0}.archives li{display:flex;align-items:start;gap:8px;justify-content:space-between;border-bottom:1px solid #f0e5d2;padding:8px 0;font-size:.88rem}.archives a{overflow-wrap:anywhere}.archives span{white-space:nowrap;color:var(--muted)}
@@ -35,7 +35,7 @@ footer .wrap{border-top:1px solid var(--line);padding:15px 0 24px;color:var(--mu
 </head>
 <body>
 <header>
-  <div class="bar wrap"><a class="brand" href="/">STRUDS Design Automation</a><nav aria-label="Sections"><a href="/new-project">New Project</a><a href="#workflow">Workflow</a><a href="#layout">Rajat Villa grid</a><a href="/calculator/">Pressure calculator</a><a href="/design/">Component designer</a><a href="/lift">Lift design</a><a href="#instructions">Instructions</a><a href="/drafting">Drawing intake</a><a href="#archive">Binder archive</a></nav></div>
+  <div class="bar wrap"><a class="brand" href="/">STRUDS Design Automation</a><nav aria-label="Sections"><a href="/new-project">New Project</a><a href="#workflow">Workflow</a><a href="#struds-progress">STRUDS Progress</a><a href="#layout">Rajat Villa grid</a><a href="/calculator/">Pressure calculator</a><a href="/calculator/#brief-import">Import footing brief</a><a href="/design/">Component designer</a><a href="/lift">Lift design</a><a href="#instructions">Instructions</a><a href="/drafting">Drawing intake</a><a href="#archive">Binder archive</a></nav></div>
   <div class="hero wrap">
     <div><div class="kicker">Eccentric footing cases</div><h1>STRUDS Design Automation</h1><p>Check STRUDS inputs, review STAAD exports, and connect the analysis model to eccentric footing layouts, calculations, and drawings.</p></div>
     <aside class="callout"><strong>Rajat Villa · Case study</strong><p id="dimensions">Loading project dimensions…</p></aside>
@@ -50,6 +50,14 @@ footer .wrap{border-top:1px solid var(--line);padding:15px 0 24px;color:var(--mu
       <li><h3>Review eccentric cases</h3><p class="muted">Match supports to the <a href="#layout">footing grid</a> and inspect <a href="/calculator/">contact pressure</a>.</p></li>
       <li><h3>Open design records</h3><p class="muted">Find schedules, calculations and drawings in the <a href="#archive">binder archive</a>.</p></li>
     </ol>
+  </section>
+  <section class="card workflow" id="struds-progress" aria-labelledby="progress-heading">
+    <h2 id="progress-heading">STRUDS run progress</h2>
+    <p class="muted">Run a read-only check of the local STRUDS setup and model files. Native analysis and strap export are separate.</p>
+    <button class="btn" id="run-preflight" type="button">Run STRUDS preflight</button>
+    <progress id="preflight-bar" max="1" value="0" aria-label="STRUDS preflight progress" style="display:block;width:100%;margin:10px 0;accent-color:#98420b"></progress>
+    <output id="preflight-status" role="status">Ready</output>
+    <pre id="preflight-log" class="log" hidden></pre>
   </section>
   <section class="card workflow sketch-card" aria-labelledby="sketch-heading">
     <h2 id="sketch-heading">Sketch a building plan or component</h2>
@@ -200,7 +208,67 @@ byId('check').addEventListener('click', async () => {
   finally { byId('check').disabled = false; }
 });
 showProject();
+byId('run-preflight').addEventListener('click', async () => {
+  const button = byId('run-preflight');
+  const bar = byId('preflight-bar');
+  const output = byId('preflight-log');
+  button.disabled = true;
+  bar.removeAttribute('value');
+  output.hidden = true;
+  byId('preflight-status').textContent = 'Checking STRUDS setup and model files…';
+  try {
+    const response = await fetch('/api/struds/preflight', {method:'POST'});
+    const result = await response.json();
+    byId('preflight-status').textContent = result.status;
+    output.textContent = result.log;
+    output.hidden = !result.log;
+    bar.value = response.ok ? 1 : 0;
+  } catch (error) {
+    byId('preflight-status').textContent = 'Preflight request failed. ' + error.message;
+    bar.value = 0;
+  } finally {
+    button.disabled = false;
+  }
+});
 showArchive();
+
+// ── Validate DSL against Lark grammar ────────────────────────────────────────
+async function validateDSL() {
+  const text = document.getElementById('dsl-input')?.value || '';
+  if (!text.trim()) {
+    document.getElementById('dsl-result').textContent = 'Nothing to validate';
+    return;
+  }
+  document.getElementById('dsl-result').textContent = 'Checking...';
+  document.getElementById('dsl-result').style.color = 'var(--mid)';
+  try {
+    const r = await fetch('/parse', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text}),
+    });
+    const d = await r.json();
+    const diagEl = document.getElementById('dsl-diags');
+    if (d.ok) {
+      document.getElementById('dsl-result').textContent =
+        `OK — ${d.nodes} node(s), ${d.warnings.length} warning(s)`;
+      document.getElementById('dsl-result').style.color = 'var(--ok)';
+      diagEl.style.display = d.warnings.length ? 'block' : 'none';
+      diagEl.innerHTML = d.warnings.map(w => `<div style="color:#996600">${esc(w)}</div>`).join('');
+    } else {
+      document.getElementById('dsl-result').textContent =
+        `${d.errors.length} error(s)`;
+      document.getElementById('dsl-result').style.color = 'var(--warn)';
+      diagEl.style.display = 'block';
+      diagEl.innerHTML = [...d.errors.map(e => `<div style="color:#cc0000"><b>${esc(e)}</b></div>`),
+                          ...d.warnings.map(w => `<div style="color:#996600">${esc(w)}</div>`)].join('');
+    }
+  } catch(e) {
+    document.getElementById('dsl-result').textContent = 'Server not reachable';
+    document.getElementById('dsl-result').style.color = 'var(--warn)';
+  }
+}
+
 </script>
 </body>
 </html>

@@ -7,7 +7,15 @@ Purpose: give any agent a deterministic path for RCC building analysis → footi
 2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
 
 ## Workspace layout
-- Root: `C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING`
+- Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, branches `master` + `main` kept identical)
+- **Skeleton (restructured 2026-12-13):**
+  - `app_server.py` + root `*.py` LIB modules (`rajat_project`, `pdf_drafting`, `project_intake`, `footing_dxf`, `parse_footings`, `design_data`, `struds_ui`, `lift_design`, `lift_drafting`) — Flask app + shared libraries; run `python app_server.py` → :5000
+  - `run_struds_pipeline.py` — STRUDWIN/STAAD desktop automation entry (tests import it; keep at root)
+  - `scripts/` — ~50 one-off generators, patchers, probes and .bat helpers (each has a repo-root `sys.path` shim; run from repo root)
+  - `struds-design-automation/` — packaged CLI + binder pipeline + web app (`python -m struds.web.app` → :8000); tests: `pytest` in that dir
+  - `site/` + `netlify.toml` — static Netlify deploy (auto-struct); `footing_calculator.html`, `structcalc_landing.html`, `new_project.html`, `pdf_drafting.html`, `components.html`, `index.html` are Flask-served pages at root
+  - `src/` — React/Vite footing-resultant calculator source; `dist/` its build
+  - `RAJAT VILLA\`, `ATTACHED ASSETS\`, `CODE-JUNCTION\`, `output\`, `docs\`, `fixtures\`, `tests\` — data, reference, generated output, docs, fixtures, tests
 - Building data: `RAJAT VILLA\`
   - `RAJAT.std` — STAAD coordinates/loads source.
   - `DETAILED FOOTING DESIGN.html` — STRUDS report; **cp1252 encoded** (read with `encoding='windows-1252'`).
@@ -16,10 +24,10 @@ Purpose: give any agent a deterministic path for RCC building analysis → footi
   - `FOOTING DESIGN\` — generated reports (see status below).
 - Root scripts:
   - `parse_footings.py` — extracts key fields from STRUDS HTML.
-  - `generate_footing_design.py` — earlier generator; extracts STRUDS sections to `FOOTING DESIGN`.
-  - `generate_footing_designs.py` — main generator; **centered-column logic** `(L-l)/2`, `(B-b)/2`.
-  - `generate_edge_footing_designs.py` — edge/corner pressure solver + self-weight, compact-pad sizing (elongated-pad defect fixed). Only FG2/FG9 are single concentric pads; the 8 boundary footings are flagged STRAP BEAM. Construction issue released 2026-12-11.
-  - `menu_ids.json` — STRUDS menu IDs if UI automation is needed.
+  - `scripts/generate_footing_design.py` — earlier generator; extracts STRUDS sections to `FOOTING DESIGN`.
+  - `scripts/generate_footing_designs.py` — main generator; **centered-column logic** `(L-l)/2`, `(B-b)/2`.
+  - `scripts/generate_edge_footing_designs.py` — edge/corner pressure solver + self-weight, compact-pad sizing (elongated-pad defect fixed). Only FG2/FG9 are single concentric pads; the 8 boundary footings are flagged STRAP BEAM. Construction issue released 2026-12-11.
+  - `scripts/menu_ids.json` — STRUDS menu IDs if UI automation is needed.
 - Reference packages:
   - `FOOTINGS%20---%20RECTANGULAR%20SPREAD%20FOOTING%20ANALYSIS.xls` — rigid rectangular spread footing, pier offsets `Xp/Yp`, biaxial resultant eccentricity, partial contact cases.
   - `FootingBiaxial2.xls` — biaxial isolated footing sheets (load-contour style).
@@ -51,7 +59,7 @@ M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 
 
 ## Current status / limitations
 - `FOOTING DESIGN\` contains centered-footing eccentric-load reports (`FG*.html`, `FG*_DESIGN.html`, `ECCENTRIC FOOTING DESIGN.html`, summary/csv). These are **not** plot-boundary-safe edge/corner designs.
-- `generate_edge_footing_designs.py` has the cover-only overhang, the self-weight pressure solver and compact-pad sizing. The earlier elongated-pad defect is fixed (both `size_single_pad` and the strap branch now prefer compact near-square pads, aspect ≤ ~1.1; FG2 is a single concentric flat pad 2200×2200×850). ULS/section checks and the reduced punching perimeter remain incomplete, so do not issue construction drawings from it yet.
+- `scripts/generate_edge_footing_designs.py` has the cover-only overhang, the self-weight pressure solver and compact-pad sizing. The earlier elongated-pad defect is fixed (both `size_single_pad` and the strap branch now prefer compact near-square pads, aspect ≤ ~1.1; FG2 is a single concentric flat pad 2200×2200×850). ULS/section checks and the reduced punching perimeter remain incomplete, so do not issue construction drawings from it yet.
 - `py_UmomBiax` can improve true biaxial moment capacity, but only after building a dedicated P≈0 footing-section model (rectangular section, bottom mesh both directions) and validating against spColumn/py_RC. It is not a direct footing slab function.
 
 ## Revised RAJAT VILLA design basis
@@ -77,8 +85,8 @@ M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 
 from pathlib import Path
 print(Path('RAJAT VILLA/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
 PY`
-- Regenerate centered reports (not edge/corner): `python generate_footing_designs.py`
-- Edge/corner generator (compact pads; construction issue released): `python generate_edge_footing_designs.py`
+- Regenerate centered reports (not edge/corner): `python scripts/generate_footing_designs.py`
+- Edge/corner generator (compact pads; construction issue released): `python scripts/generate_edge_footing_designs.py`
 
 ## struds automation scaffold (applied from 1.txt)
 - Grammar: `src/struds/grammar/instruction.lark` — Lark DSL, 40 verbs
@@ -94,3 +102,5 @@ Applied from 1.txt: grammar, IR types, CLI, DB stub, fixture, install script.
 Not yet applied (later weeks): scipy MILP optimiser, ezdxf drafting, PDF/A-2b binder compiler, digital signatures, full transaction/undo engine.
 
 Interactive UI decision: the app stays **Flask + plain HTML/CSS/JS** (no React/Astro build step). The Astro + Tailwind landing scaffold from 1.txt was built then archived to `struds-design-automation/_archive/web/` — see `_archive/README.md`. Do not revive it.
+
+The struds console (FastAPI, port 8000) has its own static `index.html`. The StructCalc landing page (Flask, port 5000) is plain HTML — intentional for offline single-command start. React 19.1 + Vite 8 runs the footing pressure calculator at `/app/` (built into `dist/`, served by Flask). Three layers, three ports, no cross-dependency.
