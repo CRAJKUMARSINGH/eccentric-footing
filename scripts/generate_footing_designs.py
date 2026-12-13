@@ -4,6 +4,10 @@ of RAJAT VILLA. Methodology matches STRUDS RAJATFDT.html output exactly.
 Outputs: RAJAT VILLA/FOOTING DESIGN/FG1.html ... FG10.html
          RAJAT VILLA/FOOTING DESIGN/FOOTING_DESIGN_SUMMARY.html
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
 OUT_DIR = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\FOOTING DESIGN"

@@ -18,6 +18,10 @@ STRUDS data extracted from DETAILED FOOTING DESIGN.html:
   FG9 : 1.775x2.000x0.675/0.150, #10-16L/#10-14B, col 230x450
   FG10: 1.150x1.200x0.525/0.150, #10-8 both ways, col 230x300
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
 OUT = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\FOOTING DESIGN"

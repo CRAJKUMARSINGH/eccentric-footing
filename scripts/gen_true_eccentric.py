@@ -41,6 +41,10 @@ EXACT METHODOLOGY (from workbooks):
 OUTPUT: RAJAT VILLA/FOOTING DESIGN/  FG1.html .. FG10.html + ECCENTRIC_SUMMARY.html
 """
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import math, os
 
 OUT = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\FOOTING DESIGN"

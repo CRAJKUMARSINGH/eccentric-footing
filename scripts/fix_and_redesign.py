@@ -17,6 +17,10 @@ ALL columns → 230×450mm (YD=0.230, ZD=0.450)
 After fixing STAAD, we recompute footing loads using STAAD analysis results
 and regenerate the footing design folder with correct symmetric column sizes.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import re, os, shutil
 
 STD_IN  = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\RAJAT.std"

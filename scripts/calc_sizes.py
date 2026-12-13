@@ -4,6 +4,10 @@ Column face at footing edge (zero clearance) in boundary direction.
 Analytical solution: q = P*(4 - 3*col/D) / (D*F) = SBC
 where D = eccentric dimension, F = other dimension, col = column dim in D-direction.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math
 
 SBC = 250.0

@@ -35,6 +35,10 @@ Let's find the pattern by comparing:
 
 We'll look at the CElement structures for both and find where the index differs.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import struct, shutil, os
 
 BLD = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\RAJAT.bld"

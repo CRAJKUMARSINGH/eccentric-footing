@@ -1,4 +1,8 @@
 """Recursively dump STRUDS menu tree to menus.txt"""
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import struds_ui as s
 import time, pyautogui, win32gui
 

@@ -4,6 +4,10 @@ Verify what the STRUDS reference design actually intended.
 STRUDS gave FG1: 1.450 x 1.525 m (symmetric). 
 With 75mm boundary overhang (Y-direction), what is the actual offset and q_max?
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math
 
 SBC = 250.0

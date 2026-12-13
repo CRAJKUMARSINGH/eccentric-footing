@@ -2,6 +2,10 @@
 Launch STRUDS if not running, open RAJAT.bld, then apply all updates.
 Single entry point — run this once.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, os, subprocess, ctypes, pyautogui
 import struds_ui as s
 

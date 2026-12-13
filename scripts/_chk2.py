@@ -1,3 +1,7 @@
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location('g', r'e:\Rajkumar\eccentric-footing\generate_edge_footing_designs.py')
 g = importlib.util.module_from_spec(spec)

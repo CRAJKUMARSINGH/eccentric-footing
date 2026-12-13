@@ -1,4 +1,8 @@
 """Check STRUDS running state."""
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import struds_ui as s, win32gui, time, os, sys
 
 try:

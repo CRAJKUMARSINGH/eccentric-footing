@@ -31,6 +31,10 @@ FOOTING TYPES:
   FG8,FG10          = boundary on BOTH X and Y (corner)
 """
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import math, os
 
 OUT = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\FOOTING DESIGN"

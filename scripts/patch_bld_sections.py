@@ -39,6 +39,10 @@ The beam section has b(ZD)=0.230, D(YD)=0.450.
 In binary, section data is stored as a struct. Let's find the pattern
 specific to the column section (small D=0.300) and replace it.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import struct, shutil, os, re
 
 BLD = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\RAJAT.bld"

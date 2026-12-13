@@ -1,4 +1,8 @@
 """Collect STRUDS HTML reports and DXF drawings into indexed, printable binders."""
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from __future__ import annotations
 
 import argparse
@@ -22,7 +26,7 @@ from ezdxf.addons.drawing import Frontend, RenderContext, config, layout, pymupd
 import pymupdf as pdf
 import websocket
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 TITLE = "STRUDS HTML Collection"
 A4_WIDTH, A4_HEIGHT = (297 * 72 / 25.4, 210 * 72 / 25.4)
 MARGIN = 15 * 72 / 25.4

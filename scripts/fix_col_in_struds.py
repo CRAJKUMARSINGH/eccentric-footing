@@ -11,6 +11,10 @@ Steps:
 7. RCC Design > Design All
 8. File > Save
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, struds_ui as s, ctypes
 
 WM_COMMAND = 0x0111

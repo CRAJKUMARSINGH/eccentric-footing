@@ -1,4 +1,8 @@
 """Read both Excel workbooks and dump all sheet content."""
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import xlrd, os
 
 files = [

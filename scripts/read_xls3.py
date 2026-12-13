@@ -1,4 +1,8 @@
 """Dump both Excel footing workbooks to readable text."""
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import xlrd, os, sys
 
 ROOT = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING"

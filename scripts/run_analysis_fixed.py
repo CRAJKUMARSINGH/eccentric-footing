@@ -5,6 +5,10 @@ Direct approach:
 3. Read support reactions from output
 4. Redesign footings with corrected column forces
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import subprocess, os, re, time, shutil
 
 ROOT   = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA"

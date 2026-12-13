@@ -14,6 +14,10 @@ BINDER CONTENTS (one PDF, tabbed by section):
   Section 6     : Strap / Grade Beam Schedule
   Section 7     : Design Basis & Assumptions
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.units import mm

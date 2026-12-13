@@ -12,6 +12,10 @@ Update RAJAT.bld in STRUDS to reflect all corrections:
 
 All steps use WM_COMMAND IDs from menu_ids.json + pyautogui for dialogs.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, ctypes, pyautogui, os
 import struds_ui as s
 

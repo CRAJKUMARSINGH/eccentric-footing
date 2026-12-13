@@ -61,3 +61,8 @@ pnpm-lock.yaml
 
 # generated pipeline output
 out/
+.trae-html-share-packages/
+
+# deploy pack (regenerate with: python make_pack.py --extract)
+auto-struct-deploy-pack.zip
+auto-struct-pack/

@@ -2,6 +2,10 @@
 Run STAAD analysis on RAJAT_FIXED.std using strudana.exe,
 then read the output file for support reactions (column base forces).
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import subprocess, os, time, re
 
 STRUDWIN = r"C:\STRUDWIN"

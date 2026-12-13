@@ -3,6 +3,10 @@ Analyse the RAJAT.std to map which members are columns,
 their X positions, and confirm left/right symmetry issue.
 """
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 # From STAAD file:
 # Node coordinates (X, Y=height, Z=plan-Y)
 # X values: 5.569 (LEFT), 9.379 (CENTRE), 13.189 (RIGHT)

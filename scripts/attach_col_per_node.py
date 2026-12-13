@@ -32,6 +32,10 @@ Floor plan coordinate system (STRUDS):
   Node 9: (9.379, -2.446) — rear-centre
   Node 10:(13.189,-2.446) — rear-right
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, ctypes, pyautogui, os
 import struds_ui as s
 

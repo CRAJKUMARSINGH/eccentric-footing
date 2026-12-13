@@ -20,6 +20,10 @@ Dialog controls from STATE.md:
   3133 = Constant radio
   OK   = 1 (or similar)
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, ctypes, pyautogui, os, subprocess
 import struds_ui as s
 

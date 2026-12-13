@@ -3,6 +3,10 @@ Focused script: attach C230x450 to column elements in STRUDS.
 Uses WM_COMMAND for menu items and pyautogui for dialog interactions.
 Runs in a loop for all 4 floors.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, ctypes, pyautogui, struds_ui as s
 
 pyautogui.FAILSAFE = False   # don't abort on corner

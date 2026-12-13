@@ -26,6 +26,10 @@ Perimeter nodes per STATE.md:
   Floor 1 (level 3.3m): X={5.569,9.379,13.189}, Z={-9.734,-13.794,-17.854,-21.914}
   10 nodes (perimeter only, no interior 9.379/-13.794 and 9.379/-17.854)
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import win32gui, time, ctypes, pyautogui, struds_ui as s
 
 pyautogui.FAILSAFE = True

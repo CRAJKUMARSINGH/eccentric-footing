@@ -30,6 +30,10 @@
 #   • tau_p_allow = ks × 0.25 × √fck (kN/m²)  Cl 31.6.3  (updated for M25)
 #   • R_COEF updated for M25 in Annex G balanced section
 #   • Bond stress updated for M25: τbd,t = 2.24 N/mm², τbd,c = 2.80 N/mm²
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
 from rajat_project import ISSUE_HOLD, load_basis

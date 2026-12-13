@@ -1,4 +1,8 @@
 """Extract column design data from STRUDS .cds binary file and beam reports."""
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import struct, os, re
 
 # Read RAJA011D.bms (Floor 1 beam design) for column group data

@@ -44,13 +44,17 @@ GROUPS (each group shares one footing size, one column section):
   Group D : C8, C10       → corners rear   → CORNER footings FGD
   Group E : C9            → edge-Y rear    → EDGE-Y footing  FGE
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os, sys
 from datetime import datetime
 from pathlib import Path
 
 # ── dated output ──────────────────────────────────────────────────────────────
 STAMP   = datetime.now().strftime("%Y%m%d_%H%M")
-OUT_DIR = Path(__file__).parent / "RAJAT VILLA" / "FOOTING DESIGN"
+OUT_DIR = Path(__file__).resolve().parent.parent / "RAJAT VILLA" / "FOOTING DESIGN"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # ── Constants ─────────────────────────────────────────────────────────────────

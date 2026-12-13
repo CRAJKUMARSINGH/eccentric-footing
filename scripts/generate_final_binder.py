@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import sys, io
 # Force UTF-8 on Windows console so Unicode symbols in print() don't crash
 if hasattr(sys.stdout, 'reconfigure'):
@@ -48,7 +52,7 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 
 # ── Dated output ──────────────────────────────────────────────────────────────
 STAMP    = datetime.now().strftime("%Y%m%d_%H%M")
-BASE     = Path(__file__).parent
+BASE     = Path(__file__).resolve().parent.parent
 OUT_DIR  = BASE / "RAJAT VILLA" / "FOOTING DESIGN"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 PDF_NAME  = f"RAJAT_VILLA_FINAL_BINDER_{STAMP}.pdf"

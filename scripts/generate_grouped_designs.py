@@ -19,6 +19,10 @@ Footing design: IS 456:2000, symmetric isolated pad, column at centroid.
 Eccentricity from boundary handled by strap beams (grade beams).
 All footings: M20/Fe415, SBC=250 kN/m², cover=50mm, bar=10mm.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
 OUT = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\FOOTING DESIGN"

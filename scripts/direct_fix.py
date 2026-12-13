@@ -20,6 +20,10 @@ Since B230x450 (beam) and C230x450 (column) have IDENTICAL dimensions
 The only difference is in the RCC design stage.
 The footing loads (axial forces, moments) are therefore CORRECT as-is.
 """
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import struct, shutil, os, re
 
 STD_IN  = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\RAJAT.std"

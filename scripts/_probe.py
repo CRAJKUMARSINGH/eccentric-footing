@@ -1,3 +1,7 @@
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import types
 src = open('generate_edge_footing_designs.py', encoding='utf-8').read().split('# ================= main')[0]
 m = types.ModuleType('g'); m.__dict__['__file__'] = 'generate_edge_footing_designs.py'
