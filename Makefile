@@ -12,4 +12,5 @@ lint:
 test:
 	python -m pytest tests
 
-verify: lint docs-check test
+verify:
+	python -m tools.verify

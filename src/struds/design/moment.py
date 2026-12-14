@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Applied moment and required steel. One formula family, used everywhere.
 
 ``mu_udl`` returns N·mm; the callers divide by 1e6 for kN·m. ``ast_required``

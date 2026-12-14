@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """RCC lift-well (shaft) designer — IS 456:2000.
 
 The lift shaft is modelled as a closed RCC box: four 200 mm walls (checked as

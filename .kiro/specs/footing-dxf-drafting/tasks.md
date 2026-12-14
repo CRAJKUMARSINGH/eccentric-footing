@@ -47,7 +47,7 @@ pattern throughout.
   - [x] 4.2. Implement `generate_all(results, out_dir)` — create `out_dir / "DXF"`, call `collect_records`, compute `bar_items`, call all four writers to staged paths (`*.tmp` suffix), call `verify_outputs`, rename staged to final names, write `verification_report.json`, return report dict
     _Requirements: 5.3, 6.2, 6.3, 7.1, 7.2, 7.3_
 
-- [ ] 5. Integrate drafting into the footing generator
+- [x] 5. Integrate drafting into the footing generator
   - [x] 5.1. In `scripts/generate_edge_footing_designs.py` `_generate_reports()`, after the design results list is complete, add the try/except ImportError block that calls `footing_drafting.generate_all(res, OUT_DIR / "DXF")` and prints the skip message on `ImportError`
     _Requirements: 5.3, 6.1_
   - [x] 5.2. Add FG-to-grid-node mapping constant (FG1–FG10 → (i, j)) in `footing_drafting.py` derived from `rajat_project.REFERENCE_GRID` and the verified position classification

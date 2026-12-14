@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """OpenSTAAD COM driver — weave the installed Bentley STAAD.Pro into the workflow.
 
-Bentley STAAD.Pro CONNECT Edition is installed on this PC; the supported
-automation path is the OpenSTAAD COM API (ProgID ``StaadPro.OpenSTAAD``), *not*
-the headless ``SProStaad.exe`` engine — that engine fails with 0xC0150002
-(side-by-side) unless it runs inside the licensed GUI/COM context.
+The default live automation path is OpenSTAAD COM. The explicit --batch
+path runs Bentley's batch executable on a temporary copy and requires a
+complete reaction report before reporting success.
 
 Design mirrors ``run_struds_pipeline.py``: **preflight by default** (no COM, no
 desktop), and ``--execute`` to actually drive STAAD. The confirmed OpenSTAAD
@@ -34,6 +32,10 @@ import ctypes
 import json
 import re
 import sys
+import shutil
+import subprocess
+import tempfile
+from math import isclose, isfinite
 import time
 from pathlib import Path
 
@@ -225,12 +227,86 @@ def run(model: Path = DEFAULT_MODEL, create: bool = False, silent: bool = True,
         for lc in loadcases:
             try:
                 values = _read_reactions(os_obj, node, lc)
+                fields = dict(zip(REACTION_FIELDS, (round(v, 3) for v in values), strict=True))
             except Exception as exc:  # noqa: BLE001
                 reactions.append({"node": node, "loadcase": lc, "error": str(exc)})
                 continue
             reactions.append({"node": node, "loadcase": lc,
-                              **dict(zip(REACTION_FIELDS, (round(v, 3) for v in values)))})
+                              **fields})
     return {"model": str(model), "counts": counts, "reactions": reactions}
+
+
+def parse_batch_reactions(report):
+    """Read completed reaction tables in kN and m, including shared joint rows."""
+    results = {}
+    for block in re.finditer(
+        r"(?ims)^\s*SUPPORT REACTIONS\s*-\s*UNIT\s+(\S+)\s+(\S+)[^\r\n]*"
+        r"(.*?)^\s*\*+\s*END OF LATEST ANALYSIS RESULT",
+        report,
+    ):
+        force_unit, length_unit, table = block.groups()
+        if force_unit.upper() not in {"KN", "KNS"} or length_unit.upper() not in {"METER", "METERS", "M"}:
+            raise StaadError(f"Reaction table must use kN and m, found {force_unit} {length_unit}.")
+        joint = None
+        for line in table.splitlines():
+            fields = line.split()
+            if len(fields) not in (7, 8):
+                continue
+            try:
+                if len(fields) == 8:
+                    joint = int(fields.pop(0))
+                if joint is None:
+                    continue
+                case = int(fields[0].rstrip("*"))
+                numbers = [float(value.replace("D", "E").replace("d", "e")) for value in fields[1:]]
+            except ValueError:
+                continue
+            if not all(isfinite(value) for value in numbers):
+                raise StaadError("STAAD reported a nonfinite support reaction.")
+            results[joint, case] = {"node": joint, "loadcase": case,
+                                    **dict(zip(REACTION_FIELDS, numbers))}
+    if not results:
+        raise StaadError("No completed support-reaction table in the STAAD analysis report.")
+    return list(results.values())
+
+
+def run_batch(model, loadcases=(1,), timeout_s=60):
+    """Run Bentley's batch engine on an isolated copy and require report evidence."""
+    model = Path(model).resolve()
+    if not model.is_file():
+        raise StaadError(f"Model not found: {model}")
+    engine = STAAD_ROOT / "STAAD" / "SProStaad" / "SProStaad.exe"
+    if not engine.is_file():
+        raise StaadError(f"STAAD batch engine not found: {engine}")
+    with tempfile.TemporaryDirectory(prefix="struds-batch-") as folder:
+        work = Path(folder)
+        copied = work / model.name
+        shutil.copyfile(model, copied)
+        try:
+            process = subprocess.run([str(engine), "STAAD", str(copied), "/s"],
+                                     cwd=work, capture_output=True, text=True,
+                                     errors="replace", timeout=timeout_s)
+        except subprocess.TimeoutExpired as exc:
+            raise StaadError(f"STAAD batch analysis timed out after {timeout_s:g} seconds.") from exc
+        except OSError as exc:
+            raise StaadError(f"Could not launch STAAD batch analysis: {exc}") from exc
+        if process.returncode:
+            detail = (process.stderr or process.stdout).strip()
+            raise StaadError(f"STAAD batch engine exited {process.returncode}. {detail}".strip())
+        report = next((file for file in work.iterdir()
+                       if file.stem.casefold() == model.stem.casefold() and file.suffix.lower() == ".anl"), None)
+        if report is None or not report.stat().st_size:
+            raise StaadError("STAAD exited 0 but produced no nonempty .ANL report.")
+        contents = report.read_text(encoding="cp1252", errors="replace")
+        if re.search(r"(?im)^\s*\*+\s*(?:FATAL|ERROR)\b", contents):
+            raise StaadError("STAAD reported an analysis error in the .ANL output.")
+        reactions = parse_batch_reactions(contents)
+    chosen = [row for row in reactions if row["loadcase"] in loadcases]
+    expected = {(node, case) for node in _support_nodes(model) for case in loadcases}
+    found = {(row["node"], row["loadcase"]) for row in chosen}
+    if not found or expected - found or set(loadcases) - {row["loadcase"] for row in chosen}:
+        raise StaadError("STAAD report is missing requested support reactions.")
+    return {"model": str(model), "backend": "Bentley batch engine", "reactions": chosen}
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
@@ -245,20 +321,40 @@ def main(argv=None):
                         help="start STAAD.Pro if no session is running (implies --execute)")
     parser.add_argument("--loadcases", default="1",
                         help="comma-separated load cases to read reactions for (default 1)")
+    parser.add_argument("--batch", action="store_true", help="run the Bentley batch engine on a copy")
+    parser.add_argument("--expect-fy", nargs=3, metavar=("JOINT", "CASE", "KN"),
+                        help="verify one expected vertical reaction to within 0.01 kN")
     args = parser.parse_args(argv)
+    if args.batch and (args.create or args.execute):
+        parser.error("--batch is separate from --execute and --create")
+    if args.expect_fy and not (args.batch or args.execute or args.create):
+        parser.error("--expect-fy requires a solver run")
 
-    if not args.execute and not args.create:
+    if not args.execute and not args.create and not args.batch:
         report = preflight(args.model)
         print(json.dumps(report, indent=2))
         return 0 if report["ok"] else 1
 
     loadcases = tuple(int(x) for x in args.loadcases.split(",") if x.strip())
     try:
-        result = run(args.model, create=args.create, loadcases=loadcases)
+        result = (run_batch(args.model, loadcases=loadcases) if args.batch
+                  else run(args.model, create=args.create, loadcases=loadcases))
     except StaadError as exc:
         print(f"STAAD error: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2))
+    if args.expect_fy:
+        joint, case = int(args.expect_fy[0]), int(args.expect_fy[1])
+        expected = float(args.expect_fy[2])
+        actual = next(
+            (row.get("FY") for row in result.get("reactions", [])
+             if row.get("node") == joint and row.get("loadcase") == case),
+            None,
+        )
+        if actual is None or abs(actual - expected) > 0.01:
+            print(f"STAAD benchmark failed: joint {joint} case {case} "
+                  f"expected FY {expected:g} kN, got {actual}", file=sys.stderr)
+            return 3
     return 0
 
 

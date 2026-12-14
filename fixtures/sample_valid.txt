@@ -1,6 +1,7 @@
 # smoke test
 COLUMN C1  size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+3.000 grid=A1 group=CG-1 zone=Z3
+COLUMN C2  size=230x300 grade=M25 steel=Fe415 from=+0.000 to=+3.000 grid=B1 group=CG-1 zone=Z3
 BEAM B1  size=230x450 grade=M25 steel=Fe415 from=A1 to=B1 load=UDL18 support=C1,C2 group=BG-1
-SLAB S1  type=2WAY span=3600x4200 thick=125 grade=M25 steel=Fe415 support=B1,B2,B1,B2 load=DL1.5,LL2.0 group=SG-1
+SLAB S1  type=2WAY span=3600x4200 thick=150 grade=M25 steel=Fe415 support=B1,C1,C2 load=DL1.5,LL2.0 group=SG-1
 FOOTING F1  size=1500x1500x600 grade=M25 steel=Fe415 under=C1 sbc=250 depth=+1.800 group=FG-1
 @BINDER BUILD B project=P-1001 rev=R1 title="Test" sign=false

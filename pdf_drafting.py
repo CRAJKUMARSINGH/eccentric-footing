@@ -1,5 +1,6 @@
 """Draft review geometry from architectural PDFs and raster drawings."""
 from base64 import b64encode
+from hashlib import sha256
 from io import StringIO
 from math import atan2, dist, isclose, isfinite
 import re
@@ -19,6 +20,7 @@ def drawing_format(data):
 def draft(upload, page_number, instructions, export=False, *, handoff=False):
     import pymupdf
 
+    source_digest = sha256(upload).hexdigest() if handoff else None
     kind = drawing_format(upload)
     if kind != "pdf":
         with pymupdf.open(stream=upload, filetype=kind) as image:
@@ -181,10 +183,13 @@ def draft(upload, page_number, instructions, export=False, *, handoff=False):
                 raise ValueError("There is no draft geometry to export.")
             if export:
                 return drawing_dxf(crop, columns, axes, outlines, scale)
-            return geometry_handoff(
+            result = geometry_handoff(
                 crop, columns, axes, outlines, scale, page_number, instructions,
                 node_origin, elevations[0] if elevations else None,
             )
+            result["provenance"].update({"format": kind, "sha256": source_digest,
+                                         "review_state": "requires review"})
+            return result
 
         zoom = min(1, 1400 / max(bounds.width, bounds.height))
         raster = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), annots=False)
@@ -244,20 +249,46 @@ def geometry_handoff(crop, columns, axes, outlines, scale, page, instructions, o
         return [round(origin[0] + (point[0] - crop.x0) * metres_per_point, 6),
                 round(origin[1] + (crop.y1 - point[1]) * metres_per_point, 6)]
 
+    column_rows = []
+    for mark, (x, y, width, height) in columns.items():
+        plan_x, plan_z = xz((x, y))
+        column_rows.append({
+            "mark": mark,
+            "x_mm": round(plan_x * 1000),
+            "y_mm": round(plan_z * 1000),
+            "b_mm": round(width * scale),
+            "l_mm": round(height * scale),
+        })
+
+    centre_lines = [[xz(point) for point in axis] for axis in axes]
     return {
         "status": "draft geometry for review and native model entry",
+        "review_state": "HOLD",
+        "applied": False,
         "units": "m",
         "coordinate_order": ["X", "Z"],
         "elevation_y": elevation,
         "origin_xz": origin,
         "source_page": page,
+        "scale_mm_per_point": round(scale, 6),
         "column_candidates": {mark: xz(column[:2]) for mark, column in columns.items()},
-        "inferred_centre_lines": [[xz(point) for point in axis] for axis in axes],
+        # The packaged DXF/JSON importer uses y_mm for the second plan axis (Z).
+        "columns": column_rows,
+        "centre_lines": centre_lines,
+        "inferred_centre_lines": centre_lines,
         "marked_geometry": {
             mark: {"kind": kind, "points_xz": [xz(point) for point in vertices]}
             for mark, (kind, vertices) in outlines.items()
         },
         "drafting_statements": instructions,
+        "provenance": {
+            "source": "pdf_drafting.geometry_handoff",
+            "page": page,
+            "coordinate_order": ["X", "Z"],
+            "elevation_y": elevation,
+            "scale_mm_per_point": round(scale, 6),
+            "instructions": instructions,
+        },
     }
 
 

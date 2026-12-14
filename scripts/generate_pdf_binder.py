@@ -33,8 +33,9 @@ from reportlab.pdfgen import canvas as pdfcanvas
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 
 # ── Output path ────────────────────────────────────────────────────────────────
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(BASE, 'RAJAT VILLA', 'FOOTING DESIGN')
+os.makedirs(OUT_DIR, exist_ok=True)
 PDF_PATH = os.path.join(OUT_DIR, 'RAJAT_VILLA_DESIGN_BINDER.pdf')
 
 # ── Page setup ─────────────────────────────────────────────────────────────────
@@ -46,16 +47,16 @@ MB = 15*mm
 CW = PW - ML - MR       # content width
 
 # ── Colour palette ─────────────────────────────────────────────────────────────
-C_NAVY   = colors.HexColor('#1a1a8c')
-C_PURPLE = colors.HexColor('#8b0068')
+C_NAVY   = colors.HexColor('#1a1a1a')
+C_PURPLE = colors.HexColor('#333333')
 C_LGRAY  = colors.HexColor('#e8e8e8')
 C_MGRAY  = colors.HexColor('#c0c0c0')
 C_DGRAY  = colors.HexColor('#555555')
-C_GREEN  = colors.HexColor('#006600')
-C_CREAM  = colors.HexColor('#fffdf5')
-C_LTBLUE = colors.HexColor('#e8f0ff')
-C_HEADER = colors.HexColor('#1a1a8c')
-C_SUBHDR = colors.HexColor('#e0e8f8')
+C_GREEN  = colors.HexColor('#333333')
+C_CREAM  = colors.white
+C_LTBLUE = colors.HexColor('#e8e8e8')
+C_HEADER = colors.HexColor('#1a1a1a')
+C_SUBHDR = colors.HexColor('#e0e0e0')
 C_WHITE  = colors.white
 C_BLACK  = colors.black
 
@@ -146,7 +147,7 @@ COL_GRID = {
     'C9':  (3810, 12180,'E'),
     'C10': (7620, 12180,'D'),
 }
-GRP_COLOR = {'A': '#e8f4ff','B': '#fff0d0','C': '#f0ffe8','D': '#ffe8e8','E': '#f8e8ff'}
+GRP_COLOR = {'A': '#e8e8e8','B': '#d8d8d8','C': '#c8c8c8','D': '#b8b8b8','E': '#a8a8a8'}
 BOUNDARY_COLS = {'A','C','D','E'}   # groups on boundary (strap arrangement)
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -208,26 +209,26 @@ class FootingPlanAll(Flowable):
         def gy(y): return oy - y*scale   # Y increases downward in PDF
 
         # Background
-        c.setFillColorRGB(0.98, 0.98, 1.0)
+        c.setFillColorRGB(1.0, 1.0, 1.0)
         c.rect(ox-2*mm, gy(grid_h)-2*mm,
                grid_w*scale+4*mm, grid_h*scale+4*mm, fill=1, stroke=0)
 
         # Grid lines
-        c.setStrokeColorRGB(0.8,0.8,0.9); c.setLineWidth(0.3)
+        c.setStrokeColorRGB(0.8,0.8,0.8); c.setLineWidth(0.3)
         for xv in [0,3810,7620]:
             c.line(gx(xv), gy(0), gx(xv), gy(grid_h))
         for yv in [0,4060,8120,12180]:
             c.line(gx(0), gy(yv), gx(grid_w), gy(yv))
 
         # Grid labels
-        c.setFillColorRGB(0.3,0.3,0.6); c.setFont('Helvetica',5)
+        c.setFillColorRGB(0.3,0.3,0.3); c.setFont('Helvetica',5)
         for i,xv in enumerate([0,3810,7620]):
             c.drawCentredString(gx(xv), gy(grid_h)+3*mm, chr(65+i))  # A B C
         for i,yv in enumerate([0,4060,8120,12180]):
             c.drawRightString(ox-3*mm, gy(yv)-1.5*mm, str(i+1))
 
         # Boundary line (property line)
-        c.setStrokeColor(colors.HexColor('#cc0000'))
+        c.setStrokeColor(colors.HexColor('#333333'))
         c.setLineWidth(0.8); c.setDash([3,2])
         c.rect(gx(0), gy(grid_h), grid_w*scale, grid_h*scale, fill=0)
         c.setDash([])
@@ -265,7 +266,7 @@ class FootingPlanAll(Flowable):
 
             # Draw pad
             fc = colors.HexColor(GRP_COLOR[grp])
-            c.setFillColor(fc); c.setStrokeColorRGB(0.3,0.3,0.6)
+            c.setFillColor(fc); c.setStrokeColorRGB(0.3,0.3,0.3)
             c.setLineWidth(0.5)
             c.rect(gx(px), gy(py+B_mm), L_mm*scale, B_mm*scale, fill=1, stroke=1)
 
@@ -298,16 +299,16 @@ class FootingPlanAll(Flowable):
         lx = gx(grid_w) + 4*mm; ly = gy(0)
         c.setFont('Helvetica-Bold', 5.5); c.setFillColor(C_NAVY)
         c.drawString(lx, ly + 15*mm, 'LEGEND')
-        legend = [('A: C1,C3  FGA','#e8f4ff'),('B: C2  FGB','#fff0d0'),
-                  ('C: C4–7  FGC','#f0ffe8'),('D: C8,10 FGD','#ffe8e8'),
-                  ('E: C9  FGE','#f8e8ff')]
+        legend = [('A: C1,C3  FGA','#e8e8e8'),('B: C2  FGB','#d8d8d8'),
+                  ('C: C4–7  FGC','#c8c8c8'),('D: C8,10 FGD','#b8b8b8'),
+                  ('E: C9  FGE','#a8a8a8')]
         for i,(lbl,clr) in enumerate(legend):
             ly2 = ly + (12-i*4)*mm
             c.setFillColor(colors.HexColor(clr))
             c.rect(lx, ly2-1*mm, 5*mm, 3*mm, fill=1, stroke=1)
             c.setFillColorRGB(0,0,0); c.setFont('Helvetica',4.5)
             c.drawString(lx+6*mm, ly2, lbl)
-        c.setStrokeColor(colors.HexColor('#cc0000'))
+        c.setStrokeColor(colors.HexColor('#333333'))
         c.setDash([3,2]); c.line(lx, ly-5*mm, lx+5*mm, ly-5*mm); c.setDash([])
         c.setFillColorRGB(0,0,0); c.drawString(lx+6*mm, ly-5*mm, 'Property line')
 
@@ -342,7 +343,7 @@ class FootingDetailDrawing(Flowable):
         def py(y): return oy_p + (B-y)*scale_p
 
         # Property line indicator
-        c.setStrokeColor(colors.HexColor('#cc0000'))
+        c.setStrokeColor(colors.HexColor('#333333'))
         c.setLineWidth(1.0); c.setDash([4,2])
         if 'X' in pos:    c.line(px(OUTER_mm), py(0)-2*mm, px(OUTER_mm), py(B)+2*mm)
         elif 'Y' in pos:  c.line(px(0)-2*mm, py(B-OUTER_mm), px(L)+2*mm, py(B-OUTER_mm))
@@ -352,12 +353,12 @@ class FootingDetailDrawing(Flowable):
         c.setDash([])
 
         # Footing pad outline
-        c.setFillColor(colors.HexColor('#ddeeff'))
+        c.setFillColor(colors.HexColor('#e8e8e8'))
         c.setStrokeColor(C_NAVY); c.setLineWidth(0.8)
         c.rect(px(0), py(B), L*scale_p, B*scale_p, fill=1, stroke=1)
 
         # Steel bars (plan — dots)
-        c.setFillColorRGB(0.5,0,0); c.setStrokeColorRGB(0.5,0,0)
+        c.setFillColorRGB(0.5,0.5,0.5); c.setStrokeColorRGB(0.5,0.5,0.5)
         c.setLineWidth(0.3)
         # Bars along X (nx bars spaced over B)
         bar_sp_b = (B - 2*COV_mm) / max(nx-1,1)
@@ -421,10 +422,10 @@ class FootingDetailDrawing(Flowable):
         sy0 = 2*pad + sec_h - draw_D   # top of footing
 
         # Ground line
-        c.setStrokeColorRGB(0.4,0.3,0.1); c.setLineWidth(0.6)
+        c.setStrokeColorRGB(0.4,0.4,0.4); c.setLineWidth(0.6)
         c.line(sx0-5*mm, sy0 - 1800/D*draw_D + draw_D,
                sx0+draw_L+5*mm, sy0 - 1800/D*draw_D + draw_D)
-        c.setFont('Helvetica',4.5); c.setFillColorRGB(0.4,0.3,0.1)
+        c.setFont('Helvetica',4.5); c.setFillColorRGB(0.4,0.4,0.4)
         c.drawString(sx0+draw_L+2*mm, sy0 - 1800/D*draw_D + draw_D, 'GL')
 
         # Footing trapezoid
@@ -435,7 +436,7 @@ class FootingDetailDrawing(Flowable):
                sx0+draw_L, sy0+draw_D,
                sx0+draw_L-x_taper, sy0+draw_Dmin,
                sx0+x_taper, sy0+draw_Dmin]
-        c.setFillColor(colors.HexColor('#ddeeff'))
+        c.setFillColor(colors.HexColor('#e8e8e8'))
         c.setStrokeColor(C_NAVY); c.setLineWidth(0.7)
         p = c.beginPath()
         p.moveTo(pts[0], pts[1]); p.lineTo(pts[2], pts[3])
@@ -449,13 +450,13 @@ class FootingDetailDrawing(Flowable):
         c.rect(cx_s, sy0, col_l*scale_s, col_h_s, fill=1, stroke=1)
 
         # Column bars
-        c.setStrokeColorRGB(0.6,0,0); c.setLineWidth(0.5)
+        c.setStrokeColorRGB(0.6,0.6,0.6); c.setLineWidth(0.5)
         bar_cov = COV_mm*scale_s
         for bpos in [cx_s+bar_cov, cx_s+col_l*scale_s-bar_cov]:
             c.line(bpos, sy0, bpos, sy0+col_h_s)
 
         # Footing bars (section)
-        c.setStrokeColorRGB(0.5,0,0); c.setLineWidth(1.0)
+        c.setStrokeColorRGB(0.5,0.5,0.5); c.setLineWidth(1.0)
         bar_y_s = sy0 + draw_D - COV_mm*scale_s
         c.line(sx0+COV_mm*scale_s, bar_y_s, sx0+draw_L-COV_mm*scale_s, bar_y_s)
 
@@ -470,7 +471,7 @@ class FootingDetailDrawing(Flowable):
         c.drawRightString(dx_s-1*mm, sy0+draw_D-draw_Dmin/2, f'Dmin={Dmin}')
 
         # Cover arrow
-        c.setFont('Helvetica',4); c.setFillColorRGB(0.5,0,0)
+        c.setFont('Helvetica',4); c.setFillColorRGB(0.5,0.5,0.5)
         c.drawCentredString(sx0+draw_L/2, bar_y_s-2*mm, f'cover={COV_mm}mm  T16 bars')
 
         # Section title
@@ -498,7 +499,7 @@ class ColSectionDrawing(Flowable):
         oy = (self.height - b*scale)/2 + 3*mm
 
         # Section rectangle
-        c.setFillColor(colors.HexColor('#ddeeff'))
+        c.setFillColor(colors.HexColor('#e8e8e8'))
         c.setStrokeColor(C_NAVY); c.setLineWidth(0.7)
         c.rect(ox, oy, l*scale, b*scale, fill=1, stroke=1)
 
@@ -510,7 +511,7 @@ class ColSectionDrawing(Flowable):
         c.setDash([])
 
         # Bar positions (n bars: corners + faces, symmetric)
-        c.setFillColorRGB(0.6,0,0); c.setStrokeColorRGB(0.6,0,0)
+        c.setFillColorRGB(0.6,0.6,0.6); c.setStrokeColorRGB(0.6,0.6,0.6)
         bar_r = max(1.5, dia*scale/2)
         # Distribute n bars around perimeter
         n_top = max(2, n//4)
@@ -855,7 +856,7 @@ open_items = [
      '(IS 456 Cl 25.1.3) if any column Le/d > 12.'],
 ]
 story.append(tbl(open_items, [8*mm, 50*mm, CW-58*mm],
-    style_cmds=[('BACKGROUND',(0,-1),(-1,-1),colors.HexColor('#fff0d0'))]))
+    style_cmds=[('BACKGROUND',(0,-1),(-1,-1),colors.HexColor('#f0f0f0'))]))
 story.append(SP(3))
 story.append(HRFlowable(width=CW, thickness=0.5, color=C_MGRAY))
 story.append(SP(2))

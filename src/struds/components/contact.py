@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Compression-only contact model for a rigid footing on soil.
 
 Ported from the ``CODE-JUNCTION/strudwin-source`` pressure kernel
@@ -189,7 +188,7 @@ def _solve_by_search(P, L, B, xr, yr):
     for i in range(_SEARCH_BANDS + 1):
         bc = B - (B - b_min) * (i / _SEARCH_BANDS)
 
-        def plane_at(lc):
+        def plane_at(lc, bc):
             area = lc * bc
             sol = _solve_plane(area, area * lc / 2.0, area * bc / 2.0,
                                bc * lc ** 3 / 3.0, lc * bc ** 3 / 3.0,
@@ -197,7 +196,7 @@ def _solve_by_search(P, L, B, xr, yr):
             return sol
 
         lo, hi = max(xr * 1.001, 1e-3), L
-        s_lo, s_hi = plane_at(lo), plane_at(hi)
+        s_lo, s_hi = plane_at(lo, bc), plane_at(hi, bc)
         if not s_lo or not s_hi:
             continue
         g_lo = s_lo[0] + s_lo[1] * lo + s_lo[2] * bc
@@ -208,7 +207,7 @@ def _solve_by_search(P, L, B, xr, yr):
         for _ in range(_BISECT_STEPS):
             solves += 1
             mid = (llo + lhi) / 2.0
-            s = plane_at(mid)
+            s = plane_at(mid, bc)
             if not s:
                 break
             g = s[0] + s[1] * mid + s[2] * bc
@@ -218,7 +217,7 @@ def _solve_by_search(P, L, B, xr, yr):
             else:
                 lhi = mid
         lc = (llo + lhi) / 2.0
-        s = plane_at(lc)
+        s = plane_at(lc, bc)
         if not s:
             continue
         a, b, c = s

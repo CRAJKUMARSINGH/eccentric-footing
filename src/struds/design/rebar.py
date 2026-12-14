@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Rebar selection. Lightest arrangement that satisfies the spacing limits."""
 from __future__ import annotations
 

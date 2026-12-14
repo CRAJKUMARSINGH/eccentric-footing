@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """struds CLI — parse | check | component | gen | staad | version
 Usage:
     struds parse     <file>   — show parse tree
@@ -26,8 +25,8 @@ def cmd_parse(args):
 
 def cmd_check(args):
     """Parse + semantic validate, print diagnostics, exit 1 on errors."""
-    from struds.parser import parse_safe
     from struds.ir import transform, validate_all
+    from struds.parser import parse_safe
     path = Path(args[0]) if args else None
     text = path.read_text(encoding="utf-8") if path else sys.stdin.read()
     tree, err = parse_safe(text)
@@ -65,6 +64,7 @@ def cmd_component(args):
     JSON when possible, else kept as strings. Prints the design dict as JSON.
     """
     import json
+
     from struds.components import REGISTRY
 
     if not args or args[0] in ("-h", "--help"):
@@ -102,6 +102,7 @@ def cmd_gen(args):
     ``--out`` the file text is written to stdout.
     """
     import json
+
     from struds.staad_generators import GENERATORS
 
     if not args or args[0] in ("-h", "--help"):

@@ -136,7 +136,8 @@ def parse_instruction():
     so engineers see parse errors before clicking Generate.
     """
     if request.is_json:
-        text = (request.get_json() or {}).get("text", "")
+        payload = request.get_json(silent=True)
+        text = payload.get("text") if isinstance(payload, dict) else None
         if not isinstance(text, str):
             return jsonify({"ok": False, "nodes": 0,
                             "errors": ["text must be a string"], "warnings": []}), 400
@@ -149,26 +150,77 @@ def parse_instruction():
         return jsonify({"ok": False, "nodes": 0, "errors": ["Empty input"], "warnings": []})
 
     try:
-        from struds.parser import parse_safe
-        from struds.ir import transform, validate_all
-
-        tree, err = parse_safe(text)
-        if err:
-            return jsonify({"ok": False, "nodes": 0, "errors": [str(err)], "warnings": []})
-
+        from lark import UnexpectedInput
+        from struds.ir import Codes, transform, validate_all
+        from struds.parser import parse
         from struds.resolve import resolve
 
-        nodes  = transform(tree)
-        diags  = validate_all(nodes) + resolve(nodes)
-        errors = [str(d) for d in diags if d.sev.value == "ERROR"]
-        warns  = [str(d) for d in diags if d.sev.value == "WARN"]
-        return jsonify({"ok": len(errors) == 0, "nodes": len(nodes),
-                        "errors": errors, "warnings": warns})
+        try:
+            tree = parse(text)
+        except UnexpectedInput as exc:
+            message = str(exc)
+            line = getattr(exc, "line", 0) or 0
+            diagnostic = {"code": "E_SYNTAX", "severity": "ERROR",
+                          "line": line if line > 0 else len(text.splitlines()),
+                          "message": message,
+                          "suggestion": "Check the command and key=value fields against the sample."}
+            return jsonify(ok=False, nodes=0, errors=[message], warnings=[], diagnostics=[diagnostic])
+
+        nodes = transform(tree)
+        diags = validate_all(nodes) + resolve(nodes)
+        suggestions = {
+            Codes.DIM_ORDER: "Check the section orientation before swapping width and depth.",
+            Codes.LEVEL_ORDER: "Set the top level above the bottom level using the project datum.",
+            Codes.SBC: "Check the value and units against the geotechnical report.",
+            Codes.SPAN_RATIO: "Verify the span, slab thickness and support arrangement against the structural model.",
+        }
+        diagnostics = [
+            {"code": d.code, "severity": d.sev.name, "line": d.line, "message": d.msg,
+             "suggestion": getattr(d, "fix", "") or suggestions.get(d.code, "")}
+            for d in diags
+        ]
+        errors = [str(d) for d in diags if d.sev.name == "ERROR"]
+        warnings = [str(d) for d in diags if d.sev.name == "WARN"]
+        return jsonify(ok=not errors, nodes=len(nodes), errors=errors, warnings=warnings,
+                       diagnostics=diagnostics)
     except ImportError:
         return jsonify({"ok": True, "nodes": 0, "errors": [],
                         "warnings": ["struds grammar not installed — parse skipped"]})
     except Exception as exc:
         return jsonify({"ok": False, "nodes": 0, "errors": [str(exc)], "warnings": []})
+
+
+@app.post("/statements/correct")
+def statements_correct():
+    """Run the starter statement correction loop and return repairable text."""
+    if request.is_json:
+        payload = request.get_json(silent=True)
+        text = payload.get("text") if isinstance(payload, dict) else None
+    elif "file" in request.files:
+        text = request.files["file"].read().decode("utf-8", errors="replace")
+    else:
+        text = request.get_data(as_text=True)
+    if not isinstance(text, str) or not text.strip():
+        return jsonify(error="Supply statement text."), 400
+    try:
+        from scripts.statements_grammar import correct
+    except ImportError as exc:
+        return jsonify(error=str(exc)), 503
+    try:
+        statements, diagnostics, status = correct(text)
+    except Exception as exc:
+        return jsonify(error=str(exc)), 422
+    return jsonify(
+        ok=status != "HOLD",
+        status=status,
+        statements=[statement.text() for statement in statements],
+        corrected="\n".join(statement.text() for statement in statements),
+        diagnostics=[
+            {"code": d.code, "severity": d.severity, "line": d.line_no,
+             "message": d.message, "hint": d.hint}
+            for d in diagnostics
+        ],
+    )
 
 
 # ── Component designer ────────────────────────────────────────────────────────
@@ -218,8 +270,8 @@ def gen_a():
     if FOOTING_HOLD:
         return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
     _patch(request.get_json() or {})
-    r = _run("generate_final_binder.py")
-    f = _latest("RAJAT_VILLA_FINAL_BINDER")
+    r = _run("generate_binder_A.py")
+    f = _latest("BINDER_A_CALCULATIONS")
     if r["ok"]:
         return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
     return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
@@ -242,10 +294,10 @@ def gen_both():
     if FOOTING_HOLD:
         return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
     _patch(request.get_json() or {})
-    _run("generate_final_binder.py")
+    _run("generate_binder_A.py")
     _run("generate_binder_B.py")
-    fa = _latest("RAJAT_VILLA_FINAL_BINDER")
-    fb = _latest("BINDER_B")
+    fa = _latest("BINDER_A_CALCULATIONS")
+    fb = _latest("BINDER_B_SCHEDULES_DRAWINGS")
     return jsonify({
         "status": "released",
         "binder_a": {"file": fa, "size": _size(fa)},
@@ -314,6 +366,84 @@ def project():
         return jsonify(project_review())
     except (OSError, ValueError) as exc:
         return jsonify(error=str(exc)), 422
+
+
+@app.get("/project/components")
+def project_components_list():
+    from project_components import read
+    return jsonify(read(OUT.parent / "project_state.json"))
+
+
+@app.post("/project/components")
+def project_component_add():
+    from project_components import add
+    from struds.components import REGISTRY
+    from struds.errors import BdError, CodeViolation
+    import re
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Expected a project component object."), 400
+    kind, mark, inputs = (data.get(key) for key in ("kind", "mark", "inputs"))
+    if not isinstance(kind, str) or not isinstance(mark, str) or not isinstance(inputs, dict):
+        return jsonify(error="Provide kind, mark and design inputs."), 400
+    mark = mark.strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}", mark):
+        return jsonify(error="Use a mark of at most 40 letters, digits, dots, underscores or hyphens."), 400
+    if kind not in REGISTRY:
+        return jsonify(error="Unknown component."), 404
+    try:
+        result = REGISTRY[kind][0](**inputs)
+    except CodeViolation as exc:
+        if exc.result is None:
+            return jsonify(error=str(exc)), 422
+        result = exc.result
+    except (TypeError, ValueError, BdError) as exc:
+        return jsonify(error=str(exc)), 422
+    try:
+        saved = add(OUT.parent / "project_state.json", kind, mark, inputs, result)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+    if saved is None:
+        return jsonify(error="This component mark already exists for this kind."), 409
+    return jsonify(component=saved), 201
+
+
+@app.delete("/project/components/<identifier>")
+def project_component_delete(identifier):
+    from project_components import remove
+    if not remove(OUT.parent / "project_state.json", identifier):
+        return jsonify(error="Unknown component."), 404
+    return "", 204
+
+
+@app.post("/project/components/<identifier>/binder")
+def project_component_binder(identifier):
+    from project_components import LOCK, draft_binder, read
+    from tempfile import NamedTemporaryFile
+
+    payload = request.get_json(silent=True)
+    codes = payload.get("binders") if isinstance(payload, dict) else None
+    if (not isinstance(codes, list) or not codes
+            or any(code not in ("A", "B") for code in codes)):
+        return jsonify(error="Choose binder A, B or both."), 400
+    OUT.mkdir(parents=True, exist_ok=True)
+    with LOCK:
+        entries = read(OUT.parent / "project_state.json")["components"]
+        if not any(item["id"] == identifier for item in entries):
+            return jsonify(error="Unknown component."), 404
+        files = {}
+        for code in dict.fromkeys(codes):
+            name = f"DRAFT_COMPONENT_REGISTER_{code}.pdf"
+            with NamedTemporaryFile(dir=OUT, suffix=".pdf", delete=False) as stream:
+                temporary = Path(stream.name)
+            try:
+                draft_binder(entries, code, temporary)
+                temporary.replace(OUT / name)
+            finally:
+                temporary.unlink(missing_ok=True)
+            files[code] = {"file": name, "size": (OUT / name).stat().st_size}
+    return jsonify(files=files)
 
 
 @app.get("/lift")
@@ -401,6 +531,33 @@ def staad_slab():
     return jsonify({**result, "delimiter": delimiter, "warnings": warnings + result["warnings"]})
 
 
+@app.post("/staad/slab-sheet")
+def staad_slab_sheet():
+    """Build a STAAD plate model from the frozen node + rect-slab sheets."""
+    from scripts import excel_nodes
+    from struds.staad_generators import generate_rect_slabs
+
+    inputs = request.get_json(silent=True)
+    if not isinstance(inputs, dict):
+        return jsonify(error="Expected a JSON object."), 400
+    nodes_text = inputs.get("nodes")
+    slabs_text = inputs.get("slabs")
+    if not isinstance(nodes_text, str) or not isinstance(slabs_text, str):
+        return jsonify(error="Supply node and rectangular-slab sheets as text."), 400
+    nodes, node_warnings = excel_nodes.parse_node_sheet(nodes_text)
+    slabs, slab_warnings = excel_nodes.parse_rect_slab_sheet(slabs_text)
+    warnings = node_warnings + slab_warnings
+    if not nodes or not slabs:
+        return jsonify(error="Both sheets must contain usable rows.",
+                       warnings=warnings), 422
+    try:
+        result = generate_rect_slabs(
+            nodes, slabs, inputs.get("support_type", "FIXED"))
+    except (TypeError, ValueError) as exc:
+        return jsonify(error=str(exc), warnings=warnings), 400
+    return jsonify({**result, "warnings": warnings + result["warnings"]})
+
+
 @app.route("/download/<filename>")
 def download(filename):
     safe = Path(filename).name
@@ -461,7 +618,8 @@ def deploy_pack_index():
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 def _run(script: str) -> dict:
-    p = BASE / script
+    candidates = [BASE / script, BASE / "scripts" / script]
+    p = next((path for path in candidates if path.exists()), candidates[0])
     if not p.exists():
         return {"ok": False, "log": f"{script} not found"}
     try:

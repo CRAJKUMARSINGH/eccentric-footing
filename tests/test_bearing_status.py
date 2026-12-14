@@ -20,6 +20,18 @@ def test_resultant_off_the_edge_carries_qmax():
     assert "outside the pad" in out["reason"]
 
 
+def test_partial_contact_reports_the_solved_area_fraction():
+    full = ef.bearing_pressure(500.0, 3.0, 2.0)
+    assert full["status"] == "full_contact"
+    assert full["contact_fraction"] == pytest.approx(1.0)
+    near = ef.bearing_pressure(500.0, 3.0, 2.0, ex=0.60, ey=0.0)
+    assert near["status"] == "partial_contact"
+    assert near["contact_fraction"] == pytest.approx(0.90)
+    far = ef.bearing_pressure(500.0, 3.0, 2.0, ex=0.80, ey=0.0)
+    assert far["status"] == "partial_contact"
+    assert far["contact_fraction"] == pytest.approx(0.70)
+
+
 def test_solver_stall_carries_qmax(monkeypatch):
     from struds.components import contact
     # Simulate a stalled solver by having build_pressure return a withheld model.

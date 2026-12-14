@@ -5,9 +5,11 @@ Open: http://127.0.0.1:8000
 """
 from __future__ import annotations
 
+import shutil
+import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -284,9 +286,6 @@ async def api_per_floor_extract(file: UploadFile) -> dict:
     finally:
         tmp_path.unlink(missing_ok=True)
 
-
-from fastapi import UploadFile
-import tempfile, shutil
 
 @app.post("/api/import/dxf")
 async def import_dxf(file: UploadFile) -> dict:

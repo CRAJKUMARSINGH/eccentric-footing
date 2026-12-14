@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Post-parse resolution of cross-references.
 
 The grammar lets a footing name its column. Only once the whole tree exists can

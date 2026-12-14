@@ -35,6 +35,7 @@ struds-design-automation/          ← Python package root
 │   │   ├── marks.py               ← immutable bar marks
 │   │   ├── layout.py              ← column/beam/slab geometry
 │   │   ├── strap_footing.py       ← single-pad / strap / combined decision
+│   │   ├── biaxial_column.py      ← IS 456 Cl 39.6 biaxial column check
 │   │   ├── saved_library.py       ← SQLite design library (save/fetch/diff)
 │   │   └── workbook_to_struds.py  ← Excel workbook → .std + DSL fixture
 │   ├── draw/                      ← Drawing engine
@@ -160,6 +161,7 @@ instruction.txt  ──Lark──▶  AST  ──transform──▶  IR nodes
 | POST | `/api/library/diff` | Diff two revisions for one mark |
 | POST | `/api/footing/pad` | Single-pad / strap / combined decision |
 | POST | `/api/footing/strap` | Design one strap beam |
+| POST | `/api/column/biaxial` | IS 456 Cl 39.6 biaxial column check |
 | POST | `/api/import/dxf` | DXF/JSON/CSV → column list + DSL |
 | POST | `/api/workbook/to_std` | Excel workbook → STAAD .std + DSL |
 | GET  | `/api/sample` | Return sample instruction fixture |
@@ -260,7 +262,7 @@ For a public SaaS product the React scaffold would replace it.
 | Astro/React landing page wired to FastAPI | Scaffold only | `struds-design-automation/web/` has Astro pages |
 | DXF-to-calculator import UI button | Backend done | `/api/import/dxf` live; not wired in landing page |
 | Per-floor STAAD loads for column design | Manual input | GF/FF 60% split is an estimate |
-| Biaxial column check (IS 456 Cl 39.6) | Not implemented | Flagged as open item in every binder |
+| Biaxial column check (IS 456 Cl 39.6) | Implemented | `design/biaxial_column.py` + `POST /api/column/biaxial`; Xu-based capacities are preliminary — verify final sections with a strain-compatibility solver |
 | Strap SE (FG9→FG2) 12.19m replacement | Not resolved | Tutorial 16 documents the problem |
 
 ---

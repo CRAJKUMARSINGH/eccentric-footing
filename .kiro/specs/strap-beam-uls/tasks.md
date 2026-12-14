@@ -38,7 +38,7 @@ checks with example, edge-case, integration and property-based tests.
 - [x] 4. Integrate into the footing generator
   - [x] 4.1. In `_generate_reports()`, after `strap_design()` for each strap, call `strap_check(sd, D_near, D_far)` using the enclosing and target footing records' `D` values; collect extended dicts; wrap in try/except to capture per-strap errors into `failed_ids`
     _Requirements: 8.1, 8.2, 8.3_
-  - [ ] 4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty
+  - [x] 4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty
     _Requirements: 8.3_
 
 - [x] 5. Write example and edge-case tests (`tests/test_strap_check.py`)

@@ -18,6 +18,8 @@ h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(2.5rem,5.5vw,4.
 main{padding:26px 0 52px}.workflow{margin-bottom:20px}.workflow ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;margin:15px 0 0;list-style:none;gap:16px}.workflow li{border-top:2px solid #e9b988;padding-top:10px}.workflow p{margin-top:4px}.workflow code{overflow-wrap:anywhere}@media(max-width:780px){.workflow ol{grid-template-columns:repeat(2,minmax(0,1fr))}}.basis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 28px}.basis div,.card{background:var(--white);border:1px solid var(--line);border-radius:12px}
 .basis div{padding:15px 18px}.basis dt{color:var(--muted);font-size:.81rem}.basis dd{margin:2px 0;font-size:clamp(1.05rem,3vw,1.52rem);font-weight:750;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}.card{padding:23px;min-width:0;box-shadow:0 5px 18px #552b0810}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.zone{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.zone h3{margin-bottom:6px}.zone textarea{min-height:96px;margin:8px 0}.zone .controls{margin-top:8px}.zone output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff0d7;border-radius:7px;padding:8px;margin-top:8px;font-size:.78rem}
+@media(max-width:980px){.zones{grid-template-columns:1fr}}
 .sketch-card{padding:24px;border-left:5px solid var(--orange);background:linear-gradient(110deg,#fffdf7,#ffedce)}
 .sketch-card .controls{margin-top:14px}.sketch-card h2{color:#7b2d00}
 h2{font-family:Georgia,serif;font-size:1.82rem;font-weight:500;line-height:1.16;margin-bottom:9px}h3{font-size:1rem}
@@ -42,6 +44,35 @@ footer .wrap{border-top:1px solid var(--line);padding:15px 0 24px;color:var(--mu
   </div>
 </header>
 <main class="wrap">
+  <section class="card workflow" id="project-intake">
+    <h2>Project intake zones</h2>
+    <p class="muted">Three starter paths feed the same project review: typed statements, Excel node/slab sheets, or a traced drawing. Zone A validates and repairs text; Zone B exports a STAAD plate draft; Zone C derives geometry for review.</p>
+    <div class="zones">
+      <div class="zone">
+        <h3>Zone A · Statements</h3>
+        <p class="muted">One line per intent. Use <code>COLUMN</code>, <code>BEAM</code>, <code>SLAB</code>, <code>FOOTING</code> or <code>@</code> directives.</p>
+        <textarea id="zone-a-text" spellcheck="false" placeholder="COLUMN C1 size=300x450 grade=M25 steel=Fe415 from=+0.000 to=+3.200"></textarea>
+        <div class="controls"><button class="btn" id="zone-a-check" type="button">Validate</button><button class="btn secondary" id="zone-a-fix" type="button">Repair</button></div>
+        <output id="zone-a-result">Ready.</output>
+      </div>
+      <div class="zone">
+        <h3>Zone B · Excel sheets</h3>
+        <p class="muted">Paste node coordinates and rectangular slab rows. Units are metres; thickness is mm.</p>
+        <textarea id="zone-b-nodes" spellcheck="false" placeholder="node,x,y&#10;1,0,0&#10;2,5,0&#10;3,5,4&#10;4,0,4"></textarea>
+        <textarea id="zone-b-slabs" spellcheck="false" placeholder="id,n1,n2,n3,n4,thick,finish,live,fck&#10;S1,1,2,3,4,125,1.5,2.0,25"></textarea>
+        <div class="controls"><button class="btn" id="zone-b-build" type="button">Build STAAD draft</button><a class="btn secondary" id="zone-b-download" hidden href="#">Download .STD</a><a class="btn secondary" href="/new-project#workbook">Workbook import</a></div>
+        <output id="zone-b-result">Ready.</output>
+      </div>
+      <div class="zone">
+        <h3>Zone C · Drawing / sketch</h3>
+        <p class="muted">Upload a PDF, PNG or JPG and optional scale/origin instructions. The handoff stays in review until a human checks it.</p>
+        <input id="zone-c-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp">
+        <textarea id="zone-c-instructions" spellcheck="false" placeholder="SCALE x0,y0 x1,y1 mm&#10;NODEORIGIN x_mm y_mm"></textarea>
+        <div class="controls"><button class="btn" id="zone-c-handoff" type="button">Derive geometry</button><a class="btn secondary" href="/drafting">Open drafting page</a></div>
+        <output id="zone-c-result">Ready.</output>
+      </div>
+    </div>
+  </section>
   <section class="card workflow" id="workflow">
     <h2>Design automation workflow</h2>
     <ol>
@@ -203,9 +234,86 @@ byId('check').addEventListener('click', async () => {
   set('result', 'Checking…');
   try {
     const r = await json('/parse', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:byId('input').value})});
-    set('result', [r.ok ? r.nodes + ' instruction records checked.' : 'Check failed.', ...r.errors, ...r.warnings].join('\n'));
+    const messages = r.diagnostics?.length ? r.diagnostics.map(d =>
+      `Line ${d.line} · ${d.code} · ${d.message}${d.suggestion ? '\nSuggested edit: ' + d.suggestion : ''}`) :
+      [...r.errors, ...r.warnings];
+    set('result', [r.ok ? r.nodes + ' instruction records checked.' : 'Check failed.', ...messages].join('\n'));
   } catch (error) { set('result', error.message); }
   finally { byId('check').disabled = false; }
+});
+
+const zoneOutput = id => byId(id);
+function downloadBlob(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const link = byId('zone-b-download');
+  link.href = url;
+  link.download = name;
+  link.hidden = false;
+  link.textContent = 'Download ' + name;
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+byId('zone-a-check').addEventListener('click', async () => {
+  byId('zone-a-check').disabled = true;
+  zoneOutput('zone-a-result').textContent = 'Checking…';
+  try {
+    const r = await json('/parse', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:byId('zone-a-text').value})});
+    const messages = r.diagnostics?.length ? r.diagnostics.map(d =>
+      `Line ${d.line} · ${d.code} · ${d.message}${d.suggestion ? ' — ' + d.suggestion : ''}`) :
+      [...r.errors, ...r.warnings];
+    zoneOutput('zone-a-result').textContent = [r.ok ? `${r.nodes} records checked.` : 'Check failed.', ...messages].join('\n');
+  } catch (error) { zoneOutput('zone-a-result').textContent = error.message; }
+  finally { byId('zone-a-check').disabled = false; }
+});
+byId('zone-a-fix').addEventListener('click', async () => {
+  byId('zone-a-fix').disabled = true;
+  zoneOutput('zone-a-result').textContent = 'Repairing…';
+  try {
+    const r = await json('/statements/correct', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:byId('zone-a-text').value})});
+    const diagnostics = r.diagnostics?.length ? r.diagnostics.map(d => `[${d.severity}] ${d.code} line ${d.line}: ${d.message}${d.hint ? ' — ' + d.hint : ''}`) : [];
+    zoneOutput('zone-a-result').textContent = [`Status: ${r.status}`, 'Corrected text:', r.corrected, ...diagnostics].join('\n');
+    if (r.status !== 'HOLD') byId('zone-a-text').value = r.corrected;
+  } catch (error) { zoneOutput('zone-a-result').textContent = error.message; }
+  finally { byId('zone-a-fix').disabled = false; }
+});
+byId('zone-b-build').addEventListener('click', async () => {
+  byId('zone-b-build').disabled = true;
+  byId('zone-b-download').hidden = true;
+  zoneOutput('zone-b-result').textContent = 'Building…';
+  try {
+    const r = await json('/staad/slab-sheet', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+      nodes: byId('zone-b-nodes').value, slabs: byId('zone-b-slabs').value, support_type: 'FIXED',
+    })});
+    const lines = [r.title, ...r.summary.map(row => `${row[0]}: ${row[1]}`), ...r.warnings.map(w => 'warning: ' + w)];
+    zoneOutput('zone-b-result').textContent = lines.join('\n') + '\n\n' + r.text;
+    downloadBlob(r.filename, r.text, 'text/plain');
+  } catch (error) { zoneOutput('zone-b-result').textContent = error.message; }
+  finally { byId('zone-b-build').disabled = false; }
+});
+byId('zone-c-handoff').addEventListener('click', async () => {
+  const file = byId('zone-c-file').files[0];
+  byId('zone-c-handoff').disabled = true;
+  zoneOutput('zone-c-result').textContent = 'Deriving geometry…';
+  try {
+    if (!file) throw new Error('Choose a PDF, PNG or JPG first.');
+    const form = new FormData();
+    form.append('drawing', file);
+    form.append('action', 'handoff');
+    form.append('instructions', byId('zone-c-instructions').value);
+    const response = await fetch('/drafting', {method:'POST', body:form});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Handoff failed');
+    const lines = [`status: ${data.status}`, `review_state: ${data.review_state || 'HOLD'}`,
+      `source_page: ${data.source_page}`, `columns: ${Object.keys(data.columns || {}).length}`,
+      `centre_lines: ${(data.centre_lines || data.inferred_centre_lines || []).length}`];
+    zoneOutput('zone-c-result').textContent = lines.join('\n');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'struds-geometry-handoff.json'; link.textContent = 'Download handoff JSON';
+    zoneOutput('zone-c-result').appendChild(document.createElement('br'));
+    zoneOutput('zone-c-result').appendChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (error) { zoneOutput('zone-c-result').textContent = error.message; }
+  finally { byId('zone-c-handoff').disabled = false; }
 });
 showProject();
 byId('run-preflight').addEventListener('click', async () => {

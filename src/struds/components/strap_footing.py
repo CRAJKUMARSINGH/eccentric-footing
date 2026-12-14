@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Strap (cantilever) footing designer — IS 456:2000, SI units.
 
 Ported from ``CODE-JUNCTION/strudwin-source/frontend/utils/footing/strap.ts``

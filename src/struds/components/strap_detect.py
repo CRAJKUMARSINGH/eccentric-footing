@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Single-pad vs. strap screening — IS 456 / IS 1904.
 
 A single eccentric pad is acceptable only when **all three** conditions hold on

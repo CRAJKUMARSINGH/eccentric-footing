@@ -72,6 +72,7 @@ fieldset{border:0;padding:0;margin:4px 0}legend{padding:0}
 <button type="submit" id="preview">Preview project</button>
 <button type="button" id="save" class="secondary" disabled>Download project handoff</button>
 <button type="button" id="save-staad" class="secondary" disabled>Download STAAD draft input (.STD)</button>
+<button type="button" id="save-analysis" class="secondary" disabled>Download STAAD analysis input (.STD)</button>
 <output id="status" aria-live="polite"></output>
 </form>
 <section id="review" hidden>
@@ -92,6 +93,7 @@ const status = document.getElementById('status');
 const review = document.getElementById('review');
 const save = document.getElementById('save');
 const saveStaad = document.getElementById('save-staad');
+const saveAnalysis = document.getElementById('save-analysis');
 let project;
 const planFloor = document.getElementById('plan-floor');
 const plan = document.getElementById('plan');
@@ -131,6 +133,7 @@ function invalidate() {
   project = undefined;
   save.disabled = true;
   saveStaad.disabled = true;
+  saveAnalysis.disabled = true;
   review.hidden = true;
   status.textContent = '';
 }
@@ -158,7 +161,7 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   invalidate();
   const input = new FormData(form);
-  const controls = [...form.querySelectorAll('input, textarea, select, button')].filter(field => field !== save && field !== saveStaad);
+  const controls = [...form.querySelectorAll('input, textarea, select, button')].filter(field => field !== save && field !== saveStaad && field !== saveAnalysis);
   controls.forEach(field => field.disabled = true);
   status.textContent = 'Reading floor geometry…';
   try {
@@ -179,13 +182,17 @@ form.addEventListener('submit', async event => {
     document.getElementById('analysis-status').textContent =
       `${data.frame_members.length} frame connections, ${data.analysis_inputs.supports.length} supports, ` +
       `${Object.keys(data.analysis_inputs.joint_loads).length} primary load cases and ` +
-      `${Object.keys(data.analysis_inputs.combinations).length} combinations. ${data.property_summary.member_sections} member sections and ${data.property_summary.slab_thicknesses} slab thicknesses. Live analysis pending.`;
+      `${Object.keys(data.analysis_inputs.combinations).length} combinations. ${data.property_summary.member_sections} member sections and ${data.property_summary.slab_thicknesses} slab thicknesses. ` +
+      (data.analysis_input_missing.length
+        ? `Analysis input needs ${data.analysis_input_missing.join(', ')}.`
+        : 'Analysis input available. Solver verification pending.');
     project = data;
     planFloor.replaceChildren(...Object.keys(data.floors).map(name => new Option(name,name)));
     showPlan();
     review.hidden = false;
     save.disabled = false;
     saveStaad.disabled = false;
+    saveAnalysis.disabled = !data.staad_analysis_input_std;
     status.textContent = `${Object.keys(data.floors).length} floors ready for draft geometry handoff.`;
   } catch (error) {
     status.textContent = error.message;
@@ -206,6 +213,11 @@ save.addEventListener('click', () => {
 });
 saveStaad.addEventListener('click', () => {
   if (project) exportProject(project.staad_geometry_std,'text/plain','staad-project-geometry.std');
+});
+saveAnalysis.addEventListener('click', () => {
+  if (project?.staad_analysis_input_std) {
+    exportProject(project.staad_analysis_input_std,'text/plain','staad-project-analysis.std');
+  }
 });
 </script>
 </html>

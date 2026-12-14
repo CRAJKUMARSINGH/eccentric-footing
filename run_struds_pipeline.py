@@ -9,7 +9,7 @@ One command drives the whole chain that was previously done by hand:
   phase 2  REPAIR    attach B230x450 to all beams, C230x450 to all columns (all floors)
   phase 3  ANALYSE   SpaceFrame generate -> Analysis options -> Perform Analysis
   phase 4  DESIGN    Mode>RCC Design -> Design Parameters -> Design All
-  phase 5  FOOTING   RCC Design > Footing > New
+  phase 5  FOOTING   inspect Footing > New; native design/export remains incomplete
   phase 6  SAVE      File>Save + File>Export>STAAD (.std)
 
 By default only an offline preflight runs. Use --phase N or --phase N-M
@@ -56,8 +56,8 @@ ID_ANAL_OPT     = 40019
 ID_ANAL_PERF    = 40031
 ID_MODE_RCC     = 40207
 ID_MODE_PREPRO  = 40025
-ID_DES_PARAM    = 40187
-ID_DES_ALL      = 40390
+ID_DES_PARAM    = 40191  # Native design.exe RCC Design menu
+ID_DES_ALL      = 40207  # Native design.exe RCC Design menu
 ID_FOOT_NEW     = 40013
 ID_EXPORT_STD   = 40262
 
@@ -600,6 +600,9 @@ def phase4_design():
                 return False
             break
         time.sleep(0.25)
+    else:
+        log("Design Parameters did not open; stopping before Design All")
+        return False
     log('Design All ...')
     win32gui.PostMessage(design, WM_COMMAND, ID_DES_ALL, 0)
     deadline = time.monotonic() + 35
@@ -619,18 +622,66 @@ def phase4_design():
 
 
 # ---- phase 5 : footings -----------------------------------------------------
+def read_footing_bond_failure(dialog):
+    """Read the native FG bond message and both development lengths in mm."""
+    from decimal import Decimal, InvalidOperation
+    from pywinauto import Desktop
+
+    message = ctrl(dialog, 5607)
+    caption = win32gui.GetWindowText(message).strip() if message else ""
+    group = re.search(r"\bFG[0-9]+\b", caption, re.IGNORECASE)
+    if not group:
+        raise ValueError("Native bond-check dialog did not identify a footing group")
+    values = []
+    desktop = Desktop(backend="win32")
+    for label, control_id in (("required", 5572), ("available", 5011)):
+        control = ctrl(dialog, control_id)
+        if not control:
+            raise ValueError(f"Native bond-check dialog has no {label} length")
+        raw = desktop.window(handle=control).window_text().strip()
+        try:
+            value = Decimal(raw)
+        except InvalidOperation:
+            raise ValueError(f"Native {label} length is not numeric: {raw!r}") from None
+        if not value.is_finite() or value <= 0:
+            raise ValueError(f"Native {label} length is invalid: {raw!r}")
+        values.append(value)
+    required, available = values
+    return group.group().upper(), required, available
+
+
 def phase5_footing():
     sep('PHASE 5  FOOTING')
-    post(ID_FOOT_NEW, 2.0)
-    dlg = wait_dialog(3.0)
-    if dlg:
-        win32gui.SetForegroundWindow(dlg)
-        dump_dialog(dlg, 'FootingNew')
-        dismiss(4)
-        log('footing dialog seen + logged')
-    else:
-        log('no footing dialog appeared (command may be disabled)')
-    return True
+    parent_pid = win32process.GetWindowThreadProcessId(hwnd())[1]
+    design = wait_for_rcc_window(parent_pid, timeout=5)
+    if not design:
+        log("RCC Design window unavailable for Footing New")
+        return False
+    design_pid = win32process.GetWindowThreadProcessId(design)[1]
+    existing = {handle for handle, _, _ in s.dialogs()}
+    win32gui.PostMessage(design, WM_COMMAND, ID_FOOT_NEW, 0)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        for handle, title, _ in s.dialogs():
+            if handle in existing or win32process.GetWindowThreadProcessId(handle)[1] != design_pid:
+                continue
+            dump_dialog(handle, 'FootingNew')
+            if "bond check error" in title.casefold():
+                try:
+                    group, required, available = read_footing_bond_failure(handle)
+                    log(f"{group} native tension bond check failed: {required} mm required, "
+                        f"{available} mm available, {required - available} mm short.")
+                except (ValueError, OSError) as exc:
+                    log(f"Native footing bond check failed: {exc}")
+                log("Native bond-check dialog left open for footing revision.")
+                return False
+            log(f"Native footing dialog {title!r} left open for selection. "
+                "Footing design and drawing export are unverified.")
+            return False
+        time.sleep(0.2)
+    log("Footing New did not open a dialog in the RCC Design process")
+    return False
+
 
 # ---- phase 6 : save + export ------------------------------------------------
 def staad_export_has_geometry(path):

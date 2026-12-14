@@ -58,6 +58,7 @@ def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):
 def test_report_console_releases_generation_and_serves_archived_binders(monkeypatch, tmp_path):
     monkeypatch.setattr(app_server, "OUT", tmp_path)
     monkeypatch.setattr(app_server, "FOOTING_HOLD", "")
+    monkeypatch.setattr(app_server, "_run", lambda script: {"ok": True, "log": "stubbed"})
     archive = tmp_path / "BINDER_A_CALCULATIONS_20261210_1218.pdf"
     archive.write_bytes(b"%PDF-1.7\n")
     client = app_server.app.test_client()
@@ -124,6 +125,7 @@ def test_drafting_handoff_records_model_coordinates_and_rejects_mixed_floors():
     statements = """
 SCALE 0,500 400,500 4000
 NODEORIGIN 100 200
+COLUMN C1 100,380 130,420
 NODE 1 101 3.2 201
 NODE 2 104 3.2 201
 NODE 3 104 3.2 204
@@ -143,6 +145,12 @@ RECTSLAB S1 1 2 3 4
     assert response.status_code == 200
     assert response.json["coordinate_order"] == ["X", "Z"]
     assert response.json["elevation_y"] == 3.2
+    assert response.json["review_state"] == "HOLD" and response.json["applied"] is False
+    assert response.json["provenance"]["source"] == "pdf_drafting.geometry_handoff"
+    assert response.json["centre_lines"] == response.json["inferred_centre_lines"]
+    assert response.json["columns"] == [
+        {"mark": "C1", "x_mm": 101150, "y_mm": 201000, "b_mm": 300, "l_mm": 400},
+    ]
     assert {tuple(p) for p in response.json["marked_geometry"]["S1"]["points_xz"]} == {
         (101, 201), (104, 201), (104, 204), (101, 204),
     }
@@ -320,6 +328,16 @@ def test_project_exports_repeated_floor_joints_and_explicit_member(tmp_path):
     assert "5 0 3.2 0" in text
     assert "MEMBER INCIDENCES\n1 1 5\nELEMENT INCIDENCES SHELL\n2 1 2 3 4\n3 5 6 7 8\n" in text
     assert "PERFORM ANALYSIS" not in text
+    assert result["analysis_input_missing"] == []
+    assert result["staad_analysis_input_std"].endswith(
+        "PERFORM ANALYSIS\nPRINT SUPPORT REACTION\nFINISH\n"
+    )
+    supports.delete_rows(2)
+    incomplete = submit()
+    assert incomplete.status_code == 200
+    assert incomplete.json["staad_analysis_input_std"] is None
+    assert incomplete.json["analysis_input_missing"] == ["supports"]
+    supports.append(("Ground", 1, "FIXED"))
     assert "MEMBER PROPERTY\n1 PRIS YD 0.45 ZD 0.23\n" in text
     assert "ELEMENT PROPERTY\n2 THICKNESS 0.15\n3 THICKNESS 0.175\n" in text
     assert "CONSTANTS\nE 22360000 ALL\nPOISSON 0.2 ALL\nDENSITY 25 ALL\n" in text
@@ -370,3 +388,93 @@ def test_struds_only_acknowledges_the_known_excel_driver_warning(monkeypatch):
     captions[10] = "Other application"
     assert not desktop.acknowledge_excel_driver_warning(10)
     assert not clicks
+
+
+def test_footing_dialog_is_not_a_completed_native_design(monkeypatch):
+    from types import SimpleNamespace
+
+    posted = []
+    inspected = []
+    dialogs = iter([[(8, "Old dialog", None)], [
+        (8, "Old dialog", None), (9, "Unrelated dialog", None), (10, "Footing", None),
+    ]])
+    monkeypatch.setattr(desktop, "hwnd", lambda: 1)
+    monkeypatch.setattr(desktop, "wait_for_rcc_window", lambda pid, timeout: 2)
+    monkeypatch.setattr(desktop, "s", SimpleNamespace(dialogs=lambda: next(dialogs)), raising=False)
+    monkeypatch.setattr(desktop, "win32process", SimpleNamespace(
+        GetWindowThreadProcessId=lambda handle: (0, {1: 1, 2: 2, 9: 9, 10: 2}[handle]),
+    ), raising=False)
+    monkeypatch.setattr(desktop, "win32gui", SimpleNamespace(
+        PostMessage=lambda *args: posted.append(args),
+    ), raising=False)
+    monkeypatch.setattr(desktop, "sep", lambda *args: None)
+    monkeypatch.setattr(desktop, "log", lambda *args: None)
+    monkeypatch.setattr(desktop, "dump_dialog", lambda handle, _: inspected.append(handle))
+
+    assert desktop.phase5_footing() is False
+    assert posted == [(2, desktop.WM_COMMAND, desktop.ID_FOOT_NEW, 0)]
+    assert inspected == [10]
+
+
+def test_struds_reads_native_bond_check_values(monkeypatch):
+    from decimal import Decimal
+    from types import SimpleNamespace
+    import sys
+
+    captions = {10: "Bond Check for column bars in tension fails for FG1 ",
+                11: "752.188", 12: "560"}
+    gui = SimpleNamespace(GetWindowText=captions.__getitem__)
+    pywinauto = SimpleNamespace(Desktop=lambda **_: SimpleNamespace(
+        window=lambda handle: SimpleNamespace(window_text=lambda: captions[handle])))
+    monkeypatch.setitem(sys.modules, "pywinauto", pywinauto)
+    monkeypatch.setattr(desktop, "win32gui", gui, raising=False)
+    monkeypatch.setattr(desktop, "ctrl", lambda dialog, id: {5607: 10, 5572: 11, 5011: 12}.get(id))
+
+    group, required, available = desktop.read_footing_bond_failure(1)
+    assert group == "FG1"
+    assert required - available == Decimal("192.188")
+    captions[11] = "NaN"
+    with pytest.raises(ValueError, match="invalid"):
+        desktop.read_footing_bond_failure(1)
+
+
+def test_staad_batch_requires_completed_reaction_and_checks_benchmark(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from struds import staad_openstaad as staad
+
+    engine = tmp_path / "STAAD" / "SProStaad" / "SProStaad.exe"
+    engine.parent.mkdir(parents=True)
+    engine.touch()
+    monkeypatch.setattr(staad, "STAAD_ROOT", tmp_path)
+    model = tmp_path / "cantilever.std"
+    original = "STAAD SPACE\nSUPPORTS\n1 FIXED\nFINISH\n"
+    model.write_text(original)
+    report = """
+    SUPPORT REACTIONS -UNIT KN  METER    STRUCTURE TYPE = SPACE
+     JOINT LOAD FORCE-X FORCE-Y FORCE-Z MOM-X MOM-Y MOM Z
+       1    1     0.00   20.00   0.00   0.00  0.00  0.00
+            2*    0.00   30.00   0.00   0.00  0.00  0.00
+    ************** END OF LATEST ANALYSIS RESULT **************
+    """
+
+    def fake_batch(args, **options):
+        copy = Path(args[2])
+        assert copy != model and args[1] == "STAAD" and args[3] == "/s"
+        copy.with_suffix(".ANL").write_text(report, encoding="ascii")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(staad.subprocess, "run", fake_batch)
+    data = staad.run_batch(model, loadcases=(1, 2))
+    assert [r["FY"] for r in data["reactions"]] == [20., 30.]
+    args = ["--model", str(model), "--batch", "--expect-fy", "1", "1"]
+    assert staad.main([*args, "20"]) == 0
+    assert staad.main([*args, "21"]) == 3
+    assert model.read_text() == original
+    with pytest.raises(staad.StaadError, match="No completed"):
+        staad.parse_batch_reactions(report.split("END OF LATEST")[0])
+
+    monkeypatch.setattr(staad.subprocess, "run", lambda *a, **kw:
+                        SimpleNamespace(returncode=0, stdout="", stderr=""))
+    with pytest.raises(staad.StaadError, match="no nonempty .ANL"):
+        staad.run_batch(model)

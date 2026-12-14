@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """RCC shear-wall designer — IS 456:2000 Cl 32.
 
 Used for lift-shaft walls and stair walls. Checks the minimum thickness

@@ -332,6 +332,80 @@ function render(result){
   const pre = document.createElement('pre'); pre.textContent = JSON.stringify(result, null, 2);
   det.append(sum, pre); out.appendChild(det);
 }
+function componentActions(kind, inputs, result){
+  const out = $('out');
+  const actions = document.createElement('div');
+  const label = document.createElement('label');
+  label.textContent = 'Project mark ';
+  const mark = document.createElement('input');
+  mark.maxLength = 40;
+  label.append(mark);
+  const save = document.createElement('button');
+  save.className = 'btn';
+  save.textContent = 'Add to project';
+  const message = document.createElement('p');
+  message.setAttribute('role','status');
+  actions.append(label, ' ', save, message);
+  out.append(actions);
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      const response = await fetch('/project/components', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({kind,mark:mark.value,inputs})});
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error);
+      message.textContent = payload.component.mark + ' saved to the draft register.';
+      mark.disabled = true;
+      const binder = document.createElement('button');
+      binder.className = 'btn';
+      binder.textContent = 'Build draft register PDFs';
+      actions.append(binder);
+      binder.addEventListener('click', async () => {
+        binder.disabled = true;
+        try {
+          const response = await fetch('/project/components/' + payload.component.id + '/binder', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({binders:['A','B']})});
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error);
+          message.replaceChildren();
+          for (const [code, item] of Object.entries(data.files)) {
+            const link = document.createElement('a');
+            link.href = '/download/' + encodeURIComponent(item.file);
+            link.textContent = 'Download register ' + code;
+            message.append(link, '  ');
+          }
+        } catch (error) { message.textContent = error.message; }
+        finally { binder.disabled = false; }
+      });
+    } catch (error) {
+      message.textContent = error.message;
+      save.disabled = false;
+    }
+  });
+  const geometry = result.geometry || {};
+  if (kind === 'eccentric_footing' && geometry.position && geometry.position !== 'center'
+      && result.checks?.bearing_ok === false) {
+    const strap = document.createElement('button');
+    strap.className = 'btn';
+    strap.textContent = 'Review strap footing option';
+    actions.prepend(strap);
+    strap.addEventListener('click', () => {
+      const target = 'strap_footing_screen';
+      const allowed = result.checks.sbc_gross_kpa;
+      const offset = geometry.position === 'edge_x' ? Math.abs(result.loads?.ex_mm ?? 0)
+        : geometry.position === 'edge_y' ? Math.abs(result.loads?.ey_mm ?? 0) : 0;
+      values[target] = {p1_kn: result.loads?.P_kN ?? inputs.P_kN,
+        area1_m2: geometry.length_mm * geometry.width_mm / 1e6,
+        exterior_offset_m: offset > 0 ? offset / 1000 : '',
+        gross_allowable_kpa: allowed ?? '', p2_kn:'',spacing_m:'',area2_m2:'',weight1_kn:'',weight2_kn:''};
+      $('component').value = target;
+      $('component').dispatchEvent(new Event('change'));
+      $('hint').textContent = 'Enter the companion pad and verify the transfer direction before running checks.';
+    });
+  }
+}
+
 async function run(){
   const name = $('component').value;
   const body = Object.fromEntries(Object.entries(values[name] || {})
@@ -346,6 +420,7 @@ async function run(){
     if (!res.ok){
       if (data.result){
         render(data.result);
+        componentActions(name, body, data.result);
         $('hint').hidden = false;
         $('hint').textContent = data.error || 'Design failed';
         return;
@@ -353,6 +428,7 @@ async function run(){
       throw new Error(data.error || 'Design failed');
     }
     render(data);
+    componentActions(name, body, data);
   } catch (error) {
     $('out').replaceChildren();
     $('hint').hidden = false; $('hint').textContent = error.message;

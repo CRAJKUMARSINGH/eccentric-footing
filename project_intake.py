@@ -169,6 +169,27 @@ def prepare_project(upload, data):
     finally:
         workbook.close()
 
+    missing = []
+    slab_count = sum(len(floor["rectangular_slabs"]) for floor in floors.values())
+    if not members and not slab_count:
+        missing.append("member or slab connectivity")
+    if len(properties["member_sections"]) != len(members):
+        missing.append("member section assignments")
+    if len(properties["slab_thicknesses"]) != slab_count:
+        missing.append("slab thickness assignments")
+    if not properties["material"]:
+        missing.append("elastic material properties")
+    if not analysis["supports"]:
+        missing.append("supports")
+    if not analysis["joint_loads"]:
+        missing.append("primary joint loads")
+    draft_input = staad_geometry(floors, members, analysis, properties)
+    analysis_input = None
+    if not missing:
+        analysis_input = draft_input.removesuffix("FINISH\n") + (
+            "PERFORM ANALYSIS\nPRINT SUPPORT REACTION\nFINISH\n"
+        )
+
     return {
         "project": name,
         "brief": brief,
@@ -179,7 +200,9 @@ def prepare_project(upload, data):
         "floor_statements": declarations,
         "floors": floors,
         "frame_members": members,
-        "staad_geometry_std": staad_geometry(floors, members, analysis, properties),
+        "staad_geometry_std": draft_input,
+        "staad_analysis_input_std": analysis_input,
+        "analysis_input_missing": missing,
         "property_summary": {"member_sections": len(properties["member_sections"]),
                              "slab_thicknesses": len(properties["slab_thicknesses"]),
                              "material_defined": bool(properties["material"])},

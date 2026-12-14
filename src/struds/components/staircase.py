@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Dog-legged RCC staircase designer — IS 456:2000.
 
 One flight is a one-way waist slab spanning between the floor beam and the
@@ -37,7 +36,6 @@ def design(floor_to_floor_m=3.30, riser_mm=150.0, tread_mm=300.0,
 
     theta = math.atan2(rise_mm, tread_mm)
     sec = 1.0 / math.cos(theta)
-    tan = rise_mm / tread_mm
 
     # ── Flight loads (per m² of horizontal projection) ────────────────────────
     waist_sw = (waist_mm / 1000.0) * RCC * sec

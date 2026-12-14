@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from struds.checks import Finding, Sev
-from struds.ir import Base, Beam, Column, Footing, Slab
+from struds.ir import Base, Column, Footing, Slab
 from struds.rules import is456
 
 RULESETS = {"IS456": is456.REGISTRY}
@@ -84,7 +84,6 @@ def run(nodes: list[Base], project: str, rev: str,
         resolved = resolve_pass.resolve(nodes)
     rep = Report(project=project, rev=rev, input_hash=input_hash(nodes, project, rev))
     rep.findings += resolved
-    by_mark = {n.mark: n for n in nodes if isinstance(n, (Column, Beam, Slab, Footing))}
 
     for node in nodes:
         for rule in RULESETS["IS456"].get(type(node), []):

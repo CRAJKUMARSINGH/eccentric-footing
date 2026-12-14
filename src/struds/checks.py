@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """One check result: a clause, an element, and whether it passed.
 
 ``demand``/``limit``/``ok`` carry the numbers so a report can be plotted and a

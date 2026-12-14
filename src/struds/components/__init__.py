@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Component design extensions for the STRUDS toolchain.
 
 Each component exposes a single pure ``design(**inputs) -> dict`` entry point
@@ -10,8 +9,16 @@ Flask routes, reports) can dispatch without hard-coding imports.
 from __future__ import annotations
 
 from . import (  # noqa: F401
-    combined_footing, contact, eccentric_footing, is456,
-    liftwell, shear_wall, staircase, strap_detect, strap_footing, two_column,
+    combined_footing,
+    contact,
+    eccentric_footing,
+    is456,
+    liftwell,
+    shear_wall,
+    staircase,
+    strap_detect,
+    strap_footing,
+    two_column,
 )
 
 # name -> (design function, one-line description)

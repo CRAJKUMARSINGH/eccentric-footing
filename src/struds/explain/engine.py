@@ -1,4 +1,5 @@
 """Explain a single proposed line: resolve it, compute demands, list the checks it engages."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -33,17 +34,26 @@ class Step:
 
     @classmethod
     def from_finding(cls, f) -> Step:
-        return cls(f.msg.split(" vs ")[0] if f.ok is not None else f.msg,
-                   f.msg, f.clause, bool(f.ok), f.demand, f.limit)
+        return cls(
+            f.msg.split(" vs ")[0] if f.ok is not None else f.msg,
+            f.msg,
+            f.clause,
+            bool(f.ok),
+            f.demand,
+            f.limit,
+        )
 
     def render(self) -> str:
         mark = "ok  " if self.ok else "FAIL"
-        detail = f" ({self.demand:.2f} / {self.limit:.2f})" \
-            if self.demand is not None and self.limit else ""
+        detail = (
+            f" ({self.demand:.2f} / {self.limit:.2f})"
+            if self.demand is not None and self.limit
+            else ""
+        )
         line = f"  {mark} {self.label:22} {self.value}{detail}"
         if self.clause:
             line += f"   [{self.clause}]"
-            line += f"\n       \"{clauses.text(self.clause)}\""
+            line += f'\n       "{clauses.text(self.clause)}"'
         return line
 
 
@@ -68,7 +78,9 @@ class Explanation:
         if self.refs:
             lines.append("  resolved references")
             for mark, kind, ok in self.refs:
-                lines.append(f"    {'ok  ' if ok else 'FAIL'} {mark} -> {kind if ok else 'unknown'}")
+                lines.append(
+                    f"    {'ok  ' if ok else 'FAIL'} {mark} -> {kind if ok else 'unknown'}"
+                )
         lines.append("  derivation")
         lines += [s.render() for s in self.steps]
         if self.downstream:
@@ -148,13 +160,20 @@ def explain(con: sqlite3.Connection, node) -> Explanation:
     elif isinstance(node, Column):
         ex.refs = [(node.grid, "GRID", True)]
         d_eff = node.d - COVER[node.grade] - 8
-        ex.steps.append(Step("slenderness", f"{(node.level_to - node.level_from) / min(node.b, node.d):.1f}"))
+        ex.steps.append(
+            Step("slenderness", f"{(node.level_to - node.level_from) / min(node.b, node.d):.1f}")
+        )
         try:
             bars = rebar.column_bars(0.008 * node.b * node.d, node.b, node.d)
         except rebar.NoRebar as e:
             ex.error = str(e)
             return ex
-        ex.steps.append(Step("minimum steel", f"{bars.count}-T{bars.dia} = {bars.ast / (node.b * node.d) * 100:.2f}%"))
+        ex.steps.append(
+            Step(
+                "minimum steel",
+                f"{bars.count}-T{bars.dia} = {bars.ast / (node.b * node.d) * 100:.2f}%",
+            )
+        )
         ex.steps += _column_checks(node, bars)
 
     elif isinstance(node, Footing):
@@ -176,10 +195,14 @@ def _slab_checks(node, ast_req, m) -> list[Step]:
     if ast_req is None:
         out.append(Step("minimum steel", "no valid section", "26.5.2.1", False))
     else:
-        out.append(Step("minimum steel", f"{ast_req:.0f} vs {need:.0f} mm2/m", "26.5.2.1", ast_req >= need))
+        out.append(
+            Step("minimum steel", f"{ast_req:.0f} vs {need:.0f} mm2/m", "26.5.2.1", ast_req >= need)
+        )
     if m is not None:
         sp_max = min(3 * node.thick, 300)
-        out.append(Step("maximum spacing", f"{m.spacing} vs {sp_max:.0f}", "26.5.2.2", m.spacing <= sp_max))
+        out.append(
+            Step("maximum spacing", f"{m.spacing} vs {sp_max:.0f}", "26.5.2.2", m.spacing <= sp_max)
+        )
     return out
 
 
@@ -214,6 +237,5 @@ def _footing_steps(node) -> list[Step]:
     d = is456.eff_depth(node)
     cover = is456.cover_of(node)
     out.append(Step("effective depth", f"{d:.0f} mm", "34.1.2", d > 0, d, None))
-    out.append(Step("earth cover", f"{cover} mm vs 50", "34.1.2", cover >= 50,
-                    cover, 50))
+    out.append(Step("earth cover", f"{cover} mm vs 50", "34.1.2", cover >= 50, cover, 50))
     return out
