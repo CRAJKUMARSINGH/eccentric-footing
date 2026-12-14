@@ -147,6 +147,11 @@
         "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797225587557
+      },
+      {
+        "executionId": "7ef9d195-32b3-45ec-afe9-ff3b7dfc0c8e",
+        "chatSessionId": "sess_c0a63caf-7884-4253-a078-7e9853f62559",
+        "timestamp": 1797247893317
       }
     ],
     "3.2. Implement `write_strap_csv(strap_results, path)` — write to staged `.tmp` path with CSV header matching the Data Models table; include void note as a comment row; rename staged to final": [
@@ -159,6 +164,11 @@
         "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797225588170
+      },
+      {
+        "executionId": "7ef9d195-32b3-45ec-afe9-ff3b7dfc0c8e",
+        "chatSessionId": "sess_c0a63caf-7884-4253-a078-7e9853f62559",
+        "timestamp": 1797247893642
       }
     ],
     "4.1. In `_generate_reports()`, after `strap_design()` for each strap, call `strap_check(sd, D_near, D_far)` using the enclosing and target footing records' `D` values; collect extended dicts; wrap in try/except to capture per-strap errors into `failed_ids`": [
@@ -166,6 +176,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218145073
+      },
+      {
+        "executionId": "7ef9d195-32b3-45ec-afe9-ff3b7dfc0c8e",
+        "chatSessionId": "sess_c0a63caf-7884-4253-a078-7e9853f62559",
+        "timestamp": 1797248223404
       }
     ],
     "4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty": [
@@ -173,6 +188,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218145488
+      },
+      {
+        "executionId": "7ef9d195-32b3-45ec-afe9-ff3b7dfc0c8e",
+        "chatSessionId": "sess_c0a63caf-7884-4253-a078-7e9853f62559",
+        "timestamp": 1797248231886
       }
     ],
     "5.1. Build a fixture dict for each of the 10 RAJAT straps from the AGENTS.md schedule table (Mu, Vu, bw, D, d, aprov, nt, sv, span); include D_pad values from the RAJAT FG records": [
@@ -327,6 +347,13 @@
         "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797225575428
+      }
+    ],
+    "3. Update schedule writers": [
+      {
+        "executionId": "7ef9d195-32b3-45ec-afe9-ff3b7dfc0c8e",
+        "chatSessionId": "sess_c0a63caf-7884-4253-a078-7e9853f62559",
+        "timestamp": 1797247893799
       }
     ]
   }

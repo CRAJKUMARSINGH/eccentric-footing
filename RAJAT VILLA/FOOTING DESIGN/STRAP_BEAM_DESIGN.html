@@ -1,5 +1,8 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Strap / Grade Beam Schedule — RAJAT VILLA</title>
-    <style>
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Strap / Grade Beam Schedule — RAJAT VILLA (ULS Checks)</title>
+<style>
+
 body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:20px;max-width:1100px}
 h1{font-size:15px;color:#1a1a8c}
 h2{font-size:12px;color:#8b0068;background:#f4eefb;padding:4px 6px;border-radius:3px}
@@ -12,15 +15,40 @@ th{background:#e8e0f0;text-align:left;font-size:10px}
 .note{font-size:10px;color:#555}
 .res{background:#fff8ff;border:2px solid #8b0068;padding:8px 12px;border-radius:4px;margin:8px 0}
 .kw{font-weight:bold}
-</style></head><body>
-    <h1>Strap / Grade Beam Schedule — RAJAT VILLA</h1>
-    <p>IS 456:2000 | M25/Fe415 | M<sub>u</sub> = 1.5·(P₁·e + M<sub>col</sub>). Hogging moment → main steel at TOP.
-    fieldReady: "A beam ties the edge pad to the next footing. It hogs over its whole length, so its main steel is at the top."
-    Beam width = column dimension perpendicular to strap axis + 2×50 mm cover (min 300 mm).</p>
-    <table><tr><th>Strap</th><th>Axis</th><th>e (mm)</th><th>M<sub>u</sub> (kN·m)</th>
-    <th>Section (mm)</th><th>Main bars (top)</th><th>Stirrups</th><th>Status</th></tr><tr><td>FG1 → FG4</td><td>y</td><td>535</td><td>379</td><td>400×600</td><td>8–T20 top / 2–T20 bot</td><td>T8 @ 300</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG3 → FG5</td><td>y</td><td>535</td><td>379</td><td>400×600</td><td>8–T20 top / 2–T20 bot</td><td>T8 @ 300</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG4 → FG2</td><td>x</td><td>662</td><td>864</td><td>480×800</td><td>13–T20 top / 2–T20 bot</td><td>T8 @ 275</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG5 → FG2</td><td>x</td><td>662</td><td>864</td><td>480×800</td><td>13–T20 top / 2–T20 bot</td><td>T8 @ 275</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG6 → FG2</td><td>x</td><td>675</td><td>903</td><td>480×850</td><td>12–T20 top / 2–T20 bot</td><td>T8 @ 250</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG7 → FG2</td><td>x</td><td>638</td><td>855</td><td>405×900</td><td>11–T20 top / 2–T20 bot</td><td>T8 @ 250</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG8 → FG6</td><td>y</td><td>372</td><td>156</td><td>400×450</td><td>5–T20 top / 2–T20 bot</td><td>T8 @ 300</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG8 → FG9</td><td>x</td><td>337</td><td>144</td><td>330×450</td><td>4–T20 top / 2–T20 bot</td><td>T8 @ 300</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG10 → FG7</td><td>y</td><td>372</td><td>156</td><td>400×450</td><td>5–T20 top / 2–T20 bot</td><td>T8 @ 300</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td>FG10 → FG9</td><td>x</td><td>337</td><td>144</td><td>330×450</td><td>4–T20 top / 2–T20 bot</td><td>T8 @ 300</td><td style='color:#070;font-weight:bold'>OK</td></tr></table>
-    <p class="note">Cover 50 mm to main steel, T20 main bars, T8 stirrups.
-    <b>Provide a minimum 100 mm void below every strap — it must NOT bear on soil</b> (fieldReady Guide tab).
-    Straps marked REVIEW (depth > 1500 mm or span > 6 m):
-    consider a <b>combined footing</b> or <b>raft</b> instead of an isolated strap footing.</p>
-    </body></html>
+
+.ok  {color:#006600;font-weight:bold}
+.fail{color:#cc0000;font-weight:bold}
+</style>
+</head><body>
+<h1>Strap / Grade Beam Schedule — RAJAT VILLA (IS 456 ULS Verification)</h1>
+
+<table>
+<tr>
+  <th>Strap</th><th>Axis</th><th>e&nbsp;(mm)</th>
+  <th>Mᵤ&nbsp;(kN·m)</th><th>Vᵤ&nbsp;(kN)</th>
+  <th>b (mm)</th><th>D&nbsp;(mm)</th><th>d&nbsp;(mm)</th>
+  <th>Aₛₜ req&nbsp;(mm²)</th><th>Aₛₜ prov&nbsp;(mm²)</th>
+  <th>Main bars (T20)</th><th>T8 spacing (mm)</th><th>Flexure</th><th>Shear</th>
+  <th>Lᴅ&nbsp;(mm)</th><th>Anch&nbsp;Near</th><th>Anch&nbsp;Far</th>
+  <th>l/d act</th><th>l/d perm</th><th>Span-Depth</th>
+  <th>Torsion</th><th>ok_all</th>
+</tr>
+<tr><td>FG1 → FG4</td><td>y</td><td>535</td><td>378.7</td><td>133.2</td><td>400</td><td>600</td><td>532</td><td>2345</td><td>2513</td><td>8</td><td>300</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>7.64</td><td>32.97</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG3 → FG5</td><td>y</td><td>535</td><td>378.7</td><td>133.2</td><td>400</td><td>600</td><td>532</td><td>2345</td><td>2513</td><td>8</td><td>300</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>7.64</td><td>32.97</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG4 → FG2</td><td>x</td><td>662</td><td>864.0</td><td>324.0</td><td>480</td><td>800</td><td>732</td><td>3892</td><td>4084</td><td>13</td><td>275</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>5.20</td><td>33.18</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG5 → FG2</td><td>x</td><td>662</td><td>864.0</td><td>324.0</td><td>480</td><td>800</td><td>732</td><td>3892</td><td>4084</td><td>13</td><td>275</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>5.20</td><td>33.18</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG6 → FG2</td><td>x</td><td>675</td><td>903.2</td><td>338.6</td><td>480</td><td>850</td><td>782</td><td>3736</td><td>3770</td><td>12</td><td>250</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 825 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 825 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>4.87</td><td>34.95</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG7 → FG2</td><td>x</td><td>638</td><td>855.0</td><td>320.6</td><td>405</td><td>900</td><td>832</td><td>3318</td><td>3456</td><td>11</td><td>250</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 775 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 775 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 800 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>4.58</td><td>34.71</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG8 → FG6</td><td>y</td><td>372</td><td>156.0</td><td>54.8</td><td>400</td><td>450</td><td>382</td><td>1287</td><td>1571</td><td>5</td><td>275</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 825 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 825 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>10.64</td><td>34.69</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG8 → FG9</td><td>x</td><td>337</td><td>143.7</td><td>53.9</td><td>330</td><td>450</td><td>382</td><td>1209</td><td>1257</td><td>4</td><td>275</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>9.97</td><td>35.04</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG10 → FG7</td><td>y</td><td>372</td><td>156.0</td><td>54.8</td><td>400</td><td>450</td><td>382</td><td>1287</td><td>1571</td><td>5</td><td>275</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 775 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 775 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>10.64</td><td>34.69</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+<tr><td>FG10 → FG9</td><td>x</td><td>337</td><td>143.7</td><td>53.9</td><td>330</td><td>450</td><td>382</td><td>1209</td><td>1257</td><td>4</td><td>275</td><td class="ok">PASS</td><td class="ok">PASS</td><td>1081</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td class="ok" title="Straight anchorage insufficient — near pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm); far pad: avail 750 mm &lt; Ld 1081 mm (hook OK: 724 mm)">PASS</td><td>9.97</td><td>35.04</td><td class="ok">PASS</td><td class="ok">—</td><td class="ok" style="font-weight:bold">PASS</td></tr>
+</table>
+<p class="note" style="margin-top:14px;border-top:1px solid #ccc;padding-top:6px">
+  <b>&#9888; Void note:</b> 100 mm compressible void required below every strap soffit — strap must NOT bear on soil (IS 456 Cl 22.2)
+</p>
+<p class="note">Torsion REVIEW = span &gt; 6.0 m; IS 456 Cl 41 combined flexure-torsion
+check required before construction issue. Anchorage note shown as tooltip on cells where
+straight anchorage is insufficient; re-evaluated with 90° hook (IS 456 Cl 26.2.2).</p>
+<p class="note">NOT a construction document — qualified engineer sign-off required.</p>
+</body></html>

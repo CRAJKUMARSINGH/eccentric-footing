@@ -1,0 +1,172 @@
+{
+  "status": "PASS",
+  "record_count": 10,
+  "files": [
+    {
+      "file": "FOOTING_LAYOUT.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FOOTING_LAYOUT.dxf",
+      "checks": {
+        "parse": "ok",
+        "foot_pad_count": "ok",
+        "foot_col_count": "ok"
+      },
+      "entities": {
+        "total": 66,
+        "FOOT-PAD": {
+          "closed_lwpolyline": 10
+        },
+        "FOOT-COL": {
+          "closed_lwpolyline": 10
+        }
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FOOTING_BBS.csv",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FOOTING_BBS.csv",
+      "checks": {
+        "present": "ok"
+      },
+      "rows": 40,
+      "status": "PASS"
+    },
+    {
+      "file": "FOOTING_BBS.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FOOTING_BBS.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 370
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG1_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG1_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 47
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG3_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG3_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 47
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG4_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG4_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 52
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG5_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG5_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 52
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG6_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG6_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 53
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG7_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG7_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 52
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG8_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG8_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 46
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG9_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG9_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 50
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG10_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG10_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 46
+      },
+      "status": "PASS"
+    },
+    {
+      "file": "FG2_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG2_DETAIL.dxf",
+      "checks": {
+        "parse": "ok"
+      },
+      "entities": {
+        "total": 54
+      },
+      "status": "PASS"
+    }
+  ],
+  "bar_row_count": 40,
+  "dxf_dir": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF",
+  "outputs": [
+    "FG10_DETAIL.dxf",
+    "FG1_DETAIL.dxf",
+    "FG2_DETAIL.dxf",
+    "FG3_DETAIL.dxf",
+    "FG4_DETAIL.dxf",
+    "FG5_DETAIL.dxf",
+    "FG6_DETAIL.dxf",
+    "FG7_DETAIL.dxf",
+    "FG8_DETAIL.dxf",
+    "FG9_DETAIL.dxf",
+    "FOOTING_BBS.csv",
+    "FOOTING_BBS.dxf",
+    "FOOTING_LAYOUT.dxf"
+  ]
+}

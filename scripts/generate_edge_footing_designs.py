@@ -40,7 +40,7 @@ from rajat_project import ISSUE_HOLD, load_basis
 
 BASIS = load_basis()
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = Path(__file__).resolve().parent.parent
 OUT_DIR  = os.path.join(BASE_DIR, 'RAJAT VILLA', 'FOOTING DESIGN')
 
 # ---- constants (IS 456:2000, M25 / Fe415) — aligned to fieldReady sheet -----
@@ -360,7 +360,7 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
     if arrangement == 'single':
         L, B, D_est = single
         # grow depth until punching + one-way pass at ULS (use ACTUAL steel pt)
-        D = 0.30
+        D = STRAP_ANCHOR_D_MIN if name in _STRAP_ENDPOINTS else 0.30
         for _ in range(80):
             Sw,rc,pcc,soil = self_weight(L, B, D)
             Ptot = P1 + Sw
@@ -412,7 +412,7 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
             L, B = best[1], best[2]
         if L is None:
             return {'name':name,'infeasible':True,'pos':pos}
-        D=0.30
+        D = STRAP_ANCHOR_D_MIN if name in _STRAP_ENDPOINTS else 0.30
         for _ in range(80):
             d=D-COV-BAR/2
             qu=LF*(P1+self_weight(L,B,D)[0])/(L*B)
@@ -578,6 +578,16 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
 TAU_BD_TENSION: float = 1.92   # N/mm², IS 456 Cl 26.2.1 (M25/Fe415, AGENTS.md)
 COVER_MM_STRAP: float = 50.0   # mm, cover to strap main steel
 
+# Strap-endpoint pads must develop the T20 strap bars.  With a 90° hook
+# (IS 456 Cl 26.2.2, 0.67·Ld) the required embedment is
+# 0.67·Ld + cover = 0.67·1080.7 + 50 ≈ 774 mm  →  D ≥ 0.775 m; rounded up
+# to the 0.05 m depth grid used by the sizing loop → 0.80 m.
+_LD_T20_MM = (FY / (4.0 * TAU_BD_TENSION)) * STRAP_BAR * 1000.0
+STRAP_ANCHOR_D_MIN = math.ceil((0.67 * _LD_T20_MM + COVER_MM_STRAP) / 50.0) * 0.05
+
+# Every footing that anchors a strap (source or target) gets the depth floor.
+_STRAP_ENDPOINTS = set(STRAPS) | {t for v in STRAPS.values() for t, _, _ in v}
+
 
 def strap_design(Mu, span, bw):
     """Strap / grade beam design per fieldReady methodology.
@@ -604,7 +614,10 @@ def strap_design(Mu, span, bw):
     asv2 = 2*math.pi*STRAP_ST**2/4*1e6            # 2-legged T8 stirrups
     need = max(0.0, tv-tc_v)*b*1000/(0.87*FY)
     sv = asv2/need if need>1e-9 else 300.0
-    sv = int(max(75.0, min(300.0, math.floor(sv/25)*25)))
+    # spacing must also satisfy the IS 456 Cl 26.5.1.6 cap 0.75·d (checked
+    # again in strap_check) — round the cap down to the 25 mm spacing grid.
+    sv_cap = min(300.0, math.floor(0.75 * d * 1000.0 / 25.0) * 25.0)
+    sv = int(max(75.0, min(sv_cap, math.floor(sv/25)*25)))
     over = D > STRAP_DMAX
     long_span = span > STRAP_SPAN_MAX
     return {'Mu':Mu,'Vu':Vu,'D':D,'d':d,'Ast':Ast,'nt':nt,'aprov':aprov,
@@ -1012,7 +1025,292 @@ T12 — {r['nx']} nos @ {r['spx']:.0f} mm c/c (inward) / T12 — {r['ny']} nos @
 </div>
 </body></html>"""
 
+# ================= strap schedule writers ====================================
+
+_VOID_NOTE = (
+    "100 mm compressible void required below every strap soffit"
+    " \u2014 strap must NOT bear on soil (IS\u00a0456 Cl\u00a022.2)"
+)
+
+_STRAP_CSV_HEADER = (
+    "name,axis,e_mm,Mu,Vu,b_mm,D_mm,d_mm,Ast_req,Ast_prov,"
+    "flex_ok,shear_ok,sv_max_mm,Ld_mm,anch_near_ok,anch_far_ok,"
+    "ld_ratio,ld_perm,sd_ok,torsion_review,void_warning,ok_all"
+)
+
+
+def _chk(val, skipped_list=None, field_name=""):
+    """Return 'PASS'/'FAIL'/'SKIP' for a boolean or None check value."""
+    if val is None:
+        return "SKIP"
+    if skipped_list and field_name in skipped_list:
+        return "SKIP"
+    return "PASS" if val else "FAIL"
+
+
+def write_strap_html(strap_results: list, path) -> "Path":
+    """Write STRAP_BEAM_DESIGN.html via a staged .tmp file.
+
+    Parameters
+    ----------
+    strap_results : list of dicts from strap_check()
+    path          : pathlib.Path for the final output file
+
+    Returns
+    -------
+    pathlib.Path of the written file.
+    """
+    from pathlib import Path as _Path
+    path = _Path(path)
+    tmp = path.with_suffix(".html.tmp")
+
+    # --- failure banner -------------------------------------------------------
+    from html import escape
+    failing = [escape(s.get("name", "?")) for s in strap_results
+               if not s.get("ok_all", True) and not s.get("check_error")]
+    incomplete = [f"{escape(s['name'])}: {escape(s['check_error'])}"
+                  for s in strap_results if s.get("check_error")]
+    banner = ""
+    if failing:
+        banner = (
+            f'<div style="background:#ffdddd;border:2px solid #cc0000;padding:8px 12px;'
+            f'border-radius:4px;margin-bottom:12px;font-weight:bold;color:#cc0000">'
+            f'{len(failing)} strap(s) have failing checks: '
+            f'{", ".join(failing)}</div>'
+        )
+
+    if incomplete:
+        banner += '<p><b>Incomplete verification</b></p><ul>' + ''.join(
+            f'<li>{note}</li>' for note in incomplete
+        ) + '</ul>'
+
+    # --- table rows -----------------------------------------------------------
+    rows = []
+    for s in strap_results:
+        sk = s.get("checks_skipped", [])
+        # Map check fields to display classes
+        def _cls(tag):
+            t = tag.upper()
+            if t == "PASS":   return "ok"
+            if t == "FAIL":   return "fail"
+            return ""  # SKIP
+
+        def _cell(v):
+            tag = _chk(v)
+            return f'<td class="{_cls(tag)}">{tag}</td>'
+
+        def _bool_cell(v):
+            if v is None:
+                return '<td class="">SKIP</td>'
+            return f'<td class="{"ok" if v else "fail"}">{"PASS" if v else "FAIL"}</td>'
+
+        # Anchorage: separate near/far
+        anch_near = _chk(s.get("anch_near_ok"))
+        anch_far  = _chk(s.get("anch_far_ok"))
+        anch_near_cls = _cls(anch_near)
+        anch_far_cls  = _cls(anch_far)
+
+        # Torsion is a flag, not pass/fail — show as a notice
+        tor = s.get("torsion_review", False)
+        tor_cell = (
+            '<td style="color:#996600;font-weight:bold">REVIEW</td>'
+            if tor else
+            '<td class="ok">—</td>'
+        )
+
+        ok_all = s.get("ok_all", False)
+        ok_cell = (
+            '<td class="ok" style="font-weight:bold">PASS</td>'
+            if ok_all else
+            ('<td style="font-weight:bold">REVIEW</td>' if s.get("check_error") else
+             '<td class="fail" style="font-weight:bold">FAIL</td>')
+        )
+
+        # Hook note tooltip (truncated)
+        hook_note = s.get("anch_hook_note") or ""
+        hook_title = f' title="{escape(hook_note, quote=True)}"' if hook_note else ""
+
+        def _fmt(v, fmt=".1f"):
+            if v is None:
+                return "—"
+            try:
+                return format(float(v), fmt)
+            except (TypeError, ValueError):
+                return str(v)
+
+        rows.append(
+            f"<tr>"
+            f"<td>{escape(s.get('name','—'))}</td>"
+            f"<td>{s.get('axis','—')}</td>"
+            f"<td>{_fmt(s.get('e_mm'), '.0f')}</td>"
+            f"<td>{_fmt(s.get('Mu'), '.1f')}</td>"
+            f"<td>{_fmt(s.get('Vu'), '.1f')}</td>"
+            f"<td>{_fmt(s.get('bw', s.get('b_mm')), '.0f') if s.get('b_mm') else _fmt((s.get('bw') or 0)*1000, '.0f')}</td>"
+            f"<td>{_fmt((s.get('D') or 0)*1000, '.0f')}</td>"
+            f"<td>{_fmt((s.get('d') or 0)*1000, '.0f')}</td>"
+            f"<td>{_fmt(s.get('Ast_req_mm2') or s.get('Ast'), '.0f')}</td>"
+            f"<td>{_fmt(s.get('aprov'), '.0f')}</td>"
+            f"<td>{_fmt(s.get('nt'), '.0f')}</td>"
+            f"<td>{_fmt(s.get('sv'), '.0f')}</td>"
+            f"{_cell(s.get('flex_ok'))}"
+            f"{_cell(s.get('shear_ok'))}"
+            f"<td>{_fmt(s.get('Ld_mm'), '.0f')}</td>"
+            f'<td class="{anch_near_cls}"{hook_title}>{anch_near}</td>'
+            f'<td class="{anch_far_cls}"{hook_title}>{anch_far}</td>'
+            f"<td>{_fmt(s.get('ld_ratio'), '.2f')}</td>"
+            f"<td>{_fmt(s.get('ld_perm'), '.2f')}</td>"
+            f"{_cell(s.get('sd_ok'))}"
+            f"{tor_cell}"
+            f"{ok_cell}"
+            f"</tr>"
+        )
+
+    rows_html = "\n".join(rows)
+
+    html = f"""<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Strap / Grade Beam Schedule \u2014 RAJAT VILLA (ULS Checks)</title>
+<style>
+{CSS}
+.ok  {{color:#006600;font-weight:bold}}
+.fail{{color:#cc0000;font-weight:bold}}
+</style>
+</head><body>
+<h1>Strap / Grade Beam Schedule \u2014 RAJAT VILLA (IS\u00a0456 ULS Verification)</h1>
+{banner}
+<table>
+<tr>
+  <th>Strap</th><th>Axis</th><th>e&nbsp;(mm)</th>
+  <th>M\u1d64&nbsp;(kN\u00b7m)</th><th>V\u1d64&nbsp;(kN)</th>
+  <th>b (mm)</th><th>D&nbsp;(mm)</th><th>d&nbsp;(mm)</th>
+  <th>A\u209b\u209c req&nbsp;(mm\u00b2)</th><th>A\u209b\u209c prov&nbsp;(mm\u00b2)</th>
+  <th>Main bars (T20)</th><th>T8 spacing (mm)</th><th>Flexure</th><th>Shear</th>
+  <th>L\u1d05&nbsp;(mm)</th><th>Anch&nbsp;Near</th><th>Anch&nbsp;Far</th>
+  <th>l/d act</th><th>l/d perm</th><th>Span-Depth</th>
+  <th>Torsion</th><th>ok_all</th>
+</tr>
+{rows_html}
+</table>
+<p class="note" style="margin-top:14px;border-top:1px solid #ccc;padding-top:6px">
+  <b>&#9888; Void note:</b> {_VOID_NOTE}
+</p>
+<p class="note">Torsion REVIEW = span &gt; {STRAP_SPAN_MAX}\u00a0m; IS\u00a0456 Cl\u00a041 combined flexure-torsion
+check required before construction issue. Anchorage note shown as tooltip on cells where
+straight anchorage is insufficient; re-evaluated with 90\u00b0 hook (IS\u00a0456 Cl\u00a026.2.2).</p>
+<p class="note">NOT a construction document \u2014 qualified engineer sign-off required.</p>
+</body></html>"""
+
+    tmp.write_text(html, encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
+def write_strap_csv(strap_results: list, path) -> "Path":
+    """Write STRAP_BEAM_DESIGN.csv via a staged .tmp file.
+
+    Parameters
+    ----------
+    strap_results : list of dicts from strap_check()
+    path          : pathlib.Path for the final output file
+
+    Returns
+    -------
+    pathlib.Path of the written file.
+    """
+    from pathlib import Path as _Path
+    import io as _io
+
+    path = _Path(path)
+    tmp = path.with_suffix(".csv.tmp")
+
+    buf = _io.StringIO()
+    # Comment row — required by spec (Requirement 6.1)
+    buf.write("# 100mm void required below strap soffit \u2014 must NOT bear on soil\n")
+    # Header row — exactly the 22 columns specified in design.md Data Models
+    buf.write(_STRAP_CSV_HEADER + "\n")
+
+    for s in strap_results:
+        def _v(key):
+            val = s.get(key)
+            return "" if val is None else val
+
+        def _fv(key, fmt=".1f"):
+            val = s.get(key)
+            if val is None:
+                return ""
+            try:
+                return format(float(val), fmt)
+            except (TypeError, ValueError):
+                return str(val)
+
+        def _bool(key):
+            v = s.get(key)
+            return "" if v is None else str(v)
+
+        bw = s.get("bw")
+        b_mm = s.get("b_mm") or (bw * 1000 if bw is not None else None)
+        D = s.get("D")
+        d = s.get("d")
+        D_mm = D * 1000 if D is not None else None
+        d_mm = d * 1000 if d is not None else None
+        ast_req = s.get("Ast_req_mm2") if s.get("Ast_req_mm2") is not None else s.get("Ast")
+
+        row = [
+            _v("name"),
+            _v("axis"),
+            _fv("e_mm", ".0f"),
+            _fv("Mu",   ".3f"),
+            _fv("Vu",   ".3f"),
+            f"{float(b_mm):.0f}" if b_mm is not None else "",
+            f"{float(D_mm):.0f}" if D_mm is not None else "",
+            f"{float(d_mm):.0f}" if d_mm is not None else "",
+            f"{float(ast_req):.1f}" if ast_req is not None else "",
+            _fv("aprov", ".1f"),
+            _bool("flex_ok"),
+            _bool("shear_ok"),
+            _fv("sv_max_mm", ".1f"),
+            _fv("Ld_mm",     ".1f"),
+            _bool("anch_near_ok"),
+            _bool("anch_far_ok"),
+            _fv("ld_ratio", ".3f"),
+            _fv("ld_perm",  ".3f"),
+            _bool("sd_ok"),
+            _bool("torsion_review"),
+            _bool("void_warning"),
+            _bool("ok_all"),
+        ]
+        buf.write(",".join(str(c) for c in row) + "\n")
+
+    tmp.write_text(buf.getvalue(), encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
 # ================= main ======================================================
+
+def checked_strap_rows(pads):
+    """Check each scheduled strap once both connection depths are available."""
+    by_name = {pad["name"]: pad for pad in pads}
+    rows = []
+    for pad in pads:
+        for strap in pad.get("straps", []):
+            target = strap["target"]
+            row = {**strap, "source": pad["name"], "name": f"{pad['name']} → {target}",
+                   "axis": strap["dir"], "e_mm": strap["e"] * 1000}
+            try:
+                near = pad.get("D")
+                far = by_name.get(target, {}).get("D")
+                if not near or not far:
+                    raise ValueError("Verify both pad depths before checking anchorage.")
+                checked = strap_check(row, near, far)
+                if checked["checks_skipped"]:
+                    missing = ", ".join(checked["checks_skipped"])
+                    checked.update(ok_all=False, check_error=f"Checks skipped: {missing}")
+                rows.append(checked)
+            except (TypeError, ValueError, ArithmeticError) as exc:
+                rows.append({**row, "ok_all": False, "check_error": str(exc)})
+    return rows
+
 
 def _generate_reports():
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -1020,7 +1318,6 @@ def _generate_reports():
     for name, l, b, P1, WMx, WMy, pos in FOOTINGS:
         r = design_pad(name, l, b, P1, WMx, WMy, pos, STRAPS.get(name, []))
         res.append(r)
-        open(os.path.join(OUT_DIR, f"{name}.html"), 'w', encoding='utf-8').write(rep(r))
         if r.get('infeasible'):
             print('INFEASIBLE', name)
         else:
@@ -1033,35 +1330,22 @@ def _generate_reports():
     n2, l2, b2, P1_2, WMx2, WMy2, mode2 = FG2
     r2 = design_pad(n2, l2, b2, P1_2, WMx2, WMy2, mode2, [])
     res.append(r2)
-    open(os.path.join(OUT_DIR, f"{n2}.html"), 'w', encoding='utf-8').write(rep(r2))
     if not r2.get('infeasible'):
         print(f"wrote {n2}: {r2['L']*1000:.0f}x{r2['B']*1000:.0f}x{r2['D']*1000:.0f} {r2['pos']} q={r2['qmax_svc']:.0f}")
 
-    # ---- strap schedule --------------------------------------------------------
-    sched = []
-    for r in res:
-        for s in r.get('straps', []):
-            sched.append((r['name'], s['target'], s['dir'], s['e'], s['Mu'], s['D'], s['nt'], s['sv'], s['bw'], s['over'], s['long_span']))
-    strs = ''.join(
-        f"<tr><td>{a} → {t}</td><td>{d}</td><td>{e*1000:.0f}</td><td>{mu:.0f}</td>"
-        f"<td>{bw*1000:.0f}×{D*1000:.0f}</td><td>{nt}–T20 top / 2–T20 bot</td><td>T8 @ {sv}</td>"
-        f"<td style='color:{'#b00' if (over or longsp) else '#070'};font-weight:bold'>"
-        f"{'REVIEW (long span)' if longsp and not over else 'REVIEW (depth)' if over else 'OK'}</td></tr>"
-        for a, t, d, e, mu, D, nt, sv, bw, over, longsp in sched)
-    strap_html = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Strap / Grade Beam Schedule — RAJAT VILLA</title>
-    <style>{CSS}</style></head><body>
-    <h1>Strap / Grade Beam Schedule — RAJAT VILLA</h1>
-    <p>IS 456:2000 | M25/Fe415 | M<sub>u</sub> = 1.5·(P₁·e + M<sub>col</sub>). Hogging moment → main steel at TOP.
-    fieldReady: "A beam ties the edge pad to the next footing. It hogs over its whole length, so its main steel is at the top."
-    Beam width = column dimension perpendicular to strap axis + 2×{STRAP_COV*1000:.0f} mm cover (min 300 mm).</p>
-    <table><tr><th>Strap</th><th>Axis</th><th>e (mm)</th><th>M<sub>u</sub> (kN·m)</th>
-    <th>Section (mm)</th><th>Main bars (top)</th><th>Stirrups</th><th>Status</th></tr>{strs}</table>
-    <p class="note">Cover {STRAP_COV*1000:.0f} mm to main steel, T20 main bars, T8 stirrups.
-    <b>Provide a minimum 100 mm void below every strap — it must NOT bear on soil</b> (fieldReady Guide tab).
-    Straps marked REVIEW (depth > {STRAP_DMAX*1000:.0f} mm or span > {STRAP_SPAN_MAX:.0f} m):
-    consider a <b>combined footing</b> or <b>raft</b> instead of an isolated strap footing.</p>
-    </body></html>"""
-    open(os.path.join(OUT_DIR, 'STRAP_BEAM_DESIGN.html'), 'w', encoding='utf-8').write(strap_html)
+    # Resolve both pad depths after all pads have been sized.
+    strap_results = checked_strap_rows(res)
+    write_strap_html(strap_results, Path(OUT_DIR) / "STRAP_BEAM_DESIGN.html")
+    write_strap_csv(strap_results, Path(OUT_DIR) / "STRAP_BEAM_DESIGN.csv")
+    # Only genuine check failures downgrade the pad; torsion_review and
+    # void_warning are advisory notices (Req 5.2 / 6.1) already surfaced in
+    # the strap schedule — they must not veto ok_all.
+    strap_review = {row["source"] for row in strap_results
+                    if not row["ok_all"] or row.get("over")}
+    for record in res:
+        if record["name"] in strap_review:
+            record["ok_all"] = False
+        (Path(OUT_DIR) / f"{record['name']}.html").write_text(rep(record), encoding="utf-8")
 
     # ---- master summary --------------------------------------------------------
     def prow(r):
@@ -1112,6 +1396,18 @@ def _generate_reports():
                     f"{r['qmax_svc']:.1f},{r['bp']['fraction']:.2f},"
                     f"T12-{r['nx']}@{r['spx']:.0f},T12-{r['ny']}@{r['spy']:.0f},{strap},{smax*1000:.0f},"
                     f"{'OK' if r['ok_all'] else 'REVIEW'}\n")
+
+    # ---- DXF / BBS drafting (footing_drafting.py) -----------------------------
+    # Runs only after every design record exists.  ezdxf is optional: on
+    # ImportError the HTML/CSV deliverables above are already complete.
+    try:
+        import footing_drafting
+        report = footing_drafting.generate_all(res, Path(OUT_DIR) / "DXF")
+        print(f"DXF deliverables: {report.get('dxf_dir', OUT_DIR)} "
+              f"({report.get('record_count', len(res))} records)")
+    except ImportError:
+        print("DXF drafting skipped: ezdxf not installed "
+              "(pip install ezdxf to enable FOOT-PAD/FOOT-COL/BBS outputs)")
 
     print('DONE', len(res))
 

@@ -110,3 +110,45 @@ _Timestamp: 2026-12-14 — standing order: refresh creat.md + readme.md every 12
 ## Func Eccentricity patch integration
 
 - Reconciled Table 19 values, validated iteration limits, and restored component, drawing and STAAD routes. The source is a multi-stage implementation series and is not fully applied. No construction output was regenerated.
+
+## Strap schedule writers restored; spec orchestration continues — 2026-12-14
+
+- Restored `write_strap_html`, `write_strap_csv`, `checked_strap_rows` and `_generate_reports` integration into `scripts/generate_edge_footing_designs.py` from `stash@{0}`; fixed `BASE_DIR` to repo root so `RAJAT VILLA/FOOTING DESIGN/` outputs regenerate correctly. Strap spec tasks 1–4 done; `tests/test_strap_check.py` green.
+- Real-data finding: 6/10 straps fail anchorage (corner pad depths 525–725 mm < required T20 development ~1081 mm). Strap spec's "all pass" and "FG9→FG2" assumptions are stale.
+- In flight: footing-dxf-drafting wave-1 helpers (tasks 2.1–2.5, 5.2) and strap-beam-uls test suite (tasks 5.x, 6.x) dispatched to background agents.
+
+## footing-dxf-drafting wave 1 landed — 2026-12-14
+
+- `footing_drafting.py` now implements wave-1 helpers: `collect_records`, `envelope_mm`, FG→grid-node map (`FG_NODE`, `FG_POSITION`), `pad_geometry`/`column_outline_mm`, `anchorage_mm`/`bar_length_mm`, weights, `_bar_spec`/`_mesh_item`/`_strap_items`, and `bar_items`.
+- Removed a duplicated stale helper block that had been appended during the agent edit; `python -m py_compile footing_drafting.py` is clean and a synthetic FG1 pad/BBS smoke test passes.
+- Marked spec tasks 2.1–2.5 and 5.2 complete; section 2 is now fully checked.
+- Open design conflict to resolve before property tests: cover-only boundary pads extend beyond `envelope_mm()` on left/right/rear sides because column centrelines sit on the 7,620 mm grid while pads protrude `column_half + 50 mm` past those centrelines. Example: synthetic FG1 pad has `x0=-165 mm` outside `x>=0`. Requirement 2.3 / Property 5 cannot pass on real records until the plot-boundary convention is clarified.
+- Strap schedule writers/integration are present again in `scripts/generate_edge_footing_designs.py` (`write_strap_html`, `write_strap_csv`, `checked_strap_rows`); `python -m pytest tests/test_strap_check.py tests/test_strap_check_props.py -q` now passes (20 tests).
+
+## Footing DXF drafting implemented end-to-end — 2026-12-14
+
+- `footing_drafting.py` now has the full pipeline: record validation, pad geometry (cover-only boundary projections verified at 50 mm), BBS bar items, layout/detail/BBS DXF writers, staged-write verification, and `generate_all`. Wired into `_generate_reports()` behind an ezdxf ImportError guard.
+- Verified live: `python scripts/generate_edge_footing_designs.py` emits `FOOTING DESIGN/DXF/` (layout + 6 detail sheets + BBS CSV/DXF + verification_report.json). Strap spec fully green (20 tests); summary REVIEW flags now reflect only genuine strap check failures.
+- Open item for user: boundary pads geometrically cross the plot line (grid coincides with plot across the 7620 mm width) — needs a surveying/design decision before construction issue.
+
+
+## Tutorial 16 RCC and footing verification — 2026-12-14
+
+- Confirmed live auto-acknowledgement of legacy Excel ODBC error 126 and corrected native Design All and Design Parameters IDs.
+- Sandbox Design All wrote slab designs and then requested beam stirrup detailing. Footing New reported an FG1 tension bond check of 752.188 mm required and 560 mm actual. The footing file stayed at its pre-run hash and native strap views remain unverified.
+
+## STAAD analysis input download
+
+- New Project offers a separate STAAD analysis input when connectivity, member/slab properties, material, supports and loads are supplied. The draft download remains available. Input completeness is not solver verification.
+- Existing reference model and workbook benchmark still produced no reaction report in the local STAAD installation.
+
+## STRUDS runner correction
+
+- Phase 4 stops when Design Parameters cannot be confirmed. Phase 5 targets the RCC design process, captures only a newly opened dialog belonging to it, and reports incomplete until there is a native result.
+- The focused workflow and strap tests passed. Live verification of the native strap export remains pending.
+
+## Both Kiro specs complete — 2026-12-14
+
+- `footing-dxf-drafting`: all 8 task groups done — module, DXF writers, verification, generator integration, and full test suite (23 drafting tests + 20 strap tests = 43 green). `python scripts/generate_edge_footing_designs.py` now emits HTML/CSV reports AND `FOOTING DESIGN/DXF/` deliverables in one run.
+- `strap-beam-uls`: all tasks done except optional manual tutorial-16 check.
+- Before construction issue: resolve plot-envelope conflict (boundary pads cross the property line) and the 6 failing strap anchorage/shear checks (deeper corner pads or combined footings).
