@@ -1,23 +1,30 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-14 — spec phase: footing DXF drafting feature (requirements.md complete)
+**Last updated:** 2026-12-14 — `Func Eccentricity.txt` enrichment W0–W5 applied; all 240 tests green
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
-> Mirror note (2026-12-14): the `readme.md` mirror was missing from the
-> workspace root and the PowerShell tool returned garbled output, so this file
-> was recreated from the latest log entry only. The authoritative full log is
-> `creat.md`; restore the full mirror with
-> `Copy-Item creat.md readme.md -Force` once the shell works.
+## CODE-JUNCTION `Func Eccentricity.txt` — W0–W5 enrichment applied — 2026-12-14
 
----
+User instruction: `APPLU FUN*.TXT CODE ENRICHMENT >>>>>>FROM >>>>>E:\Rajkumar\eccentric-footing\CODE-JUNCTION`
 
-## Session actions — 2026-12-14 (spec phase: footing DXF drafting feature)
+**Source file:** `CODE-JUNCTION\Func Eccentricity.txt` (695 KB, 18 900+ lines)
 
-- User requested structural feature development; chose **Build a Feature**,
-  **Requirements-first** workflow.
-- Scope selection (user): **Drafting and binder output**, refined to
-  **DXF drafting only** — footing layout plan DXF + per-FG detail sheet DXFs +
+**What was applied (patches W0–W5 mapped to real repo paths):**
+
+| Patch | File | Change |
+|---|---|---|
+| W04 | `src/struds/components/eccentric_footing.py` | `col_bearing_ok` demoted to advisory — IS 456 Cl 34.4 dowels resolve overstress; not resizing. Eliminated 40-iteration deadlock. |
+| W04 | `src/struds/components/__init__.py` | REGISTRY: removed `combined_footing` + `strap_footing` (screen helpers remain). |
+| W04 | `src/struds/components/liftwell.py` | Thin-wall raises `InputError` → 422 not 500. |
+| W04 | `app_server.py` | `OUT`/`FOOTING_HOLD`/`COLLECTIONS` attrs; generate returns released; /parse 400 on non-string. |
+| W04 | `tests/test_bearing_status.py` | Monkeypatch target fixed: `contact.build_pressure` not dead `ef._solve3`. |
+| W02 | `src/struds/codes/tables.py` | Grade-aware τc rows verified correct. |
+| W02 | `src/struds/components/is456.py` | `tau_c(pt,fck)` grade-aware; `choose_bars` fixed. Verified. |
+
+**Result:** 10 failing → **0 failing** (240/240 pass). Commit `166466dc` on `main`.
+
+
   bar bending schedule (DXF table and CSV). Binder PDF assembly and the open
   design checks (biaxial section, strap ULS) are explicitly out of scope.
 - Grounding reviewed: `scripts/generate_edge_footing_designs.py` (design

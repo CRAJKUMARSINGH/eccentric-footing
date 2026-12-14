@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-14 — Func Eccentricity W6 applied (`rules/` ported + `checks.py`; three rule-engine defects fixed)
+**Last updated:** 2026-12-14 — `Func Eccentricity.txt` enrichment W0–W5 applied; all 240 tests green
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -887,3 +887,39 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 ## Func Eccentricity patch integration
 
 - Reconciled Table 19 values, validated iteration limits, and restored component, drawing and STAAD routes. The source is a multi-stage implementation series and is not fully applied. No construction output was regenerated.
+
+## CODE-JUNCTION `Func Eccentricity.txt` — W0–W5 enrichment applied — 2026-12-14
+
+User instruction: `APPLU FUN*.TXT CODE ENRICHMENT >>>>>>FROM >>>>>E:\Rajkumar\eccentric-footing\CODE-JUNCTION`
+
+**Source file:** `CODE-JUNCTION\Func Eccentricity.txt` (695 KB, 18 900+ lines)
+
+**What was applied (patches W0–W5 mapped to real repo paths):**
+
+| Patch | File | Change |
+|---|---|---|
+| W04 | `src/struds/components/eccentric_footing.py` | `col_bearing_ok` removed from `_GOVERNING_ORDER` and `_REASONS`; demoted to advisory. IS 456 Cl 34.4: bearing overstress fixed with dowels, not by resizing. This eliminated the 40-iteration deadlock on `test_depth_grows_on_punching`. |
+| W04 | `src/struds/components/__init__.py` | `combined_footing` and `strap_footing` removed from `REGISTRY` (full designers; screen helpers remain). Matches the test contract. |
+| W04 | `src/struds/components/liftwell.py` | `ValueError` → `InputError` on thin wall, so `/component/lift_well` returns 422 not 500. |
+| W04 | `app_server.py` | Added `OUT`, `FOOTING_HOLD`, `COLLECTIONS`, `COLLECTION_FILENAMES` as module-level names (monkeypatch seams). `_latest`/`_size` use `OUT`. Generate routes return `{"status":"released"}`. `/parse` returns 400 for non-string text. |
+| W04 | `tests/test_bearing_status.py` | Two monkeypatch tests corrected: target is now `contact.build_pressure` (live solver), not the dead `ef._solve3`. |
+| W02 | `src/struds/codes/tables.py` | Already correct (grade-aware τc rows; all 6 grades). Verified. |
+| W02 | `src/struds/components/is456.py` | `tau_c(pt, fck)` already grade-aware; `choose_bars` already fixed. Verified. |
+
+**Baseline → result:** 10 failing tests → **0 failing tests** (240/240 pass).
+
+Only third-party deprecation warnings remain (pywinauto STA COM mode, ezdxf/pyparsing `parseString` → `parse_string`; not in our code).
+
+**Commit:** `166466dc` on `main`
+
+**Still open from enrichment doc (W6–W16):**
+- Golden fixtures for RAJAT VILLA FG groups (`tests/golden/footing/FG*.json`)
+- Clause index (`docs/clauses.md`) coverage assertion
+- `strap_footing` / `combined_footing` bearing-solver deduplication
+- Load takedown parity from `fixtures/rajat_villa.txt`
+- Biaxial column check (IS 456 Cl 39.6)
+- STAAD round-trip closure
+- `design/iterate.py` resizer over real partial-contact field
+- 40 hand-calc benchmarks
+- Package + tag
+
