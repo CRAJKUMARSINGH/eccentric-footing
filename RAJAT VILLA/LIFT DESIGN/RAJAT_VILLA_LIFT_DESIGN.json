@@ -72,13 +72,13 @@
       "web_vertical": {
         "dia_mm": 10.0,
         "n": 10,
-        "spacing_mm": 180.0,
+        "spacing_mm": 186.0,
         "provided_mm2": 785.0
       },
       "web_horizontal": {
         "dia_mm": 10.0,
         "n": 34,
-        "spacing_mm": 190.0,
+        "spacing_mm": 198.5,
         "provided_mm2": 2670.0
       },
       "Ast_flexure_mm2": 42.0,
@@ -138,8 +138,8 @@
     "base_thickness_mm": 250.0,
     "concrete_grade": "M25",
     "steel_grade": "Fe415",
-    "wall_vertical": "10 mm dia @ 180 c/c, 10 bars each face",
-    "wall_horizontal": "10 mm dia @ 190 c/c, 34 bars each face",
+    "wall_vertical": "10 mm dia @ 186 c/c, 10 bars each face",
+    "wall_horizontal": "10 mm dia @ 198 c/c, 34 bars each face",
     "base_mesh": "10 mm dia @ 190 c/c, both ways",
     "design_summary": "Feasible per IS 456"
   },

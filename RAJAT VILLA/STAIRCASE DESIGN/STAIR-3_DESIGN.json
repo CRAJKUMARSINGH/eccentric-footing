@@ -43,7 +43,7 @@
       "main": {
         "dia_mm": 12.0,
         "n": 6,
-        "spacing_mm": 190.0,
+        "spacing_mm": 192.0,
         "provided_mm2": 679.0
       },
       "pt_main": 0.456,
@@ -64,7 +64,7 @@
       "main": {
         "dia_mm": 12.0,
         "n": 6,
-        "spacing_mm": 190.0,
+        "spacing_mm": 192.0,
         "provided_mm2": 679.0
       }
     },
@@ -100,9 +100,9 @@
     "incline_deg": 26.57,
     "concrete_grade": "M25",
     "steel_grade": "Fe415",
-    "flight_main": "12 mm dia @ 190 c/c",
+    "flight_main": "12 mm dia @ 192 c/c",
     "flight_dist": "8 mm dia @ 240 c/c",
-    "landing_main": "12 mm dia @ 190 c/c",
+    "landing_main": "12 mm dia @ 192 c/c",
     "service_load_kNm2": 9.67,
     "design_summary": "Feasible per IS 456"
   },

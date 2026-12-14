@@ -10,7 +10,7 @@ pit_depth_mm,1500.0
 base_thickness_mm,250.0
 concrete_grade,M25
 steel_grade,Fe415
-wall_vertical,"10 mm dia @ 180 c/c, 10 bars each face"
-wall_horizontal,"10 mm dia @ 190 c/c, 34 bars each face"
+wall_vertical,"10 mm dia @ 186 c/c, 10 bars each face"
+wall_horizontal,"10 mm dia @ 198 c/c, 34 bars each face"
 base_mesh,"10 mm dia @ 190 c/c, both ways"
 design_summary,Feasible per IS 456
