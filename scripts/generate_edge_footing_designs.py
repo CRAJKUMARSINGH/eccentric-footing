@@ -94,6 +94,7 @@ __all__ = [
     "tau_c",
     "balanced_moment",
     "strap_design",
+    "strap_check",
     "design_pad",
     "mod_factor_mt",
 ]
@@ -573,6 +574,11 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
             'shex':shex,'shey':shey,'pun':pun,'brg':brg,'bond':bond,
             'aspect':aspect,'straps':strap_res,'ok_all':all_ok,'infeasible':False}
 
+# ---- constants used by strap_check ----
+TAU_BD_TENSION: float = 1.92   # N/mm², IS 456 Cl 26.2.1 (M25/Fe415, AGENTS.md)
+COVER_MM_STRAP: float = 50.0   # mm, cover to strap main steel
+
+
 def strap_design(Mu, span, bw):
     """Strap / grade beam design per fieldReady methodology.
     bw = beam width (m).  T20 main steel, T8 stirrups.
@@ -604,6 +610,168 @@ def strap_design(Mu, span, bw):
     return {'Mu':Mu,'Vu':Vu,'D':D,'d':d,'Ast':Ast,'nt':nt,'aprov':aprov,
             'tv':tv*1000,'tc':tc_v*1000,'sv':sv,'bw':bw,
             'over':over,'long_span':long_span}
+
+
+def strap_check(sd: dict, D_pad_near_m: float, D_pad_far_m: float) -> dict:
+    """Full IS 456 ULS check on a sized strap beam.
+
+    Augments the dict returned by ``strap_design()`` with per-check results
+    and an ``ok_all`` flag.
+
+    Parameters
+    ----------
+    sd             Dict from ``strap_design()`` (Mu, bw, d, aprov, nt, tv,
+                   tc, sv, span, long_span, over …).
+    D_pad_near_m   Pad thickness [m] of the source/near footing.
+    D_pad_far_m    Pad thickness [m] of the target/far footing.
+
+    Returns
+    -------
+    Extended dict with keys: Ast_req_mm2, Ast_min_mm2, flex_ok,
+    flex_shortfall_mm2, shear_ok, sv_max_mm, Ld_mm, anch_near_ok,
+    anch_far_ok, anch_hook_note, ld_ratio, ld_perm, sd_ok,
+    torsion_review, void_warning, ok_all, checks_skipped.
+    """
+    import math as _math
+    out = dict(sd)          # shallow copy so we never mutate the caller's dict
+    skipped: list[str] = []
+
+    def _get(key):
+        v = out.get(key)
+        return None if v is None else v
+
+    Mu    = _get('Mu')      # kN·m
+    bw    = _get('bw')      # m
+    d     = _get('d')       # m
+    aprov = _get('aprov')   # mm²
+    span  = _get('span')    # m — added by the generator loop (task 4.1)
+
+    # -----------------------------------------------------------------------
+    # CHECK 1 — Flexure  (IS 456 Annex G-1.1 + Cl 26.5.1 min steel)
+    # -----------------------------------------------------------------------
+    if any(v is None for v in (Mu, bw, d, aprov)):
+        skipped.append('flexure')
+        out['Ast_req_mm2']        = None
+        out['Ast_min_mm2']        = None
+        out['flex_ok']            = None
+        out['flex_shortfall_mm2'] = None
+    else:
+        Ast_req  = ast_flex(Mu, bw, d)                       # mm²
+        Ast_min  = (0.85 / FY) * (bw * 1000) * (d * 1000)  # IS 456 Cl 26.5.1
+        need     = max(Ast_req, Ast_min)
+        shortfall = need - aprov
+        out['Ast_req_mm2']        = round(Ast_req, 1)
+        out['Ast_min_mm2']        = round(Ast_min, 1)
+        out['flex_shortfall_mm2'] = round(shortfall, 1)
+        out['flex_ok']            = shortfall <= 0.0
+
+    # -----------------------------------------------------------------------
+    # CHECK 2 — One-way shear  (IS 456 Cl 40.2 + Cl 26.5.1.6 spacing)
+    # -----------------------------------------------------------------------
+    import math as _math2
+    tv_raw = _get('tv')   # already N/mm² (strap_design stores tv*1000 in key 'tv')
+    tc_raw = _get('tc')   # same
+    sv     = _get('sv')   # mm
+
+    if any(v is None for v in (tv_raw, tc_raw, d, bw, sv)):
+        skipped.append('shear')
+        out['shear_ok']   = None
+        out['sv_max_mm']  = None
+    else:
+        # strap_design stores tv and tc as N/mm² × 1000, so divide back
+        tv_nmm = tv_raw / 1000.0
+        tc_nmm = tc_raw / 1000.0
+
+        sv_max = min(0.75 * d * 1000.0, 300.0)   # IS 456 Cl 26.5.1.6, mm
+        out['sv_max_mm'] = round(sv_max, 1)
+
+        spacing_ok = sv <= sv_max
+
+        if tv_nmm > tc_nmm:
+            asv2    = 2 * _math2.pi * (STRAP_ST ** 2) / 4 * 1e6  # 2-legged T8, mm²
+            demand  = max(0.0, tv_nmm - tc_nmm) * (bw * 1000) / (0.87 * FY)
+            sv_req  = asv2 / demand if demand > 1e-9 else 300.0
+            demand_ok = sv <= sv_req
+        else:
+            demand_ok = True
+
+        out['shear_ok'] = spacing_ok and demand_ok
+
+    # -----------------------------------------------------------------------
+    # CHECK 3 — Development / anchorage length  (IS 456 Cl 26.2.1 + 26.2.2)
+    # -----------------------------------------------------------------------
+    dia_main_mm = STRAP_BAR * 1000.0            # T20 = 20 mm
+    Ld_mm = (FY / (4.0 * TAU_BD_TENSION)) * dia_main_mm
+    out['Ld_mm'] = round(Ld_mm, 1)
+
+    avail_near = D_pad_near_m * 1000.0 - COVER_MM_STRAP  # mm
+    avail_far  = D_pad_far_m  * 1000.0 - COVER_MM_STRAP
+
+    near_straight = avail_near >= Ld_mm
+    far_straight  = avail_far  >= Ld_mm
+
+    # IS 456 Cl 26.2.2 — 90° hook reduces required anchorage length by 33 %
+    Ld_hook    = 0.67 * Ld_mm
+    near_hook  = avail_near >= Ld_hook
+    far_hook   = avail_far  >= Ld_hook
+
+    hook_parts = []
+    if not near_straight:
+        suffix = f" (hook OK: {Ld_hook:.0f} mm)" if near_hook else " (hook also insufficient)"
+        hook_parts.append(
+            f"near pad: avail {avail_near:.0f} mm < Ld {Ld_mm:.0f} mm" + suffix
+        )
+    if not far_straight:
+        suffix = f" (hook OK: {Ld_hook:.0f} mm)" if far_hook else " (hook also insufficient)"
+        hook_parts.append(
+            f"far pad: avail {avail_far:.0f} mm < Ld {Ld_mm:.0f} mm" + suffix
+        )
+
+    out['anch_near_ok']   = near_straight or near_hook
+    out['anch_far_ok']    = far_straight  or far_hook
+    out['anch_hook_note'] = ("Straight anchorage insufficient — " + "; ".join(hook_parts)
+                             if hook_parts else None)
+
+    # -----------------------------------------------------------------------
+    # CHECK 4 — Span-depth ratio  (IS 456 Cl 23.2 + Cl 23.2.1)
+    # -----------------------------------------------------------------------
+    if any(v is None for v in (span, d, aprov, bw)):
+        skipped.append('span_depth')
+        out['ld_ratio'] = None
+        out['ld_perm']  = None
+        out['sd_ok']    = None
+    else:
+        ld_ratio = span / d
+        Mt       = mod_factor_mt(aprov, bw, d)
+        ld_perm  = 20.0 * Mt       # basic ratio × modification factor
+        out['ld_ratio'] = round(ld_ratio, 2)
+        out['ld_perm']  = round(ld_perm, 2)
+        out['sd_ok']    = ld_ratio <= ld_perm
+
+    # -----------------------------------------------------------------------
+    # FLAGS — Torsion review + void warning
+    # -----------------------------------------------------------------------
+    out['torsion_review'] = bool(span is not None and span > STRAP_SPAN_MAX)
+    # void_warning stays True until site confirms the 100 mm compressible void
+    out['void_warning']   = True
+
+    # -----------------------------------------------------------------------
+    # AGGREGATE ok_all
+    # Checks in checks_skipped are excluded from the conjunction.
+    # torsion_review and void_warning are flags, not pass/fail checks.
+    # -----------------------------------------------------------------------
+    check_map = {
+        'flexure':    out.get('flex_ok'),
+        'shear':      out.get('shear_ok'),
+        'anchorage':  out.get('anch_near_ok') and out.get('anch_far_ok'),
+        'span_depth': out.get('sd_ok'),
+    }
+    active = {k: v for k, v in check_map.items() if k not in skipped}
+    out['ok_all'] = all(bool(v) for v in active.values()) if active else False
+
+    out['checks_skipped'] = skipped
+    return out
+
 
 # ================= reporting ================================================
 CSS = """

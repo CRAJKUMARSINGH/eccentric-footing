@@ -104,3 +104,39 @@ class BarItem:
     spacing_mm: int  # centre-to-centre spacing in mm (0 if count-based)
     length_mm: float # scheduled cut length in mm
     weight_kg: float # total weight for this bar mark
+
+# ---------------------------------------------------------------------------
+# Custom exceptions  (task 1.3)
+# ---------------------------------------------------------------------------
+
+class MissingDesignFieldError(ValueError):
+    """Raised when a required field is absent from a footing design record."""
+    def __init__(self, group: str, field: str) -> None:
+        self.group = group
+        self.field = field
+        super().__init__(
+            f"Footing design record for {group!r} is missing required field {field!r}"
+        )
+
+
+class BoundaryProjectionError(ValueError):
+    """Raised when a boundary-side pad projection exceeds the cover limit."""
+    def __init__(self, group: str, side: str, measured_mm: float) -> None:
+        self.group = group
+        self.side = side
+        self.measured_mm = measured_mm
+        super().__init__(
+            f"{group!r} boundary-side projection on {side!r} is {measured_mm:.1f} mm "
+            f"(exceeds cover {COVER_MM:.0f} mm + tolerance {PLACE_TOL_MM:.0f} mm)"
+        )
+
+
+class DraftingVerificationError(RuntimeError):
+    """Raised when a DXF round-trip verification check fails."""
+    def __init__(self, file: "str | Path", check: str) -> None:
+        from pathlib import Path as _Path
+        self.file = _Path(file)
+        self.check = check
+        super().__init__(
+            f"DXF verification failed for {self.file.name!r}: {check}"
+        )

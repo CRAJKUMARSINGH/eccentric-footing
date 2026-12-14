@@ -1,0 +1,18 @@
+====================================================================
+RAJAT VILLA — COMBINED FOOTING: C9 (FG9) + C2 (FG2)
+Replaces: FG9->FG2 strap beam (12.19 m span — impractical)
+====================================================================
+Footing size    : 14700 x 2750 x 1025 mm
+Aspect L/B      : 5.35  (REVIEW — L/B > 2.5, consider two separate footings)
+P1 total        : 2690.9 kN (C9=1079.369 + C2=1611.517)
+q avg           : 108.86 / 300.0 kN/m2  OK
+qu factored     : 163.28 kN/m2
+d effective     : 967 mm
+Steel long (L)  : 120-T16@22mm (along L, bottom+top)
+Steel trans (B) : 90-T16@164mm (along B)
+
+Combined footing preferred over 12 m strap: simpler construction, no differential settlement issue between pads, uniform pressure. Design hogging steel at top (between columns) and sagging at bottom (at column faces). Check differential settlement under unequal loads.
+
+Clauses: IS 456:2000 Cl 34, 31.6, 33.2.4; IS 1904:2021 Cl 15, 18
+====================================================================
+NOT a construction document — engineer sign-off required.

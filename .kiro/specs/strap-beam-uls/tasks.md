@@ -9,30 +9,30 @@ checks with example, edge-case, integration and property-based tests.
 
 ## Tasks
 
-- [ ] 1. Add ancillary helpers to the generator module
-  - [-] 1.1. Add `MT_TABLE` constant and `mod_factor_mt(Ast_prov_mm2, b_m, d_m)` — IS 456 Cl 23.2.1 tension-steel modification factor lookup with linear interpolation
+- [x] 1. Add ancillary helpers to the generator module
+  - [x] 1.1. Add `MT_TABLE` constant and `mod_factor_mt(Ast_prov_mm2, b_m, d_m)` — IS 456 Cl 23.2.1 tension-steel modification factor lookup with linear interpolation
     _Requirements: 4.2_
-  - [-] 1.2. Confirm `ast_flex()`, `tau_c()`, and `balanced_moment()` are accessible at module scope (they already exist; add re-export aliases if needed for the new test modules)
+  - [x] 1.2. Confirm `ast_flex()`, `tau_c()`, and `balanced_moment()` are accessible at module scope (they already exist; add re-export aliases if needed for the new test modules)
     _Requirements: 1.1, 2.1_
 
-- [ ] 2. Implement `strap_check(sd, D_pad_near_m, D_pad_far_m)`
-  - [~] 2.1. Flexure check — compute `Ast_req = ast_flex(Mu, bw, d)`, `Ast_min = 0.85/fy × bw × d × 1e6`, check `aprov ≥ Ast_req AND aprov ≥ Ast_min`; set `flex_ok`, `flex_shortfall_mm2`
+- [x] 2. Implement `strap_check(sd, D_pad_near_m, D_pad_far_m)`
+  - [x] 2.1. Flexure check — compute `Ast_req = ast_flex(Mu, bw, d)`, `Ast_min = 0.85/fy × bw × d × 1e6`, check `aprov ≥ Ast_req AND aprov ≥ Ast_min`; set `flex_ok`, `flex_shortfall_mm2`
     _Requirements: 1.1, 1.2, 1.3, 1.4_
-  - [~] 2.2. Shear check — compute `sv_max_mm = min(0.75×d×1000, 300)`; when `tv > tc` verify stirrup spacing satisfies the demand formula; check `sv ≤ sv_max_mm`; set `shear_ok`
+  - [x] 2.2. Shear check — compute `sv_max_mm = min(0.75×d×1000, 300)`; when `tv > tc` verify stirrup spacing satisfies the demand formula; check `sv ≤ sv_max_mm`; set `shear_ok`
     _Requirements: 2.1, 2.2, 2.3_
-  - [~] 2.3. Anchorage check — compute `Ld_mm = (FY / (4 × 1.92)) × (STRAP_BAR × 1000)`; check `D_pad_near_m×1000 - 50 ≥ Ld_mm` and `D_pad_far_m×1000 - 50 ≥ Ld_mm`; on straight failure re-evaluate with `0.67 × Ld_mm` (hook) and populate `anch_hook_note`; set `anch_near_ok`, `anch_far_ok`, `Ld_mm`
+  - [x] 2.3. Anchorage check — compute `Ld_mm = (FY / (4 × 1.92)) × (STRAP_BAR × 1000)`; check `D_pad_near_m×1000 - 50 ≥ Ld_mm` and `D_pad_far_m×1000 - 50 ≥ Ld_mm`; on straight failure re-evaluate with `0.67 × Ld_mm` (hook) and populate `anch_hook_note`; set `anch_near_ok`, `anch_far_ok`, `Ld_mm`
     _Requirements: 3.1, 3.2, 3.3_
-  - [~] 2.4. Span-depth check — compute `ld_ratio = span / d`, `Mt = mod_factor_mt(aprov, bw, d)`, `ld_perm = 20 × Mt`; set `sd_ok`, `ld_ratio`, `ld_perm`
+  - [x] 2.4. Span-depth check — compute `ld_ratio = span / d`, `Mt = mod_factor_mt(aprov, bw, d)`, `ld_perm = 20 × Mt`; set `sd_ok`, `ld_ratio`, `ld_perm`
     _Requirements: 4.1, 4.2, 4.3_
-  - [~] 2.5. Torsion and void flags — set `torsion_review = span > STRAP_SPAN_MAX`; set `void_warning = True` (default until a confirmed void flag is threaded through); populate `checks_skipped` for any `None`/absent input
+  - [x] 2.5. Torsion and void flags — set `torsion_review = span > STRAP_SPAN_MAX`; set `void_warning = True` (default until a confirmed void flag is threaded through); populate `checks_skipped` for any `None`/absent input
     _Requirements: 5.1, 5.2, 6.2, 7.5_
-  - [~] 2.6. Aggregate `ok_all = flex_ok AND shear_ok AND anch_near_ok AND anch_far_ok AND sd_ok` (checks in `checks_skipped` excluded); return the extended dict
+  - [x] 2.6. Aggregate `ok_all = flex_ok AND shear_ok AND anch_near_ok AND anch_far_ok AND sd_ok` (checks in `checks_skipped` excluded); return the extended dict
     _Requirements: 7.4, 7.5_
 
 - [ ] 3. Update schedule writers
-  - [~] 3.1. Implement `write_strap_html(strap_results, path)` — write to staged `.tmp` path; table with columns: Strap, Axis, e, Mu, Vu, Section, Ast_req, Ast_prov, Flexure, Shear, Ld_mm, Anchorage Near, Anchorage Far, l/d actual, l/d perm, Span-Depth, Torsion, ok_all; add void note footer; add failure-count banner when any `ok_all` false; rename staged to final
+  - [-] 3.1. Implement `write_strap_html(strap_results, path)` — write to staged `.tmp` path; table with columns: Strap, Axis, e, Mu, Vu, Section, Ast_req, Ast_prov, Flexure, Shear, Ld_mm, Anchorage Near, Anchorage Far, l/d actual, l/d perm, Span-Depth, Torsion, ok_all; add void note footer; add failure-count banner when any `ok_all` false; rename staged to final
     _Requirements: 7.1, 7.3, 6.1_
-  - [~] 3.2. Implement `write_strap_csv(strap_results, path)` — write to staged `.tmp` path with CSV header matching the Data Models table; include void note as a comment row; rename staged to final
+  - [-] 3.2. Implement `write_strap_csv(strap_results, path)` — write to staged `.tmp` path with CSV header matching the Data Models table; include void note as a comment row; rename staged to final
     _Requirements: 7.2, 6.1_
 
 - [ ] 4. Integrate into the footing generator

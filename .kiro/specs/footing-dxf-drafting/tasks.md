@@ -11,24 +11,24 @@ pattern throughout.
 
 ## Tasks
 
-- [ ] 1. Create `footing_drafting.py` root module skeleton
-  - [-] 1.1. Define module-level constants (`DXF_VERSION`, `FRONT_SURPLUS_MM`, `COVER_MM`, `PLACE_TOL_MM`, `LAYERS`, `REQUIRED_FIELDS`) and import block with ezdxf guarded by `TYPE_CHECKING`
+- [x] 1. Create `footing_drafting.py` root module skeleton
+  - [x] 1.1. Define module-level constants (`DXF_VERSION`, `FRONT_SURPLUS_MM`, `COVER_MM`, `PLACE_TOL_MM`, `LAYERS`, `REQUIRED_FIELDS`) and import block with ezdxf guarded by `TYPE_CHECKING`
     _Requirements: 1.5, 1.6, 6.1_
-  - [-] 1.2. Define `PadOutline` and `BarItem` frozen dataclasses
+  - [x] 1.2. Define `PadOutline` and `BarItem` frozen dataclasses
     _Requirements: 1.1, 4.2_
-  - [-] 1.3. Define custom exceptions: `MissingDesignFieldError(group, field)`, `BoundaryProjectionError(group, side, measured_mm)`, `DraftingVerificationError(file, check)`
+  - [x] 1.3. Define custom exceptions: `MissingDesignFieldError(group, field)`, `BoundaryProjectionError(group, side, measured_mm)`, `DraftingVerificationError(file, check)`
     _Requirements: 2.2, 5.2, 7.2_
 
 - [ ] 2. Implement record validation and geometry helpers
-  - [~] 2.1. Implement `collect_records(results)` — iterate records, check each key in `REQUIRED_FIELDS`, raise `MissingDesignFieldError` on first missing field naming the group and field
+  - [-] 2.1. Implement `collect_records(results)` — iterate records, check each key in `REQUIRED_FIELDS`, raise `MissingDesignFieldError` on first missing field naming the group and field
     _Requirements: 5.1, 5.2_
-  - [~] 2.2. Implement `envelope_mm()` — return `(0, -FRONT_SURPLUS_MM, 7620, 12180)` using the REFERENCE_GRID span constants from `rajat_project`
+  - [ ] 2.2. Implement `envelope_mm()` — return `(0, -FRONT_SURPLUS_MM, 7620, 12180)` using the REFERENCE_GRID span constants from `rajat_project`
     _Requirements: 2.3_
-  - [~] 2.3. Implement `pad_geometry(rec)` — convert record metres to mm, apply grid-node lookup from `rajat_project.REFERENCE_GRID` for the group's node, offset by `xp`/`yp`, compute pad rectangle; for corner/edge `pos` check each boundary-side projection against `COVER_MM ± PLACE_TOL_MM` and raise `BoundaryProjectionError` if exceeded
+  - [ ] 2.3. Implement `pad_geometry(rec)` — convert record metres to mm, apply grid-node lookup from `rajat_project.REFERENCE_GRID` for the group's node, offset by `xp`/`yp`, compute pad rectangle; for corner/edge `pos` check each boundary-side projection against `COVER_MM ± PLACE_TOL_MM` and raise `BoundaryProjectionError` if exceeded
     _Requirements: 1.2, 2.1, 2.2, 2.3_
-  - [~] 2.4. Implement `bar_length_mm(dim_mm, dia_mm)` — `dim_mm + 2 × anchorage_mm(dia_mm)` where `anchorage_mm` follows the IS 456 development-length formula used in the repo (tension, Fe415, M20)
+  - [ ] 2.4. Implement `bar_length_mm(dim_mm, dia_mm)` — `dim_mm + 2 × anchorage_mm(dia_mm)` where `anchorage_mm` follows the IS 456 development-length formula used in the repo (tension, Fe415, M20)
     _Requirements: 4.4_
-  - [~] 2.5. Implement `bar_items(records)` — for each issued group produce two `BarItem` rows (X-mesh, Y-mesh) using `bars_x`/`bars_y` and `bar_length_mm`; for each strap in the strap map produce main-bar and stirrup rows; for held/infeasible groups emit a HOLD-member row
+  - [ ] 2.5. Implement `bar_items(records)` — for each issued group produce two `BarItem` rows (X-mesh, Y-mesh) using `bars_x`/`bars_y` and `bar_length_mm`; for each strap in the strap map produce main-bar and stirrup rows; for held/infeasible groups emit a HOLD-member row
     _Requirements: 4.1, 3.3_
 
 - [ ] 3. Implement DXF writers

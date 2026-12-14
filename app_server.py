@@ -477,12 +477,12 @@ def _run(script: str) -> dict:
 
 
 def _latest(prefix: str) -> str:
-    hits = sorted(OUT_DIR.glob(f"{prefix}*.pdf"), key=lambda p: p.stat().st_mtime)
+    hits = sorted(OUT.glob(f"{prefix}*.pdf"), key=lambda p: p.stat().st_mtime)
     return hits[-1].name if hits else f"{prefix}.pdf"
 
 
 def _size(name: str) -> int:
-    p = OUT_DIR / name
+    p = OUT / name
     return p.stat().st_size if p.exists() else 0
 
 

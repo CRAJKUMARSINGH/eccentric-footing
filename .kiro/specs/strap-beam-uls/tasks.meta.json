@@ -11,6 +11,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218168949
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797221806785
       }
     ],
     "1.2. Confirm `ast_flex()`, `tau_c()`, and `balanced_moment()` are accessible at module scope (they already exist; add re-export aliases if needed for the new test modules)": [
@@ -23,6 +28,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218174138
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222115486
       }
     ],
     "2.1. Flexure check — compute `Ast_req = ast_flex(Mu, bw, d)`, `Ast_min = 0.85/fy × bw × d × 1e6`, check `aprov ≥ Ast_req AND aprov ≥ Ast_min`; set `flex_ok`, `flex_shortfall_mm2`": [
@@ -30,6 +40,16 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218142602
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222484435
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797224635715
       }
     ],
     "2.2. Shear check — compute `sv_max_mm = min(0.75×d×1000, 300)`; when `tv > tc` verify stirrup spacing satisfies the demand formula; check `sv ≤ sv_max_mm`; set `shear_ok`": [
@@ -37,6 +57,16 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218142960
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222488990
+      },
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797225196681
       }
     ],
     "2.3. Anchorage check — compute `Ld_mm = (FY / (4 × 1.92)) × (STRAP_BAR × 1000)`; check `D_pad_near_m×1000 - 50 ≥ Ld_mm` and `D_pad_far_m×1000 - 50 ≥ Ld_mm`; on straight failure re-evaluate with `0.67 × Ld_mm` (hook) and populate `anch_hook_note`; set `anch_near_ok`, `anch_far_ok`, `Ld_mm`": [
@@ -44,6 +74,16 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218143243
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222489784
+      },
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797224876791
       }
     ],
     "2.4. Span-depth check — compute `ld_ratio = span / d`, `Mt = mod_factor_mt(aprov, bw, d)`, `ld_perm = 20 × Mt`; set `sd_ok`, `ld_ratio`, `ld_perm`": [
@@ -51,6 +91,16 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218143549
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222493627
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797224641056
       }
     ],
     "2.5. Torsion and void flags — set `torsion_review = span > STRAP_SPAN_MAX`; set `void_warning = True` (default until a confirmed void flag is threaded through); populate `checks_skipped` for any `None`/absent input": [
@@ -58,6 +108,16 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218143860
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222494235
+      },
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797224642177
       }
     ],
     "2.6. Aggregate `ok_all = flex_ok AND shear_ok AND anch_near_ok AND anch_far_ok AND sd_ok` (checks in `checks_skipped` excluded); return the extended dict": [
@@ -65,6 +125,16 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218144153
+      },
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797225202102
+      },
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797225575238
       }
     ],
     "3.1. Implement `write_strap_html(strap_results, path)` — write to staged `.tmp` path; table with columns: Strap, Axis, e, Mu, Vu, Section, Ast_req, Ast_prov, Flexure, Shear, Ld_mm, Anchorage Near, Anchorage Far, l/d actual, l/d perm, Span-Depth, Torsion, ok_all; add void note footer; add failure-count banner when any `ok_all` false; rename staged to final": [
@@ -72,6 +142,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218144487
+      },
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797225587557
       }
     ],
     "3.2. Implement `write_strap_csv(strap_results, path)` — write to staged `.tmp` path with CSV header matching the Data Models table; include void note as a comment row; rename staged to final": [
@@ -79,6 +154,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218144771
+      },
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797225588170
       }
     ],
     "4.1. In `_generate_reports()`, after `strap_design()` for each strap, call `strap_check(sd, D_near, D_far)` using the enclosing and target footing records' `D` values; collect extended dicts; wrap in try/except to capture per-strap errors into `failed_ids`": [
@@ -233,6 +313,20 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218156974
+      }
+    ],
+    "1. Add ancillary helpers to the generator module": [
+      {
+        "executionId": "f0242025-538e-4f79-a912-61b913fd0f17",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797222115843
+      }
+    ],
+    "2. Implement `strap_check(sd, D_pad_near_m, D_pad_far_m)`": [
+      {
+        "executionId": "8705c7fb-079a-455d-b916-5a88e7e7ed8a",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797225575428
       }
     ]
   }
