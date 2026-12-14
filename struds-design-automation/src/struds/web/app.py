@@ -112,7 +112,8 @@ def _run_build(job, nodes, b, codes) -> dict:
     res = pipeline.run(nodes, b.project, b.rev, b.title, b.approver, OUT,
                        codes=codes, pdfa=b.pdfa)
     job.step("sheets rendered")
-    out = {"sheets": len(res["sheets"]), "binders": {}}
+    out = {"sheets": res["sheets"], "binders": {},
+           "optimisation": res.get("optimisation", {})}
     for code in codes:
         r = res["binders"][code]
         job.step(f"BINDER-{code}")
@@ -223,7 +224,67 @@ def calc_strap(b: StrapBody) -> dict:
     return dataclasses.asdict(res)
 
 
-# ── 3. DXF-to-calculator import ───────────────────────────────────────────────
+# ── 5. IS 456 Cl 39.6 biaxial column check ────────────────────────────────────
+class BiaxialBody(BaseModel):
+    Pu_kN: float
+    Mux_kNm: float = 0.0
+    Muy_kNm: float = 0.0
+    b_mm: int
+    h_mm: int
+    Asc_mm2: float = 0.0
+    n_bars: int = 0            # optional: derive Asc from n_bars x dia
+    bar_dia: int = 16
+    fck: float = 25.0
+    fy: float = 415.0
+    cover_mm: int = 40
+
+
+@app.post("/api/column/biaxial")
+def check_biaxial_column(b: BiaxialBody) -> dict:
+    """Bresler load-contour check per IS 456:2000 Cl 39.6."""
+    from struds.design.biaxial_column import check_biaxial_column as _check
+    asc = b.Asc_mm2
+    if asc <= 0 and b.n_bars > 0:
+        import math
+        asc = b.n_bars * math.pi * b.bar_dia ** 2 / 4.0
+    if asc <= 0:
+        raise HTTPException(422, "Asc_mm2 or n_bars/bar_dia must define the steel")
+    try:
+        return _check(Pu_kN=b.Pu_kN, Mux_kNm=b.Mux_kNm, Muy_kNm=b.Muy_kNm,
+                      b_mm=b.b_mm, h_mm=b.h_mm, Asc_mm2=asc,
+                      fck=b.fck, fy=b.fy, cover_mm=b.cover_mm,
+                      bar_dia=b.bar_dia)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+# ── 5. Per-floor STAAD column loads ──────────────────────────────────────────
+@app.get("/api/perfloor/rajat")
+def api_per_floor_rajat() -> dict:
+    """Return STRUDS-verified per-floor column loads for RAJAT VILLA."""
+    from struds.design.per_floor_loads import floor_loads_for_rajat
+    return floor_loads_for_rajat()
+
+
+@app.post("/api/perfloor/extract")
+async def api_per_floor_extract(file: UploadFile) -> dict:
+    """Upload a STAAD .std / .ANL and extract support reactions."""
+    from struds.design.per_floor_loads import extract_support_reactions
+    suffix = Path(file.filename or "upload.std").suffix
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        shutil.copyfileobj(file.file, tmp)
+        tmp_path = Path(tmp.name)
+    try:
+        rows = extract_support_reactions(tmp_path)
+        return {"count": len(rows) - (1 if "_source" in rows else 0),
+                "source": rows.pop("_source", "unknown"),
+                "reactions": rows}
+    except Exception as e:
+        raise HTTPException(422, str(e))
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 from fastapi import UploadFile
 import tempfile, shutil
 

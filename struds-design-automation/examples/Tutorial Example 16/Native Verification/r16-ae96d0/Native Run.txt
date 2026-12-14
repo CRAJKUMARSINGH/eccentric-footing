@@ -1,0 +1,47 @@
+[08:59:25] ==================================================================
+[08:59:25] PHASE 1  LAUNCH + OPEN
+[08:59:25] ==================================================================
+[08:59:38] Isolated process PID 24472 in E:\Rajkumar\eccentric-footing\output\r16-ae96d0
+[09:00:00] STRUDS hwnd=133666 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'
+[09:00:03] STARTUP: queue Open Existing Building
+[09:00:49] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro)' -> NO RAJAT DOC
+[09:00:49] Phase 1: FAIL/INCOMPLETE
+[09:01:13] ==================================================================
+[09:01:13] PHASE 1  LAUNCH + OPEN
+[09:01:13] ==================================================================
+[09:01:13] STRUDS hwnd=133666 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'
+[09:01:13]   --- dialog controls FileOpen (hwnd=1115516 title='Building File Open') ---
+[09:01:13]     Static         id=1091   rect=(484,253,525,266) 'Look &in:'
+[09:01:13]     ComboBox       id=1137   rect=(527,248,749,270) ''
+[09:01:13]     ToolbarWindow32 id=1088   rect=(752,248,884,274) ''
+[09:01:13]     SHELLDLL_DefView id=1121   rect=(479,276,887,414) ''
+[09:01:13]     SysListView32  id=1      rect=(479,276,887,414) 'FolderView'
+[09:01:13]     SysHeader32    id=0      rect=(479,276,887,300) ''
+[09:01:13]     Static         id=1090   rect=(481,425,553,438) 'File &name:'
+[09:01:13]     Edit           id=1152   rect=(554,423,787,443) ''
+[09:01:13]     Static         id=1089   rect=(481,456,553,469) 'Files of &type:'
+[09:01:13]     ComboBox       id=1136   rect=(554,453,787,474) ''
+[09:01:13]     Button         id=1040   rect=(554,484,665,500) 'Open as &read-only'
+[09:01:13]     Button         id=1      rect=(806,422,881,445) '&Open'
+[09:01:13]     Button         id=2      rect=(806,451,881,474) 'Cancel'
+[09:01:13]     ScrollBar      id=-1     rect=(876,491,893,508) ''
+[09:01:13]     #32770         id=0      rect=(473,243,473,508) ''
+[09:01:15] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK
+[09:01:15] Phase 1: OK
+[09:01:15] ==================================================================
+[09:01:15] PHASE 3  ANALYSE
+[09:01:15] ==================================================================
+[09:01:15] ESR before: 80536 bytes @ Wed Dec  9 18:23:05 2026
+[09:01:15] SpaceFrame > Generate ...
+[09:01:28] Analysis options ...
+[09:01:29] Perform Analysis ...
+[09:01:30] Confirming the options requested by Perform Analysis
+[09:01:33] ESR after:  80536 bytes @ Mon Dec 14 09:01:32 2026  -> UPDATED
+[09:01:33] Phase 3: OK
+[09:01:33] ==================================================================
+[09:01:33] PHASE 4  RCC DESIGN
+[09:01:33] ==================================================================
+[09:01:36] mode title now: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - RAJAT'
+[09:01:36] Design Parameters ...
+[09:01:38] Phase 4 exception: error(0, 'SetForegroundWindow', 'No error message is available')
+[09:01:38] Phase 4: FAIL/INCOMPLETE

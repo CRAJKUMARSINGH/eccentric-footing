@@ -54,6 +54,7 @@ class Column(Base):
     b: int = 0; d: int = 0; grade: str = ""; steel: str = ""
     level_from: int = 0; level_to: int = 0; grid: str = ""
     group: str | None = None; zone: str = "Z3"
+    pu: float | None = None
 
 @dataclass(slots=True)
 class Beam(Base):
@@ -74,6 +75,11 @@ class Footing(Base):
     l: int = 0; w: int = 0; depth: int = 0
     grade: str = ""; steel: str = ""; under: str = ""
     sbc: int = 0; founding: int = 0; group: str | None = None
+    col_b: int | None = None
+    col_d: int | None = None
+    pu: float | None = None
+    position: str = "center"
+    outer_overhang_mm: int = 50
 
 # validation
 SLAB_MIN_T = {"1WAY": 100, "2WAY": 110}

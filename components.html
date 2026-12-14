@@ -133,7 +133,46 @@ const $ = id => document.getElementById(id);
 
 /* ── Field schemas (mirror the Python designer signatures) ─────────────────── */
 function field(key,label,unit,value) { return {key,label,unit,value}; }
+const TWO_COLUMN_INPUTS = [
+  field('p1_dead_kn','Column 1 dead load','kN',400),
+  field('p1_live_kn','Column 1 live load','kN',200),
+  field('p2_dead_kn','Column 2 dead load','kN',400),
+  field('p2_live_kn','Column 2 live load','kN',200),
+  field('sbc_kpa','Allowable bearing pressure','kPa',250),
+  field('fck','Concrete grade','N/mm²',20),
+  field('fy','Steel grade','N/mm²',415),
+  field('cover_mm','Cover','mm',50),
+  field('bar_dia','Bar diameter','mm',12),
+];
 const SCHEMA = {
+  combined_footing: {
+    blurb: 'Check a rectangular combined pad with two columns.',
+    fields: [
+      ...TWO_COLUMN_INPUTS,
+      field('length_mm','Pad length','mm',5000), field('width_mm','Pad width','mm',2400),
+      field('depth_mm','Pad depth','mm',600),
+      field('col1_x_mm','Column 1 from left edge','mm',1000),
+      field('col2_x_mm','Column 2 from left edge','mm',4000),
+      field('col1_l_mm','Column 1 length','mm',400), field('col1_b_mm','Column 1 width','mm',300),
+      field('col2_l_mm','Column 2 length','mm',400), field('col2_b_mm','Column 2 width','mm',300),
+      field('m1_knm','Column 1 moment','kN·m',0), field('m2_knm','Column 2 moment','kN·m',0),
+    ],
+  },
+  strap_footing: {
+    blurb: 'Check an exterior pad and interior pad connected by a strap beam.',
+    fields: [
+      ...TWO_COLUMN_INPUTS,
+      field('l1_mm','Exterior pad length','mm',3200), field('b1_mm','Exterior pad width','mm',2400),
+      field('h1_mm','Exterior pad depth','mm',700),
+      field('l2_mm','Interior pad length','mm',2400), field('b2_mm','Interior pad width','mm',2400),
+      field('h2_mm','Interior pad depth','mm',600),
+      field('col1_l_mm','Column 1 length','mm',400), field('col1_b_mm','Column 1 width','mm',300),
+      field('col2_l_mm','Column 2 length','mm',400), field('col2_b_mm','Column 2 width','mm',300),
+      field('e1_mm','Exterior column offset','mm',550),
+      field('strap_b_mm','Strap width','mm',400), field('strap_h_mm','Strap depth','mm',750),
+      field('strap_span_mm','Strap span','mm',3600),
+    ],
+  },
   combined_footing_screen: {
     blurb: 'Rigid rectangular pad with two axial service loads, centered weight, and uniaxial compression-only contact. Includes service shear and moment samples.',
     fields: [
@@ -304,7 +343,15 @@ async function run(){
     const res = await fetch('/component/' + encodeURIComponent(name), {
       method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Design failed');
+    if (!res.ok){
+      if (data.result){
+        render(data.result);
+        $('hint').hidden = false;
+        $('hint').textContent = data.error || 'Design failed';
+        return;
+      }
+      throw new Error(data.error || 'Design failed');
+    }
     render(data);
   } catch (error) {
     $('out').replaceChildren();

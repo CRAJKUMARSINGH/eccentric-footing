@@ -119,6 +119,7 @@ def build(req: BuildRequest, registry: Registry) -> dict:
         if req.pdfa == "2b":
             try:
                 pdfa.convert(raw, final)
+                pdfa_note = pdfa.LAST_NOTE or "PDF/A-2b conversion attempted"
             except pdfa.PdfaError as e:
                 shutil.move(raw, final)
                 pdfa_note = f"PDF/A-2b skipped ({e}) — plain PDF issued"

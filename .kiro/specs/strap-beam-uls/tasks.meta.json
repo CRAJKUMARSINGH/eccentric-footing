@@ -1,0 +1,239 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1. Add `MT_TABLE` constant and `mod_factor_mt(Ast_prov_mm2, b_m, d_m)` — IS 456 Cl 23.2.1 tension-steel modification factor lookup with linear interpolation": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218141855
+      },
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218168949
+      }
+    ],
+    "1.2. Confirm `ast_flex()`, `tau_c()`, and `balanced_moment()` are accessible at module scope (they already exist; add re-export aliases if needed for the new test modules)": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218142245
+      },
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218174138
+      }
+    ],
+    "2.1. Flexure check — compute `Ast_req = ast_flex(Mu, bw, d)`, `Ast_min = 0.85/fy × bw × d × 1e6`, check `aprov ≥ Ast_req AND aprov ≥ Ast_min`; set `flex_ok`, `flex_shortfall_mm2`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218142602
+      }
+    ],
+    "2.2. Shear check — compute `sv_max_mm = min(0.75×d×1000, 300)`; when `tv > tc` verify stirrup spacing satisfies the demand formula; check `sv ≤ sv_max_mm`; set `shear_ok`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218142960
+      }
+    ],
+    "2.3. Anchorage check — compute `Ld_mm = (FY / (4 × 1.92)) × (STRAP_BAR × 1000)`; check `D_pad_near_m×1000 - 50 ≥ Ld_mm` and `D_pad_far_m×1000 - 50 ≥ Ld_mm`; on straight failure re-evaluate with `0.67 × Ld_mm` (hook) and populate `anch_hook_note`; set `anch_near_ok`, `anch_far_ok`, `Ld_mm`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218143243
+      }
+    ],
+    "2.4. Span-depth check — compute `ld_ratio = span / d`, `Mt = mod_factor_mt(aprov, bw, d)`, `ld_perm = 20 × Mt`; set `sd_ok`, `ld_ratio`, `ld_perm`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218143549
+      }
+    ],
+    "2.5. Torsion and void flags — set `torsion_review = span > STRAP_SPAN_MAX`; set `void_warning = True` (default until a confirmed void flag is threaded through); populate `checks_skipped` for any `None`/absent input": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218143860
+      }
+    ],
+    "2.6. Aggregate `ok_all = flex_ok AND shear_ok AND anch_near_ok AND anch_far_ok AND sd_ok` (checks in `checks_skipped` excluded); return the extended dict": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218144153
+      }
+    ],
+    "3.1. Implement `write_strap_html(strap_results, path)` — write to staged `.tmp` path; table with columns: Strap, Axis, e, Mu, Vu, Section, Ast_req, Ast_prov, Flexure, Shear, Ld_mm, Anchorage Near, Anchorage Far, l/d actual, l/d perm, Span-Depth, Torsion, ok_all; add void note footer; add failure-count banner when any `ok_all` false; rename staged to final": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218144487
+      }
+    ],
+    "3.2. Implement `write_strap_csv(strap_results, path)` — write to staged `.tmp` path with CSV header matching the Data Models table; include void note as a comment row; rename staged to final": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218144771
+      }
+    ],
+    "4.1. In `_generate_reports()`, after `strap_design()` for each strap, call `strap_check(sd, D_near, D_far)` using the enclosing and target footing records' `D` values; collect extended dicts; wrap in try/except to capture per-strap errors into `failed_ids`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218145073
+      }
+    ],
+    "4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218145488
+      }
+    ],
+    "5.1. Build a fixture dict for each of the 10 RAJAT straps from the AGENTS.md schedule table (Mu, Vu, bw, D, d, aprov, nt, sv, span); include D_pad values from the RAJAT FG records": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218145846
+      }
+    ],
+    "5.2. Example tests: run `strap_check()` on all 10 RAJAT straps; assert extended dict has all required keys; all 10 have `ok_all = True`; FG9→FG2 has `torsion_review = True`; HTML void note present; CSV column headers correct; CSV and HTML row counts match": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218146205
+      }
+    ],
+    "5.3. Edge-case: reduce `nt` by one on a mid-span strap → `flex_ok = False`, `flex_shortfall_mm2 > 0`, `ok_all = False`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218146533
+      }
+    ],
+    "5.4. Edge-case: set `sv = int(0.75 × d × 1000) + 10` → `shear_ok = False`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218147011
+      }
+    ],
+    "5.5. Edge-case: set `D_pad_near_m` to `(Ld_mm + 50 - 1) / 1000` → `anch_near_ok = False`, `anch_hook_note` is not None": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218147306
+      }
+    ],
+    "5.6. Edge-case: set span to `ld_perm × d + 0.1` → `sd_ok = False`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218147572
+      }
+    ],
+    "5.7. Edge-case: inject a strap with `bw = None` → `checks_skipped` contains the affected check name(s); `ok_all` not set to False from that check": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218147884
+      }
+    ],
+    "5.8. Edge-case: `ok_all` conjunction exhausted over all 32 combinations of (flex_ok, shear_ok, anch_near_ok, anch_far_ok, sd_ok) by constructing synthetic result dicts and asserting `ok_all == all(five flags)`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218148141
+      }
+    ],
+    "5.9. Edge-case: inject exception-raising strap in generator run → `failed_ids` non-empty; other straps complete; HTML and CSV written": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218148448
+      }
+    ],
+    "5.10. Integration test: run `_generate_reports()` in temp dir; assert `STRAP_BEAM_DESIGN.html` and `STRAP_BEAM_DESIGN.csv` written; assert footing HTML/CSV checksums unchanged": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218148723
+      }
+    ],
+    "6.1. Implement Hypothesis `st_strap()` strategy — draw Mu > 0, b ∈ [0.3, 0.6] m, d ∈ [0.3, 1.5] m, aprov ∈ [2×314, 20×314], sv ∈ [75, 300], span ∈ [1, 15], D_pad ∈ [0.6, 2.0]": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218148917
+      }
+    ],
+    "6.2. Write Property 1 (Ast_req equivalence) — `@given(st_strap())`: assert `strap_check()['flex'] Ast_req` equals `ast_flex(Mu, b, d)` within 0.1 mm²": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218149192
+      }
+    ],
+    "6.3. Write Property 2 (minimum-steel monotonicity) — `@given(b, d)`: for `aprov` swept from 0 to `Ast_min − ε` assert `flex_ok = False`; for `aprov = Ast_min` and `aprov ≥ Ast_req` assert `flex_ok = True`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218149437
+      }
+    ],
+    "6.4. Write Property 3 (shear demand monotonicity) — `@given(b, d, pt, sv)`: increasing Vu eventually transitions `shear_ok` False → never recovers": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218150293
+      }
+    ],
+    "6.5. Write Property 4 (development length arithmetic) — `@given(dia_mm in {12,16,20,25})`: assert `Ld_mm = (415 / (4 × 1.92)) × dia_mm` within 0.5 mm": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218150560
+      }
+    ],
+    "6.6. Write Property 5 (l/d monotonicity) — `@given(d, Mt)`: increasing `span` eventually causes `sd_ok = False` and does not recover": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218150819
+      }
+    ],
+    "6.7. Write Property 6 (torsion-flag isolation) — `@given(st_strap())`: when `span > 6` and all other checks pass, assert `torsion_review = True` AND `ok_all = True`; when `span ≤ 6` assert `torsion_review = False`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218151340
+      }
+    ],
+    "6.8. Write Property 7 (ok_all conjunction) — `@given(st.booleans() × 5)`: construct dict with the five flags set directly; assert `ok_all == flex_ok and shear_ok and anch_near_ok and anch_far_ok and sd_ok`": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218151552
+      }
+    ],
+    "7.1. Run `python -m pytest tests/test_strap_check.py tests/test_strap_check_props.py -v`; confirm all 32 combination cases, all 10 RAJAT fixture passes, and all 7 property tests pass": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218154903
+      }
+    ],
+    "7.2. Run `python scripts/generate_edge_footing_designs.py` end-to-end in a temp dir; open `STRAP_BEAM_DESIGN.html` and confirm all check columns present and all 10 straps pass; confirm `STRAP_BEAM_DESIGN.csv` present with correct header": [
+      {
+        "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797218156974
+      }
+    ]
+  }
+}

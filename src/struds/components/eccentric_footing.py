@@ -10,22 +10,32 @@ leaves it (the soil cannot pull, IS 1904:2021 Cl 15). Boundary ("edge_x",
 so the column load is genuinely eccentric about the pad centroid.
 
 The section is then verified at ULS: one-way shear, punching (reduced perimeter
-for edge/corner) and flexure in both directions, with the minimum slab steel of
+for edge/corner) and flexure in both directions (ULS demands are integrated from the
+solved pressure field, not a uniform q_max surrogate), with the minimum slab steel of
 IS 456 Cl 26.5.2.1.
 """
 from __future__ import annotations
 
 import math
 
-from ..errors import GeometryError, InputError
+from ..errors import CodeViolation, GeometryError, InputError
+from . import contact as _contact
 from . import is456
 
 _CORNERS = ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0))
 
 _CONTACT_OK = ("full_contact", "partial_contact")
 _GOVERNING_ORDER = ("bearing_ok", "contact_ok", "punch_ok",
-                    "oneway_x_ok", "oneway_y_ok", "flexure_x_ok", "flexure_y_ok")
+                    "oneway_x_ok", "oneway_y_ok", "flexure_x_ok", "flexure_y_ok",
+                    "dev_ok")
+# col_bearing_ok is a reported check but NOT a growth governor — overstress is
+# resolved via dowels (IS 456 Cl 34.4), not by resizing the pad.
 _BLANK_MESH = {"dia_mm": 0.0, "n": 0, "spacing_mm": 0.0, "provided_mm2": 0.0}
+
+GROW_MM = 50.0
+MAX_DIMENSION_MM = 6000.0
+MAX_DEPTH_MM = 2000.0
+MAX_ITERATIONS = 40
 
 
 def _dot(a, b):
@@ -84,61 +94,38 @@ def _solve3(matrix, rhs):
 
 
 def bearing_pressure(P, length, width, ex=0.0, ey=0.0):
-    """Rigid-pad service bearing pressure under axial load ``P`` (kN) and
-    resultant eccentricities ``ex`` (along ``length``) / ``ey`` (along ``width``),
-    all in metres.
+    """Rigid-pad service bearing pressures under axial load ``P`` (kN) and
+    biaxial resultant eccentricities ``ex`` (along ``length``) / ``ey`` (along
+    ``width``), all in metres.
 
-    Returns a dict with qmax/qmin (kPa), mean, contact fraction, mode and status.
+    Delegates to the field-capable solver in :mod:`struds.components.contact`
+    (closed-form kern plane, shrink-on-tension iteration, deterministic
+    far-corner fallback) and additionally exposes the solved field as
+    ``model`` so the ULS section checks can integrate the actual pressure
+    diagram instead of a uniform ``q_max`` surrogate.
     """
-    if P <= 0:
-        return {"status": "no_net_compression", "kern": 0.0,
-                "reason": "net compression is zero", "qmax": 0.0, "qmin": 0.0,
-                "mean": 0.0, "contact_fraction": 0.0, "pressures": [0.0] * 4}
-    x, y = 2.0 * ex / length, 2.0 * ey / width
-    kern = 3.0 * (abs(x) + abs(y))
-    if abs(x) >= 1.0 or abs(y) >= 1.0:
-        return {"status": "resultant_at_or_beyond_edge", "kern": kern,
-                "reason": (f"resultant outside the pad: ex {ex * 1000:.0f} mm, "
-                           f"ey {ey * 1000:.0f} mm on {length * 1000:.0f} x "
-                           f"{width * 1000:.0f} mm"),
-                "qmax": 0.0, "qmin": 0.0, "mean": 0.0,
-                "contact_fraction": 0.0, "pressures": [0.0] * 4}
-    target = (1.0, x, y)
-    a = [1.0, 3.0 * x, 3.0 * y]
-    matrix, area, values = _integrate(a)
-    if kern > 1.0:
-        for _ in range(100):
-            error = [target[i] - values[i] for i in range(3)]
-            norm = math.sqrt(sum(e * e for e in error))
-            if norm < 1e-9:
-                break
-            step = _solve3(matrix, error)
-            if step is None:
-                break
-            scale, improved = 1.0, False
-            while scale >= 2.0 ** -20:
-                trial = [a[j] + scale * step[j] for j in range(3)]
-                m2, ar2, v2 = _integrate(trial)
-                e2 = [target[i] - v2[i] for i in range(3)]
-                if math.sqrt(sum(e * e for e in e2)) < norm:
-                    a, matrix, area, values = trial, m2, ar2, v2
-                    improved = True
-                    break
-                scale /= 2.0
-            if not improved:
-                break
-        if math.sqrt(sum((target[i] - values[i]) ** 2 for i in range(3))) >= 1e-9:
-            return {"status": "pressure_solver_did_not_converge", "kern": kern,
-                    "reason": (f"solver stalled at ex {ex * 1000:.0f} mm, "
-                               f"ey {ey * 1000:.0f} mm"),
-                    "qmax": 0.0, "qmin": 0.0, "mean": 0.0,
-                    "contact_fraction": 0.0, "pressures": [0.0] * 4}
-    mean = P / (length * width)
-    pr = [max(0.0, _dot(a, _basis(p)) * mean) for p in _CORNERS]
-    return {"status": "full_contact" if kern <= 1.0 else "partial_contact",
-            "reason": None,
-            "qmax": max(pr), "qmin": min(pr), "mean": mean, "kern": kern,
-            "contact_fraction": area / 4.0, "pressures": pr}
+    m = _contact.build_pressure(P, ex, ey, length, width)
+    corners = [m.q_at(sx * length / 2.0, sy * width / 2.0) for sx, sy in _CORNERS]
+    base = {"qmax": m.q_max, "qmin": m.q_min, "kern": m.kern,
+            "pressures": corners, "model": m}
+    if m.status != "ok":
+        status = {"no_vertical_load": "no_net_compression",
+                  "resultant_at_or_beyond_edge": "resultant_at_or_beyond_edge",
+                  "unconverged": "pressure_solver_did_not_converge"}.get(
+                      m.reason, "pressure_solver_did_not_converge")
+        reason = {"no_vertical_load": "net compression is zero",
+                  "resultant_at_or_beyond_edge": (
+                      f"resultant outside the pad: ex {ex * 1000:.0f} mm, "
+                      f"ey {ey * 1000:.0f} mm on {length * 1000:.0f} x "
+                      f"{width * 1000:.0f} mm"),
+                  "unconverged": (
+                      f"solver stalled at ex {ex * 1000:.0f} mm, "
+                      f"ey {ey * 1000:.0f} mm")}.get(m.reason, m.reason)
+        return dict(base, status=status, reason=reason, qmax=0.0, qmin=0.0,
+                    mean=0.0, contact_fraction=0.0)
+    mean = P / (length * width) if length and width else 0.0
+    return dict(base, status="full_contact" if m.full_contact else "partial_contact",
+                reason=None, mean=mean, contact_fraction=m.area_ratio)
 
 
 def _bearing_only(bp, L, B, D, cx, cy, d, position, outer, length_mm, width_mm,
@@ -152,7 +139,10 @@ def _bearing_only(bp, L, B, D, cx, cy, d, position, outer, length_mm, width_mm,
         "oneway_x_ok": True, "oneway_y_tv": 0.0, "oneway_y_tc": 0.0,
         "oneway_y_ok": True, "punch_perimeter_m": 0.0, "punch_tv": 0.0,
         "punch_tau_all": 0.0, "punch_ok": True, "flexure_x_Mu": 0.0,
-        "flexure_y_Mu": 0.0, "flexure_x_ok": True, "flexure_y_ok": True,
+        "flexure_y_Mu": 0.0, "flexure_x_Mu_lim": 0.0, "flexure_y_Mu_lim": 0.0,
+        "flexure_x_ok": True, "flexure_y_ok": True,
+        "dev_ld_mm": 0.0, "dev_avail_mm": 0.0, "dev_ok": True,
+        "col_bearing_sig_mpa": 0.0, "col_bearing_all_mpa": 0.0, "col_bearing_ok": True,
     }
     return {
         "type": "pad_footing",
@@ -179,6 +169,7 @@ _REASONS = {
     "oneway_y_ok": lambda c, bp: f"one-way shear y {c['oneway_y_tv']} > {c['oneway_y_tc']} N/mm2",
     "flexure_x_ok": lambda c, bp: f"Mu,x {c['flexure_x_Mu']} kNm over Mu,lim",
     "flexure_y_ok": lambda c, bp: f"Mu,y {c['flexure_y_Mu']} kNm over Mu,lim",
+    "dev_ok": lambda c, bp: f"Ld {c['dev_ld_mm']} mm over {c['dev_avail_mm']} mm embed",
 }
 
 
@@ -207,46 +198,133 @@ def _punch_perimeter(col_x, col_y, d, position):
     return 2 * (cx + cy)
 
 
+def _punch_tau_all(cx, cy, fck):
+    """Two-way shear capacity (N/mm2) with the IS 456 Cl 31.6.3 ks factor."""
+    beta_c = min(cx, cy) / max(cx, cy)
+    ks = min(1.0, 0.5 + beta_c)
+    return ks * min(0.25 * math.sqrt(fck), is456.tau_c_max(fck))
+
+
+def _growth_order(governing, ex_mm, ey_mm, position, L, B):
+    """Axes to grow, in priority order, for the governing failure.
+
+    Bearing failures want a bigger plan area, and on a boundary pad only the
+    free side can move. Section failures want depth, which also relieves
+    bearing, so the pad is the fallback once depth is capped.
+    """
+    if governing in ("bearing_ok", "contact_ok"):
+        if position == "edge_x":
+            return ("L", "D", "B")
+        if position == "edge_y":
+            return ("B", "D", "L")
+        if position == "corner":
+            return ("L", "B", "D")
+        return ("L", "B", "D") if abs(ex_mm) * B >= abs(ey_mm) * L else ("B", "L", "D")
+    return ("D", "L", "B")
+
+
+def _grow(geom, governing, ex_mm, ey_mm, position):
+    """Next geometry, or the same tuple when every axis is capped."""
+    L, B, D = geom
+    for axis in _growth_order(governing, ex_mm, ey_mm, position, L, B):
+        if axis == "L" and L < MAX_DIMENSION_MM:
+            return (L + GROW_MM, B, D)
+        if axis == "B" and B < MAX_DIMENSION_MM:
+            return (L, B + GROW_MM, D)
+        if axis == "D" and D < MAX_DEPTH_MM:
+            return (L, B, D + GROW_MM)
+    return geom
+
+
+def _validate(length_mm, width_mm, depth_mm, col_x_mm, col_y_mm, cover_mm, bar_dia,
+              outer_overhang_mm, position, net_sbc_kpa, sbc_gross_kpa):
+    d = depth_mm - cover_mm - bar_dia / 2.0
+    if d <= 0:
+        raise GeometryError(
+            f"cover {cover_mm} + half bar {bar_dia / 2:.0f} leaves no effective depth "
+            f"in {depth_mm} mm", field="depth_mm")
+    if length_mm <= col_x_mm or width_mm <= col_y_mm:
+        raise GeometryError(
+            f"{length_mm} x {width_mm} mm pad is smaller than the "
+            f"{col_x_mm} x {col_y_mm} mm column", field="length_mm")
+    if position not in ("center", "edge_x", "edge_y", "corner"):
+        raise InputError(f"unknown position {position!r}", field="position")
+    if position in ("edge_x", "corner") and length_mm - outer_overhang_mm <= col_x_mm:
+        raise GeometryError(f"outer overhang {outer_overhang_mm} mm leaves no pad "
+                            f"under the column in {length_mm} mm", field="outer_overhang_mm")
+    if position in ("edge_y", "corner") and width_mm - outer_overhang_mm <= col_y_mm:
+        raise GeometryError(f"outer overhang {outer_overhang_mm} mm leaves no pad "
+                            f"under the column in {width_mm} mm", field="outer_overhang_mm")
+    if sbc_gross_kpa is not None and net_sbc_kpa > 0:
+        raise InputError("give net_sbc_kpa or sbc_gross_kpa, not both", field="net_sbc_kpa")
+    if sbc_gross_kpa is None and net_sbc_kpa <= 0:
+        raise InputError(f"net SBC {net_sbc_kpa} kPa is not positive "
+                         f"and no gross SBC was given", field="net_sbc_kpa")
+
+
 def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
            length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
            net_sbc_kpa=250.0, sbc_gross_kpa=None, df_mm=750.0,
            fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
            gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
            pcc_thk_mm=100.0, pcc_ext_mm=150.0,
-           position="center", outer_overhang_mm=50.0):
-    """Check a rectangular pad footing under service axial + biaxial moment.
+           position="center", outer_overhang_mm=50.0,
+           iterate=True, max_iterations=MAX_ITERATIONS):
+    """Proportion a rectangular pad footing under service axial + biaxial moment.
 
     ``Mx_kNm`` bends about the X axis (eccentricity along ``width``); ``My_kNm``
     bends about the Y axis (eccentricity along ``length``). Bearing is compared
     against the gross SBC (``net + γ_soil·Df`` unless ``sbc_gross_kpa`` given).
+
+    ``length_mm`` / ``width_mm`` / ``depth_mm`` are the starting size and are
+    grown in 50 mm steps until every check passes. ``iterate=False`` does a
+    single pass and returns the verdict unchanged. Raises ``CodeViolation`` with
+    the last attempt in ``.result`` if the search cannot converge.
     """
+    _validate(length_mm, width_mm, depth_mm, col_x_mm, col_y_mm, cover_mm,
+              bar_dia, outer_overhang_mm, position, net_sbc_kpa, sbc_gross_kpa)
+    if iterate and (type(max_iterations) is not int or max_iterations < 1):
+        raise InputError("max_iterations must be a positive integer", field="max_iterations")
+    geom = (length_mm, width_mm, depth_mm)
+    seen = {geom}
+    last = None
+    for _ in range(max_iterations if iterate else 1):
+        last = _check(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, *geom,
+                      net_sbc_kpa, sbc_gross_kpa, df_mm, fck, fy, cover_mm, bar_dia,
+                      gamma_concrete, gamma_soil, gamma_pcc, pcc_thk_mm, pcc_ext_mm,
+                      position, outer_overhang_mm)
+        if last["feasible"] or not iterate:
+            return last
+        nxt = _grow(geom, last["governing"], last["loads"]["ex_mm"],
+                    last["loads"]["ey_mm"], position)
+        if nxt == geom:
+            raise CodeViolation(
+                f"{last['governing']} at every cap "
+                f"({MAX_DIMENSION_MM:.0f} mm plan, {MAX_DEPTH_MM:.0f} mm depth): "
+                f"{last['infeasible_reason']}", field=last["governing"], result=last)
+        if nxt in seen:
+            raise CodeViolation(
+                f"search oscillates between {geom} and {nxt}: "
+                f"{last['infeasible_reason']}", field=last["governing"], result=last)
+        seen.add(nxt)
+        geom = nxt
+    raise CodeViolation(
+        f"{max_iterations} iterations without convergence, last "
+        f"{last['governing']}: {last['infeasible_reason']}",
+        field=last["governing"], result=last)
+
+
+def _check(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm, depth_mm,
+           net_sbc_kpa, sbc_gross_kpa, df_mm, fck, fy, cover_mm, bar_dia,
+           gamma_concrete, gamma_soil, gamma_pcc, pcc_thk_mm, pcc_ext_mm,
+           position, outer_overhang_mm):
+    """Single-pass check at one fixed geometry. Validates nothing."""
     L, B, D = length_mm / 1000.0, width_mm / 1000.0, depth_mm / 1000.0
     cx, cy = col_x_mm / 1000.0, col_y_mm / 1000.0
     d = (depth_mm - cover_mm - bar_dia / 2.0) / 1000.0
     outer = outer_overhang_mm / 1000.0
-    if d <= 0:
-        raise GeometryError(
-            f"cover {cover_mm} + half bar {bar_dia / 2:.0f} leaves no effective depth "
-            f"in {depth_mm} mm", field="depth_mm")
-    if L <= cx or B <= cy:
-        raise GeometryError(
-            f"{length_mm} x {width_mm} mm pad is smaller than the "
-            f"{col_x_mm} x {col_y_mm} mm column", field="length_mm")
-    if position in ("edge_x", "corner") and L - outer <= cx:
-        raise GeometryError(f"outer overhang {outer_overhang_mm} mm leaves no pad "
-                            f"under the column in {length_mm} mm", field="outer_overhang_mm")
-    if position in ("edge_y", "corner") and B - outer <= cy:
-        raise GeometryError(f"outer overhang {outer_overhang_mm} mm leaves no pad "
-                            f"under the column in {width_mm} mm", field="outer_overhang_mm")
-    if position not in ("center", "edge_x", "edge_y", "corner"):
-        raise InputError(f"unknown position {position!r}", field="position")
-    if sbc_gross_kpa is not None:
-        sbc_gross = sbc_gross_kpa
-    elif net_sbc_kpa > 0:
-        sbc_gross = net_sbc_kpa + gamma_soil * (df_mm / 1000.0)
-    else:
-        raise InputError(f"net SBC {net_sbc_kpa} kPa is not positive "
-                         f"and no gross SBC was given", field="net_sbc_kpa")
+    sbc_gross = sbc_gross_kpa if sbc_gross_kpa is not None \
+        else net_sbc_kpa + gamma_soil * (df_mm / 1000.0)
 
     sw_rc = gamma_concrete * L * B * D
     sw_pcc = gamma_pcc * (L + 2 * pcc_ext_mm / 1000.0) * (B + 2 * pcc_ext_mm / 1000.0) * (pcc_thk_mm / 1000.0)
@@ -265,15 +343,18 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
                              sbc_gross, xl, xr, yb, yt)
 
     # ── ULS section checks ────────────────────────────────────────────────────
-    qu = is456.GAMMA_F * bp["qmax"]                      # kPa net upward pressure
-    proj_x = max(xl, xr)
-    proj_y = max(yb, yt)
-    Mu_x = qu * proj_x ** 2 / 2.0 * B                    # kN·m, steel along X
-    Mu_y = qu * proj_y ** 2 / 2.0 * L                    # kN·m, steel along Y
+    # --- ULS section checks, integrated from the solved pressure field ---
+    field = bp["model"]
+    dem = _contact.section_demands(field, col_x_mm, col_y_mm,
+                                   xl + cx / 2.0 - L / 2.0,
+                                   yb + cy / 2.0 - B / 2.0,
+                                   d * 1000.0, d * 1000.0)
+    g = is456.GAMMA_F
+    Mu_x = g * dem["Mu_along_l"]           # total kN*m at the column faces
+    Mu_y = g * dem["Mu_along_b"]
     mu_lim_x = is456.mu_lim(width_mm, d * 1000.0, fck, fy)
     mu_lim_y = is456.mu_lim(length_mm, d * 1000.0, fck, fy)
     flex_x_ok, flex_y_ok = Mu_x <= mu_lim_x, Mu_y <= mu_lim_y
-    # Cap at Mu,lim so an over-stressed pad reports FAIL instead of raising.
     ast_x = max(is456.flexure_ast(min(Mu_x, mu_lim_x), width_mm, d * 1000.0, fck, fy),
                 is456.min_steel_slab(width_mm, depth_mm, fy))
     ast_y = max(is456.flexure_ast(min(Mu_y, mu_lim_y), length_mm, d * 1000.0, fck, fy),
@@ -285,38 +366,47 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
     except ValueError as exc:
         mesh_x = mesh_y = {"dia_mm": bar_dia, "n": 0, "spacing_mm": 0.0, "provided_mm2": 0.0}
         detail_note = str(exc)
-
     # One-way shear (critical section at distance d from the column face).
-    vx = qu * max(0.0, proj_x - d) * B
-    vy = qu * max(0.0, proj_y - d) * L
+    vx = g * dem["Vu_along_l"]
+    vy = g * dem["Vu_along_b"]
     tv_x = vx * 1000.0 / (B * 1000.0 * d * 1000.0)
     tv_y = vy * 1000.0 / (L * 1000.0 * d * 1000.0)
     pt_x = mesh_x["provided_mm2"] / (width_mm * d * 1000.0) * 100.0
     pt_y = mesh_y["provided_mm2"] / (length_mm * d * 1000.0) * 100.0
     tc_x, tc_y = is456.tau_c(pt_x, fck), is456.tau_c(pt_y, fck)
-
-    # Punching shear with the reduced perimeter.
+    # Punching shear with the reduced perimeter, from the field integral.
     per = _punch_perimeter(cx, cy, d, position)
-    vp = qu * max(0.0, L * B - (cx + d) * (cy + d))
-    tv_p = vp / (per * d * 1000.0) if per * d > 0 else 1e9   # N/mm² (vp kN, per·d m²)
-    beta_c = min(cx, cy) / max(cx, cy)
-    ks = min(1.0, 0.5 + beta_c)
-    tau_all_p = ks * min(0.25 * math.sqrt(fck), is456.tau_c_max(fck))
-
+    vp = g * dem["Vu_punch"]
+    tv_p = vp / (per * d * 1000.0) if per * d > 0 else 1e9
+    tau_all_p = _punch_tau_all(cx, cy, fck)
+    # Development length (embedment past the nearer column face) and column bearing.
+    ld = is456.dev_length(fck, fy, bar_dia)
+    avail_embed = min(L / 2.0 - dem["face_hi_l"],
+                      dem["face_lo_l"] + L / 2.0) * 1000.0 - cover_mm
+    sig_b, sig_allow = is456.column_bearing(g * P_kN, col_x_mm, col_y_mm,
+                                            L * B, fck)
     checks = {
-        "bearing_ok": bp["status"] in ("full_contact", "partial_contact") and bp["qmax"] <= sbc_gross + 1e-6,
+        "bearing_ok": bp["status"] in ("full_contact", "partial_contact")
+        and bp["qmax"] <= sbc_gross + 1e-6,
         "qmax_kpa": round(bp.get("qmax", 0.0), 1), "qmin_kpa": round(bp.get("qmin", 0.0), 1),
         "sbc_gross_kpa": round(sbc_gross, 1),
         "contact_fraction": round(bp.get("contact_fraction", 1.0), 3),
-        "contact_ok": bp.get("contact_fraction", 1.0) >= 2.0 / 3.0 - 1e-6,   # IS 1904:2021 Cl 15
+        "contact_ok": bp.get("contact_fraction", 1.0) >= 2.0 / 3.0 - 1e-6,
         "oneway_x_tv": round(tv_x, 3), "oneway_x_tc": round(tc_x, 3), "oneway_x_ok": tv_x <= tc_x,
         "oneway_y_tv": round(tv_y, 3), "oneway_y_tc": round(tc_y, 3), "oneway_y_ok": tv_y <= tc_y,
         "punch_perimeter_m": round(per, 3), "punch_tv": round(tv_p, 3),
         "punch_tau_all": round(tau_all_p, 3), "punch_ok": tv_p <= tau_all_p,
         "flexure_x_Mu": round(Mu_x, 2), "flexure_y_Mu": round(Mu_y, 2),
+        "flexure_x_Mu_lim": round(mu_lim_x, 2), "flexure_y_Mu_lim": round(mu_lim_y, 2),
         "flexure_x_ok": flex_x_ok, "flexure_y_ok": flex_y_ok,
+        "dev_ld_mm": round(ld, 0), "dev_avail_mm": round(avail_embed, 0),
+        "dev_ok": ld <= avail_embed,
+        "col_bearing_sig_mpa": round(sig_b, 2), "col_bearing_all_mpa": round(sig_allow, 2),
+        "col_bearing_ok": sig_b <= sig_allow,
     }
     governing = next((k for k in _GOVERNING_ORDER if not checks[k]), None)
+    # col_bearing_ok is advisory — overstress is resolved with dowels (IS 456 Cl 34.4),
+    # not by resizing the pad. It does not block feasibility.
     feasible = governing is None
 
     return {

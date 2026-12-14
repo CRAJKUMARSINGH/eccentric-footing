@@ -8,6 +8,7 @@ def test_registry_exposes_named_designers():
     assert set(REGISTRY) == {
         "staircase", "lift_well", "shear_wall", "eccentric_footing",
         "combined_footing_screen", "strap_footing_screen",
+        "combined_footing", "strap_footing",
     }
     for name, (fn, desc) in REGISTRY.items():
         assert callable(fn), name
@@ -38,7 +39,7 @@ def test_corner_pad_with_cover_only_overhang_fails_bearing():
     result = REGISTRY["eccentric_footing"][0](
         P_kN=700, Mx_kNm=7.33, My_kNm=5.81,
         col_x_mm=230, col_y_mm=300, length_mm=2200, width_mm=2200, depth_mm=600,
-        position="corner")
+        position="corner", iterate=False)
     assert result["geometry"]["position"] == "corner"
     assert not result["feasible"]
     assert not result["checks"]["contact_ok"]

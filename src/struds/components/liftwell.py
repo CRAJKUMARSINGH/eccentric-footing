@@ -10,6 +10,7 @@ coefficient) is carried in the plane of the walls as a cantilever from the base.
 """
 from __future__ import annotations
 
+from ..errors import CodeViolation
 from . import is456, shear_wall
 
 RCC = 25.0
@@ -23,7 +24,10 @@ def design(clear_x_mm=1800.0, clear_y_mm=1800.0, wall_mm=200.0,
            pit_depth_mm=1500.0, base_thickness_mm=250.0):
     """Design the shaft walls and pit base slab; returns sections and checks."""
     if wall_mm < shear_wall.MIN_THICKNESS_MM:
-        raise ValueError(f"Lift-shaft wall must be ≥ {shear_wall.MIN_THICKNESS_MM:.0f} mm")
+        raise CodeViolation(
+            f"Lift-shaft wall must be ≥ {shear_wall.MIN_THICKNESS_MM:.0f} mm",
+            field="wall_mm",
+        )
 
     h = floor_height_mm / 1000.0
     wall_t = wall_mm / 1000.0

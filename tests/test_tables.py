@@ -22,3 +22,10 @@ def test_grade_order_is_ordered():
 def test_table_20_is_discrete_and_rises_with_grade():
     keys = sorted(tables.TAU_C_MAX)
     assert [tables.TAU_C_MAX[k] for k in keys] == sorted(tables.TAU_C_MAX[k] for k in keys)
+
+@pytest.mark.parametrize("grade,pt,expected", [
+    (30, 2.50, 0.91), (30, 2.75, 0.94), (30, 3.00, 0.96),
+    (35, 2.75, 0.96), (35, 3.00, 0.99), (40, 3.00, 1.01),
+])
+def test_upper_table_19_values(grade, pt, expected):
+    assert tables.TAU_C[grade][tables.PT_BREAKS.index(pt)] == expected

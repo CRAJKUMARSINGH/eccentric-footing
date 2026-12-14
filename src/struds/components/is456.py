@@ -112,6 +112,41 @@ def choose_bars(Ast_mm2, width_mm, dia_mm, cover_mm=40.0, max_spc=200.0, min_spc
             "provided_mm2": round(provided, 0)}
 
 
+_TAU_BD = {15: 0.8, 20: 1.2, 25: 1.4, 30: 1.5, 35: 1.7, 40: 1.9}
+
+
+def tau_bd(fck):
+    """Design bond stress for deformed bars in tension (N/mm2), IS 456 Cl 26.2.1:
+    Table 21 plain-bar values x 1.6 for deformed bars in tension."""
+    key = min(40, max(15, int(round(fck / 5.0)) * 5))
+    return 1.6 * _TAU_BD.get(key, _TAU_BD[40])
+
+
+def dev_length(fck, fy, dia_mm):
+    """Development length of a deformed tension bar (mm), IS 456 Cl 26.2.1."""
+    return dia_mm * 0.87 * fy / (4.0 * tau_bd(fck))
+
+
+def column_bearing(Pu_kn, col_l_mm, col_b_mm, footing_area_m2, fck):
+    """Bearing stress at the column-footing interface (MPa) vs the IS 456
+    Cl 34.4 capacity 0.45*fck*sqrt(A2/A1), factor capped at 2."""
+    a1 = col_l_mm * col_b_mm / 1e6
+    factor = min(2.0, math.sqrt(footing_area_m2 / a1)) if a1 > 0 else 2.0
+    sigma = Pu_kn * 1000.0 / (col_l_mm * col_b_mm)
+    allow = 0.45 * fck * factor
+    return sigma, allow
+
+
+def punch_capacity(col_l_m, col_b_m, d_m, fck):
+    """Two-way shear capacity (N/mm2) with the IS 456 Cl 31.6.3 ks factor from
+    the column side ratio, plus the full rectangular critical perimeter (m)."""
+    beta = min(col_l_m, col_b_m) / max(col_l_m, col_b_m)
+    ks = min(1.0, 0.5 + beta)
+    tau_all = ks * min(0.25 * math.sqrt(fck), tau_c_max(fck))
+    perimeter = 2.0 * ((col_l_m + d_m) + (col_b_m + d_m))
+    return tau_all, perimeter
+
+
 def span_depth_ok(L_mm, d_mm, support="continuous", fy=415):
     """Vertical deflection rule IS 456 Cl 23.2.1 (basic span/eff-depth).
 

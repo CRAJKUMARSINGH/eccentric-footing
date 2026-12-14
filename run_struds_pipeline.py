@@ -483,6 +483,8 @@ def phase3_analyse():
     if not wait_until_closed(dlg, 5):
         log("Analysis Options stayed open after confirmation")
         return False
+    solver_error = Path(ESR).with_name("MOD3.ERR")
+    previous_error_mtime = mtime(solver_error)
     log('Perform Analysis ...')
     post(ID_ANAL_PERF, 0.5)
     confirmation = find_dialog("Analysis Options", 6)
@@ -492,6 +494,11 @@ def phase3_analyse():
             return False
     deadline = time.monotonic() + 35
     while time.monotonic() < deadline and mtime(ESR) <= t0:
+        if mtime(solver_error) > previous_error_mtime:
+            diagnostic = solver_error.read_text(encoding="windows-1252", errors="replace").strip()
+            if diagnostic:
+                log(f"Spaceframe solver: {diagnostic}")
+                return False
         time.sleep(0.5)
     if mtime(ESR) <= t0:
         for dialog, title, _ in struds_dialogs():
@@ -504,25 +511,112 @@ def phase3_analyse():
     return ok
 
 # ---- phase 4 : RCC design ---------------------------------------------------
+def design_child_pids(parent_pid):
+    from win32com.client import GetObject
+
+    service = GetObject("winmgmts:")
+    return {
+        int(process.ProcessId)
+        for process in service.ExecQuery(
+            f"SELECT ProcessId FROM Win32_Process WHERE ParentProcessId={parent_pid} "
+            "AND Name='design.exe'"
+        )
+    }
+
+
+def acknowledge_excel_driver_warning(dialog):
+    """Acknowledge the specific warning observed in STRUDS 2009 design.exe."""
+    if win32gui.GetWindowText(dialog).strip().casefold() != "design":
+        return False
+    message = ctrl(dialog, 65535)
+    if not message:
+        return False
+    warning = " ".join(win32gui.GetWindowText(message).split())
+    expected = (
+        "Database error: Specified driver could not be loaded due to system "
+        "error 126 (Driver do Microsoft Excel(*.xls))."
+    )
+    if warning != expected:
+        return False
+    button = ctrl(dialog, 2)
+    if not button or win32gui.GetWindowText(button).strip() != "OK" or not win32gui.IsWindowEnabled(button):
+        return False
+    win32gui.PostMessage(button, BM_CLICK, 0, 0)
+    log(f"Acknowledged legacy Excel ODBC warning: {warning}")
+    return True
+
+
+def wait_for_rcc_window(parent_pid, timeout=35):
+    deadline = time.monotonic() + timeout
+    acknowledged = set()
+    while time.monotonic() < deadline:
+        child_pids = design_child_pids(parent_pid)
+        for dialog, _, _ in s.dialogs():
+            if dialog not in acknowledged and win32process.GetWindowThreadProcessId(dialog)[1] in child_pids:
+                if acknowledge_excel_driver_warning(dialog):
+                    acknowledged.add(dialog)
+
+        windows = []
+        def collect(window, _):
+            if (win32gui.IsWindowVisible(window) and win32gui.IsWindowEnabled(window)
+                    and win32gui.GetMenu(window)
+                    and win32process.GetWindowThreadProcessId(window)[1] in child_pids | {parent_pid}
+                    and "mode-rcc design" in win32gui.GetWindowText(window).casefold()):
+                windows.append(window)
+        win32gui.EnumWindows(collect, None)
+        if len(windows) == 1:
+            return windows[0]
+        time.sleep(0.5)
+    return None
+
+
 def phase4_design():
     sep('PHASE 4  RCC DESIGN')
     t0 = mtime(FDS)
-    post(ID_MODE_RCC, 2.5); dismiss(4)
-    log('mode title now: %r' % win32gui.GetWindowText(hwnd()))
+    main = hwnd()
+    parent_pid = win32process.GetWindowThreadProcessId(main)[1]
+    win32gui.PostMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
+    design = wait_for_rcc_window(parent_pid)
+    if not design:
+        log("RCC Design window did not become available")
+        return False
+    design_pid = win32process.GetWindowThreadProcessId(design)[1]
+    log('mode title now: %r' % win32gui.GetWindowText(design))
     log('Design Parameters ...')
-    post(ID_DES_PARAM, 1.5)
-    dlg = wait_dialog(2.0)
-    if dlg:
-        win32gui.SetForegroundWindow(dlg)
-        click_ctrl(dlg, 1, 0.5)
-    dismiss(4)
+    win32gui.PostMessage(design, WM_COMMAND, ID_DES_PARAM, 0)
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        dialog = next((handle for handle, title, _ in s.dialogs()
+                       if "design parameter" in title.casefold()
+                       and win32process.GetWindowThreadProcessId(handle)[1] == design_pid), None)
+        if dialog:
+            ok = ctrl(dialog, 1)
+            if not ok or not win32gui.IsWindowEnabled(ok):
+                log("Design Parameters: no enabled OK button")
+                return False
+            win32gui.PostMessage(ok, BM_CLICK, 0, 0)
+            if not wait_until_closed(dialog, 5):
+                log("Design Parameters stayed open after confirmation")
+                return False
+            break
+        time.sleep(0.25)
     log('Design All ...')
-    post(ID_DES_ALL, 30.0); dismiss(8)
+    win32gui.PostMessage(design, WM_COMMAND, ID_DES_ALL, 0)
+    deadline = time.monotonic() + 35
+    acknowledged = set()
+    while time.monotonic() < deadline and mtime(FDS) <= t0:
+        for dialog, _, _ in s.dialogs():
+            if (dialog not in acknowledged
+                    and win32process.GetWindowThreadProcessId(dialog)[1] == design_pid
+                    and acknowledge_excel_driver_warning(dialog)):
+                acknowledged.add(dialog)
+        time.sleep(0.5)
     t1 = mtime(FDS)
-    ok = t1 > t0
+    ok = t1 > t0 and size(FDS) > 0
     log('fds after: %s bytes @ %s -> %s' %
         (size(FDS), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
     return ok
+
 
 # ---- phase 5 : footings -----------------------------------------------------
 def phase5_footing():

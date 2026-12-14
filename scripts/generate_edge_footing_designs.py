@@ -84,6 +84,20 @@ STRAP_SPAN_MAX = 6.0     # m  beyond this span, flag for review
 # the property line."  We keep cover only: column face sits on the property line.
 OUTER = COV  # prototype projection only; surveyed plot offsets are unresolved
 
+# Public API — all names importable by test modules and callers.
+# Task 1.2 (strap-beam-uls spec): these six helpers are confirmed top-level
+# module functions and exported explicitly so that:
+#   from scripts.generate_edge_footing_designs import ast_flex, tau_c, balanced_moment
+# works without star-import.
+__all__ = [
+    "ast_flex",
+    "tau_c",
+    "balanced_moment",
+    "strap_design",
+    "design_pad",
+    "mod_factor_mt",
+]
+
 # ---- verified STRUDS footing data ------------------------------------------
 # RAJATFDR.html / RAJATFDT.html list FACTORED loads (1.5DL+1.5LL).
 # Verified vs detail report (FG1): factored P=694.23 -> working Pw=462.82
@@ -213,6 +227,30 @@ def tau_c(pt_pct):
         if p1 <= pt_pct <= p2:
             return t1 + (t2-t1)*(pt_pct-p1)/(p2-p1)
     return TAU_C_TABLE[-1][1]
+
+# IS 456 Cl 23.2.1 — tension steel modification factor Mt
+# (pt_pct, Mt) pairs; pt_pct = 100 × Ast_prov / (b × d)
+MT_TABLE = [
+    (0.5, 2.00), (0.75, 1.90), (1.00, 1.75),
+    (1.50, 1.47), (2.00, 1.28),
+]
+
+def mod_factor_mt(Ast_prov_mm2: float, b_m: float, d_m: float) -> float:
+    """IS 456 Cl 23.2.1 tension-steel modification factor Mt.
+    Clamps to table bounds; linearly interpolates between points.
+    Returns a value in [1.28, 2.00].
+    """
+    if b_m <= 0 or d_m <= 0:
+        return 1.0
+    pt = 100.0 * Ast_prov_mm2 / (b_m * 1000 * d_m * 1000)
+    if pt <= MT_TABLE[0][0]:
+        return MT_TABLE[0][1]
+    for i in range(len(MT_TABLE) - 1):
+        p0, m0 = MT_TABLE[i]
+        p1, m1 = MT_TABLE[i + 1]
+        if pt <= p1:
+            return m0 + (m1 - m0) * (pt - p0) / (p1 - p0)
+    return MT_TABLE[-1][1]
 
 def punch_perim(l, b, L, B, d, pos):
     """Reduced punching perimeter for edge/corner columns (fieldReady: 3-sided

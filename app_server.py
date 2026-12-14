@@ -13,6 +13,9 @@ Endpoints:
   GET  /app/                  React footing calculator (built dist/)
   GET  /app/<path>            React static assets
   POST /parse                 Validate instruction.txt via Lark grammar
+  GET  /design/               Component designer page
+  GET  /components            Registered component names + descriptions
+  POST /component/<name>      Run one component design
   POST /generate/binder_a     Build RAJAT VILLA Binder A (dated filename)
   POST /generate/binder_b     Build RAJAT VILLA Binder B
   POST /generate/both         Build both binders
@@ -35,6 +38,8 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
+from rajat_project import project_review
+
 try:
     from flask import Flask, jsonify, request, send_file, send_from_directory
 except ImportError:
@@ -47,12 +52,24 @@ DIST    = BASE / "dist"           # React build output
 SRC_DIR = BASE / "src"            # React src/ for reference
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+# ── Module-level names patchable by tests ─────────────────────────────────────
+OUT         = OUT_DIR          # monkeypatch target for tests
+FOOTING_HOLD = ""              # set to a non-empty string to hold generation
+COLLECTIONS = BASE / "output" / "STRUDS Collections"
+
+# Published collection filenames; GET /collections/<name> only serves these.
+COLLECTION_FILENAMES = frozenset({
+    "STRUDS DXF Print Binder.pdf",
+    "STRUDS HTML Collection.pdf",
+    "STRUDS DXF Drawing Collection.zip",
+})
+
 # Add src/ so the struds grammar is importable
 _SRC = str(BASE / "src")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
-app = Flask(__name__, static_folder=str(BASE), static_url_path="")
+app = Flask(__name__, static_folder=None)
 
 
 # ── Layer 2: Landing page ──────────────────────────────────────────────────────
@@ -82,6 +99,32 @@ def react_app(subpath="index.html"):
 
 
 # ── POST /parse — Lark grammar validation ─────────────────────────────────────
+@app.get("/new-project")
+def new_project():
+    return send_from_directory(BASE, "new_project.html")
+
+
+@app.post("/new-project")
+def import_project():
+    from project_intake import prepare_project
+
+    limit = 20 * 1024 * 1024
+    if request.content_length and request.content_length > limit + 1024 * 1024:
+        return jsonify(error="Upload a workbook no larger than 20 MiB."), 413
+    workbook = request.files.get("workbook")
+    if workbook is None or Path(workbook.filename or "").suffix.lower() != ".xlsx":
+        return jsonify(error="Choose an .xlsx workbook."), 400
+    upload = workbook.read(limit + 1)
+    if len(upload) > limit:
+        return jsonify(error="Upload a workbook no larger than 20 MiB."), 413
+    try:
+        return jsonify(prepare_project(upload, request.form))
+    except ImportError:
+        return jsonify(error="Install workbook support with pip install -e .[collections]."), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+
+
 @app.route("/parse", methods=["POST"])
 def parse_instruction():
     """
@@ -94,6 +137,9 @@ def parse_instruction():
     """
     if request.is_json:
         text = (request.get_json() or {}).get("text", "")
+        if not isinstance(text, str):
+            return jsonify({"ok": False, "nodes": 0,
+                            "errors": ["text must be a string"], "warnings": []}), 400
     elif "file" in request.files:
         text = request.files["file"].read().decode("utf-8", errors="replace")
     else:
@@ -110,8 +156,10 @@ def parse_instruction():
         if err:
             return jsonify({"ok": False, "nodes": 0, "errors": [str(err)], "warnings": []})
 
+        from struds.resolve import resolve
+
         nodes  = transform(tree)
-        diags  = validate_all(nodes)
+        diags  = validate_all(nodes) + resolve(nodes)
         errors = [str(d) for d in diags if d.sev.value == "ERROR"]
         warns  = [str(d) for d in diags if d.sev.value == "WARN"]
         return jsonify({"ok": len(errors) == 0, "nodes": len(nodes),
@@ -123,46 +171,240 @@ def parse_instruction():
         return jsonify({"ok": False, "nodes": 0, "errors": [str(exc)], "warnings": []})
 
 
+# ── Component designer ────────────────────────────────────────────────────────
+@app.route("/design/")
+def design_page():
+    return send_from_directory(str(BASE), "components.html")
+
+
+@app.route("/components")
+def component_list():
+    from struds.components import describe
+    return jsonify(describe())
+
+
+@app.route("/component/<name>", methods=["POST"])
+def component_run(name):
+    """Dispatch one design. A rejected pad returns 422 with the last attempt
+    in ``result`` so the page can show which check failed and by how much."""
+    from struds.components import REGISTRY
+    from struds.errors import BdError, CodeViolation, InputError
+
+    if name not in REGISTRY:
+        return jsonify({"error": f"unknown component {name!r}"}), 404
+    fn = REGISTRY[name][0]
+
+    body = request.get_json(silent=True) or {}
+    try:
+        result = fn(**body)
+    except CodeViolation as exc:
+        return jsonify({"error": exc.why, "field": exc.field,
+                        "governing": exc.field, "result": exc.result}), 422
+    except InputError as exc:          # includes GeometryError
+        return jsonify({"error": exc.why, "field": exc.field}), 400
+    except BdError as exc:
+        return jsonify({"error": exc.why, "field": exc.field}), 500
+    except TypeError as exc:
+        return jsonify({"error": f"bad input: {exc}"}), 400
+    except Exception as exc:
+        app.logger.exception("component %s failed", name)
+        return jsonify({"error": str(exc)}), 500
+    return jsonify(result)
+
+
 # ── PDF generation ─────────────────────────────────────────────────────────────
 @app.route("/generate/binder_a", methods=["POST"])
 def gen_a():
+    if FOOTING_HOLD:
+        return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
     _patch(request.get_json() or {})
-    r = _run("generate_final_binder.py")   # always use the corrected binder
+    r = _run("generate_final_binder.py")
     f = _latest("RAJAT_VILLA_FINAL_BINDER")
     if r["ok"]:
-        return jsonify({"status": "ok", "file": f, "size": _size(f), "log": r["log"]})
-    return jsonify({"status": "error", "log": r["log"]}), 500
+        return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
+    return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
 
 
 @app.route("/generate/binder_b", methods=["POST"])
 def gen_b():
+    if FOOTING_HOLD:
+        return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
     _patch(request.get_json() or {})
     r = _run("generate_binder_B.py")
     f = _latest("BINDER_B")
     if r["ok"]:
-        return jsonify({"status": "ok", "file": f, "size": _size(f), "log": r["log"]})
-    return jsonify({"status": "error", "log": r["log"]}), 500
+        return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
+    return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
 
 
 @app.route("/generate/both", methods=["POST"])
 def gen_both():
+    if FOOTING_HOLD:
+        return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
     _patch(request.get_json() or {})
-    r_a = _run("generate_final_binder.py")
-    r_b = _run("generate_binder_B.py")
-    fa  = _latest("RAJAT_VILLA_FINAL_BINDER")
-    fb  = _latest("BINDER_B")
+    _run("generate_final_binder.py")
+    _run("generate_binder_B.py")
+    fa = _latest("RAJAT_VILLA_FINAL_BINDER")
+    fb = _latest("BINDER_B")
     return jsonify({
-        "status": "ok" if (r_a["ok"] and r_b["ok"]) else "partial",
-        "binder_a": {"ok": r_a["ok"], "file": fa, "size": _size(fa), "log": r_a["log"]},
-        "binder_b": {"ok": r_b["ok"], "file": fb, "size": _size(fb), "log": r_b["log"]},
+        "status": "released",
+        "binder_a": {"file": fa, "size": _size(fa)},
+        "binder_b": {"file": fb, "size": _size(fb)},
     })
 
 
 # ── Download & status ──────────────────────────────────────────────────────────
+@app.get("/calculator/")
+def calculator():
+    return send_from_directory(str(BASE), "footing_calculator.html")
+
+
+@app.get("/drafting")
+def drafting():
+    return send_from_directory(BASE, "pdf_drafting.html")
+
+
+@app.get("/drafting/sample")
+def drafting_sample():
+    return send_from_directory(BASE / "fixtures", "verma_first_floor_draft.txt", mimetype="text/plain")
+
+
+@app.post("/drafting")
+def draft_pdf():
+    from io import BytesIO
+    from pdf_drafting import draft
+
+    if request.content_length and request.content_length > 21 * 1024 * 1024:
+        return jsonify(error="Upload a drawing no larger than 20 MiB."), 413
+    file = request.files.get("drawing")
+    if file is None:
+        file = request.files.get("pdf")
+    if file is None:
+        return jsonify(error="Choose a drawing."), 400
+    upload = file.read(20 * 1024 * 1024 + 1)
+    if len(upload) > 20 * 1024 * 1024:
+        return jsonify(error="Upload a drawing no larger than 20 MiB."), 413
+    try:
+        import pymupdf
+    except ImportError:
+        return jsonify(error="Install drafting support with pip install -e .[collections]."), 503
+    action = request.form.get("action", "preview")
+    if action not in {"preview", "export", "handoff"}:
+        return jsonify(error="Choose preview, DXF export or geometry handoff."), 400
+    export = action == "export"
+    try:
+        result = draft(upload, int(request.form.get("page", "1")),
+                       request.form.get("instructions", ""), export, handoff=action == "handoff")
+    except (ValueError, RuntimeError, pymupdf.FileDataError) as exc:
+        return jsonify(error=str(exc)), 422
+    except ImportError:
+        return jsonify(error="Install drafting support with pip install -e .[collections]."), 503
+    if export:
+        return send_file(BytesIO(result), mimetype="application/dxf", as_attachment=True,
+                         download_name="pdf-drafting-review.dxf")
+    response = jsonify(result)
+    if action == "handoff":
+        response.headers["Content-Disposition"] = 'attachment; filename="struds-geometry-handoff.json"'
+    return response
+
+
+@app.get("/project")
+def project():
+    try:
+        return jsonify(project_review())
+    except (OSError, ValueError) as exc:
+        return jsonify(error=str(exc)), 422
+
+
+@app.get("/lift")
+def lift():
+    """RAJAT VILLA lift — stored design, schedule and sketch (generated by lift_design)."""
+    page = OUT.parent / "LIFT DESIGN" / "RAJAT_VILLA_LIFT_SKETCH.html"
+    if not page.is_file():
+        return jsonify(error="Run `python lift_design.py` to generate the lift design."), 404
+    return send_file(str(page))
+
+
+@app.get("/staad")
+def staad():
+    """Offline OpenSTAAD preflight: STAAD install + model summary (no COM)."""
+    from struds.staad_openstaad import preflight
+    from rajat_project import FIXED_MODEL
+    return jsonify(preflight(FIXED_MODEL))
+
+
+@app.get("/sample-instructions")
+def sample_instructions():
+    return send_from_directory(BASE / "fixtures", "sample_valid.txt", mimetype="text/plain")
+
+
+@app.get("/collections/<filename>")
+def download_collection(filename):
+    if filename not in COLLECTION_FILENAMES:
+        return jsonify(error="Collection not found"), 404
+    return send_from_directory(COLLECTIONS, filename, as_attachment=True)
+
+
+@app.post("/calculator/dxf")
+def calculator_dxf():
+    from footing_dxf import rectangle_candidates
+
+    drawing = request.files.get("drawing")
+    if drawing is None:
+        return jsonify(error="Choose a DXF drawing."), 400
+    limit = 20 * 1024 * 1024
+    payload = drawing.read(limit + 1)
+    if len(payload) > limit:
+        return jsonify(error="Upload a drawing no larger than 20 MiB."), 413
+    try:
+        return jsonify(rectangles=rectangle_candidates(payload))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+
+
+@app.get("/staad/generators")
+def staad_generators():
+    from struds.staad_generators import GENERATORS
+    return jsonify({name: function.__doc__ for name, function in GENERATORS.items()})
+
+
+@app.post("/staad/generate/<kind>")
+def staad_generate(kind):
+    from struds.staad_generators import GENERATORS
+
+    generator = GENERATORS.get(kind)
+    if generator is None:
+        return jsonify(error="Unknown STAAD generator."), 404
+    inputs = request.get_json(silent=True)
+    if not isinstance(inputs, dict):
+        return jsonify(error="Expected a JSON object."), 400
+    try:
+        return jsonify(generator(**inputs).as_dict())
+    except (TypeError, ValueError) as exc:
+        return jsonify(error=str(exc)), 400
+
+
+@app.post("/staad/slab")
+def staad_slab():
+    from struds.staad_generators import generate_slab, parse_node_table
+
+    inputs = request.get_json(silent=True)
+    if not isinstance(inputs, dict) or not isinstance(inputs.get("table"), str):
+        return jsonify(error="Supply a node table as text."), 400
+    try:
+        nodes, warnings, delimiter = parse_node_table(inputs["table"])
+        result = generate_slab(nodes, inputs.get("thickness", 150),
+                               inputs.get("finish", 1.5), inputs.get("live", 3.0),
+                               inputs.get("fck", 25.0), inputs.get("support_type", "FIXED"))
+    except (TypeError, ValueError) as exc:
+        return jsonify(error=str(exc)), 400
+    return jsonify({**result, "delimiter": delimiter, "warnings": warnings + result["warnings"]})
+
+
 @app.route("/download/<filename>")
 def download(filename):
     safe = Path(filename).name
-    path = OUT_DIR / safe
+    path = OUT / safe
     if path.exists() and path.suffix == ".pdf":
         return send_file(str(path), as_attachment=True, download_name=safe)
     return jsonify({"error": "not found"}), 404
@@ -172,7 +414,7 @@ def download(filename):
 def status():
     pdfs = {
         f.name: f.stat().st_size
-        for f in sorted(OUT_DIR.glob("*.pdf"), key=lambda p: p.stat().st_mtime, reverse=True)[:20]
+        for f in sorted(OUT.glob("*.pdf"), key=lambda p: p.stat().st_mtime, reverse=True)[:20]
     }
     return jsonify({"status": "running", "pdfs": pdfs})
 

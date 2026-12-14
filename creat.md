@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-14 — Func Eccentricity W0–W4 committed + pushed (`7f579f0`)
+**Last updated:** 2026-12-14 — Func Eccentricity W6 applied (`rules/` ported + `checks.py`; three rule-engine defects fixed)
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -706,3 +706,184 @@ _Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12
 - Pushed `master -> origin/master` (`584a3cb..7f579f0`); then fast-forwarded `origin/main` to match (`1d85ab0..7f579f0`) so the two branches stay identical per the workspace rule.
 - Working tree clean; `creat.md`/`readme.md` are byte-identical mirrors.
 - Next per spec: W5, the iterator/sizing controller consuming `governing` and `_REASONS`.
+
+## Session update — Func Eccentricity W5 applied (2026-12-14)
+
+- Source: `CODE-JUNCTION/Func Eccentricity.txt` "## Delivery W5 — `design()` proportions instead of checking".
+- `src/struds/errors.py`: `CodeViolation` now carries `.result` (the last `_check` dict) so a failed search can report what it tried.
+- `src/struds/components/eccentric_footing.py`: split `design()` into a bounded controller (`iterate=True` default, 50 mm growth, caps 6000 mm plan / 2000 mm depth / 40 iterations) over a new single-pass `_check()`; added `_growth_order`, `_grow`, `_validate`, and the `GROW_MM`/`MAX_DIMENSION_MM`/`MAX_DEPTH_MM`/`MAX_ITERATIONS` constants. A hopeless pad now raises `CodeViolation` (cap / oscillation / iteration limit) instead of returning a verdict.
+- `tests/test_iterate.py` added (13 tests). `tests/test_bearing_status.py` + `tests/test_components.py` calls that assert a single-pass verdict now pass `iterate=False`.
+- **Verify:** `pytest tests/test_iterate.py tests/test_bearing_status.py -q` → 26 passed. Full suite 109 passed / 12 pre-existing `app_server` route failures (unchanged = spec's deferred W6.5). Ruff clean on `errors.py` + the changed tests. No `tests/golden` dir exists, so the spec's golden re-run is moot.
+- **Doc deviations corrected (empirical):** `test_plan_cap_raises` / `test_cap_failure_carries_the_last_attempt` needed `max_iterations=300` (50 mm steps can't span 1000→6000 mm in the default 40, so they hit the iteration cap, not the dimension cap); `test_corner_pad_grows_both_free_sides` was changed because `_grow` grows exactly one axis per call, so it now asserts the corner order `("L","B")` and that `L` grows.
+- Open follow-up from the spec: `app_server.py` / `components.html` need a `try` for the new `CodeViolation` (that is W6.5). Working tree left uncommitted.
+
+## Session update — Func Eccentricity W6.5 applied (2026-12-14)
+
+- Source: `CODE-JUNCTION/Func Eccentricity.txt` "## Delivery W6.5 — the component page is orphaned; restore the routes".
+- `src/struds/components/__init__.py`: added `describe()` (name → description) and exported it.
+- `app_server.py`: documented and added the missing routes — `GET /design/` (serves `components.html`), `GET /components` (JSON from `describe()`), `POST /component/<name>` (dispatch; `CodeViolation` → 422 with the partial `result`, `InputError` → 400, `BdError` → 500, `TypeError` → 400, else 500). `CodeViolation` is caught before `InputError` because it is not a `ValueError`.
+- `components.html`: a 422 with a `result` now renders the failing attempt and shows the reason, instead of throwing.
+- `structcalc_landing.html`: already carried the `<a href="/design/">Component designer</a>` nav link — no change needed.
+- `tests/test_design_routes.py` added (9 tests).
+- **Verify:** `pytest tests/test_design_routes.py -q` → 9 passed. Full suite **119 passed / 11 failed**, down from 12: W6.5 fixed `tests/test_components.py::test_designer_page_and_landing_link`. The 11 remaining are pre-existing app_server gaps outside W6.5's scope (`/staad`, `/project`, `/new-project`, `/drafting`, `/calculator/dxf`, module attrs `OUT`/`COLLECTIONS`), plus `test_component_routes_dispatch`, which now gets past `/components` but still expects 422 for `lift_well(wall_mm=50)` while `liftwell.design` raises a bare `ValueError` (→500).
+- **Doc deviations corrected (empirical):** the spec assumed a four-component `REGISTRY`; the live one has six (adds `combined_footing_screen`, `strap_footing_screen`), so `test_component_list_covers_the_registry` asserts against the registry rather than a hard-coded four. The spec's landing-link and "existing `/design/` test in `test_workflow.py`" assumptions did not apply (link already present; no such test).
+- Ruff: no new violations from these edits (`test_design_routes.py` clean; `app_server.py`/`__init__.py` findings are pre-existing, deferred to W37). Working tree left uncommitted.
+
+## Session update — Func Eccentricity W6 applied (2026-12-14)
+
+- Source: `CODE-JUNCTION/Func Eccentricity.txt` "## Delivery W6 — port `rules/`, and three defects it carries".
+- `src/struds/checks.py` added (verbatim): one `Finding` record with `Sev` (INFO/WARN/ERROR), `demand`/`limit`/`ok`/`fix`, `from_check`, `utilisation`, and the `CodeCheck = Finding` alias so the element designers and the rule engine share one record type.
+- `src/struds/rules/` ported from the frozen `struds-design-automation/` tree: `__init__.py`, `engine.py` (`Report`, `input_hash`, `run`, `write`), `is456.py` (REGISTRY + column/beam/slab/footing rules).
+- **Defect 1 — `input_hash` hashed nothing.** `ir.Base` is `slots=True`, so `getattr(n,"__dict__")` was `None` for every node; the hash covered only the type sequence. Fixed with `_fields(node)` (`dataclasses.asdict` for dataclasses, `vars()` otherwise). Two different buildings now hash differently.
+- **Defect 2 — `foot_sbc` could never fire.** The engine fed it `pu*l*w/1e3` and the rule divided it back to `0.9*SBC`, a tautology. The engine now derives a real service load (`_service_load`: `pu` if present, else `SBC × plan area`) and `foot_sbc` compares true kPa against SBC. When the load is derived it also emits `F106` (WARN) saying the bearing check is not independent.
+- **Defect 3 — `foot_one_way` was dimensionally wrong.** `vu = pu*proj/f.l` is kN·m/m, not kN. Rewritten in the repo's house units (matching `components/eccentric_footing.py`): geometry in metres, pressure in kPa, critical section at `d` from the face. `tau_c(0.15, fck)` replaces the grade-blind `0.28`.
+- Also fixed: `tau_c` string-slicing in `foot_punching` (now `min/max` for `ks` and `tau_c_max` for the cap). `verdict()` now fails on errors under any threshold and promotes warns only when `fail_on=WARN`.
+- `tests/test_rules.py` added (16 tests).
+- **Verify:** `pytest tests/test_rules.py -q` → **16 passed**. Full suite **135 passed / 11 failed** (119 + 16 new). The 11 failures are the same pre-existing `app_server` gaps (`/staad`, `/project`, `/new-project`, `/drafting`, `/calculator/dxf`, attrs `OUT`/`COLLECTIONS`, and `lift_well`'s bare `ValueError`); no new regressions.
+- **Doc deviations corrected (empirical):** the spec block lists 16 test functions but says "Expect 18 passed" — it is 16. The spec's literal `foot_one_way` (free `proj`, l/w in mm while claiming kN) cannot pass the spec's own `test_foot_one_way_scales_with_load`; implemented the dimensionally-correct house form (metres + critical section at `d`) that passes both `foot_one_way` tests. `_service_load`'s fallback is divided by `1e6` (mm→m²) so the spec's stated "F104 passes by construction" holds with the IR's millimetre geometry.
+- Ruff: `checks.py` carries the spec's `UP009` header and `is456.py` carries the ported `E501`s (same deferral as W0–W4; not test files). `test_rules.py` clean. Working tree left uncommitted.
+- Open (from the spec, unchanged): every pre-W6 report hash is now invalid, so a stored `Gate.require` correctly demands a re-check; `F107` fires on every footing until the IR carries `e`/`m`; `tau_c(0.15, fck)` is conservative for one-way shear until `ast_of` support exists.
+- Next per spec: W7, port `explain/` onto the new `Finding`.
+
+## Session update — Func Eccentricity W7–W11 applied (2026-12-14)
+
+- Source: `CODE-JUNCTION/Func Eccentricity.txt` ("Func Eccentricity" delivery log). Applied W7 through W11 to the canonical `src/struds/` tree.
+- **W7 — `explain/` ported onto the new `Finding`.** `src/struds/explain/engine.py` (`Step`, `Explanation`, `explain()`, `SHEETS`) + `src/struds/explain/clauses.py` (clause text); the renderer quotes the clause rather than asserting an opinion.
+- **W8 — resolve pass.** `src/struds/resolve.py` (`resolve_footings`/`resolve`, codes `R101`/`R102`); the rule engine runs resolve by default and `input_hash` now covers the resolved section.
+- **W9 — footings go through `components.eccentric_footing`.** The footing rules call `ef.design(... position=…, outer_overhang_mm=…)`, replacing the old concentric rules.
+- **W10 — rule split.** `foot_design` split into `foot_checks` (all checks, passing included, with `demand`/`limit`) + `foot_design` (warning/error filter); deleted `foot_punching`/`foot_one_way`/`foot_sbc`; promoted `eff_depth`/`cover_of`; added the `_FOOT`/`_ratio`/`_pair` helpers; `explain` footing path now derives from `foot_checks`; numeric `Step.render()`. Tests updated in `test_rules.py`/`test_resolve.py`/`test_explain.py`/`test_foot_design.py`.
+- **W11 — clause index is the single source.** `src/struds/explain/clauses.py` is now `CLAUSES: dict[str, str]` + `AHEAD_OF_RULES` (21 entries: the 19 the rules cite plus `26.5.3.1`/`26.5.3.2`, which only `explain` quotes); `text()` returns `"IS 456 cl. X (not indexed)"` for anything else. New `tools/gen_clauses.py` discovers cited clauses statically (AST) and renders `docs/clauses.md`; `--check` gates CI. New `tests/test_docs.py` (drift + orphan + coverage). `tests/test_clauses.py` trimmed to the prose semantics; `pyproject.toml` gains `addopts = "-q"` and `[tool.struds] clauses_doc`.
+- **Doc deviations corrected (empirical):** W11's `_key` crashed on the `(a)` sub-clause suffix (`int("1(a)")`), so it now sorts by leading digits per part; W11's `discover()` set `code`/`clause` inside the dict loop but registered once outside it, so only the **last** tuple per dict survived (`_FOOT` registered only `F113/38.1`) — restructured to register every tuple, which is what `test_discovery_finds_the_known_rule_sites` asserts.
+- **Verify (W11):** `python -m tools.gen_clauses` → wrote `docs/clauses.md` (18 clauses, 24 rule sites). `pytest tests/test_docs.py tests/test_clauses.py -q` → pass. Full suite `pytest tests -q --ignore=tests/golden` → **194 passed / 11 failed**; the 11 are the same pre-existing `app_server` gaps (`/staad`, `/project`, `/new-project`, `/drafting`, `/calculator/dxf`, attrs `OUT`/`COLLECTIONS`, `lift_well` 500). Ruff clean on `tools/gen_clauses.py`, `explain/clauses.py`, `tests/test_docs.py`, `tests/test_clauses.py`.
+- No `tests/golden` directory exists, so the spec's golden re-run stays moot. No `.github/` CI job exists yet, so the W11 CI-step diff has nothing to attach to (deferred to W34+). Working tree left uncommitted.
+- Next per spec: W12, `--hook` self-healing gate + a `make verify` target.
+
+
+## Session actions — 2026-12-14 (spec phase: footing DXF drafting feature)
+
+- User requested structural feature development; chose **Build a Feature**,
+  **Requirements-first** workflow.
+- Scope selection (user): **Drafting and binder output**, refined to
+  **DXF drafting only** — footing layout plan DXF + per-FG detail sheet DXFs +
+  bar bending schedule (DXF table and CSV). Binder PDF assembly and the open
+  design checks (biaxial section, strap ULS) are explicitly out of scope.
+- Grounding reviewed: `scripts/generate_edge_footing_designs.py` (design
+  record dicts: L/B/D, xp/yp, l/b, straps, ok_all), `rajat_project.py`
+  (support grid map, RAJAT_FIXED.std), `footing_dxf.py` (DXF rectangle
+  extractor for intake), `lift_drafting.py`/`lift_design.py` (ezdxf precedent:
+  R2010, mm units, named layers, ImportError fallback), `design_data.py`.
+- Created spec `.kiro/specs/footing-dxf-drafting/` with `.config.kiro`
+  (requirements-first, feature) and `requirements.md`: 7 requirements — layout
+  plan DXF, boundary-safe pad placement (cover-only projection guard),
+  per-group detail sheets gated on `ok_all` with hold status, bar bending
+  schedule (CSV + DXF), single source of design truth from design records,
+  ezdxf optional-dependency fallback + reproducible outputs, and DXF
+  round-trip verification (10 pads/10 columns, entity counts, report).
+- `validate_spec_format` run twice; heading and user-story format repaired;
+  final validation clean.
+- Note: `readme.md` mirror was missing from the workspace root; recreated
+  alongside this entry. Shell tool returned garbled output this session, so
+  ezdxf presence could not be re-confirmed; requirements mandate the graceful
+  ezdxf-missing fallback (6.1).
+- Next: design.md for the DXF Drafting Module (component layout, layer plan,
+  geometry derivation, BBS computation, property-based round-trip tests).
+
+
+## Session actions — 2026-12-14 (design phase: footing DXF drafting feature)
+
+- User approved moving to the next phase; design.md created for
+  `.kiro/specs/footing-dxf-drafting/`.
+- Prework analysis run: all 25 acceptance criteria classified
+  (9 property-testable, 9 example, 5 edge-case, 1 integration, 2 smoke;
+  count-invariant criteria folded into properties).
+- Design highlights: new root module `footing_drafting.py` mirroring
+  `lift_drafting.py` conventions (ezdxf R2010, mm units, named layers);
+  layout coordinates from `rajat_project.REFERENCE_GRID`
+  (node (i,j) → (i·3810, j·4060) mm); configurable plot envelope with
+  `FRONT_SURPLUS_MM = 2820` (front-side surplus assumption flagged);
+  boundary-projection refusal guard (`BoundaryProjectionError`);
+  detail sheets gated on `ok_all`/`infeasible` with status stamps and BBS
+  HOLD rows; BBS lengths computed from pad geometry + anchorage, never parsed
+  from report text; staged-write → ezdxf round-trip verify → atomic rename so
+  no partially verified output set survives; ezdxf ImportError fallback in
+  the generator (lift_design precedent); writers take explicit paths for
+  temp-dir testing.
+- Correctness properties (Hypothesis, ≥100 examples each) written as
+  Property 1–9: layout round-trip counts, placement equivalence, strap
+  mapping invariant, cover-only boundary projection, plot containment, BBS
+  coverage exactness, BBS length equivalence, sourcing metamorphism,
+  idempotent regeneration — each mapped to requirement numbers.
+- Testing strategy: example tests on the real RAJAT record set, edge-case
+  tests (projection refusal, hold gating, missing field, ezdxf absence,
+  corrupt staged DXF), generator integration test, filesystem smoke check.
+- `validate_spec_format` clean for design.md after property-heading fix.
+- Next phase: tasks.md (implementation-only checklist with requirement
+  traceability and task dependency graph), then implementation.
+
+
+## Session actions — 2026-12-14 (tasks phase: footing DXF drafting feature)
+
+- tasks.md created for `.kiro/specs/footing-dxf-drafting/`.
+- 8 implementation milestones / 36 leaf tasks across 8 dependency waves:
+  Wave 0: module skeleton (constants, dataclasses, exceptions).
+  Wave 1: validation + geometry helpers (collect_records, envelope_mm,
+    pad_geometry, bar_length_mm, bar_items) + FG-to-node mapping.
+  Wave 2: four DXF writers (layout plan, detail sheet, BBS CSV, BBS DXF).
+  Wave 3: verify_outputs + generate_all orchestrator.
+  Wave 4: generator integration hook.
+  Wave 5: example/edge-case tests + Hypothesis strategy.
+  Wave 6: nine property-based tests (Properties 1–9).
+  Wave 7: checkpoint — full pytest run + end-to-end generator run.
+- Optional task 8.3 (ezdxf install) marked with *.
+- validate_spec_format clean on first attempt.
+- Session log mirrors refreshed.
+- Next: start the strap beam ULS verification spec (new feature spec covering
+  the open design item that the detail-sheet status stamp currently flags).
+
+
+## Session actions — 2026-12-14 (requirements phase: strap beam ULS verification)
+
+- New spec `.kiro/specs/strap-beam-uls/` created (requirements-first, feature).
+- Grounding: reviewed existing `strap_design()` in generate_edge_footing_designs.py
+  (balanced-moment flexure sizing, conservative Vu, T20 main top steel, T8 stirrups;
+  `long_span`/`over` flags present but not formal PASS/FAIL), and the current
+  `STRAP_BEAM_DESIGN.html` (10 straps, all marked OK with no per-check breakdown).
+- Open items addressed: proper Ast_req vs Ast_prov flexure check (IS 456 Annex G-1.1),
+  min-steel check (Cl 26.5.1), stirrup shear check (TV vs TC + spacing limits Cl
+  26.5.1.6), development/anchorage length at each pad face (Cl 26.2.1 + hook option
+  Cl 26.2.2), span-depth ratio check (Cl 23.2 + Mt modification factor), torsion
+  flag for spans > 6 m (Cl 41, flag only, not calc), and 100 mm void note.
+- requirements.md: 8 requirements, clean validation on first attempt.
+- Next: design.md for the Strap Verification Module.
+
+
+## Session actions — 2026-12-14 (design + tasks phase: strap beam ULS verification)
+
+- design.md and tasks.md created for `.kiro/specs/strap-beam-uls/`.
+- Design: pure `strap_check(sd, D_pad_near_m, D_pad_far_m)` function consuming
+  `strap_design()` output; Mt lookup table; staged HTML/CSV writes; five formal
+  checks (flexure+min-steel, shear, anchorage with hook option, span-depth);
+  torsion flag + void warning as review items not in ok_all; SKIP on missing input;
+  per-strap error caught by generator with failed_ids summary.
+- 7 correctness properties (Hypothesis ≥100 each): Ast_req equivalence,
+  min-steel monotonicity, shear demand monotonicity, development-length
+  arithmetic, l/d monotonicity, torsion-flag isolation, ok_all conjunction.
+- Tasks: 7 milestones / 32 leaf tasks across 8 dependency waves.
+- Both design.md and tasks.md validated clean on first attempt.
+- Both spec files are ready to run:
+  footing-dxf-drafting: requirements + design + tasks (DXF drafting module)
+  strap-beam-uls: requirements + design + tasks (strap ULS checks)
+
+## New Project upload route
+
+- Reconnected the root Flask New Project page and workbook POST endpoint to the existing STAAD draft exporter. The route limits workbook size and returns validation errors to the preview.
+
+
+## Tutorial 16 native verification — 2026-12-14
+
+- Isolated STRUDS run completed SpaceFrame analysis and refreshed RAJAT.ESR. RCC design stopped at native Excel ODBC driver load error 126. Strap drawing exports remain unverified.
+- Added logging for a fresh MOD3.ERR. The five targeted desktop tests passed. The broad workflow test file also reported five app-route failures outside the native runner change.
+
+## Func Eccentricity patch integration
+
+- Reconciled Table 19 values, validated iteration limits, and restored component, drawing and STAAD routes. The source is a multi-stage implementation series and is not fully applied. No construction output was regenerated.

@@ -8,6 +8,7 @@ through the Lark grammar, prints any warnings/errors, and cross-checks
 that every COLUMN mark in the fixture matches a key in GROUPS.
 Hard errors abort with sys.exit(1); warnings print to stderr only.
 """
+import importlib.util
 import math
 import sys
 from pathlib import Path
@@ -163,6 +164,46 @@ def _design_column(Pu_kN, b_mm, l_mm, fck=25, fy=415, label=""):
 
 
 # ---------------------------------------------------------------------------
+# Per-floor column loads — STRUDS-verified values via per_floor_loads.py
+# (replaces the earlier hard-coded 0.60 GF/FF factor). Loads lazily from
+# struds-design-automation/src/struds/design/per_floor_loads.py so the root
+# package ('struds' from ./src) and the automation package never clash.
+# ---------------------------------------------------------------------------
+_PER_FLOOR_PATHS = [
+    Path(__file__).parent / 'struds-design-automation' / 'src' / 'struds' /
+        'design' / 'per_floor_loads.py',
+    Path(__file__).parent / 'src' / 'struds' / 'design' / 'per_floor_loads.py',
+]
+
+
+def _load_floor_loads():
+    """Return (per-floor load table dict, source note). Never raises."""
+    for p in _PER_FLOOR_PATHS:
+        try:
+            if not p.is_file():
+                continue
+            spec = importlib.util.spec_from_file_location(
+                'rajat_per_floor_loads', p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod.floor_loads_for_rajat(), str(p)
+        except Exception as e:                       # missing deps, bad path
+            print(f"[design_data] per_floor_loads load failed ({e}) — "
+                  f"falling back to verified constants", file=sys.stderr)
+            break
+    return None, "embedded fallback"
+
+
+_FLOOR_LOADS, _FLOOR_LOADS_SRC = _load_floor_loads()
+LOAD_BASIS_NOTE = (
+    "GF/FF column Pu from STRUDS-verified values (per_floor_loads.py, "
+    "RAJATFDR.html schedule) — NOT a 60/40 percentage estimate. "
+    "FF carried at the verified group total Pu as a conservative bound "
+    "until RAJAT_FIXED.ANL gives true per-floor reactions."
+)
+
+
+# ---------------------------------------------------------------------------
 # Column groups — rationalised sections + loads
 # STRUDS Pu values from AGENTS.md (kN)
 # ---------------------------------------------------------------------------
@@ -190,8 +231,15 @@ GROUPS = {}
 for grp_id, g in _GROUP_DEF.items():
     b = g["rat_b"]
     l = g["rat_l"]
-    Pu_GF = g["Pu_GF_kN"]
-    Pu_FF = 0.60 * Pu_GF
+    fl = (_FLOOR_LOADS or {}).get("groups", {}).get(grp_id) if _FLOOR_LOADS else None
+    if fl is not None:
+        Pu_GF = fl["Pu_kN"]
+        # FF: carried at the verified group total Pu (conservative bound) —
+        # no percentage split is applied anywhere.
+        Pu_FF = fl["Pu_kN"]
+    else:
+        Pu_GF = g["Pu_GF_kN"]
+        Pu_FF = g["Pu_GF_kN"]   # conservative until .ANL per-floor reactions
 
     gf = _design_column(Pu_GF, b, l, fck=25, fy=415, label=f"Group {grp_id} GF")
     ff = _design_column(Pu_FF, b, l, fck=25, fy=415, label=f"Group {grp_id} FF")
@@ -414,6 +462,8 @@ DESIGN_DATA = {
     "FOOTING_CHECKS": FOOTING_CHECKS,
     "BEAMS": BEAMS,
     "SLAB": SLAB,
+    "LOAD_BASIS_NOTE": LOAD_BASIS_NOTE,
+    "FLOOR_LOADS_SOURCE": _FLOOR_LOADS_SRC,
 }
 
 
@@ -421,7 +471,10 @@ DESIGN_DATA = {
 # Standalone summary
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    print(f"\n{'='*72}")
+    print(f"{'='*72}")
+    print(f"  Load basis: {LOAD_BASIS_NOTE}")
+    print(f"  Source module: {_FLOOR_LOADS_SRC}")
+    print(f"{'='*72}")
     print(f"  RAJAT VILLA — Rationalised Column Design Summary  (IS 456 Cl 39.3)")
     print(f"  Concrete M25 / Steel Fe415")
     print(f"{'='*72}")

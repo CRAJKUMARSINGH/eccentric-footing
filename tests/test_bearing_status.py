@@ -21,7 +21,18 @@ def test_resultant_off_the_edge_carries_qmax():
 
 
 def test_solver_stall_carries_qmax(monkeypatch):
-    monkeypatch.setattr(ef, "_solve3", lambda m, r: None)
+    from struds.components import contact
+    # Simulate a stalled solver by having build_pressure return a withheld model.
+    orig = contact.build_pressure
+
+    def stalled(*args, **kwargs):
+        m = orig(*args, **kwargs)
+        # Force the unconverged reason path.
+        object.__setattr__(m, 'status', 'withheld')
+        object.__setattr__(m, 'reason', 'unconverged')
+        return m
+
+    monkeypatch.setattr(contact, "build_pressure", stalled)
     out = ef.bearing_pressure(800.0, 2.0, 2.0, ex=0.20, ey=0.20)
     assert out["status"] == "pressure_solver_did_not_converge"
     assert out["qmax"] == 0.0
@@ -36,7 +47,7 @@ def test_every_status_has_the_same_keys(status):
 
 
 def test_design_survives_an_off_edge_resultant():
-    out = ef.design(500.0, My_kNm=900.0, **PAD, net_sbc_kpa=250.0)
+    out = ef.design(500.0, My_kNm=900.0, **PAD, net_sbc_kpa=250.0, iterate=False)
     assert out["feasible"] is False
     assert out["governing"] == "bearing_ok"
     assert out["infeasible_reason"]
@@ -44,8 +55,17 @@ def test_design_survives_an_off_edge_resultant():
 
 
 def test_design_survives_a_solver_stall(monkeypatch):
-    monkeypatch.setattr(ef, "_solve3", lambda m, r: None)
-    out = ef.design(500.0, My_kNm=250.0, **PAD, net_sbc_kpa=250.0)
+    from struds.components import contact
+    orig = contact.build_pressure
+
+    def stalled(*args, **kwargs):
+        m = orig(*args, **kwargs)
+        object.__setattr__(m, 'status', 'withheld')
+        object.__setattr__(m, 'reason', 'unconverged')
+        return m
+
+    monkeypatch.setattr(contact, "build_pressure", stalled)
+    out = ef.design(500.0, My_kNm=250.0, **PAD, net_sbc_kpa=250.0, iterate=False)
     assert out["feasible"] is False
     assert out["loads"]["mode"] == "pressure_solver_did_not_converge"
 
@@ -72,7 +92,7 @@ def test_zero_sbc_raises():
 
 
 def test_governing_is_none_when_feasible():
-    out = ef.design(400.0, **PAD, net_sbc_kpa=250.0)
+    out = ef.design(400.0, **PAD, net_sbc_kpa=250.0, iterate=False)
     assert out["feasible"] is True
     assert out["governing"] is None
     assert out["infeasible_reason"] is None

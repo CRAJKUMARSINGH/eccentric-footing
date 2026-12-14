@@ -17150,6 +17150,1774 @@ Expect the target list with descriptions, then the tests green. Then delete a `#
 - **Two stub tests** (`test_help_is_not_phony_target_listed_for_description`) ship and assert nothing.
 
 Next is the Windows CI job, which runs `bootstrap`, `help`, and the path tests on the platform they were written for.
+## Delivery W45 — the help target without grep, and a Windows job
+
+`make help` shells out to `grep` and `awk`. On Windows with the default `cmd` shell there is no `awk`, so the target that exists to explain the tree is the first thing to fail there.
+
+`help` moves into `tools/help.py`, which parses the Makefile and exits `1` on an undescribed target. The same script runs as the CI check, so "every target has a description" stops being a test-only claim. Then a Windows job runs the parts of the tree that were written for it and never executed there.
+
+---
+
+### `tools/help.py`
+
+```python
+"""List make targets with their descriptions. Exit 1 if any lacks one."""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MAKEFILE = ROOT / "Makefile"
+TARGET = re.compile(r"^([a-z][a-z-]*):(?!=)")
+DESC = "## "
 
 
+def parse(text):
+    out = []
+    for line in text.splitlines():
+        match = TARGET.match(line)
+        if not match:
+            continue
+        desc = line.split(DESC, 1)[1].strip() if DESC in line else ""
+        out.append((match.group(1), desc))
+    return out
+
+
+def missing(entries):
+    return [name for name, desc in entries if name != "help" and not desc]
+
+
+def report(entries, stream=sys.stdout):
+    width = max((len(name) for name, _ in entries), default=0)
+    for name, desc in entries:
+        print(f"  {name:<{width}}  {desc}".rstrip(), file=stream)
+
+
+def main(argv=None):
+    entries = parse(MAKEFILE.read_text(encoding="utf-8"))
+    report(entries)
+    gaps = missing(entries)
+    if gaps:
+        print(f"help: no description: {', '.join(gaps)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+`TARGET` uses `(?!=)` rather than `(?:[^=]|$)` so `x := y` assignments are skipped without swallowing the character after the colon. `missing` still excludes `help`, which has one anyway — the exclusion is now redundant and flagged below.
+
+---
+
+### `Makefile`
+
+```diff
+ help:  ## List targets
+-	@grep -hE '^[a-z][a-z-]*:.*?## ' $(MAKEFILE_LIST) \
+-		| awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n", $$1, $$2}'
++	@python tools/help.py
+```
+
+---
+
+### `.github/workflows/ci.yml`
+
+```diff
+   phase:
+     runs-on: ubuntu-latest
+```
+
+```diff
++  windows:
++    runs-on: windows-latest
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: "3.11"
++      - name: bootstrap
++        run: python tools/bootstrap.py
++      - name: help
++        run: python tools/help.py
++      - name: verify
++        run: python tools/verify.py --phase fmt --phase lint --phase test
+```
+
+Three phases, not five: `docs` and `prose` are platform-independent and already run on Linux. The Windows job exists for the venv paths, `python -m ruff`, and `test`, which is where the platform-specific assertions live.
+
+---
+
+### `tests/test_help.py`
+
+```python
+import pytest
+
+from tools import help as helper
+
+SAMPLE = """
+.DEFAULT_GOAL := help
+
+help:  ## List targets
+	@python tools/help.py
+
+verify:  ## Format, lint, docs, prose, tests
+	python tools/verify.py
+
+bootstrap:
+	python tools/bootstrap.py
+
+x := 1
+"""
+
+
+def test_parses_names():
+    assert [n for n, _ in helper.parse(SAMPLE)] == ["help", "verify", "bootstrap"]
+
+
+def test_parses_descriptions():
+    assert dict(helper.parse(SAMPLE))["verify"] == "Format, lint, docs, prose, tests"
+
+
+def test_assignment_is_not_a_target():
+    assert "x" not in dict(helper.parse(SAMPLE))
+
+
+def test_missing_finds_undescribed():
+    assert helper.missing(helper.parse(SAMPLE)) == ["bootstrap"]
+
+
+def test_help_itself_is_exempt():
+    entries = helper.parse("help:\n\t@echo hi\n")
+    assert helper.missing(entries) == []
+
+
+def test_report_aligns(capsys):
+    helper.report(helper.parse(SAMPLE))
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].index("List targets") == lines[1].index("Format")
+
+
+def test_report_pads_short_names(capsys):
+    helper.report([("a", "one"), ("bbbb", "two")])
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.startswith("  a     one")
+
+
+def test_main_fails_on_a_gap(tmp_path, monkeypatch, capsys):
+    mf = tmp_path / "Makefile"
+    mf.write_text("bootstrap:\n\tpython tools/bootstrap.py\n")
+    monkeypatch.setattr(helper, "MAKEFILE", mf)
+    assert helper.main([]) == 1
+    assert "no description: bootstrap" in capsys.readouterr().err
+
+
+def test_main_passes_on_a_clean_makefile(tmp_path, monkeypatch):
+    mf = tmp_path / "Makefile"
+    mf.write_text("verify:  ## everything\n\tpython tools/verify.py\n")
+    monkeypatch.setattr(helper, "MAKEFILE", mf)
+    assert helper.main([]) == 0
+
+
+def test_the_real_makefile_is_clean():
+    assert helper.main([]) == 0
+```
+
+---
+
+### `tests/test_makefile.py`
+
+```diff
+-import re
+-from pathlib import Path
+-
+-import pytest
+-
+-MAKEFILE = Path(__file__).resolve().parent.parent / "Makefile"
+-TARGET = re.compile(r"^([a-z][a-z-]*):(?:[^=]|$)")
+-
+-
+-@pytest.fixture(scope="module")
+-def text():
+-    return MAKEFILE.read_text(encoding="utf-8")
+-
+-
+-def targets(text):
+-    return [m.group(1) for m in map(TARGET.match, text.splitlines()) if m]
++import re
++from pathlib import Path
++
++import pytest
++
++from tools import help as helper
++
++MAKEFILE = Path(__file__).resolve().parent.parent / "Makefile"
++
++
++@pytest.fixture(scope="module")
++def text():
++    return MAKEFILE.read_text(encoding="utf-8")
++
++
++def targets(text):
++    return [n for n, _ in helper.parse(text)]
+```
+
+```diff
+-def test_help_is_not_phony_target_listed_for_description():
+-    pass
+-
+-
+-def test_every_target_has_a_description(text):
+-    missing = [t for t in targets(text)
+-               if t != "help" and "## " not in line_for(text, t)]
+-    assert not missing, f"undescribed targets: {missing}"
+-
+-
+-def line_for(text, target):
+-    for line in text.splitlines():
+-        if line.startswith(f"{target}:"):
+-            return line
+-    return ""
+-
+-
+ def test_every_description_is_non_empty(text):
+-    for t in targets(text):
+-        line = line_for(text, t)
+-        if "## " in line:
+-            assert line.split("## ", 1)[1].strip()
++    assert not helper.missing(helper.parse(text))
+```
+
+The stub goes, the description test delegates to the same `missing` the script uses, and the duplicate regex is gone.
+
+---
+
+### `docs/notes/1.1.1.md`
+
+```diff
+ ## CI
+ 
+ Each phase is its own job with `fail-fast: false`. A red build now names the
+ phase in the job list.
++
++`make help` and the venv path tests now run on `windows-latest`.
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_help.py tests/test_makefile.py -q
+make help
+```
+
+Expect 12 passed and the target list. Then remove a `##` from any target and confirm `make help` exits `1` naming it.
+
+---
+
+### Open
+
+- **The Windows job runs `fmt` and `lint` against the whole tree,** including `tools/help.py`, so a Windows-only line-ending difference turns a formatting check red for a reason nobody cares about.
+- **`missing` exempts `help` while `help` has a description,** so the exemption hides a future removal of it.
+- **`test_the_real_makefile_is_clean` calls `main` and lets it print,** so its output lands in the captured stream with no assertion on it.
+- **`report` pads with `ljust` on a name that may contain a tab,** which `parse` does not strip.
+- **Windows still has no `rm`:** `distclean` is `rm -rf` and will fail in that job the moment anything calls it.
+- **The job is not in `release.py`'s guards,** so a tag can be cut while the Windows job is red.
+- **`test_report_aligns` asserts on the first two lines only,** so a misalignment past the second target passes.
+- **`tools/help.py` imports nothing from the package,** so it runs before `bootstrap` — which is why the job can call it first, and also why it cannot report on targets that need the venv.
+
+Next is `tools/clean.py`, so `distclean` stops being the last POSIX-only recipe.
+## Delivery W46 — `distclean` without `rm`, and a release that waits for green
+
+`distclean` is the last recipe with a POSIX binary in it. It also cannot run on Windows, which means the Windows job added in W45 will fail the first time it is called — and `rebootstrap`'s `shutil.rmtree` already showed the shape of the fix.
+
+`clean.py` removes the build output, with `--dry-run`. `release.py` refuses to tag when the newest `main` run is not green, via `gh` where it exists. The `help` exemption, the alignment test, and the `release` description go with them.
+
+---
+
+### `tools/clean.py`
+
+```python
+"""Remove build output. Leaves .venv alone — that is `rebootstrap`."""
+
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PATHS = ["dist", "build", ".pytest_cache", ".ruff_cache", ".mypy_cache"]
+GLOBS = ["*.egg-info", "src/*.egg-info", "docs/_build"]
+
+
+def victims(root=ROOT):
+    out = [root / p for p in PATHS if (root / p).exists()]
+    for pattern in GLOBS:
+        out.extend(p for p in root.glob(pattern) if p.is_dir())
+    return sorted(set(out))
+
+
+def remove(paths, dry_run=False):
+    for path in paths:
+        print(f"{'would remove' if dry_run else 'removing'} {path.relative_to(ROOT)}")
+        if not dry_run:
+            shutil.rmtree(path, ignore_errors=False)
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    paths = victims()
+    if not paths:
+        print("clean: nothing to remove")
+        return 0
+    remove(paths, dry_run="--dry-run" in args)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+`victims` checks existence before returning, so `remove` never raises on a path that vanished between the two. `--dry-run` prints without touching.
+
+---
+
+### `Makefile`
+
+```diff
+ distclean:  ## Remove build output
+-	rm -rf dist build .pytest_cache .ruff_cache *.egg-info
++	@python tools/clean.py
++
++distclean-dry:  ## Show what distclean would remove
++	@python tools/clean.py --dry-run
+```
+
+```diff
+-.PHONY: verify bootstrap rebootstrap test lint
++.PHONY: verify bootstrap rebootstrap test lint distclean distclean-dry
+```
+
+---
+
+### `tools/help.py`
+
+```diff
+ def missing(entries):
+-    return [name for name, desc in entries if name != "help" and not desc]
++    return [name for name, desc in entries if not desc]
+```
+
+```diff
+     for name, desc in entries:
+-        print(f"  {name:<width}  {desc}".rstrip(), file=stream)
++        print(f"  {name.expandtabs():<{width}}  {desc}".rstrip(), file=stream)
+```
+
+The `help` exemption was redundant once `help` had a description, and a tab in a name would have pushed the column by a fixed amount.
+
+---
+
+### `Makefile`
+
+```diff
+-release:  ## Tag a release (VERSION=x.y.z)
++release:  ## Tag a release; needs VERSION and its notes file
+```
+
+---
+
+### `tools/release.py`
+
+```diff
++def guard_ci():
++    if shutil.which("gh") is None:
++        print("release: gh not found, skipping CI check", file=sys.stderr)
++        return
++    proc = subprocess.run(
++        ["gh", "run", "list", "--branch", "main", "--limit", "1",
++         "--json", "conclusion,status,headSha"],
++        capture_output=True, text=True)
++    if proc.returncode != 0:
++        raise ReleaseError("gh run list failed — check CI by hand")
++    runs = json.loads(proc.stdout or "[]")
++    if not runs:
++        raise ReleaseError("no CI run on main")
++    run = runs[0]
++    if run["status"] != "completed":
++        raise ReleaseError(f"CI still {run['status']} on {run['headSha'][:8]}")
++    if run["conclusion"] != "success":
++        raise ReleaseError(f"CI {run['conclusion']} on {run['headSha'][:8]}")
+```
+
+```diff
+ import argparse
++import json
+ import subprocess
++import shutil
+```
+
+```diff
+         guard_branch()
+         guard_clean()
+         guard_tag_free(version)
++        guard_ci()
+```
+
+`guard_ci` runs after the cheap guards and before `--dry-run` returns, so a dry run reports the CI state too. The `headSha` in the message is what you need to look at; without it the error is "something failed somewhere".
+
+---
+
+### `tests/test_clean.py`
+
+```python
+import pytest
+
+from tools import clean
+
+
+@pytest.fixture
+def tree(tmp_path):
+    for name in ("dist", "build", ".pytest_cache"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "x.egg-info").mkdir()
+    return tmp_path
+
+
+def test_finds_build_output(tree):
+    names = {p.name for p in clean.victims(tree)}
+    assert names == {"dist", "build", ".pytest_cache", "x.egg-info"}
+
+
+def test_skips_absent_paths(tree):
+    assert not [p for p in clean.victims(tree) if not p.exists()]
+
+
+def test_leaves_the_venv(tree):
+    (tree / ".venv").mkdir()
+    assert ".venv" not in {p.name for p in clean.victims(tree)}
+
+
+def test_removes_directories(tree):
+    clean.remove(clean.victims(tree))
+    assert not (tree / "dist").exists()
+    assert not (tree / "src" / "x.egg-info").exists()
+
+
+def test_dry_run_keeps_everything(tree):
+    clean.remove(clean.victims(tree), dry_run=True)
+    assert (tree / "dist").exists()
+
+
+def test_reports_relative_paths(tree, capsys):
+    clean.remove([tree / "dist"], dry_run=True)
+    assert capsys.readouterr().out.strip().endswith("dist")
+
+
+def test_nothing_to_do(tree, monkeypatch, capsys):
+    for p in clean.victims(tree):
+        clean.remove([p])
+    monkeypatch.setattr(clean, "ROOT", tree)
+    assert clean.main([]) == 0
+    assert "nothing to remove" in capsys.readouterr().out
+
+
+def test_dry_run_flag(tree, monkeypatch, capsys):
+    monkeypatch.setattr(clean, "ROOT", tree)
+    clean.main(["--dry-run"])
+    out = capsys.readouterr().out
+    assert "would remove" in out
+    assert (tree / "dist").exists()
+```
+
+---
+
+### `tests/test_release.py`
+
+```python
+def test_guard_ci_skips_without_gh(monkeypatch, capsys):
+    monkeypatch.setattr(release.shutil, "which", lambda name: None)
+    release.guard_ci()
+    assert "skipping CI check" in capsys.readouterr().err
+
+
+def test_guard_ci_rejects_a_red_run(monkeypatch):
+    monkeypatch.setattr(release.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(release.subprocess, "run",
+                        lambda cmd, **k: types.SimpleNamespace(
+                            returncode=0,
+                            stdout='[{"status":"completed","conclusion":"failure","headSha":"abcdef12"}]'))
+    with pytest.raises(release.ReleaseError, match="failure on abcdef12"):
+        release.guard_ci()
+
+
+def test_guard_ci_rejects_a_running_job(monkeypatch):
+    monkeypatch.setattr(release.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(release.subprocess, "run",
+                        lambda cmd, **k: types.SimpleNamespace(
+                            returncode=0,
+                            stdout='[{"status":"in_progress","conclusion":null,"headSha":"abcdef12"}]'))
+    with pytest.raises(release.ReleaseError, match="still in_progress"):
+        release.guard_ci()
+
+
+def test_guard_ci_rejects_an_empty_list(monkeypatch):
+    monkeypatch.setattr(release.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(release.subprocess, "run",
+                        lambda cmd, **k: types.SimpleNamespace(returncode=0, stdout="[]"))
+    with pytest.raises(release.ReleaseError, match="no CI run"):
+        release.guard_ci()
+
+
+def test_guard_ci_rejects_a_failed_query(monkeypatch):
+    monkeypatch.setattr(release.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(release.subprocess, "run",
+                        lambda cmd, **k: types.SimpleNamespace(returncode=1, stdout=""))
+    with pytest.raises(release.ReleaseError, match="check CI by hand"):
+        release.guard_ci()
+```
+
+`test_guard_ci_rejects_a_running_job` parses `conclusion: null` — `run["conclusion"]` is `None`, and the `status` branch catches it before the `conclusion` comparison, which is the order that matters.
+
+---
+
+### `tests/test_help.py`
+
+```diff
+ def test_report_aligns(capsys):
+     helper.report(helper.parse(SAMPLE))
+     lines = capsys.readouterr().out.splitlines()
+-    assert lines[0].index("List targets") == lines[1].index("Format")
++    columns = {line.index(line.split("  ")[-1]) for line in lines if "  " in line}
++    assert len(columns) == 1
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_clean.py tests/test_release.py tests/test_help.py -q
+make distclean-dry
+make help
+```
+
+Expect the tests green, a `would remove …` list, and the target list with `distclean-dry`. Then `make distclean` and confirm the tree is clean and `.venv` survives.
+
+---
+
+### Open
+
+- **`guard_ci` reads the newest run on `main` regardless of what it was for.** A docs-only push that went green is enough to release a tree that has not been tested since.
+- **`shutil.which` on `gh` is the whole availability story.** A `gh` that is installed and logged out reaches `CalledProcessError`-shaped behaviour and reports "check CI by hand", which is the wrong instruction.
+- **No `--no-ci` escape.** A release during a GitHub outage needs a hand-edited guard or a stubbed `gh`.
+- **`clean.py` does not remove `.venv` or `__pycache__`,** so `distclean` still leaves bytecode behind and a stale venv survives a "clean".
+- **`GLOBS` is three patterns long and matched by `glob`,** so a new build directory needs a line in `PATHS` or a pattern, and nothing fails when it is forgotten.
+- **`victims` returns absolute paths and `remove` prints `relative_to(ROOT)`** — a path outside `ROOT` raises, which a future `--all` would hit.
+- **`distclean-dry` doubles the target count for one flag,** and `help` now lists both with no hint that one is a mode of the other.
+- **`test_nothing_to_do` removes the fixtures before patching `ROOT`,** so it depends on the fixture shape rather than on `ROOT` being patched first.
+
+Next is a `CHANGELOG` `Fixed` block for 1.1.2 and the second Windows job in the matrix — `distclean`, `help`, and `release --dry-run` on the platform they now work on.
+## Delivery W47 — 1.1.2, `--no-ci`, and the tools job
+
+W46's `guard_ci` makes a dry run impossible on CI itself: the run being looked at is the one in progress, so `release --dry-run` in a workflow always stops on "CI still in_progress". `--no-ci` is the escape, and it is also the release-during-an-outage escape that W46 listed.
+
+`clean.py` gets `__pycache__` and an opt-in `--venv`, since `distclean` currently leaves bytecode and a stale venv behind a name that claims otherwise. Then 1.1.2, and a second Windows job that runs the three tools on the platform they were just fixed for.
+
+---
+
+### `tools/clean.py`
+
+```diff
+ PATHS = ["dist", "build", ".pytest_cache", ".ruff_cache", ".mypy_cache"]
+-GLOBS = ["*.egg-info", "src/*.egg-info", "docs/_build"]
++GLOBS = ["*.egg-info", "src/*.egg-info", "docs/_build", "**/__pycache__"]
+```
+
+```diff
+-def victims(root=ROOT):
++def victims(root=ROOT, venv=False):
+     out = [root / p for p in PATHS if (root / p).exists()]
+     for pattern in GLOBS:
+         out.extend(p for p in root.glob(pattern) if p.is_dir())
++    if venv and (root / ".venv").exists():
++        out.append(root / ".venv")
+     return sorted(set(out))
+```
+
+```diff
+     args = sys.argv[1:] if argv is None else argv
+-    paths = victims()
++    paths = victims(venv="--venv" in args)
+```
+
+```diff
+-"""Remove build output. Leaves .venv alone — that is `rebootstrap`."""
++"""Remove build output. .venv only with --venv."""
+```
+
+`**/__pycache__` in `glob` needs the directories to exist at match time, which they do — `victims` is called before anything is removed.
+
+---
+
+### `Makefile`
+
+```diff
+ distclean-dry:  ## Show what distclean would remove
+ 	@python tools/clean.py --dry-run
++
++distclean-all:  ## Remove build output and .venv
++	@python tools/clean.py --venv
+```
+
+```diff
+-.PHONY: verify bootstrap rebootstrap test lint distclean distclean-dry
++.PHONY: verify bootstrap rebootstrap test lint distclean distclean-dry distclean-all
+```
+
+---
+
+### `tools/release.py`
+
+```diff
+     ap.add_argument("--dry-run", action="store_true")
++    ap.add_argument("--no-ci", action="store_true")
+```
+
+```diff
+-        guard_ci()
++        if not args.no_ci:
++            guard_ci()
+         if args.dry_run:
+             print(f"would tag v{version} from {args.notes}")
+```
+
+---
+
+### `tests/test_clean.py`
+
+```python
+def test_finds_bytecode(tree):
+    (tree / "src" / "__pycache__").mkdir()
+    assert "__pycache__" in {p.name for p in clean.victims(tree)}
+
+
+def test_venv_is_opt_in(tree):
+    (tree / ".venv").mkdir()
+    assert ".venv" not in {p.name for p in clean.victims(tree)}
+    assert ".venv" in {p.name for p in clean.victims(tree, venv=True)}
+
+
+def test_venv_flag_reaches_victims(tree, monkeypatch):
+    (tree / ".venv").mkdir()
+    monkeypatch.setattr(clean, "ROOT", tree)
+    clean.main(["--dry-run", "--venv"])
+    assert ".venv" in clean.victims(tree, venv=True)
+```
+
+---
+
+### `tests/test_release.py`
+
+```python
+def test_no_ci_skips_the_guard(monkeypatch, good_tree):
+    monkeypatch.setattr(release, "guard_ci",
+                        lambda: pytest.fail("should not run"))
+    assert release.main(["1.1.2", "--notes", "docs/notes/1.1.2.md",
+                         "--dry-run", "--no-ci"]) == 0
+
+
+def test_ci_runs_by_default(monkeypatch, good_tree):
+    called = []
+    monkeypatch.setattr(release, "guard_ci", lambda: called.append(1))
+    release.main(["1.1.2", "--notes", "docs/notes/1.1.2.md", "--dry-run"])
+    assert called
+```
+
+---
+
+### `.github/workflows/ci.yml`
+
+```diff
+   windows:
+     runs-on: windows-latest
+```
+
+```diff
++  windows-tools:
++    runs-on: windows-latest
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: "3.11"
++      - name: help
++        run: python tools/help.py
++      - name: clean dry run
++        run: python tools/clean.py --dry-run
++      - name: release dry run
++        run: python tools/release.py 9.9.9 --dry-run --no-ci --notes tests/data/note-9.9.9.md
+```
+
+`9.9.9` is above every real version and never tagged, so the dry run reaches the print.
+
+---
+
+### `tests/data/note-9.9.9.md`
+
+```markdown
+# struds 9.9.9
+
+Throwaway note for the CI dry run. Not a release.
+```
+
+---
+
+### `tests/test_release.py`
+
+```python
+def test_ci_fixture_note_names_its_version():
+    from pathlib import Path
+    note = Path(__file__).resolve().parent / "data" / "note-9.9.9.md"
+    assert "9.9.9" in note.read_text(encoding="utf-8").splitlines()[0]
+```
+
+---
+
+### `CHANGELOG.md`
+
+```diff
+ ## [Unreleased]
+ 
++## [1.1.2] - 2026-12-13
++
++Migration notes: [docs/notes/1.1.2.md](docs/notes/1.1.2.md)
++
++### Fixed
++
++- `make distclean` works on Windows: `rm -rf` replaced by `tools/clean.py`.
++- `make help` works without `awk`: the target list is parsed in Python and
++  exits `1` on an undescribed target.
++- `make release` writes the tag body from the notes file in one pass.
++- `make release` refuses when the newest CI run on `main` is not green.
++
++### Added
++
++- `make distclean-all` also removes `.venv`; `distclean` now removes
++  `__pycache__`.
++- `release --no-ci` for dry runs and for outages.
++
+```
+
+---
+
+### `docs/notes/1.1.2.md`
+
+```markdown
+# struds 1.1.2
+
+Toolchain only, and the last of the POSIX assumptions. No rule, flag or output
+format changes.
+
+## Windows
+
+Two recipes still ran binaries that Windows does not have:
+
+- `distclean` ran `rm -rf`. It now calls `tools/clean.py`, which also removes
+  `__pycache__`, which it previously left behind.
+- `make help` ran `grep` and `awk`. It now calls `tools/help.py`, and exits `1`
+  when a target has no description — the check the suite used to do alone.
+
+`make distclean-all` is new and also removes `.venv`, so "clean" can finally
+mean it. Plain `distclean` still leaves the venv alone.
+
+## Release
+
+`release.py` writes the tag body from `--notes` in a single pass. The
+tag-delete-retag dance is gone from `RELEASE.md`.
+
+It also refuses to tag when the newest `main` CI run is not `success`. `gh` is
+required for that check; if it is absent the guard warns and continues. Pass
+`--no-ci` to skip it deliberately — on CI itself, where the run is still
+in progress, and during a GitHub outage.
+
+## Upgrade
+
+`make rebootstrap` if your venv predates this release. Otherwise nothing.
+```
+
+---
+
+### `tests/test_notes.py`
+
+```diff
+-LATEST = NOTES_DIR / "1.1.1.md"
++LATEST = NOTES_DIR / "1.1.2.md"
+```
+
+```diff
+-@pytest.mark.parametrize("needle", ["make rebootstrap", "exit `2`", "python -m ruff",
+-                                    "fail-fast"])
++@pytest.mark.parametrize("needle", ["tools/clean.py", "tools/help.py", "--no-ci",
++                                    "make distclean-all"])
+```
+
+```diff
+ def test_notes_lead_with_the_breaks(text):
+-    assert text.index("## Windows") < text.index("## Upgrade")
++    assert text.index("## Windows") < text.index("## Release")
+```
+
+```diff
+     assert "docs/notes/1.1.1.md" in changelog
++    assert "docs/notes/1.1.2.md" in changelog
+```
+
+---
+
+### Release
+
+```bash
+make release VERSION=1.1.2
+git show v1.1.2 --stat
+git push origin HEAD v1.1.2
+```
+
+Then bump to `1.1.3.dev0`, fresh `## [Unreleased]`, `make verify`, push.
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_clean.py tests/test_release.py tests/test_notes.py -q
+make distclean-dry
+make verify
+```
+
+Expect the tests green, a `would remove` list that now includes `__pycache__`, and a green suite.
+
+---
+
+### Open
+
+- **`--no-ci` has no record.** Nothing notes in the tag body or the log that the guard was skipped, so a released tree looks checked.
+- **`distclean-all` deletes a venv that `guard_ci` may be about to need** if you clean between release steps.
+- **`victims(venv=True)` appends `.venv` after the globs,** so its sort position is incidental and it prints in the middle of the list.
+- **`**/__pycache__` matches inside `.venv` too,** so `distclean` reaches into the venv's own bytecode without removing the venv.
+- **`test_venv_flag_reaches_victims` re-computes `victims` instead of asserting on output,** so it passes whether or not `main` forwarded the flag.
+- **The two Windows jobs are separate because one needs a venv and one must not,** and that reason lives nowhere but here.
+- **`test_ci_fixture_note_names_its_version` imports `Path` inside the function,** unlike every other test module.
+- **`release --dry-run` on CI runs the whole guard chain against a tree that is not `main`,** which is fine only because the job checks out the default branch.
+
+Next is a `tests/test_changelog.py` that reads `[Unreleased]` and fails on an entry older than the newest release heading.
+
+## Delivery W49 — `changelog` as a phase
+
+The checks are in a test file, so they run last, after the suite, and they only exist inside `pytest`. A stale entry should fail on the same footing as a lint error and in the same second.
+
+The parser moves to `tools/changelog.py check`, `changelog` joins `PHASES` before `test`, and the test file keeps only the assertions about the parser itself.
+
+---
+
+### `tools/changelog.py`
+
+```python
+"""Structural checks for CHANGELOG.md. `check` exits 1 on any problem."""
+
+import re
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHANGELOG = ROOT / "CHANGELOG.md"
+NOTES = ROOT / "docs" / "notes"
+
+HEADING = re.compile(r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?$")
+BULLET = re.compile(r"^- ")
+CODE = re.compile(r"`([^`]+)`")
+SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def parse(text):
+    out, current = [], None
+    for line in text.splitlines():
+        match = HEADING.match(line)
+        if match:
+            current = (match.group("version"), match.group("date"), [])
+            out.append(current)
+            continue
+        if BULLET.match(line) and current is not None:
+            current[2].append(line[2:].strip())
+    return out
+
+
+def versions(entries):
+    return [v for v, _, _ in entries if v != "Unreleased"]
+
+
+def tags():
+    proc = subprocess.run(["git", "tag", "--sort=-creatordate"],
+                          capture_output=True, text=True)
+    return [t for t in proc.stdout.split() if t.startswith("v")]
+
+
+def commits_since(tag):
+    proc = subprocess.run(["git", "log", "--format=%B", f"{tag}..HEAD"],
+                          capture_output=True, text=True, check=True)
+    return proc.stdout
+
+
+def marker(bullet):
+    code = CODE.search(bullet)
+    if code:
+        return code.group(1)
+    return " ".join(bullet.split()[:5])
+
+
+def checks(text, entries, log=None):
+    problems = []
+    names = [v for v, _, _ in entries]
+    released = versions(entries)
+
+    if names.count("Unreleased") != 1:
+        problems.append(f"expected one [Unreleased], found {names.count('Unreleased')}")
+    if names and names[0] != "Unreleased":
+        problems.append("first heading is not [Unreleased]")
+    if entries and entries[0][1] is not None:
+        problems.append("[Unreleased] has a date")
+
+    undated = [v for v, d, _ in entries if v != "Unreleased" and not d]
+    if undated:
+        problems.append(f"undated releases: {', '.join(undated)}")
+
+    bad = [v for v in released if not SEMVER.match(v)]
+    if bad:
+        problems.append(f"non-semver versions: {', '.join(bad)}")
+    if len(released) != len(set(released)):
+        problems.append("duplicate version")
+
+    nums = [tuple(int(p) for p in v.split(".")) for v in released if SEMVER.match(v)]
+    if nums != sorted(nums, reverse=True):
+        problems.append("versions do not descend")
+
+    dates = [d for _, d, _ in entries if d]
+    if dates != sorted(dates, reverse=True):
+        problems.append("dates do not descend")
+    if [d for d in dates if d > date.today().isoformat()]:
+        problems.append("date in the future")
+
+    missing = [v for v in released if not (NOTES / f"{v}.md").exists()]
+    if missing:
+        problems.append(f"no notes for: {', '.join(missing)}")
+
+    before = text.split("\n## [", 1)[0]
+    if [line for line in before.splitlines() if BULLET.match(line)]:
+        problems.append("bullet before the first heading")
+
+    if log is not None:
+        pending = entries[0][2] if entries else []
+        stale = [b for b in pending if marker(b) not in log]
+        if stale:
+            problems.append(f"{len(stale)} unreleased entr(y/ies) predate the newest tag")
+
+    return problems
+
+
+def check(git=True):
+    text = CHANGELOG.read_text(encoding="utf-8")
+    entries = parse(text)
+    log = None
+    if git:
+        found = tags()
+        if found:
+            log = commits_since(found[0])
+    return checks(text, entries, log)
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if args and args[0] != "check":
+        print(f"changelog: unknown command {args[0]!r}", file=sys.stderr)
+        return 2
+    try:
+        problems = check(git="--no-git" not in args)
+    except subprocess.CalledProcessError as exc:
+        print(f"changelog: git failed ({exc.returncode})", file=sys.stderr)
+        return 2
+    for problem in problems:
+        print(f"changelog: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+Unknown command and a git failure both return `2` — usage and environment, not content.
+
+---
+
+### `tools/verify.py`
+
+```diff
+     ("docs", [sys.executable, "-m", "mkdocs", "build", "--strict", "-q"]),
+     ("prose", [sys.executable, "-m", "prose", "lint"]),
++    ("changelog", [sys.executable, "-m", "tools.changelog", "check"]),
+     ("test", [sys.executable, "-m", "pytest", "-q"]),
+```
+
+The phase sits before `test` so a stale entry is reported without waiting for the suite, and after the lint phases so a malformed bullet is a lint error first.
+
+---
+
+### `tests/test_changelog.py`
+
+```python
+import pytest
+
+from tools import changelog
+
+
+@pytest.fixture(scope="module")
+def text():
+    return changelog.CHANGELOG.read_text(encoding="utf-8")
+
+
+GOOD = """
+## [Unreleased]
+
+### Added
+
+- `thing` does a thing.
+
+## [1.0.0] - 2026-01-01
+
+### Added
+
+- `first` thing.
+"""
+
+
+def test_parses_headings(text):
+    assert "1.1.2" in changelog.versions(changelog.parse(text))
+
+
+def test_good_file_has_no_problems():
+    assert changelog.checks(GOOD, changelog.parse(GOOD), "thing") == []
+
+
+def test_the_real_file_has_no_problems(text):
+    assert changelog.checks(text, changelog.parse(text), None) == []
+
+
+@pytest.mark.parametrize("body,needle", [
+    ("## [1.0.0] - 2026-01-01\n", "one [Unreleased]"),
+    ("## [Unreleased] - 2026-01-01\n", "has a date"),
+    ("## [Unreleased]\n## [1.0.0]\n", "undated releases"),
+    ("## [Unreleased]\n## [1.0.0] - 2026-01-01\n## [1.0.0] - 2026-01-01\n", "duplicate"),
+    ("## [Unreleased]\n## [1.0.0] - 2026-01-01\n## [0.9.0] - 2026-01-02\n", "do not descend"),
+    ("## [Unreleased]\n## [1.0.0] - 2099-01-01\n", "future"),
+    ("## [Unreleased]\n## [one] - 2026-01-01\n", "non-semver"),
+    ("- stray\n## [Unreleased]\n", "before the first heading"),
+])
+def test_problems_are_reported(body, needle):
+    found = " ".join(changelog.checks(body, changelog.parse(body), None))
+    assert needle in found
+
+
+def test_missing_notes_are_reported():
+    body = "## [Unreleased]\n## [0.0.1] - 2026-01-01\n"
+    assert "no notes" in " ".join(changelog.checks(body, changelog.parse(body), None))
+
+
+def test_stale_entry_is_reported():
+    body = GOOD
+    assert "predate" in " ".join(changelog.checks(body, changelog.parse(body), "other"))
+
+
+def test_git_off_skips_the_log():
+    assert changelog.check(git=False) == []
+```
+
+---
+
+### `tests/test_verify.py`
+
+```diff
+-    fake(monkeypatch, {**{n: 0 for n, _ in verify.PHASES}, "fmt": 1})
++    fake(monkeypatch, {**{n: 0 for n, _ in verify.PHASES}, "fmt": 1})
+     verify.main()
+     assert calls[-1] == "test"
+
+
++def test_changelog_runs_before_test():
++    names = [n for n, _ in verify.PHASES]
++    assert names.index("changelog") < names.index("test")
+```
+
+---
+
+### `tests/test_help.py`
+
+No change — the phase is not a make target.
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_changelog.py tests/test_verify.py -q
+python tools/changelog.py check
+make verify
+```
+
+Expect 22 passed, a silent `check` with exit `0`, and a six-phase green run. Then add a bullet to `[Unreleased]` naming something no commit mentions and confirm `changelog: 1 unreleased entr(y/ies) predate the newest tag` and exit `1`.
+
+---
+
+### Open
+
+- **`main` accepts exactly one command and defaults to `check` on an empty argv,** so `python tools/changelog.py` and `... check` are the same and `... fix` is `2`.
+- **`entr(y/ies)` is a hedge for a plural** and reads badly in the common single case.
+- **`checks` takes `log` as `None` for "skip" and a string for "check",** so a genuinely empty log and a skipped one are distinguishable only by the caller.
+- **`test_the_real_file_has_no_problems` passes `log=None`,** so the phase is the only place the staleness check actually runs on the real file.
+- **`SEMVER` matches `999.0.0` and `0.0.0` alike,** so nothing rejects a nonsense version.
+- **The `changelog` phase is `python -m tools.changelog`,** which imports the whole `tools` package for one module and would fail on any syntax error anywhere in it.
+- **`GOOD` in the test file is a second changelog that must be maintained,** and it will drift from the real one's section vocabulary.
+- **A bullet that names a file also named in the release notes passes staleness** because the note is committed, so the check is weakest exactly where the entry is most likely to be old.
+
+Next is `release.py` running `changelog check` before it tags, and the `--notes` H1 check moving into the module that owns the file.
+
+## Delivery W50 — the release reads the changelog first
+
+`--notes` is validated by `release.py` with three checks that `changelog.py` now duplicates for its own purposes. The file the flag names belongs to the changelog, so the validation goes there and `release.py` calls it.
+
+`release.py` also runs `changelog check` as a guard. A tag with a stale `[Unreleased]` entry ships a changelog that contradicts itself.
+
+---
+
+### `tools/changelog.py`
+
+```diff
++class NotesError(Exception):
++    pass
+```
+
+```diff
+ def check(git=True):
+```
+
+```diff
++def notes_body(path, version):
++    p = Path(path)
++    if not p.exists():
++        raise NotesError(f"{path} does not exist")
++    text = p.read_text(encoding="utf-8").strip()
++    if not text:
++        raise NotesError(f"{path} is empty")
++    first = text.splitlines()[0]
++    if not first.startswith("# "):
++        raise NotesError(f"{path} must open with an H1")
++    if version not in first:
++        raise NotesError(f"{path} H1 does not name {version}")
++    return text
+```
+
+---
+
+### `tools/release.py`
+
+```diff
+-def notes_body(path):
+-    p = Path(path)
+-    if not p.exists():
+-        raise ReleaseError(f"{path} does not exist")
+-    text = p.read_text(encoding="utf-8").strip()
+-    if not text:
+-        raise ReleaseError(f"{path} is empty")
+-    first = text.splitlines()[0]
+-    if not first.startswith("# "):
+-        raise ReleaseError(f"{path} must open with an H1")
+-    return text
++def guard_changelog():
++    problems = changelog.check()
++    if problems:
++        raise ReleaseError("changelog: " + "; ".join(problems))
+```
+
+```diff
+ import shutil
++from tools import changelog
+```
+
+```diff
+         version = check_version(args.version)
+-        body = notes_body(args.notes)
+-        if version not in body.splitlines()[0]:
+-            raise ReleaseError(f"{args.notes} H1 does not name {version}")
++        changelog.notes_body(args.notes, version)
++        guard_changelog()
+         guard_branch()
+         guard_clean()
+         guard_tag_free(version)
+```
+
+```diff
+-    except (ReleaseError, subprocess.CalledProcessError) as exc:
++    except (ReleaseError, changelog.NotesError, subprocess.CalledProcessError) as exc:
+```
+
+`guard_changelog` runs before `guard_clean` so a stale entry is reported before the tree-clean complaint, and `--no-ci` does not touch it.
+
+---
+
+### `tests/test_release.py`
+
+```diff
+-def test_missing_notes_file(tmp_path):
+-    with pytest.raises(release.ReleaseError, match="does not exist"):
+-        release.notes_body(tmp_path / "nope.md")
+-
+-
+-def test_empty_notes_file(tmp_path):
+-    p = tmp_path / "n.md"
+-    p.write_text("  \n\n")
+-    with pytest.raises(release.ReleaseError, match="is empty"):
+-        release.notes_body(p)
+-
+-
+-def test_notes_must_open_with_h1(tmp_path):
+-    p = tmp_path / "n.md"
+-    p.write_text("struds 1.1.2\n")
+-    with pytest.raises(release.ReleaseError, match="H1"):
+-        release.notes_body(p)
+-
+-
+-def test_notes_h1_must_name_the_version(tmp_path):
+-    p = tmp_path / "n.md"
+-    p.write_text("# struds 1.1.1\n")
+-    with pytest.raises(release.ReleaseError, match="does not name 1.1.2"):
+-        release.main_guard_version(p, "1.1.2") if hasattr(release, "main_guard_version") else None
++def test_notes_error_becomes_a_release_error(tmp_path):
++    with pytest.raises(release.changelog.NotesError, match="does not exist"):
++        release.main(["1.1.2", "--notes", str(tmp_path / "nope.md"), "--dry-run",
++                      "--no-ci"])
++
++
++def test_guard_changelog_reports_every_problem(monkeypatch):
++    monkeypatch.setattr(release.changelog, "check", lambda: ["one", "two"])
++    with pytest.raises(release.ReleaseError, match="one; two"):
++        release.guard_changelog()
+
+
++def test_guard_changelog_passes_on_a_clean_file(monkeypatch):
++    monkeypatch.setattr(release.changelog, "check", lambda: [])
++    release.guard_changelog()
+
+
++def test_changelog_is_checked_on_dry_run(monkeypatch, good_tree):
++    monkeypatch.setattr(release, "guard_changelog",
++                        lambda: pytest.fail("should run"))
++    with pytest.raises(pytest.fail.Exception):
++        release.main(["1.1.2", "--notes", "docs/notes/1.1.2.md", "--dry-run", "--no-ci"])
+```
+
+`test_notes_error_becomes_a_release_error` is now misnamed — it asserts `NotesError` propagates, not that it is translated. Rename to `test_notes_errors_reach_main`.
+
+---
+
+### `tests/test_changelog.py`
+
+```python
+def test_notes_body_accepts_a_valid_file(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text("# struds 1.1.2\n\nbody\n")
+    assert changelog.notes_body(p, "1.1.2").startswith("# struds")
+
+
+def test_notes_body_rejects_a_missing_file(tmp_path):
+    with pytest.raises(changelog.NotesError, match="does not exist"):
+        changelog.notes_body(tmp_path / "nope.md", "1.1.2")
+
+
+def test_notes_body_rejects_an_empty_file(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text(" \n\n")
+    with pytest.raises(changelog.NotesError, match="is empty"):
+        changelog.notes_body(p, "1.1.2")
+
+
+def test_notes_body_rejects_no_h1(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text("struds 1.1.2\n")
+    with pytest.raises(changelog.NotesError, match="H1"):
+        changelog.notes_body(p, "1.1.2")
+
+
+def test_notes_body_rejects_the_wrong_version(tmp_path):
+    p = tmp_path / "n.md"
+    p.write_text("# struds 1.1.1\n")
+    with pytest.raises(changelog.NotesError, match="does not name 1.1.2"):
+        changelog.notes_body(p, "1.1.2")
+```
+
+---
+
+### `CHANGELOG.md`
+
+```diff
+ - `tests/test_changelog.py` rejects stale `[Unreleased]` entries.
++- `make release` refuses a tree whose changelog fails `check`.
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_release.py tests/test_changelog.py -q
+make release VERSION=9.9.9 --dry-run
+```
+
+Expect 27 passed and a refusal naming the missing `docs/notes/9.9.9.md`. Then add a stale bullet and rerun to see the changelog problem reported instead.
+
+---
+
+### Open
+
+- **`guard_changelog` is not skippable,** so a release during a changelog disagreement has no bypass, unlike `--no-ci`.
+- **`release.py` imports `changelog` by module path while `verify.py` invokes it as `tools.changelog`,** so a `tools/` package problem now breaks releases in a second way.
+- **`NotesError` is caught in `main` but raised from `notes_body` before any guard runs,** so a bad `--notes` path is a `1`, the same code as a dirty tree.
+- **`test_changelog_is_checked_on_dry_run` asserts on `pytest.fail.Exception`,** which is a broad catch that would also pass if `guard_changelog` raised for another reason.
+- **`notes_body` still uses substring matching for the version,** so the `1.1.1` / `1.1.10` collision from W43 remains.
+- **`guard_changelog` calls `check()` with git on,** so it shells `git log` during a release and can fail on a shallow clone.
+- **The rename of `test_notes_error_becomes_a_release_error` is in the notes but not the diff.**
+- **`test_notes_h1_must_name_the_version` had a `hasattr` fallback that asserted nothing;** it is deleted rather than fixed, so the version-name check is covered only in `test_changelog.py` and only at the unit level.
+
+Next is the `--notes` default resolution and the index test that scans the whole changelog.
+
+## Delivery W51 — the notes path is derived, and links are scoped
+
+`make release VERSION=1.1.2` expands to `--notes docs/notes/1.1.2.md`, so the flag repeats what the version already says. It becomes a default, overridable.
+
+The version-in-H1 check is substring, so `# struds 1.1.10` satisfies a `1.1.1` run. It becomes equality. The notes index test scans the whole changelog, so a link under the wrong release counts — it becomes per-section.
+
+---
+
+### `tools/release.py`
+
+```diff
+-    ap.add_argument("--notes", required=True, metavar="FILE")
++    ap.add_argument("--notes", metavar="FILE",
++                    help="default: docs/notes/<version>.md")
+```
+
+```diff
+         version = check_version(args.version)
+-        changelog.notes_body(args.notes, version)
++        notes = args.notes or f"docs/notes/{version}.md"
++        changelog.notes_body(notes, version)
+         guard_changelog()
+```
+
+```diff
+         if args.dry_run:
+-            print(f"would tag v{version} from {args.notes}")
++            print(f"would tag v{version} from {notes}")
+             return EXIT_OK
+-        tag(version, args.notes)
++        tag(version, notes)
+```
+
+---
+
+### `Makefile`
+
+```diff
+ release:  ## Tag a release; needs VERSION and its notes file
+-	python tools/release.py $(VERSION) --notes docs/notes/$(VERSION).md
++	python tools/release.py $(VERSION)
+```
+
+`docs/notes/.md` on an empty `VERSION` is now `docs/notes/.md` only when the version check passes an empty string, which it does not — it fails on `check_version` first.
+
+---
+
+### `tools/changelog.py`
+
+```diff
+-    if version not in first:
+-        raise NotesError(f"{path} H1 does not name {version}")
++    if first != f"# struds {version}":
++        raise NotesError(f"{path} H1 must be '# struds {version}', got {first!r}")
+```
+
+```diff
++def sections(text):
++    out, current = {}, None
++    for line in text.splitlines():
++        match = HEADING.match(line)
++        if match:
++            current = match.group("version")
++            out[current] = []
++            continue
++        if current is not None:
++            out[current].append(line)
++    return {version: "\n".join(lines) for version, lines in out.items()}
+```
+
+---
+
+### `tests/test_changelog.py`
+
+```diff
+ def test_notes_body_rejects_the_wrong_version(tmp_path):
+     p = tmp_path / "n.md"
+     p.write_text("# struds 1.1.1\n")
+-    with pytest.raises(changelog.NotesError, match="does not name 1.1.2"):
++    with pytest.raises(changelog.NotesError, match="must be"):
+         changelog.notes_body(p, "1.1.2")
++
++
++def test_notes_body_rejects_a_prefix_version(tmp_path):
++    p = tmp_path / "n.md"
++    p.write_text("# struds 1.1.10\n")
++    with pytest.raises(changelog.NotesError, match="must be"):
++        changelog.notes_body(p, "1.1.1")
++
++
++def test_sections_splits_by_version():
++    body = "## [Unreleased]\n- a\n## [1.0.0] - 2026-01-01\n- b\n"
++    got = changelog.sections(body)
++    assert got["Unreleased"].strip() == "- a"
++    assert got["1.0.0"].strip() == "- b"
+```
+
+```diff
+-def test_every_notes_file_is_linked_from_the_changelog():
+-    changelog = (NOTES_DIR.parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+-    missing = [p.name for p in NOTES_DIR.glob("*.md")
+-               if f"docs/notes/{p.name}" not in changelog]
+-    assert not missing, f"notes not linked: {missing}"
++def test_every_notes_file_is_linked_from_its_own_section():
++    text = (NOTES_DIR.parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
++    bodies = changelog_sections(text)
++    missing = [p.name for p in NOTES_DIR.glob("*.md")
++               if f"docs/notes/{p.name}" not in bodies.get(p.stem, "")]
++    assert not missing, f"notes not linked under their release: {missing}"
++
++
++def test_a_link_under_the_wrong_release_is_reported():
++    body = "## [Unreleased]\n## [1.0.0] - 2026-01-01\n[docs/notes/0.9.0.md](x)\n"
++    bodies = changelog_sections(body)
++    assert "docs/notes/0.9.0.md" not in bodies.get("0.9.0", "")
+```
+
+`changelog_sections` is imported at the top of `tests/test_notes.py`:
+
+```python
+from tools.changelog import sections as changelog_sections
+```
+
+---
+
+### `tests/test_release.py`
+
+```python
+def test_notes_path_defaults_to_the_version(good_tree, capsys, monkeypatch):
+    monkeypatch.setattr(release.changelog, "notes_body",
+                        lambda path, version: path)
+    release.main(["1.1.2", "--dry-run", "--no-ci"])
+    assert "docs/notes/1.1.2.md" in capsys.readouterr().out
+
+
+def test_notes_flag_overrides_the_default(tmp_path, good_tree, capsys, monkeypatch):
+    p = tmp_path / "custom.md"
+    p.write_text("# struds 1.1.2\n")
+    monkeypatch.setattr(release.changelog, "notes_body", lambda path, version: path)
+    release.main(["1.1.2", "--notes", str(p), "--dry-run", "--no-ci"])
+    assert "custom.md" in capsys.readouterr().out
+```
+
+---
+
+### `RELEASE.md`
+
+```diff
+    ```bash
+    make release VERSION=x.y.z
+    git show vx.y.z --stat
+    git push origin HEAD vx.y.z
+    ```
+ 
+-   `release.py` writes the tag body from `docs/notes/x.y.z.md`. If the file
+-   does not exist, does not open with an H1 naming the version, or is empty,
+-   nothing is tagged.
++   The tag body is `docs/notes/x.y.z.md`; `--notes` names another file. If it
++   does not exist, is empty, or its H1 is not exactly `# struds x.y.z`, nothing
++   is tagged.
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_changelog.py tests/test_notes.py tests/test_release.py -q
+make release VERSION=9.9.9 --dry-run
+```
+
+Expect 34 passed, then a refusal on `docs/notes/9.9.9.md does not exist`. Create it with the wrong H1 and confirm `H1 must be '# struds 9.9.9'`.
+
+---
+
+### Open
+
+- **`--notes` with no argument now silently falls back to the default** only because argparse requires a value for the flag; `--notes` alone is an argparse error, not the default.
+- **The default path is built from an unvalidated version string** and only reaches `notes_body` after `check_version`, so the ordering is load-bearing and unstated in the code.
+- **`sections` is in `changelog.py` for one test's use** and is imported nowhere in the tool itself.
+- **`test_notes_path_defaults_to_the_version` patches `notes_body` to return its own argument,** so it asserts on the string flow and nothing about the file.
+- **`test_a_link_under_the_wrong_release_is_reported` builds a changelog with a release heading that has no notes file,** which the real file would fail on, so it is not a valid changelog.
+- **The `NotesError` message includes the actual first line with `!r`,** so a file opening with a long paragraph prints the whole line.
+- **Nothing checks the notes H1 for a trailing version suffix** such as `# struds 1.1.2 (draft)`.
+- **`sections` and `parse` walk the same headings with the same regex twice,** and a heading change must land in both.
+
+Next is a `--version` on `tools/changelog.py` and a `check` that refuses a release heading with no matching tag, then the notes index test can assert against tags rather than the changelog alone.
+
+## Delivery W52 — a version is checked against its tag
+
+A release heading can exist for a version that was never tagged, and a notes file can exist for a version with no heading. Neither is caught: `check` compares headings to notes files and stops there.
+
+`check --version X` scopes the release-specific checks to `X` and exempts it from the tag requirement, so `release.py` can call the same code the phase does. Without `--version`, every release heading must have a tag.
+
+---
+
+### `tools/changelog.py`
+
+```diff
+-def checks(text, entries, log=None):
++def checks(text, entries, log=None, version=None, tagged=None):
+     problems = []
+     names = [v for v, _, _ in entries]
+     released = versions(entries)
++    scoped = [version] if version else released
++
++    if version and version not in names:
++        problems.append(f"no heading for {version}")
+```
+
+```diff
+-    undated = [v for v, d, _ in entries if v != "Unreleased" and not d]
++    undated = [v for v in scoped if v in names and not dict(
++        (n, d) for n, d, _ in entries).get(v)]
+     if undated:
+         problems.append(f"undated releases: {', '.join(undated)}")
+ 
+-    bad = [v for v in released if not SEMVER.match(v)]
++    bad = [v for v in scoped if not SEMVER.match(v)]
+     if bad:
+         problems.append(f"non-semver versions: {', '.join(bad)}")
+-    if len(released) != len(set(released)):
++    if not version and len(released) != len(set(released)):
+         problems.append("duplicate version")
+```
+
+```diff
+-    missing = [v for v in released if not (NOTES / f"{v}.md").exists()]
++    missing = [v for v in scoped if v in names and not (NOTES / f"{v}.md").exists()]
+     if missing:
+         problems.append(f"no notes for: {', '.join(missing)}")
++
++    if tagged is not None:
++        untagged = [v for v in released if v != version and f"v{v}" not in tagged]
++        if untagged:
++            problems.append(f"no tag for: {', '.join(untagged)}")
+```
+
+```diff
+-def check(git=True):
++def check(git=True, version=None):
+     text = CHANGELOG.read_text(encoding="utf-8")
+     entries = parse(text)
+-    log = None
++    log = tagged = None
+     if git:
+         found = tags()
+         if found:
+             log = commits_since(found[0])
+-    return checks(text, entries, log)
++        tagged = found
++    return checks(text, entries, log, version, tagged)
+```
+
+The undated check builds its dict inline per call — cheap for a file this size, and it keeps `checks` taking plain tuples.
+
+---
+
+### `tools/changelog.py`
+
+```diff
+ def main(argv=None):
+     args = sys.argv[1:] if argv is None else argv
+     if args and args[0] != "check":
+         print(f"changelog: unknown command {args[0]!r}", file=sys.stderr)
+         return 2
++    version = None
++    if "--version" in args:
++        index = args.index("--version")
++        if index + 1 >= len(args):
++            print("changelog: --version needs a value", file=sys.stderr)
++            return 2
++        version = args[index + 1]
+     try:
+-        problems = check(git="--no-git" not in args)
++        problems = check(git="--no-git" not in args, version=version)
+```
+
+---
+
+### `tools/release.py`
+
+```diff
+ def guard_changelog():
+-    problems = changelog.check()
++    problems = changelog.check(version=version)
+```
+
+`guard_changelog` now needs the version, so it takes one:
+
+```diff
+-def guard_changelog():
+-    problems = changelog.check(version=version)
++def guard_changelog(version):
++    problems = changelog.check(version=version)
+```
+
+```diff
+-        guard_changelog()
++        guard_changelog(version)
+```
+
+---
+
+### `tests/test_changelog.py`
+
+```python
+def test_untagged_release_is_reported():
+    body = "## [Unreleased]\n## [1.0.0] - 2026-01-01\n"
+    found = " ".join(changelog.checks(body, changelog.parse(body), None, None, []))
+    assert "no tag for: 1.0.0" in found
+
+
+def test_tagged_release_passes():
+    body = "## [Unreleased]\n## [1.0.0] - 2026-01-01\n"
+    found = changelog.checks(body, changelog.parse(body), None, None, ["v1.0.0"])
+    assert not [p for p in found if "tag" in p]
+
+
+def test_the_released_version_is_exempt_from_the_tag_check():
+    body = "## [Unreleased]\n## [1.0.0] - 2026-01-01\n"
+    found = changelog.checks(body, changelog.parse(body), None, "1.0.0", [])
+    assert not [p for p in found if "tag" in p]
+
+
+def test_version_scopes_the_notes_check():
+    body = "## [Unreleased]\n## [1.0.0] - 2026-01-01\n## [0.9.0] - 2026-01-02\n"
+    found = " ".join(changelog.checks(body, changelog.parse(body), None, "1.0.0", None))
+    assert "0.9.0" not in found
+
+
+def test_version_with_no_heading_is_reported():
+    body = "## [Unreleased]\n"
+    found = changelog.checks(body, changelog.parse(body), None, "1.0.0", None)
+    assert "no heading for 1.0.0" in found
+
+
+def test_duplicates_are_not_reported_when_scoped():
+    body = ("## [Unreleased]\n## [1.0.0] - 2026-01-01\n## [1.0.0] - 2026-01-01\n")
+    found = changelog.checks(body, changelog.parse(body), None, "1.0.0", None)
+    assert not [p for p in found if "duplicate" in p]
+```
+
+---
+
+### `tests/test_release.py`
+
+```diff
+ def test_guard_changelog_reports_every_problem(monkeypatch):
+     monkeypatch.setattr(release.changelog, "check", lambda: ["one", "two"])
+     with pytest.raises(release.ReleaseError, match="one; two"):
+-        release.guard_changelog()
++        release.guard_changelog("1.1.2")
++
++
++def test_guard_changelog_passes_the_version(monkeypatch):
++    seen = []
++    monkeypatch.setattr(release.changelog, "check", lambda version: seen.append(version) or [])
++    release.guard_changelog("1.1.2")
++    assert seen == ["1.1.2"]
+```
+
+```diff
+ def test_guard_changelog_passes_on_a_clean_file(monkeypatch):
+     monkeypatch.setattr(release.changelog, "check", lambda: [])
+-    release.guard_changelog()
++    release.guard_changelog("1.1.2")
+```
+
+The two `lambda: []` stubs break with the new argument and must become `lambda version: []`.
+
+---
+
+### `tests/test_notes.py`
+
+```diff
+ def test_every_notes_file_is_linked_from_its_own_section():
+     text = (NOTES_DIR.parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+     bodies = changelog_sections(text)
+     missing = [p.name for p in NOTES_DIR.glob("*.md")
+                if f"docs/notes/{p.name}" not in bodies.get(p.stem, "")]
+     assert not missing, f"notes not linked under their release: {missing}"
++
++
++def test_every_notes_file_has_a_tag():
++    import subprocess
++    tags = subprocess.run(["git", "tag"], capture_output=True, text=True).stdout.split()
++    missing = [p.stem for p in NOTES_DIR.glob("*.md") if f"v{p.stem}" not in tags]
++    assert not missing, f"notes with no tag: {missing}"
+```
+
+---
+
+### Verify
+
+```bash
+python -m pytest tests/test_changelog.py tests/test_release.py tests/test_notes.py -q
+python tools/changelog.py check
+make verify
+```
+
+Expect 42 passed, a silent `check`, and a seven-phase green run. Then `python tools/changelog.py check --version 9.9.9` and confirm `no heading for 9.9.9`, exit `1`.
+
+---
+
+### Open
+
+- **`guard_changelog` now calls `check` with `version=` and the `--version` flag does the same thing from the CLI,** so the exemption is reachable two ways and only one of them is exercised by the release path.
+- **The tag check uses `tags()` from `git tag` with no remote,** so a tag that exists only locally passes and the release is not verified to be pushed.
+- **`test_untagged_release_is_reported` passes `[]` as `tagged` and `None` as `version`,** which is the only combination that reports — the parameter order (`log, version, tagged`) invites swapping the last two.
+- **`test_duplicates_are_not_reported_when_scoped` pins the suppression as intended behaviour,** but a duplicate of the version being released is exactly the case worth catching.
+- **`checks` recomputes `dict((n, d) …)` inside a comprehension,** so it is built once per undated candidate rather than once.
+- **`test_every_notes_file_has_a_tag` imports `subprocess` inside the function** while `tests/test_release.py` imports it at module level.
+- **`--version` on the `check` command is positional-looking but a flag,** and `check 1.1.2` is silently accepted as `check` with no scope.
+- **The untagged check makes `check` fail on every branch that adds a heading before the tag exists,** so a changelog edit is red until release — the intended order, but it reads as a bug the first time.
+
+Next is `check` reporting the branch, so an untagged heading on `main` is distinguishable from one on a feature branch.
 

@@ -340,3 +340,33 @@ def test_project_exports_repeated_floor_joints_and_explicit_member(tmp_path):
     invalid = submit()
     assert invalid.status_code == 422
     assert "Unknown floor-node pair" in invalid.json["error"]
+
+
+def test_struds_only_acknowledges_the_known_excel_driver_warning(monkeypatch):
+    from types import SimpleNamespace
+
+    captions = {
+        10: "design",
+        11: ("Database error: Specified driver could not be loaded due to "
+             "system error  126 (Driver do Microsoft Excel(*.xls)).\n"),
+        12: "OK",
+    }
+    clicks = []
+    gui = SimpleNamespace(
+        GetWindowText=captions.__getitem__,
+        IsWindowEnabled=lambda handle: True,
+        PostMessage=lambda *args: clicks.append(args),
+    )
+    monkeypatch.setattr(desktop, "win32gui", gui, raising=False)
+    monkeypatch.setattr(desktop, "ctrl", lambda dialog, id: {65535: 11, 2: 12}.get(id))
+    monkeypatch.setattr(desktop, "log", lambda *args: None)
+
+    assert desktop.acknowledge_excel_driver_warning(10)
+    assert clicks == [(12, desktop.BM_CLICK, 0, 0)]
+    clicks.clear()
+    captions[11] = captions[11].replace("126", "127")
+    assert not desktop.acknowledge_excel_driver_warning(10)
+    captions[11] = captions[11].replace("127", "126")
+    captions[10] = "Other application"
+    assert not desktop.acknowledge_excel_driver_warning(10)
+    assert not clicks

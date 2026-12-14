@@ -1,708 +1,105 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-14 — Func Eccentricity W0–W4 committed + pushed (`7f579f0`)
+**Last updated:** 2026-12-14 — spec phase: footing DXF drafting feature (requirements.md complete)
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
----
-
-## Standing Orders (always active)
-1. **Keep folders always, even if empty** — do not delete `ATTACHED ASSETS\1.txt`, `CODE-JUNCTION`, or any project folder just because it is empty. If a script needs to tidy files, remove files inside but leave the folder.
-2. **Session log** — `creat.md` and `readme.md` are mirrors and must be refreshed at least every 12 minutes with the latest conversation/action state.
-
----
-
-## Project Goal (from user)
-> "ASSIMILATE WORK DONE BY OTHER AGENTS AND COMPLETE THE DESIGN IN FOLDER RAJAT (AND COMPLETE AUTOMATION OF STRUDWIN RUN SOFTWARE)"
-
-Two parallel objectives:
-- **(A)** Complete the RCC footing design for RAJAT VILLA — edge/corner eccentric footings at the plot boundary.
-- **(B)** Build and run an end-to-end STRUDS 2009 (`strudwin.exe`) automation: recover `.bld` → verify sections → analyse → RCC design → footings → reports/export.
-
-### User clarifications (AskUserQuestion answers)
-| # | Question | Answer |
-|---|---|---|
-| 1 | Objective | Both, designs first |
-| 1 | Model state | Recover from backup |
-| 1 | SBC basis | 250 GROSS |
-| 1 | Corner pair | FG8 + FG10 |
-| 2 | Boundary model | Allow practical boundary setback |
-| 2 | Setback value | 300 mm |
-| 3 | Sizing policy | Strap/grade-beam for ALL boundary footings |
-| 3 | STRUDS scope | Build runner + attempt run now (Recommended) |
+> Mirror note (2026-12-14): the `readme.md` mirror was missing from the
+> workspace root and the PowerShell tool returned garbled output, so this file
+> was recreated from the latest log entry only. The authoritative full log is
+> `creat.md`; restore the full mirror with
+> `Copy-Item creat.md readme.md -Force` once the shell works.
 
 ---
 
-## Status Summary
+## Session actions — 2026-12-14 (spec phase: footing DXF drafting feature)
 
-### A. Footing design — COMPLETE (all checks OK)
-
-#### Latest: Rationalised Column Design + Full PDF Binders (this session)
-- New scripts: `design_data.py`, `generate_binder_A.py`, `generate_binder_B.py`
-- Column sections rationalised: b in {230,300}, l in {300,450,525,600}, smallest fitting Ag.
-- Groups A-E redesigned M25/Fe415 IS 456 Cl 39.3; GF/FF bars computed and consistency-checked.
-- Two PDFs generated (B&W A4 Landscape, ReportLab 5.1.0):
-  - `BINDER_A_CALCULATIONS.pdf` — 17 pages, 136,128 bytes — full calc binder (13 sections)
-  - `BINDER_B_SCHEDULES_DRAWINGS.pdf` — 15 pages, 122,534 bytes — schedules + drawings only
-- Output folder: `RAJAT VILLA\FOOTING DESIGN\`
-
-#### Previous: Grouped + Optimised Design (09/12/2026)
-- Script: `generate_grouped_optimised.py`
-- Groups A-E — all checks PASS (SBC=300 kN/m2 gross, M25/Fe415, T16 bars, Df=1800mm)
-
-### B. STRUDS automation — IN PROGRESS (paused, see prior log)
-- Runner: `run_struds_pipeline.py` — phases 0–6 (recover, launch/open, repair sections, analyse, RCC design, footing, save+export).
-- Phases 0 & 1 verified working (recover `.bld` 74619 B; STARTUP→FOPEN 2152→Building File Open→RAJAT doc open).
-- **Phase 2 (Attach Section) is the active blocker.**
-
----
-
-## Session Action Log
-
-### 1. Verified prior deliverables
-- Confirmed `RAJAT VILLA\FOOTING DESIGN\FOOTING_DESIGN_SUMMARY.html` lists all 10 footings with Status OK.
-- Confirmed `RAJAT.bld` = 74619 B, `RAJAT.ESR` = 80536 B (stale, 09:00), `RAJATD.fds` = 26490 B (stale), `RAJAT.std` = 315 B (stale stub).
-- No strudwin process running at start.
-
-### 2. Hardened `run_struds_pipeline.py` for crash resilience
-- `ensure_struds()` now returns `None` instead of raising if launch fails.
-- Added `alive()` (bool) and `ensure_open()` (re-launch + re-open RAJAT doc before each phase).
-- `attach_section()` loop catches exceptions per-floor and breaks cleanly if STRUDS dies.
-- `main()` calls `ensure_open()` before every phase (except 0) so a crashed STRUDS is relaunched.
-
-### 3. Root-caused the phase-2 crash (MFC Debug Assertion)
-- Symptom: floor 1 `B230x450` attached OK; floor 2 → `section=None` then `RuntimeError('STRUDS hwnd not found')`.
-- **Cause:** Opening Attach-Section on floor 2 raises an MFC **"Debug Assertion Failed!"** dialog (Abort/Retry/Ignore, title `Microsoft Visual C++ Debug Library`). The generic `dismiss()` pressed Enter, which hit the default **Abort** button and killed STRUDS.
-- **Fix:** added `handle_assertions()` + `ASSERT_TITLES` constant. It detects any dialog whose title contains `debug assertion` / `microsoft visual c++ debug` / `assertion failed` and clicks **Ignore** (id=5) via `WM_COMMAND` / `BM_CLICK`. Wired into `wait_dialog()` and `dismiss()`.
-
-### 4. Re-ran pipeline with assertion handler (phases 1–6)
-- Phase 1 OK (RAJAT doc open).
-- Phase 2 beam attach: floor 1 `B230x450` OK; floor 2 `B230x450` OK (assertion handled by Ignore).
-- **New failure:** at the start of column attach (`C230x450`), `PostMessage` returned `error(5, 'PostMessage', 'Access is denied.')` for all 4 floors and every subsequent phase (3–6).
-- `Get-Process strudwin` after the run returned nothing → **STRUDS had exited** despite the assertion being "Ignored".
-- File sizes unchanged: `bld=74619B std=315B esr=80536B fds=26490B`.
-
-### 5. Next steps (open)
-- Investigate why STRUDS exits after the MFC assertion Ignore (the assertion may be fatal even on Ignore, or the Ignore handler may not be reaching the right window).
-- Try alternatives for the section attach:
-  - Attach only once via `Range` (id=2399) by member numbers instead of per-floor `ALL`.
-  - Skip the crashing attach and verify via `.std` export whether sections are already correct (beams are B230x450 from earlier; columns may already be C230x450).
-  - Use `Column below Node` (id=1059) per node for columns.
-- Once sections are correct, run phases 3 (analyse) → 4 (RCC design) → 5 (footing) → 6 (save/export).
+- User requested structural feature development; chose **Build a Feature**,
+  **Requirements-first** workflow.
+- Scope selection (user): **Drafting and binder output**, refined to
+  **DXF drafting only** — footing layout plan DXF + per-FG detail sheet DXFs +
+  bar bending schedule (DXF table and CSV). Binder PDF assembly and the open
+  design checks (biaxial section, strap ULS) are explicitly out of scope.
+- Grounding reviewed: `scripts/generate_edge_footing_designs.py` (design
+  record dicts: L/B/D, xp/yp, l/b, straps, ok_all), `rajat_project.py`
+  (support grid map, RAJAT_FIXED.std), `footing_dxf.py` (DXF rectangle
+  extractor for intake), `lift_drafting.py`/`lift_design.py` (ezdxf precedent:
+  R2010, mm units, named layers, ImportError fallback), `design_data.py`.
+- Created spec `.kiro/specs/footing-dxf-drafting/` with `.config.kiro`
+  (requirements-first, feature) and `requirements.md`: 7 requirements — layout
+  plan DXF, boundary-safe pad placement (cover-only projection guard),
+  per-group detail sheets gated on `ok_all` with hold status, bar bending
+  schedule (CSV + DXF), single source of design truth from design records,
+  ezdxf optional-dependency fallback + reproducible outputs, and DXF
+  round-trip verification (10 pads/10 columns, entity counts, report).
+- `validate_spec_format` run twice; heading and user-story format repaired;
+  final validation clean.
+- Next: design.md for the DXF Drafting Module (component layout, layer plan,
+  geometry derivation, BBS computation, property-based round-trip tests).
 
 ---
 
-## Key Files
-- `run_struds_pipeline.py` — automation runner (phases 0–6, crash-resilient, assertion-aware).
-- `struds_ui.py` — UI helpers (`hwnd()`, `dialogs()`, `focus()`, menus).
-- `my-methodology.md` — STRUDS runbook (command IDs, dialog control IDs).
-- `STATE.md` — STRUDS session resume notes.
-- `generate_edge_footing_designs.py` — footing design engine (strap/grade-beam).
-- `RAJAT VILLA\FOOTING DESIGN\*` — completed footing deliverables.
-- `RAJAT VILLA\DETAILED FOOTING DESIGN.html` — authoritative WORKING loads (cp1252).
-- `RAJAT VILLA\RAJATFDR.html` — footing schedule (FACTORED loads, 1.5× working).
+_Timestamp: 2026-12-14 — standing order: refresh creat.md + readme.md every 12 min._
 
----
 
-## STRUDS command IDs (reference)
-File>Open 57601 · Save 57603 · Set Floor 40524 · Attach Section 40612 · Attach Material 40611
-SpaceFrame Generate 40646 · Analysis Options 40019 · Perform Analysis 40031
-Mode>RCC 40207 · Design Parameters 40187 · Design All 40390 · Footing New 40013 · Export STAAD 40262
+## Session actions — 2026-12-14 (design phase: footing DXF drafting feature)
 
-Attach-Section dialog: combo=2271, ALL=2385, Close=2388, Range=2399, Auto=3010, Column below Node=1059, Yes=3002/No=3004/Stop=3003
+- User approved moving to the next phase; design.md created for
+  `.kiro/specs/footing-dxf-drafting/`.
+- Prework analysis run: all 25 acceptance criteria classified
+  (9 property-testable, 9 example, 5 edge-case, 1 integration, 2 smoke).
+- Design highlights: new root module `footing_drafting.py` mirroring
+  `lift_drafting.py` conventions (ezdxf R2010, mm units, named layers);
+  layout coordinates from `rajat_project.REFERENCE_GRID`
+  (node (i,j) → (i·3810, j·4060) mm); configurable plot envelope with
+  `FRONT_SURPLUS_MM = 2820` (front-side surplus assumption flagged);
+  boundary-projection refusal guard (`BoundaryProjectionError`);
+  detail sheets gated on `ok_all`/`infeasible` with status stamps and BBS
+  HOLD rows; BBS lengths computed from pad geometry + anchorage; staged-write
+  → ezdxf round-trip verify → atomic rename; ezdxf ImportError fallback in
+  the generator.
+- Correctness properties (Hypothesis, ≥100 examples each) written as
+  Property 1–9 and mapped to requirement numbers.
+- `validate_spec_format` clean for design.md.
+- Next phase: tasks.md, then implementation.
 
----
 
-_Timestamp: 2026-12-09 — standing order: refresh creat.md + readme.md every 12 min._
+## Session actions — 2026-12-14 (tasks phase: footing DXF drafting feature)
 
-## Session update — struds automation scaffold applied
-- Created `src/struds/` package: grammar (`grammar/instruction.lark`, verbatim from 1.txt),
-  `parser.py` (Lark earley), `ir.py` (typed dataclasses, IS 456 validators, `transform()`),
-  `cli.py` (parse|check|version), `db/models.py` (SQLite WAL schema).
-- `pyproject.toml` (src layout, fixed build backend + reportlab>=4.0), `conftest.py`,
-  `fixtures/rajat_villa.txt`, `fixtures/sample_valid.txt`, `tests/test_parser.py`,
-  `install.ps1`, `docs/instruction-spec.md`.
-- Fixture group ids changed CG-A..CG-E / FG-A / FG-B to CG-1..5 / FG-1 / FG-2 (GROUPID grammar
-  requires digits after dash).
-- `transform()` classifies kv values by Lark terminal type (grammar literals drop key names);
-  slab 1WAY/2WAY literal not recoverable from tree — defaults to 2WAY (noted in ir.py).
-- Package installed editable (`pip install -e .`); `struds` console script works.
-- Smoke results: pytest 9/9 passed (test_results.log); rajat_villa fixture parse OK;
-  `struds check` OK (5 nodes, 0 errors); DB stub creates project/txn/element/sheet tables.
-- AGENTS.md: appended "struds automation scaffold (applied from 1.txt)" section.
-- Temp scratch files removed; ATTACHED ASSETS and CODE-JUNCTION folders intact.
-- 2026-12-09 23:06
+- tasks.md created for `.kiro/specs/footing-dxf-drafting/`.
+- 8 milestones / 36 leaf tasks across 8 dependency waves (skeleton → geometry
+  helpers → DXF writers → orchestrator → generator integration → tests →
+  property tests → checkpoint).
+- validate_spec_format clean.
+- Next: strap beam ULS verification spec.
 
 
-## Session update — struds-design-automation completed + footing design finalised
+## Session actions — 2026-12-14 (requirements phase: strap beam ULS verification)
 
-### Footing design (generate_edge_footing_designs.py) — DONE, rational
-- **Critical bug found & fixed:** STRUDS reports (`RAJATFDT.html`) are FACTORED
-  (1.5DL+1.5LL); the script was treating them as service then applying LF=1.5 again
-  → designs for ~2.25x real load. Working load = factored / 1.5 (verified FG1:
-  P=694.23 -> Pw=462.82).
-- SBC = **250 kN/m2 GROSS** (user-confirmed), boundary setback = **300 mm**
-  (was cover-only 50 mm). T12 bars throughout, ASPECT_MAX = 2.0.
-- Result: FG1-FG8, FG10 all OK; pads closely match STRUDS sizes
-  (FG1 ours 1550x1450x650 vs STRUDS 1450x1525x675; FG2 concentric flat
-  1700x3150x875 OK).
-- FG9 = REVIEW only: sole option is a 12.19 m transfer strap to FG2
-  (586 kNm -> 550x650 mm grade beam); combined-footing/raft alternative noted.
-  No intermediate footing exists on that axis — flagged honestly, not hidden.
-- Regenerated: `RAJAT VILLA\FOOTING DESIGN\` summary HTML, csv, per-FG html,
-  `STRAP_BEAM_DESIGN.html`.
+- New spec `.kiro/specs/strap-beam-uls/` with requirements.md (8 requirements:
+  flexure, shear, anchorage, span-depth, torsion flag, void note, schedule outputs,
+  generator integration). Clean validation.
+- Next: design.md.
 
-### struds-design-automation — ALL TESTS PASS (53/53)
-- Extracted all spec code blocks from `ATTACHED ASSETS\1.txt` into
-  `struds-design-automation/` (grammar, parser, IR, txn, cli, draw/*, sched,
-  opt, binder, rules, gate, explain, projects, review, web, design, tests).
-- Fixed spec-internal bugs so the suite is green:
-  - `moment.mu_udl`: removed spurious `*1e3` (kN/m x mm^2 is already N*mm;
-    verified vs spec example 7.19 kN/m2 x 4.2^2/8 = 15.86 kNm/m).
-  - `adapter` footing moment: removed second `*1e3`.
-  - `ir.py`: dropped `slots=True` (vars() needed); `level()` pads short
-    decimals; grammar LEVEL now accepts 1-3 decimals.
-  - `explain/engine.py`: slab checks run even when section fails;
-    span/depth ratio uses thickness (consistent with `ir.validate_slab`);
-    downstream sheets include BBS_SUMMARY.
-  - `diff.py`: ADD status is never "breaking"; fixed spec test off-by-one.
-  - `dispatch.py`: rows wrapped for attribute access; `Sheet` declares fig/ax.
-  - `tests/golden/model.py` rebuilt with full Row keys + section objects;
-    16 golden PDFs generated under `tests/golden/expected/`.
-- Verified end-to-end: `struds parse` (warnings OK), `apply` (TX id),
-  `--dry-run`, `undo` — all working on `fixtures/valid.txt`.
 
-### GitHub sync — DONE
-- Repo already initialised at workspace root; committed fixes + goldens,
-  pushed `master` -> `github.com/CRAJKUMARSINGH/eccentric-footing`
-  (e7e04e4..7af1a02).
+## Session actions — 2026-12-14 (design + tasks phase: strap beam ULS verification)
 
-### STRUDS GUI pipeline — STILL BLOCKED (unchanged)
-- `run_struds_pipeline.py` phases 0-1 OK; phase-2 attach triggers MFC
-  "Debug Assertion Failed"; Ignore still kills strudwin -> PostMessage
-  error(5). Next options: `.std` export check, Range attach, or
-  Column-below-Node per node. Not retried this session.
+- design.md and tasks.md created for `.kiro/specs/strap-beam-uls/`.
+- 7 milestones / 32 leaf tasks across 8 waves. Both validated clean.
+- Two complete specs now ready to run:
+  footing-dxf-drafting (DXF layout plan, detail sheets, BBS)
+  strap-beam-uls (IS 456 flexure, shear, anchorage, l/d, torsion flag)
 
-- 2026-12-09 23:45
+## New Project upload route
 
+- Reconnected the root Flask New Project page and workbook POST endpoint to the existing STAAD draft exporter. The route limits workbook size and returns validation errors to the preview.
 
-## Session update — standard two-binder output + landing page (2026-12-10)
 
-### What was built
-- `struds-design-automation/src/struds/pipeline.py` — the standard output
-  mechanism: instruction file -> parse -> IS456 rules -> design model
-  (rebar + bar marks) -> per-segment sheets -> both binders.
-- Per-segment sheet family for EVERY element kind (FOOTING, COLUMN, BEAM,
-  SLAB): `<KIND>_SCHEDULE` + `<KIND>_PLAN` + `<KIND>_SECTION` +
-  `<KIND>_DETAIL`. Front sheets: GEN_NOTES, DESIGN_BASIS, BBS_SUMMARY
-  (A only). Element sheets go to both binders.
-- `struds build <file> --project --rev --title --approver` — runs the
-  IS456 check, enforces the issue gate (FAIL/stale check blocks), renders
-  all sheets to `out/sheets/`, then assembles `out/BINDER-A.pdf`
-  (design issue, 21 pp on demo) and `out/BINDER-B.pdf` (construction
-  issue — schedules + drawings only, no calcs; registry enforces).
-  SHA-256 manifests written for both.
-- Landing page: `python -m struds.web.app` -> http://127.0.0.1:8000 —
-  paste/upload instruction file, Validate / Run IS456 checks /
-  Generate both binders (or A-only / B-only), job progress, PDF +
-  manifest downloads. `fixtures/demo.txt` is an IS456-clean sample that
-  passes the gate end-to-end (verified via API: 19 sheets, A=21pp,
-  B=18pp).
+## Tutorial 16 native verification — 2026-12-14
 
-### Spec bugs fixed to make it work
-- adapter emitted empty slab `corners` -> plan_slab crashed; corners now
-  derived from supporting beams'/columns'/footings' grid refs.
-- adapter rows lacked schedule keys (size/levels/grade/kg/...); now
-  populated incl. real kg via sched.weight.
-- `weight.kg` KeyError on T6 stirrups -> computes 0.006165*d^2 directly.
-- `beam top/bottom` needed tuple for plan but string for schedule ->
-  `_Spec` tuple subclass prints 'B-01 T16@150'.
-- pymupdf 2.2 has no Page.set_label -> binder labels best-effort (TOC
-  carries sheet numbers anyway).
-- PDF/A-2b needs ghostscript (absent) -> falls back to plain PDF with a
-  note in the result instead of crashing.
-- Overstressed elements degrade to minimum steel so sheets still render;
-  the rules check reports the failure and the gate blocks issue.
+- Isolated STRUDS run completed SpaceFrame analysis and refreshed RAJAT.ESR. RCC design stopped at native Excel ODBC driver load error 126. Strap drawing exports remain unverified.
+- Added logging for a fresh MOD3.ERR. The five targeted desktop tests passed. The broad workflow test file also reported five app-route failures outside the native runner change.
 
-### Verified
-- pytest 53/53 pass; `struds build` CLI end-to-end; web API
-  check->build->download flow verified on demo.txt.
-- Committed + pushed: master 388e219 on
-  github.com/CRAJKUMARSINGH/eccentric-footing.
+## Func Eccentricity patch integration
 
-### Notes
-- `ATTACHED ASSETS/11.pdf` (3.2 MB) appeared in workspace — committed.
-- Old project-specific binder scripts (`generate_binder_A/B.py`,
-  `app_server.py`, `structcalc_landing.html`) still serve the RAJAT VILLA
-  footing binders; the new landing page is the generic mechanism for all
-  future designs.
-
-- 2026-12-10 09:00
-
-## Beautification pass (pwd-tools palette)
-- Pulled deployed CSS from https://pwd-tools-priyanka.netlify.app/
-  (/assets/index-*.css): navy/slate primary hsl(222 47% 11%) ~#0f172a,
-  warm orange accents #e67e22/#98420b/#7b2d00, creams #fff9e6/#fffde7,
-  light blue #e3f2fd, dark green #002c22; font stack Mangal/Nirmala UI.
-- struds-design-automation/src/struds/web/static/index.html: palette
-  swapped to navy+amber/orange theme (header gradient navy->#7b2d00,
-  orange buttons/tags/progress, cream cards, green Binder-B accent).
-- structcalc_landing.html: same palette via CSS vars (--ink #0f172a,
-  --accent #b45309, --bg #faf7f1, Mangal font) + warm-tinted table
-  backgrounds.
-- Committed + pushed to master on github.com/CRAJKUMARSINGH/eccentric-footing.
-
-## STRUDWIN and footing workflow audit
-
-- The user asked to check and enrich the repo, then to complete the app and footing chain.
-- Use `python run_struds_pipeline.py` for read-only preflight. Live phases require `--phase N --execute`. A failed live phase stops the sequence. Design All and Footing New are on hold.
-- The initial invocation of the old runner launched STRUDWIN. It was stopped before the log recorded any model open or analysis, and STRUDWIN remained open in Prepro mode.
-- The current `RAJAT.std` is a header-only export. `RAJAT_FIXED.std` has joints, members, and supports. Export verification now checks for those sections and the file timestamp.
-- STRUDS schedules link FG1–FG10 to C1–C10. The STAAD support nodes and surveyed plot boundaries remain unverified.
-- `python parse_footings.py` reads the detailed STRUDS report from this checkout. For FG1 the report labels 694.23 kN as factored column load, 462.82 kN as working column load, and 509.10 kN and 763.65 kN as working and ultimate totals including assumed footing weight.
-- The local report console serves existing dated PDFs and reports the generation hold. The edge/corner prototype command and RAJAT binder script entry points also report the hold. No construction footing output was regenerated.
-- The synthetic smoke test produced a 21-page Binder A and an 18-page Binder B in a temporary folder, with PDF/A conversion disabled. The calculator built in a clean temporary dependency install and passed focused numeric cases.
-- Open for the RAJAT footing issue are the SBC basis, support-node and boundary map, embedment, corner pair, plot and bay limits, and verification of the prototype against those inputs.
-- The packaged CLI review command now loads its gate. Apply/undo preserves the element kind and rejects an undo when subsequent edits would be overwritten.
-
-## Revised basis and review page
-
-- User confirmed 250 kN/m² net, a 750 mm founding depth, a 7,620 × 15,000 mm plot and use of the attached binder.
-- The reference binder uses 300 kN/m² gross and 1,800 mm founding depth. Its layout matches the ten fixed supports in RAJAT_FIXED.std. FG1, FG3, FG8 and FG10 are grid corners. FG2 is a front edge.
-- Grid dimensions are 7,620 × 12,180 mm. Surveyed offsets and the foundation level datum are still needed for pad and strap verification.
-- Rebuilt the local landing page with revised inputs, the checked support grid, a STRUDS instruction validator and the dated binder archive.
-- The landing page links to the gross pressure calculator (`/calculator/`), a single no-build page (`footing_calculator.html`, vanilla JS + inline SVG). Launch the local review app with `python app_server.py` — no frontend build step.
-
-## Construction dimensions display
-
-- User confirmed width of 7.62 m and requested length in feet only. Used the previously confirmed 15,000 mm length, displayed as 49.21 ft.
-- Replaced the prominent landing-page hold banner with construction dimensions. The grid view uses metres for width and feet for length.
-- User superseded the feet display request. Plot and grid dimensions now use metres, founding depth uses millimetres, and calculator dimensions are metric. Displayed plot size is 7.62 m × 15.00 m.
-- User clarified that STRUDS design automation is the main repo objective, applied to eccentric footing cases. The landing page leads with that objective and presents Rajat Villa as its case study.
-
-## Tutorial Example 01
-
-- Saved a separate seven-storey training model with one 5.00 m square bay, M25 concrete, Fe500 steel and explicit assignments for column, beam, slab and footing groups.
-- Applied 67 one-line instructions to a scratch database and ran 303 available STRUDS rules with zero findings.
-- Wrote the draft and preliminary design PDFs, calculation JSON, reproducible runner and tutorial instructions to the nested STRUDS examples folder. The simplified gravity case balances at 2,448 kN and the eccentric pad peaks at 175.625 kPa, matching the repo pressure calculator.
-- The tutorial exercised the repository CLI, alongside an analytical gravity benchmark. There was no live desktop STRUDWIN analysis.
-
-## Indexed HTML and drawing collections
-
-- Added a reproducible collector and landing-page downloads. The A4 landscape HTML PDF includes 49 archived RAJAT VILLA HTML files and six labelled Tutorial Example 01 reports, with 55 index links and 526 total pages.
-- No relevant downloaded STRUDS DXF exports were found. Exported four tutorial drawings in millimetres and built a separate DXF directory, ZIP with index, and five-page monochrome vector print binder.
-- The RAJAT VILLA HTML files were collected as supplied, including earlier revisions. The tutorial reports and drawings are identified by source and do not represent new RAJAT design output.
-
-## HTML serials and seven-storey planning draft
-
-- The user requested an inventory for selecting binder order. Saved serials 01-55 from the current index. Added the collector's optional explicit ordering without changing the current binder.
-- Reviewed Kiro commit ea47663 and its source. It corrects the 10-column perimeter arrangement, assembles an A4 landscape binder, and identifies assumed reactions and remaining design checks.
-- Corrected the native STRUDS sheet DXF writer, which previously saved only layer definitions. Verified editable slab-section geometry through the repo CLI.
-- Created a separate G+6 planning draft with 25 program spaces per floor and stacked stair, lift and service zones. It contains no solver results or reinforcement. STRUDWIN and strudana.exe are present. Bentley STAAD.Pro was not found at the locations checked.
-
-## Resume checkpoint
-
-- Rechecked the working tree and preserved in-progress files and project folders.
-- STRUDS read-only preflight passed. The current RAJAT.std still lacks geometry. RAJAT_FIXED.std provides the ten-support reference grid.
-- The root test suite passed all 16 tests. Construction issue remains on hold pending surveyed offsets, the founding-level datum, and verification of load combinations and the footing and strap system.
-- The HTML inventory is ready for the requested serial order. The G+6 planning draft remains at the planning stage.
-
-## Justified component grouping
-
-- Added a read-only STRUDS group command for component properties and governing check evidence.
-- The RAJAT VILLA grid verifies C1/C3, C4/C5 and C8/C10 as mirror and load-magnitude matches. C6/C7 match with equal rationalized sections. C2/C9 remain separate.
-
-## STRUDS desktop statements
-
-- Added `python run_struds_pipeline.py --instructions fixtures/rajat_desktop_workflow.txt`. The file selects open, repair, analysis, and STAAD export with one statement per line. Add `--execute` to run on the desktop with the RAJAT working model.
-- Verified read-only preflight, case and comment handling, rejection of typos and out-of-order commands, and enforcement of the design hold. All 16 root tests passed. No live phases ran.
-
-## PDF centre lines and slab drafting
-
-- Added the PDF drafting workspace and local upload endpoint. The sample Verma PDF contains ground and first floor drawings on one rotated vector page. Verified nine red column candidates and six inferred centre lines for each cropped plan.
-- Verified statement corrections, scale-required DXF export and editable millimetre layers. Saved the Verma first-floor review DXF with a trial slab boundary and lift and shaft outlines. Stair opening and final slab limits remain subject to confirmation. No structural designs were generated.
-- All 16 root tests passed.
-
-## Built-in drawing intake and tracing
-
-- The landing page now opens Drawing intake for CAD PDFs, scanned PDFs and PNG or JPEG images of hand sketches. Trace tools write editable statements for floor selection, calibration, centre lines, columns, slabs and openings.
-- Verified JPEG, PNG, scanned and vector PDF intake, statement corrections, invalid-upload handling and a 4,000 mm DXF scale benchmark. All 16 root tests passed. Vector candidate detection remains available. Raster drawings use click tracing.
-
-## Tutorial Example 02 Verma sandbox run
-
-- Uploaded the same Verma PDF through the app in a temporary test workspace. Verified both floor crops, statement corrections, calibration validation and DXF export. The floor drafts, source statements and review overlays are saved in Tutorial Example 02.
-- Each audited DXF has nine column candidates, six inferred centre lines, one provisional slab and three opening reservations. The Verma intake exercise is separate from the G+6 planning example.
-
-## Tutorial Example 02 instruction record and design draft
-
-- Saved user-instructions.md in the tutorial folder. Added the two Verma framing and slab coordination DXFs and a draft design with the framing alignment schedule and open design inputs. Both DXFs passed CAD audit.
-
-## Native STRUDS handoff correction
-
-- Recorded that STRUDS cannot take DXF as model input. Added a metre-based geometry handoff derived from the calibrated source PDF and statements. Tutorial instructions now cover native model setup. The DXFs are for CAD review.
-
-## Rectangular slabs from STAAD node tables
-
-- Added bulk node and rectangular slab paste tables to Drawing intake. Supports metre, millimetre and foot inputs and an explicit origin for global coordinates.
-- Verified two shared-node slabs against the Verma PDF and audited DXF sizes of 4,000 × 3,000 mm and 4,000 × 2,000 mm. Invalid elevation, geometry, node references and placement were rejected. All 16 root tests passed.
-
-## Application audit
-
-- Repaired the local calculator dependency tree and verified a production build. The installer now includes PDF drafting dependencies.
-- Added in-app geometry JSON and statement downloads. Reject mixed-elevation slabs in a single draft.
-- The packaged binder builder now stops on an invalid drawing model, closes its SQLite gate connections and reports completed progress correctly.
-- Verified 17 root and 58 packaged tests, browser flows for the instruction checker, calculator, drawing preview, Excel-style slab tables and exports, and ten archive downloads. The sample packaged console built two PDF binders in a sandbox with PDF/A conversion disabled. Read-only STRUDS preflight passed.
-- A complete building request can be supplied in chat with its workbook. The app currently offers table paste and draft geometry export. It has no unified free-text brief, workbook upload or verified native space-frame model builder. RAJAT.std still lacks geometry.
-
-## New Project and repeat floors
-
-- Added New Project to the landing page. It records the user brief, net SBC, floor statements and complete Excel workbook. REPEAT references ground-floor geometry at the declared elevation. A named worksheet overrides the layout for that floor.
-- Ran a browser sandbox with synthetic G+4 residential data at 15 tonne-force/m² net. The ground width changed from 4.0 m to 4.5 m in the uploaded workbook. Three repeated floors updated, while the dedicated third-floor layout stayed at 3.5 m. Preview and geometry JSON download passed.
-- Outputs are draft geometry and project inputs for native model entry. No native STRUDS model or structural analysis was produced.
-
----
-
-## Session actions — 2026-12-10 20:53
-
-### TASK 1 — generate_final_binder.py v2 (full A4 landscape + B&W)
-- Margins: 15 mm all round. No extra bottom margin for title block.
-- Title block: thin black 8 mm canvas footer strip (not consuming flowable space). `bottomMargin = MB + TB_H`.
-- Full content width: `CW = 267 mm` (297 − 15 − 15).
-- `LayoutDrawing(avail_w, avail_h)` now accepts both dimensions; instantiated as `LayoutDrawing(267*mm, 150*mm)`.
-- Scale calculation: `sc = min((width-2*pad)/7620, (height-2*pad)/12180)` using full self.width / self.height.
-- B&W palette: `HDR_FILL=#333333`, `ROW_ALT=#f0f0f0`, `GRID_LINE=#888888`. No blue or colour.
-- Table headers: `HDR_FILL` background, white Helvetica-Bold 7pt text.
-- Section headings: bold 11pt, underlined (`<u><b>…</b></u>`), black.
-- Body: 8pt Helvetica regular, black.
-- Drawing lines: BLK 1.2pt (boundary), 0.4pt (pads), 0.6pt (columns), 0.3pt (grid).
-- Output stamp: `RAJAT_VILLA_FINAL_BINDER_{STAMP}.pdf` + `RAJAT_VILLA_FINAL_BINDER.pdf` alias.
-
-### TASK 2 — Single eccentric pad vs strap beam decision
-- Added to `design_footing()` return dict: `e_x`, `e_y`, `e_gov`, `L6`, `contact_frac`, `q_max_ecc`, `single_pad_ok`, `arrangement`, `Mu_strap`.
-- Decision rule: single pad if `e ≤ L/6` AND `q_max_ecc ≤ SBC` AND `contact_frac ≥ 2/3`.
-- Results for RAJAT VILLA (SBC=300, all pads sized large enough): **all 10 footings → SINGLE PAD**.
-- Console table printed after main FG table.
-
-### TASK 3 — Tutorial 16 markdown created
-- File: `docs/tutorial_16_strap_analysis.md`
-- Sections: strap schedule, single-pad rule, FG9→FG2 long span, Mu/shear/Ld verification, IS 456 clauses, 100 mm void rule, DSL fixture for all 11 straps.
-
-### TASK 4 — Tutorial 16 test data
-- Folder: `docs/tutorial_16_test/`
-- Files copied: `RAJATFDR.html`, `RAJAT_FIXED.std`, `STRAP_BEAM_DESIGN.html`, `RAJAT_VILLA_FINAL_BINDER_reference.pdf`.
-- `README.md` written explaining each file and how to run the tutorial.
-
-### binder_v2.log result
-- PDF: `RAJAT_VILLA_FINAL_BINDER_20261210_2053.pdf` — 41,966 bytes (41 KB)
-- All 10 FG: ALL PASS, all SINGLE PAD arrangement (eccentricities within kern at current sizing).
-- No Python errors.
-
----
-
-## Session actions — 2026-12-10 21:42
-
-### TASK 1 — Fixed the "absurd elongated pad" defect in generate_edge_footing_designs.py
-- ROOT CAUSE (a): `size_single_pad` minimised plan AREA first, then dimension difference — this drove the solver to the aspect-ratio limit and produced elongated pads.
-- FIX (a): the tie-break key is now `(round(aspect,3), round(L*B,3))` — prefer a COMPACT near-square pad, minimising aspect ratio first, then plan area.
-- ROOT CAUSE (b): the strap branch minimised the boundary-normal dimension — this pushed all area into the other axis, forcing pads like 1400×2575.
-- FIX (b): replaced with a compact near-square search (aspect ≤ ASPECT_MAX = 2.0), sizing the pad for UNIFORM pressure because the strap carries the out-of-balance moment.
-- RESULT: every pad is now compact (aspect ≤ ~1.1).
-
-### TASK 2 — Regenerated all boundary reports
-- Regenerated `FG*.html`, `FOOTING_DESIGN_SUMMARY.html`, `STRAP_BEAM_DESIGN.html`, `edge_corner_summary.csv`.
-- FG2 is now a single CONCENTRIC FLAT pad 2200×2200×850 (matches the STRUDS 2200×2275 schedule).
-- FG9 remains REVIEW (12.19 m strap span to FG2).
-- All other footings OK, with compact near-square pads.
-- Refreshed `RAJAT VILLA/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf`.
-
-### TASK 3 — Sync to GitHub repo
-- Repo: `https://github.com/CRAJKUMARSINGH/eccentric-footing` (branch master, identity CRAJKUMARSINGH).
-- Committed the design-engine fix, generated reports, updated docs and automation sources; pushed to origin/master.
-
-### Open items (need user confirmation)
-- Net SBC 250 / Df 750 (edge engine + project_basis.json) vs gross SBC 300 / Df 1800 (generate_final_binder.py legacy basis).
-- FG→position classification conflict: AGENTS.md lists FG1/FG3/FG8/FG10 corner and FG2/FG9 edge_y; the edge engine uses FG1/FG3/FG9 edge_y, FG8/FG10 corner, FG2 centre.
-- Binder A4-landscape / 15 mm / black-and-white outputs remain to be verified against the golden test.
-- Construction issue stays on hold (ISSUE_HOLD) pending surveyed plot-line offsets and the founding-level datum.
-
-### Follow-up — AGENTS.md correction
-- Corrected the stale "prototype / unvalidated" notes for `generate_edge_footing_designs.py` (lines 21, 55, 82) to reflect the compact-pad fix; construction issue remains on hold (ULS/section checks and reduced punching perimeter still incomplete).
-- Tree was already clean and in sync with origin/master; committed and pushed the AGENTS.md correction.
-
-### Follow-up — UI stack decision (Flask + plain HTML/CSS/JS)
-- Decision: stay on **Flask + plain HTML/CSS/JS**. Do NOT adopt React or Astro. The intelligence lives in Python, so a client-state framework is a tax; a build step breaks offline distribution and rots over time.
-- Archived the dead Astro + Tailwind scaffold: `git mv struds-design-automation/web → struds-design-automation/_archive/web` (self-contained; no Python/Flask code referenced it).
-- Added `struds-design-automation/_archive/README.md` documenting the decision so future sessions do not revive it.
-- Recorded the decision in AGENTS.md (struds automation scaffold section).
-- Suggested (not yet done): UI polish via CSS design tokens + dark mode (`prefers-color-scheme`), a vanilla-JS inline-SVG footing preview (rectangle, column stub, eccentricity offset, pressure trapezoid), and htmx/Alpine only if partial updates are wanted.
-
-### Follow-up — vanilla calculator port (item 2 + item 3)
-- Ported the React calculator to a single no-build page `footing_calculator.html`: design tokens + `prefers-color-scheme` dark mode, two-column input/results layout, and a live inline-SVG footing plan (footing rectangle, centerlines, contact/compression polygon, kern diamond, column stubs, resultant dot, pressure trapezoid). ~350 lines, offline, no build step.
-- Calculation core ported verbatim from `src/calculate.js` (`calculate`/`clip`/`integrate`/`solve`) and examples from `src/examples.js`.
-- Fixed a strict-mode bug in the port (`d=4` named-arg typo → `4`); `node --check` on the extracted script passes.
-- Repointed Flask `/calculator/` at `footing_calculator.html` and removed the dead `/calculator/assets/` dist route (the `dist/` build was never present, so the old route returned 503). Verified: test client `GET /calculator/` → 200 serving the vanilla page.
-- Landing nav already links to `/calculator/`; no change needed. Landed this is the user's chosen "Port calculator to vanilla (Recommended)" path after "Both, in your order".
-
----
-
-## Session actions — 2026-12-11
-
-### TASK 1 — SBC basis net 250 / Df 750 applied to the final binder
-- `generate_final_binder.py` constants now follow the revised project basis: `SBC_NET=250.0`, `DF=0.750`, gross allowable `SBC = SBC_NET + γ_s·Df = 263.5 kN/m²` (IS 1904:2021 Cl 18).
-- Updated the docstring, footer title-block strip, cover table, Section 3 heading, Section 5 pressure/bearing cells and the design-basis table to the net/gross figures.
-- Regenerated: all 10 footings PASS as SINGLE PAD (q 205–263 kPa vs gross 263.5). FG9 2175×2150×1175, q 263.3.
-
-### TASK 2 — FG9 long strap (12.19 m) RESOLVED → FG9 isolated centric
-- `generate_edge_footing_designs.py`: `FG9` recategorised `'edge_y' → 'center'`; removed `STRAPS['FG9'] = [('FG2','y',12.1900)]` (the flagged 12.19 m strap).
-- FG9 now designs as a single concentric pad 1875×1875×725, q 248 kPa, no strap (OK).
-- Corrected the summary line to "FG2,FG9 = interior/concentric". FG8/FG10 still tie to FG9 as an interior support target.
-
-### TASK 3 — binder A4-landscape / 15 mm / B&W golden test
-- The sheet renderer was switched to A4 landscape (fitz page 297×210 mm) in f80e2f3 but the golden PDFs under `struds-design-automation/tests/golden/expected/` were never regenerated (they were still A3), so `pytest tests/golden` failed on page size.
-- Regenerated all 16 golden PDFs at A4 landscape (`STRUDS_GOLDEN=update pytest tests/golden`).
-- Added `struds-design-automation/tests/golden/test_binder.py` (golden marker): builds BINDER-A and BINDER-B via `struds.binder.compile` and asserts every page is A4 landscape, the print margin is 15 mm, and no page contains colour (B&W).
-- Verified: `pytest tests/golden tests/unit` → 60 passed.
-
-### Open items (updated 2026-12-11)
-- FG→position classification RESOLVED: FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X; FG2/FG9 = INTERIOR concentric flat pad. `generate_edge_footing_designs.py` and `generate_final_binder.py` both use `center` for FG2/FG9; the binder prints "INTERIOR (concentric flat pad)".
-- Construction issue hold RELEASED: `ISSUE_HOLD = False` in `rajat_project.py`. The `run_struds_pipeline.py` phase 4-5 gate, the `app_server.py` `/generate/*` route and the edge-generator `__main__` guard all pass. Set `ISSUE_HOLD` to a reason string to re-impose.
-
-### Session actions — 2026-12-11 (release + binder reconciliation)
-
-#### Decisions confirmed with the user (AskUserQuestion)
-- FG2 = INTERIOR concentric; FG9 = INTERIOR concentric (keep `center`).
-- Release the construction hold fully (`ISSUE_HOLD = False`).
-- Fix the binder's single-pad-vs-strap decision to include the cover-only boundary offset.
-- FG2 concentric pad projects ~1300 mm past the front grid line — ACCEPTED (plot is 2820 mm longer than the grid, so a front set-back fits).
-
-#### Code changes
-- `generate_final_binder.py`: the arrangement decision now adds the boundary offset `xp=(L−l)/2−OUTER`, `yp=(B−b)/2−OUTER` to `M/P`, so `e_gov` drives it; `all_ok = all_ok and single_pad_ok`. Result: FG2 2600×2600×700 and FG9 2125×2125×575 = SINGLE PAD (ALL PASS); FG1/FG3/FG4/FG5/FG6/FG7/FG8/FG10 = STRAP BEAM / REVIEW.
-- `generate_edge_footing_designs.py`: `arr_text` takes `pos`; summary line + FG2 note updated; `__main__` runs when the hold is released.
-- `rajat_project.py` (`ISSUE_HOLD = False`), `run_struds_pipeline.py` (gate only while held), `app_server.py` (`/generate/*` → 200 `released`).
-- `tests/test_workflow.py`: the two hold tests were updated to the released state (`test_active_hold_stops_desktop_phases_before_live_execution`, `test_released_hold_does_not_block_desktop_phases`, `test_report_console_releases_generation_and_serves_archived_binders`). `python -m pytest tests -q` → 19 passed.
-- Regenerated: `FG2.html`, `FG9.html`, `FOOTING_DESIGN_SUMMARY.html`, `edge_corner_summary.csv`, `RAJAT_VILLA_FINAL_BINDER.pdf`.
-
-## Binder run + parallel-agent assimilation (2026-12-10)
-
-- Ran `struds build fixtures/demo.txt` (P-101/R1): verdict PASS;
-  BINDER-A 21 pp / 19 sheets, BINDER-B 18 pp / 16 sheets under
-  struds-design-automation/out/ (gitignored working output).
-- Assimilated parallel agent work: revised RAJAT VILLA design basis in
-  AGENTS.md (SBC 250 kN/m² NET, 750 mm founding, 7,620 x 15,000 mm plot,
-  FG reclassification via rajat_project.py + RAJAT_FIXED.std + RV-SD-01-R1);
-  new struds modules grouping.py + column_symmetry.py with tests;
-  DXF sheet export (sheet.save_dxf + dispatch.render_dxf); rewritten
-  structcalc_landing.html (pine/gold theme, drawing intake, slab tables,
-  New Project flow); collect_struds_binders.py + output/STRUDS Collections
-  (HTML/DXF binders); app_server /parse + audit fixes; React build base fix.
-- Verified: 58 packaged tests + 18 root tests all pass.
-
-## Session update — components + OpenSTAAD bridge finished (2026-12-11)
-
-- Finished the in-progress `struds.components` design package: `is456.py` (shared
-  IS 456 helpers), `eccentric_footing.py` (rigid-pad biaxial / partial-contact
-  bearing + ULS one-way, punching with reduced edge/corner perimeter, and
-  flexure), `staircase.py`, `liftwell.py`, `shear_wall.py`, all dispatched
-  through `REGISTRY` (name → design fn + description).
-- Wired the dispatch into the app, matching the existing `staad` hook pattern:
-  `struds component <name> [key=value ...]` in `cli.py` (lists names, JSON
-  in/out) and `GET /components` + `POST /component/<name>` in `app_server.py`.
-  OpenSTAAD (`src/struds/staad_openstaad.py`) is exposed as `struds staad` and
-  `GET /staad` (offline preflight by default; `--execute` drives the live GUI).
-- Added `tests/test_components.py` (designer smoke/behaviour, CLI dispatch,
-  Flask routes, OpenSTAAD preflight). `python -m pytest -q` → 30 passed.
-- Gitignored `_staad_probe/` (local probe artefact) and guarded the
-  `footing_calculator.html` plan draw when the pressure result is null.
-
-## Session update — component designer UI (2026-12-11)
-
-- Added `components.html` and `GET /design/` so the lift well, staircase, shear
-  wall and eccentric pad footing can be **designed in the app** (not just the
-  API). The page lists components from `GET /components`, renders a per-component
-  input form (schema mirrors the Python signatures) and posts to
-  `POST /component/<name>`, showing a feasible/needs-revision pill, the checks,
-  geometry and loads tables, and the full JSON.
-- Vanilla HTML/CSS/JS, no build step, dark-mode aware, matching the footing
-  calculator styling. Added a "Component designer" link to the landing nav.
-- `tests/test_components.py`: added a `/design/` page + landing-link test.
-  `python -m pytest -q` → 31 passed.
-
-## Session update — lift design from PDF drawing (2026-12-11)
-
-- Source done: `RAJAT VILLA\Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf`. The plan
-  is a rotated vector page; verbatim shaft from the plan title = **LIFT 5'-0"×5'-0"**
-  (clear 1524 × 1524 mm), ground + first floor.
-- `lift_design.py` — stores the LIFT-1 basis into `RAJAT VILLA\project_basis.json`
-  (`"lift"` key: clear 1524×1524, wall 200, 2 levels, floor height 3300, rated 544 kg,
-  car 700, cwt 950, machine 500, seismic 0.10, pit 1500, base 250, M25/Fe415) with an
-  `assumed[]` list to confirm; runs `struds.components.liftwell.design(...)`; writes the
-  JSON record, schedule CSV and sketch HTML; then calls `lift_drafting.write_dxf`.
-- `lift_drafting.py` — ezdxf R2010 (mm) drawing: layers LIFT-WALL/CLEAR/BASE/RFT/TEXT/
-  DIM/LEVEL/HATCH; PLAN, SECTION A-A and wall reinforcement elevation; guarded by
-  `doc.audit().errors`.
-- Outputs under `RAJAT VILLA\LIFT DESIGN\`: `RAJAT_VILLA_LIFT_DESIGN.json`,
-  `RAJAT_VILLA_LIFT_SCHEDULE.csv`, `RAJAT_VILLA_LIFT_SKETCH.html`, `RAJAT_VILLA_LIFT.dxf`
-  (63 entities, clean audit).
-- Design result (feasible=True): P_service 254 kN, wall_sw 227.57 kN, equipment 26.43 kN;
-  wall_vert 10φ@180 (10/face), wall_horiz 10φ@190 (34/face), base mesh 10φ@190 both ways.
-- `app_server.py`: added `GET /lift` (serves the generated sketch HTML, 404 until generated).
-  `structcalc_landing.html`: added a "Lift design" nav link.
-- `tests/test_components.py`: added `test_lift_route_serves_generated_sketch`.
-  `python -m pytest -q` → 32 passed.
-
-## Session update — lift drawing PDF, A4 landscape, black & white (2026-12-11)
-
-- User preference: drawings as PDF, black and white, A4 landscape. Applied to the lift set.
-- `lift_design.py`: added `write_pdf(record, path)` — ReportLab `SimpleDocTemplate` on
-  `landscape(A4)` (297×210 mm), 15 mm margins, 8 mm black title-block footer, monochrome
-  only (black / white / grey — no colour emitted). Four sheets: SHAFT PLAN,
-  SHAFT SECTION A-A, TYPICAL WALL REINFORCEMENT, SCHEDULE + assumptions. Drawings are
-  custom `Flowable` views (`_View`/_PlanView/_SectionView/_RftView`) that map a
-  model-millimetre bbox onto the sheet with 45° grey hatching on the walls.
-- Output: `RAJAT VILLA\LIFT DESIGN\RAJAT_VILLA_LIFT_DRAWINGS.pdf`. Verified with PyMuPDF —
-  4 pages, each 841.9 × 595.3 pt (A4 landscape), 0 non-grey pixels (pure B&W).
-- `write_all` now also emits `pdf`; `python lift_design.py` reports all five outputs.
-- `tests/test_components.py`: added `test_lift_drawing_pdf_is_a4_landscape_and_greyscale`.
-  `python -m pytest -q` → 33 passed.
-
-## Session update — staircase drawings + auto-struct deploy pack (2026-12-11)
-
-- `staircase_design.py` — mirrors `lift_design`: runs `struds.components.staircase.design`,
-  packages a record (basis / design / schedule / feasible) and renders a black-and-white
-  A4-landscape drawing set (STAIR PLAN, STAIR SECTION, SCHEDULE) through the shared
-  `design_pdf` framework. A three-variant catalogue (STAIR-1 3.30 m, STAIR-2 3.00 m,
-  STAIR-3 3.60 m) is emitted by `run_all()` / `python staircase_design.py` into
-  `RAJAT VILLA\STAIRCASE DESIGN\` (`<mark>_DRAWINGS.pdf`, `_DESIGN.json`, `_SCHEDULE.csv`).
-- `design_pdf.py` is the shared monochrome A4-landscape framework (15 mm margin, 8 mm
-  black title block, black/white/grey only) used by both the lift and stair sets.
-- `make_pack.py` — builds the despatchable pack:
-  - `python make_pack.py` → `auto-struct-deploy-pack.zip`
-  - `python make_pack.py --extract` → also unpacks into `auto-struct-pack/` (top folder
-    stripped, so files land directly in the folder).
-  Bundles the lift + staircase records / schedules / PDFs under `lift/` and `staircase/`,
-  the project basis under `project/`, the reproducible source under `code/`, a README and a
-  checksummed `MANIFEST.json` (36 files, ~218 KiB). Designs are regenerated before packing
-  unless `--no-build` is passed.
-- `tests/test_components.py`: added stair PDF (A4 landscape + greyscale), stair
-  variant-catalogue feasibility and make-pack build/extract tests.
-  `python -m pytest -q` → 41 passed.
-
-## Session update — STAAD .STD generators ported from the STRUDWIN (Retool) app (2026-12-13)
-
-- New `src/struds/staad_generators.py` — Python port of the STRUDWIN `utils/staad`
-  builders and the `import/table` node-table parser (source under
-  `CODE-JUNCTION/strudwin-source`): `MeshBuilder`, `emit_staad`, `edge_shares`,
-  `range_of`, `LoadCase`, `StaadFile`; generators `generate_shear_wall`,
-  `generate_lift_core`, `generate_staircase`, `generate_sunshade`; plus
-  `parse_node_table` + `generate_slab` (node table → STAAD plate model). SI units
-  (`UNIT METER KN`), IS 456 concrete material, IS 875 load cases and combinations.
-- CLI: `struds gen <type> [key=value …] [--out FILE]` where `<type>` ∈
-  {shear-wall, lift-core, stair, sunshade}.
-- Flask: `GET /staad/generators`, `POST /staad/generate/<kind>`, `POST /staad/slab`.
-- Tests: `tests/test_staad_generators.py` (10 tests). `python -m pytest -q` → 51 passed.
-
-
-
-## Root app enrichment
-
-- The pressure calculator saves and reopens named input sets in browser storage.
-- The calculator previews selected footing and column rectangles from ASCII DXF and transfers the dimensions and offset to the chosen load row.
-- The component screen includes combined and strap service equilibrium checks. RCC design remains withheld. Benchmarks covered uniform and partial contact, equilibrium closure and uplift.
-- Verified STRUDS and OpenSTAAD preflight. Native verification for a new workbook-derived building still requires defined member connectivity, sections, supports and loads, and a repeatable native model build.
-
-## STAAD draft input progress
-
-- New Project accepts optional Supports, Joint Loads and Load Combinations workbook sheets. Export maps declared floor-node references onto unique STAAD joint IDs and retains signed forces and moments.
-- Sandbox test checks a fixed ground joint, two loads on the repeated upper floor and the combined factors. It rejects a combination with an undefined primary case. The export remains a draft until structural properties and live analysis are verified.
-
-## Session update — deploy pack made self-contained (2026-12-13)
-
-- Wired the pack documents and starters into `make_pack.py` so the archive is
-  self-contained: new `PACK_DOCS` (5-WEEK-PLAN, TUTORIAL-16, DUE-TASKS,
-  COMPONENT-ADDITION, STRUDS-INPUT-BRIDGE, BINDER-SPEC, STATEMENTS-GRAMMAR,
-  DEPLOY-NETLIFY), `DEPLOY_FILES` (netlify.toml, site/_headers) and
-  `STARTER_FILES` (starter/*). `collect()` and `_readme()` updated so these ship
-  at the archive root; `starter/` is no longer a separate prerequisite.
-- Pack documents authored from repo knowledge (the Retool source is auth-gated):
-  BINDER-SPEC.md (A4-landscape / 15 mm / B&W binder discipline), 5-WEEK-PLAN.md
-  (strap-beam plan, Week 1 kickoff), TUTORIAL-16.md (re-run STRUDS with the
-  eccentric footing inside the plot; 11-strap record), DUE-TASKS.md (D-01..D-11
-  cards), COMPONENT-ADDITION.md ("Add to project" spec + `project_state.json`
-  schema + Flask endpoints), STRUDS-INPUT-BRIDGE.md (native `.std` + OpenSTAAD in,
-  DXF out), STATEMENTS-GRAMMAR.md (statement grammar + Excel node-sheet schema +
-  Zone C).
-- Starter modules (dependency-free) under `starter/`: `statements_grammar.py`,
-  `excel_nodes.py`, `strap_detect.py`, `struds_std.py` (+ `__init__.py`).
-- `make_pack.py` self-verification: refuses a wholly-empty pack before writing and
-  runs `testzip()` after writing. `python make_pack.py --extract` verified
-  (52 files, ~300 KiB: docs + netlify.toml + site/_headers + starter/*).
-- `tests/test_deploy_pack.py` added (9 tests). `pytest tests/test_deploy_pack.py`
-  -> 9 passed. Fixed a unit bug in `starter/strap_detect.py::_axis`: `e` was in
-  metres vs `kern` in mm and pressures were kN/mm²; now `e` in mm, `q` in kN/m².
-- `.gitignore`: ignore the generated `auto-struct-deploy-pack.zip` and
-  `auto-struct-pack/`.
-- Note: `pytest -q` still shows 12 pre-existing failures in
-  `tests/test_components.py` and `tests/test_workflow.py` — they expect an
-  `app_server.py` exposing `/components`, `/staad`, `/design/`, `/project`,
-  `/drafting`, `/new-project`, `/calculator/dxf` and `OUT`/`COLLECTIONS`, which
-  the committed `app_server.py` does not define. Unrelated to the pack work.
-
-## Session update — make_pack.py made fully self-contained (2026-12-13)
-
-- `make_pack.py` now embeds a frozen snapshot of the pack documents, deploy
-  assets and starter modules in an `EMBEDDED` dict, so a lone, copy-pasted
-  `make_pack.py` rebuilds the whole archive with no repository beside it.
-  On-disk files win when present; the embedded copy is the offline fallback.
-- `collect()` now returns `(name, Path | str)`; new `_content()` reads bytes from
-  disk or decodes the embedded string. The blank-pack guard and `testzip()`
-  integrity check are retained.
-- New `scripts/_embed_pack.py` regenerates the `EMBEDDED` snapshot (run it after
-  editing any pack doc/starter). It embedded 15 files.
-- `tests/test_deploy_pack.py`: added an offline-fallback test that packs with the
-  repository hidden. 10 tests pass. Verified standalone: a lone `make_pack.py`
-  in an empty temp dir emits the zip + extract with all docs and starters.
-
-## Session update — Deploy pack tab + self-verify refinements (2026-12-13)
-
-- New offline **Deploy pack page** at `/deploy-pack` (Flask, `app_server.py`):
-  rows are expandable and `make_pack.py` is the first row (with a "start here"
-  tag); each row has a Copy button so the whole file is copied straight from the
-  page — no download, so the iframe download block is irrelevant. Backed by
-  `GET /api/deploy-pack`, which returns the pack files (make_pack.py first) with
-  their full text. The landing-page nav now links to it.
-- New `deploy_pack.html` (repo root) renders the pack in the existing paper/navy
-  style.
-- `make_pack.py` self-verify hardened: added a per-entry non-empty guard for the
-  files the script owns (docs/deploy/starters) before writing; the wholly-empty
-  guard and `testzip()` integrity check remain. `--extract` still works.
-- `make_pack.py` now prints a **manifest with sizes** (per-file bytes) after the
-  zip; `pack()` returns the manifest rows.
-- `tests/test_deploy_pack.py`: 13 tests (added the empty-entry guard, sized
-  manifest, and the `/deploy-pack` page + `/api/deploy-pack` route). All pass.
-
-- 2026-12-13
-
-## STAAD structural property export
-
-- Added optional Member Sections, Slab Thicknesses and Material sheets with explicit values and validated references. Sandbox coverage checks property assignment, unit conversion and invalid thickness rejection. Live analysis remains unverified.
-
-- 2026-12-13 23:56
-
-## Func Eccentricity — W0–W4 applied
-
-- Source spec: `CODE-JUNCTION/Func Eccentricity.txt` (16-week programme). Applied its recommended first set (W0–W3) plus W4, to the canonical `src/struds/` tree.
-- **W0:** `.gitignore` cache ignores; `pyproject.toml` `slow` marker + `[tool.ruff.lint]` / `[tool.mypy]`.
-- **W1:** `src/struds/units/qty.py` — dimensional `Qty` type (checked arithmetic, `UnitError`).
-- **W2:** `src/struds/codes/tables.py` — IS 456 Table 19/20 τc and τc,max.
-- **W3:** `is456.py` grade-aware `tau_c(pt, fck)`, snapped-low `tau_c_max`, raising `choose_bars`; call-site fixes in `eccentric_footing.py`, `staircase.py`, `shear_wall.py`.
-- **W4:** `src/struds/errors.py` error tree; `bearing_pressure` now carries `qmax/qmin/mean/kern/contact_fraction` on **every** status (no more `KeyError`); `design()` guard clauses (`GeometryError`/`InputError`), `_bearing_only` short-circuit, `governing` + `infeasible_reason`.
-- **Tree decision:** `src/struds/` canonical; `struds-design-automation/FROZEN.md` marker added.
-- **Tests:** `test_qty.py`/`test_tables.py`/`test_is456.py` → 31 passed; `test_bearing_status.py` → 13 passed. Full suite 96 passed / 12 pre-existing `app_server` route failures (unchanged, = spec's deferred W6.5).
-- **Doc deviations corrected:** `Qty` unit exponents made physically consistent; `tau_c` callers beyond `eccentric_footing.py` fixed; two W4 test values (`depth_mm` 80→50 so the guard trips; `My_kNm` 180→250 so the solver path is entered) reconciled to their stated intent.
-
-## Session update — W0–W4 commit + push (2026-12-14)
-
-- Committed the W0–W4 work plus the accumulated session backlog as one commit (amended to fold in the mirrored session log): `7f579f0` — "feat: Func Eccentricity W0-W4 + accumulated session backlog".
-- Pushed `master -> origin/master` (`584a3cb..7f579f0`); then fast-forwarded `origin/main` to match (`1d85ab0..7f579f0`) so the two branches stay identical per the workspace rule.
-- Working tree clean; `creat.md`/`readme.md` are byte-identical mirrors.
-- Next per spec: W5, the iterator/sizing controller consuming `governing` and `_REASONS`.
+- Reconciled Table 19 values, validated iteration limits, and restored component, drawing and STAAD routes. The source is a multi-stage implementation series and is not fully applied. No construction output was regenerated.

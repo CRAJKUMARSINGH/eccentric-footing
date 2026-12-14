@@ -1,0 +1,26 @@
+COMBINED FOOTING FG2 + FG9 — strap replacement study
+================================================================
+columns     : C9 (FG9) P1=1079.369 kN 230x450 rear-mid
+              C2 (FG2) P1=1611.517 kN 300x450 front-mid
+span c/c    : 12180 mm (Y direction)
+SBC         : 300.0 kN/m2 gross
+
+COMBINED PAD (design_combined)
+  pad size          : 14700 x 2600 x 1275 mm
+  aspect L/B        : 5.65
+  uniform pressure  : 114.5 kN/m2 (service incl. self-weight)
+  bottom steel      : 4973592-T16@0
+  notes             : Resultant centred — uniform pressure. Check punching under each column separately.; IS456:34 | IS1904:2021
+
+STRAP OPTION (design_strap, for comparison)
+  strap span        : 12180 mm (max sensible 6000 mm)
+  Mu                : 1044.4 kNm
+  beam section      : 350 x 1000 mm
+  main bars         : 13-T20, stirrups T8@300
+  status            : REVIEW (long_span — consider combined footing)
+
+DECISION RULE: COMBINED preferred if L/B < 2.5
+VERDICT: COMBINED preferred if L/B < 2.5 — NOT satisfied (L/B = 5.65); the pad is slender: review a strap/raft/pile option with the engineer before issue
+  The 12.19 m strap exceeds the 6 m practical band and stays REVIEW;
+  the combined pad replaces both boundary pads with one uniform-
+  pressure mat as long as the aspect ratio stays constructible.

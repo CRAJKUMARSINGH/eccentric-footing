@@ -26,7 +26,15 @@ class GeometryError(InputError):
 
 
 class CodeViolation(BdError):
-    """IS 456 rejects the result. Retryable with new geometry."""
+    """IS 456 rejects the result, or the search ran out of room.
+
+    Carries the last ``_check`` result in ``.result`` so the caller can report
+    what was tried rather than only that it failed.
+    """
+
+    def __init__(self, why: str, field: str | None = None, result: dict | None = None) -> None:
+        self.result = result
+        super().__init__(why, field)
 
 
 class InteropError(BdError):
