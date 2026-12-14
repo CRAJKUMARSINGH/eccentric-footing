@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from . import (  # noqa: F401
     combined_footing, contact, eccentric_footing, is456,
-    liftwell, shear_wall, staircase, strap_footing, two_column,
+    liftwell, shear_wall, staircase, strap_detect, strap_footing, two_column,
 )
 
 # name -> (design function, one-line description)
@@ -41,5 +41,5 @@ __all__ = [
     "combined_footing", "contact",
     "eccentric_footing", "is456",
     "liftwell", "shear_wall", "staircase",
-    "strap_footing", "two_column",
+    "strap_detect", "strap_footing", "two_column",
 ]
