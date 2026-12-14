@@ -152,3 +152,9 @@ _Timestamp: 2026-12-14 — standing order: refresh creat.md + readme.md every 12
 - `footing-dxf-drafting`: all 8 task groups done — module, DXF writers, verification, generator integration, and full test suite (23 drafting tests + 20 strap tests = 43 green). `python scripts/generate_edge_footing_designs.py` now emits HTML/CSV reports AND `FOOTING DESIGN/DXF/` deliverables in one run.
 - `strap-beam-uls`: all tasks done except optional manual tutorial-16 check.
 - Before construction issue: resolve plot-envelope conflict (boundary pads cross the property line) and the 6 failing strap anchorage/shear checks (deeper corner pads or combined footings).
+
+## Deeper corner pads applied; all checks green; committed — 2026-12-14
+
+- Strap-endpoint pads now have a 0.80 m minimum depth (T20 hook development length) and stirrup spacing respects 0.75·d. All 10 straps pass ULS; all 10 footings OK; 10 DXF detail sheets issued. Tests updated and green.
+- Still open: side/rear plot-line overhangs (200–312 mm sides, 165–937 mm rear) and FG9's interior-vs-edge classification need survey confirmation.
+- Commits ad89d2b + c0427db on main.
