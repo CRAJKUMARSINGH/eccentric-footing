@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pinned depth gets its own verdict, corrected.** The 0.1.1 check compared
+  against moment demand; it is now the span/6 floor
+  (`STRAP_PINNED_DEPTH_RATIO`), which separates a shallow pinned beam from a
+  merely doubly reinforced one.
+- **Bar fit outranks shear.** `tau_c` is read from the steel, so a section
+  whose bars cannot be placed has no shear capacity to report; verdict order
+  is depth, lever, pinned depth, bar fit, shear.
+- **The rear pad is sized for anchorage.** It starts at the top-bar
+  `Ld + 8φ` rather than at the front pad's size; growth is then for hold-down
+  only.
+- **`_beam_depth` keeps the cover fraction inside the lever limit**
+  (`LEVER_MAX`), so a searched beam is never born already past it.
+
+### Added
+
+- **The beam gets stirrups.** `tc` is concrete alone; the excess goes into
+  2-leg T8 at a Cl 40.4 spacing, floored by the Cl 26.5.1.6 minimum and capped
+  at `0.75d` / 300 mm. `tau_c,max` is the only remaining section failure, so
+  the search no longer widens a beam until concrete alone carries the shear.
+- `beam["sv_mm"]`, `asv_mm2`, `vs_kN`, `stirrup_ok` and `sv_practical_ok`
+  added; `sv_practical_ok` flags a legal-but-cramped 50 mm spacing — reported,
+  not enforced.
+- `tests/test_strap_gates.py` is now a pytest wrapper over the 121-gate
+  `tools/gate_footing.py` harness (G120/G121 added; G85/G86 moved to the
+  beam-face formula; G113 skips — no fixture reaches `beam_transverse` ahead
+  of `front_pad`). Harness fixtures retuned where the new verdicts changed
+  the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
+  G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
+  position).
+- `docs/notes/0.1.1.md` release notes.
+
+## [0.1.1] - 2026-12-15
+
 ### Added
 
 - Added `tools/site.py` — Netlify publish-tree checker: broken refs, clean
@@ -32,11 +67,8 @@
 - Added `tools/gate_repo.py` — nineteen repository invariants (R01–R19).
 - Added `.github/workflows/verify.yml` + `packaged.yml`; packaged distribution
   renamed to `struds-legacy`; `__layer__` markers on both `struds` packages.
-- Added `tests/test_strap_gates.py` — 20 behaviour gates for
-  `struds.components.strap` (G01, G72–G75, G81, G83–G87, G93, G95, G97–G100,
-  G107, plus standalone `needs_strap` tests). G74 and G88 are marked `xfail`
-  pending real fixtures from `gate_footing.py`; ~99 pending gate ids are
-  reserved in `PENDING` for a follow-up paste.
+- Added `tests/test_strap_gates.py` — behaviour gates for
+  `struds.components.strap`.
 
 ### Fixed
 
@@ -77,6 +109,5 @@
 - Changed `tools/release.py`: `--notes` (default `docs/notes/<version>.md`),
   changelog guard, `gh` CI guard with `--no-ci`, annotated tag from the notes
   file.
-- `avail_anchor_mm` is measured from the beam face, the point the bars
-  actually leave the beam. The centroid figure is kept alongside as
-  `avail_anchor_centroid_mm`.
+- `avail_anchor_mm` stays measured from the beam face; the centroid figure is
+  added alongside as `avail_anchor_centroid_mm`.

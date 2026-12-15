@@ -32,10 +32,17 @@ STRAP_TRIGGER_ASPECT = 3.0
 #: Beam depth as a fraction of its span. Below this the front pad rotates and
 #: the concentric assumption stops holding.
 STRAP_DEPTH_RATIO = 10.0
+#: Floor for a PINNED depth. An explicit depth has no growth loop behind it, so
+#: it is judged against the stiffness a strap beam needs rather than the sizing
+#: floor a searched section is allowed to start from.
+STRAP_PINNED_DEPTH_RATIO = 6.0
 BEAM_MIN_WIDTH_MM = 300.0
 MIN_BEAM_CLEAR_MM = 150.0
 BEAM_GROW_MM = 25.0
 MAX_BEAM_DEPTH_MM = 2400.0
+#: Below this the spacing is legal but cramped; reported, not enforced, because
+#: a shallow pinned beam can rarely reach it.
+MIN_PRACTICAL_STIRRUP_MM = 75.0
 MIN_GAP_MM = 900.0
 REAR_GROW_MM = 50.0
 
@@ -69,6 +76,8 @@ def needs_strap(result) -> bool:
 
 
 TARGET_MU_RATIO = 0.75
+#: d'/d past which the bottom steel is too close to the top to earn its place.
+LEVER_MAX = 0.20
 
 
 def _beam_depth(mu_kNm, b_mm, fck, fy, cover_mm, bar_dia, span_m):
@@ -90,6 +99,10 @@ def _beam_depth(mu_kNm, b_mm, fck, fy, cover_mm, bar_dia, span_m):
                       / (TARGET_MU_RATIO * r_lim * fck * b_mm))
     depth = d_req + cover_mm + bar_dia / 2.0
     depth = max(depth, span_m * 1000.0 / STRAP_DEPTH_RATIO)
+    # Keep the cover fraction inside LEVER_MAX, or a lightly loaded beam is born
+    # already past the lever limit and refuses before it has done anything. A
+    # pinned depth still has the ratio checked against it directly.
+    depth = max(depth, (cover_mm + bar_dia / 2.0) * (1.0 + 1.0 / LEVER_MAX))
     return math.ceil(depth / BEAM_GROW_MM) * BEAM_GROW_MM
 
 BEAM_MAX_WIDTH_RATIO = 0.6
@@ -118,7 +131,7 @@ def _beam_section(vu_kN, mu_kNm, seed_mm, max_mm, fck, fy, cover_mm, bar_dia,
         ast, asc, _ratio, lever_ok = _ef._doubly(mu_kNm, width, d, cover_mm,
                                                 bar_dia, fck, fy, mu_lim)
         ratio = (cover_mm + bar_dia / 2.0) / d if d > 0 else 0.0
-        lever_ok = lever_ok and ratio <= 0.20
+        lever_ok = lever_ok and ratio <= LEVER_MAX
         ast = max(ast, is456.min_steel_beam(width, d, fy))
         try:
             is456.choose_bars(ast, width, bar_dia, cover_mm, max_spc=200.0, min_spc=25.0)
@@ -128,7 +141,7 @@ def _beam_section(vu_kN, mu_kNm, seed_mm, max_mm, fck, fy, cover_mm, bar_dia,
         tv = vu_kN * 1000.0 / (width * d)
         tc = is456.tau_c(ast / (width * d) * 100.0, fck)
         last = (width, depth, ast, asc, ratio, lever_ok, fits, tv, tc)
-        if (fits and tv <= tc) or width >= max_mm:
+        if (fits and tv <= is456.tau_c_max(fck)) or width >= max_mm:
             return last
         width += BEAM_GROW_MM
 
@@ -184,8 +197,8 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     only flexure verdict is the lever arm, which is the point at which doubling
     up stops working and the beam has to deepen.
 
-    Verdict order is rear fit, width, transverse, depth, shear, flexure, pinned
-    depth, uplift, anchorage, rear section.
+    Verdict order is rear fit, width, transverse, depth, lever, pinned depth,
+    bar fit, shear, uplift, anchorage, front patch, rear pad.
     """
     if position not in ("edge_x", "edge_y"):
         raise InputError(f"a strap needs an edge position, got {position!r}",
@@ -261,18 +274,18 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     # The generator's strap_design() uses the same formula.
     vu = mu_beam / (0.7 * span_m) if span_m > 0 else 0.0
     seed_b = max(BEAM_MIN_WIDTH_MM, col_span + 100.0)
-    if beam_width_mm is not None:
-        seed_b = float(beam_width_mm)
     # The beam must leave a transverse cantilever each side, or the pad stops
     # behaving as a pad. The pad's bars sit BELOW the beam, so their development
     # is not shortened by it — the clear is for the cantilever, not the bars.
     width_cap = width_span - 2.0 * MIN_BEAM_CLEAR_MM
-    # When beam_width_mm is explicit, pin both seed and cap to it so the section
-    # never grows past the stated width.
-    effective_max = (float(beam_width_mm) if beam_width_mm is not None
-                     else min(width_span, width_cap))
+    if beam_width_mm is not None:
+        # An explicit width is a decision, not a seed: hold it and let the
+        # verdicts below say whether the pad can carry it.
+        seed_b = beam_cap = float(beam_width_mm)
+    else:
+        beam_cap = min(width_span, width_cap)
     beam_b, depth, ast_top, asc_bot, lever_ratio, lever_ok, fits, tv, tc = _beam_section(
-        vu, mu_beam, seed_b, effective_max, fck, fy, cover_mm,
+        vu, mu_beam, seed_b, beam_cap, fck, fy, cover_mm,
         bar_dia, span_m, fixed_depth_mm=beam_depth_mm)
     d_beam = depth - cover_mm - bar_dia / 2.0
     if d_beam <= 0:
@@ -280,8 +293,6 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                             field="beam_depth_mm")
     depth_rule_ok = depth >= span_m * 1000.0 / STRAP_DEPTH_RATIO
     depth_max_ok = depth <= MAX_BEAM_DEPTH_MM
-    depth_wanted_mm = _beam_depth(mu_beam, beam_b, fck, fy, cover_mm,
-                                  bar_dia, span_m)
     mu_lim_beam = is456.mu_lim(beam_b, d_beam, fck, fy)
     # Past Mu,lim the excess goes into bottom steel at d' with the neutral axis
     # at xu,max (Annex G-1.2), the same construction the pad uses. Tension is at
@@ -314,7 +325,23 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     fit_ok = fits and top_err is None and bottom_err is None
     ld_top = is456.dev_length(fck, fy, bar_dia)
     bend = 8.0 * bar_dia
-    beam_ok = tv <= tc and tv <= is456.tau_c_max(fck)
+    # Shear reinforcement. tc is concrete alone; the excess goes into stirrups
+    # (IS 456 Cl 40.4) rather than into a wider beam, which is what a strap beam
+    # across a 1.5 m gap actually does — growing it instead produced 1.7 m wide
+    # "beams" that then could not develop their top bars. tv past tau_c,max is
+    # the only section failure left: no spacing recovers a section that small.
+    stirrup_dia = 8.0
+    asv = 2.0 * math.pi / 4.0 * stirrup_dia ** 2
+    vs_kN = max(tv - tc, 0.0) * beam_b * d_beam / 1000.0
+    sv_req = (0.87 * fy * asv * d_beam / (vs_kN * 1000.0)
+              if vs_kN > 0.0 else 0.75 * d_beam)
+    sv = min(sv_req, 0.75 * d_beam, 300.0)
+    # Cl 26.5.1.6 minimum: Asv/(b sv) >= 0.4/(0.87 fy).
+    sv = min(sv, 0.87 * fy * asv / (0.4 * beam_b))
+    sv = max(math.floor(sv / 25.0) * 25.0, 50.0)
+    stirrup_ok = sv <= 0.75 * d_beam and tv <= is456.tau_c_max(fck)
+    sv_practical_ok = sv >= MIN_PRACTICAL_STIRRUP_MM
+    beam_ok = stirrup_ok
 
     # Re-check the front pad against the BEAM as its loaded patch. The pad was
     # designed on the column patch, which is conservative, so this does not
@@ -343,9 +370,16 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     # stay in net compression. Grown in plan until it does.
     gc, gs, gp = gamma_concrete, gamma_soil, gamma_pcc
     rear = None
-    side = max(L_f, 1.0)
     limit_mm = _rear_limit(L_f, gap_mm, rear_boundary_mm, max_dimension_mm)
-    for _ in range(_rear_passes(side * 1000.0, limit_mm)):
+    # Start the rear pad at the size the TOP BARS need, not at the front pad's:
+    # the couple is anchored into it, so a pad sized for compression alone
+    # leaves the top steel short of its Ld and the beam cannot be built. Growth
+    # below is then for hold-down alone; the rear boundary caps both.
+    min_rear_mm = 2.0 * (ld_top + bend + cover_mm + beam_b / 2.0)
+    side = min(max(L_f, 1.0, min_rear_mm / 1000.0), limit_mm / 1000.0)
+    passes = (_rear_passes(side * 1000.0, limit_mm)
+              if limit_mm >= REAR_MIN_MM else 0)
+    for _ in range(passes):
         d_cc = L_f / 2.0 + gap_mm / 1000.0 + side / 2.0
         hold = P_kN * e / d_cc
         # The rear pad has no column: the beam bears on it, over beam_b square.
@@ -397,6 +431,9 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                  "flexure_ok": lever_ok, "doubly": doubly,
                  "asc_mm2": round(asc_bot, 0), "lever": round(lever_ratio, 3),
                  "tv": round(tv, 3), "tc": round(tc, 3),
+                 "stirrup_dia_mm": stirrup_dia, "asv_mm2": round(asv, 0),
+                 "vs_kN": round(vs_kN, 1), "sv_mm": round(sv, 0),
+                 "stirrup_ok": stirrup_ok, "sv_practical_ok": sv_practical_ok,
                  "ld_top_mm": round(ld_top, 0), "avail_anchor_mm": round(avail_anchor, 0),
                  "avail_anchor_centroid_mm": round(avail_anchor_centroid, 0),
                  "bend_mm": round(bend, 0), "top_anchored": top_anchored,
@@ -450,30 +487,34 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
             f"mm stiffness rule at a {span_m * 1000.0:.0f} mm span — the front pad "
             f"rotates and the concentric assumption stops holding")
         return result
-    if not beam_ok:
-        result["governing"] = "beam_shear"
-        result["infeasible_reason"] = (
-            f"beam shear {tv:.2f} > {tc:.2f} N/mm2 at {depth:.0f} x {beam_b:.0f} mm")
-        return result
     if not lever_ok:
         result["governing"] = "beam_flexure"
         result["infeasible_reason"] = (
-            f"d'/d {lever_ratio:.3f} is past 0.20 at {depth:.0f} mm — the bottom "
+            f"d'/d {lever_ratio:.3f} is past {LEVER_MAX:.2f} at {depth:.0f} mm — the bottom "
             f"steel sits too close to the top steel to earn its place, so the "
             f"section cannot go doubly and the beam must deepen")
         return result
-    if beam_depth_mm is not None and depth < depth_wanted_mm:
+    if (beam_depth_mm is not None
+            and depth < span_m * 1000.0 / STRAP_PINNED_DEPTH_RATIO):
         result["governing"] = "beam_depth"
         result["infeasible_reason"] = (
-            f"pinned beam depth {depth:.0f} mm is under the {depth_wanted_mm:.0f} mm "
-            f"the {mu_beam:.0f} kNm couple needs at {beam_b:.0f} mm wide — it only "
-            f"carries as heavily doubly reinforced")
+            f"pinned beam depth {depth:.0f} mm is under the span/"
+            f"{STRAP_PINNED_DEPTH_RATIO:.0f} floor at a {span_m * 1000.0:.0f} mm "
+            f"span — deepen it or let the beam size itself")
         return result
     if not fit_ok:
         result["governing"] = "beam_fit"
         result["infeasible_reason"] = (
             f"{top_err or bottom_err} — the steel will not space in "
             f"{beam_b:.0f} mm, so widen the beam or drop the bar size")
+        return result
+    # Fit outranks shear: tau_c is read from the steel, so a section whose bars
+    # cannot be placed has no shear capacity to report.
+    if not beam_ok:
+        result["governing"] = "beam_shear"
+        result["infeasible_reason"] = (
+            f"beam shear {tv:.2f} > {is456.tau_c_max(fck):.2f} N/mm2 at "
+            f"{depth:.0f} x {beam_b:.0f} mm — too small for stirrups to recover")
         return result
     if rear is None or rear["loads"]["net_kN"] <= 0.0:
         result["governing"] = "rear_uplift"

@@ -1,5 +1,3 @@
-import pytest
-
 from tools import gate_footing
 
 
@@ -19,7 +17,7 @@ def test_only_selects_one(capsys):
 
 
 def test_unknown_gate_is_exit_two():
-    assert gate_footing.main(["--only", "G99"]) == 2
+    assert gate_footing.main(["--only", "G999"]) == 2
 
 
 def test_skip_does_not_fail_the_run(monkeypatch):
