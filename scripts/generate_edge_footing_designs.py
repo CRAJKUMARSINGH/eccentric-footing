@@ -1168,18 +1168,32 @@ def strap_row(pad, plain, rear_gap_mm):
     differ only in the mechanism and can be compared directly.  A strap that
     fails is recorded with its verdict — evidence about the plot, not an error
     in the run.
+
+    ``needs_strap()`` returns False for infeasible pads because an infeasible
+    plain pad never got a shape to judge.  But if the caller explicitly provided
+    an overhang over the strap trigger the pad IS a candidate regardless of
+    feasibility — the reason it failed is precisely the eccentricity the strap
+    is meant to relieve.  We attempt the strap in both cases; ``needs_strap``
+    covers the feasible path, the overhang check covers the infeasible one.
     """
-    if not strap.needs_strap(plain):
+    geom = plain.get("geometry", {})
+    overhang = geom.get("outer_overhang_mm") or 0.0
+    pos = geom.get("position", "center")
+    is_candidate = (strap.needs_strap(plain)
+                    or (not plain.get("feasible")
+                        and pos in ("edge_x", "edge_y")
+                        and overhang > strap.STRAP_TRIGGER_OVERHANG_MM))
+    if not is_candidate:
         return None
     if rear_gap_mm is None:
         return {"pad": pad, "governing": "no_rear_gap",
                 "reason": "no rear clear distance in the fixture table"}
-    setback = plain["geometry"]["outer_overhang_mm"] or STRAP_DEFAULT_SETBACK_MM
+    setback = overhang or STRAP_DEFAULT_SETBACK_MM
     try:
         r = strap.design_strap(
             plain["loads"]["P_kN"],
             setback_mm=setback, gap_mm=rear_gap_mm,
-            net_sbc_kpa=None, sbc_gross_kpa=SBC, df_mm=DF,
+            net_sbc_kpa=None, sbc_gross_kpa=SBC_GROSS, df_mm=DF * 1000.0,
             col_x_mm=plain["geometry"]["col_x_mm"],
             col_y_mm=plain["geometry"]["col_y_mm"],
             position=plain["geometry"]["position"])
