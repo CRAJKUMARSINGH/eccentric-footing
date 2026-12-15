@@ -112,6 +112,32 @@ BODY_RULES: tuple[tuple[str, str, Callable[[str], bool]], ...] = (
     ("no-final-newline", "file does not end with a newline", _unterminated),
 )
 
+#: Inline code spans are code too: ``code_mask`` only sees fenced and
+#: indented blocks, so `` `git checkout a -- b` `` would otherwise trip
+#: prose rules on the ``--``.
+INLINE_CODE = re.compile(r"`[^`\n]*`")
+
+
+def _prose_view(line: str) -> str:
+    """``line`` with inline code spans blanked, for rule detection only.
+
+    Blanked with NUL, not spaces: a trailing span would otherwise read as
+    trailing whitespace to the ``trailing-space`` rule.
+    """
+    return INLINE_CODE.sub(lambda m: "\x00" * len(m.group(0)), line)
+
+
+def _segments(line: str):
+    """``(text, is_code)`` parts of ``line``; inline code stays untouched."""
+    pos = 0
+    for m in INLINE_CODE.finditer(line):
+        if m.start() > pos:
+            yield line[pos:m.start()], False
+        yield m.group(0), True
+        pos = m.end()
+    if pos < len(line):
+        yield line[pos:], False
+
 RULES: tuple[Rule, ...] = (
     Rule("tab", "tab, use spaces",
          _has("\t"), lambda line: line.replace("\t", "    ")),
@@ -134,22 +160,37 @@ BY_NAME = {r.name: r for r in RULES}
 
 
 def apply_line(line: str) -> str:
-    """Every fix, in order."""
-    for rule in RULES:
-        line = rule.apply(line)
-    return line
+    """Every fix, in order. Inline code spans are never rewritten.
+
+    ``trailing-space`` is end-anchored, so it runs once on the joined line —
+    per segment it would eat the space before a code span.
+    """
+    if "`" not in line:
+        for rule in RULES:
+            line = rule.apply(line)
+        return line
+    out = []
+    for text, is_code in _segments(line):
+        if not is_code:
+            for rule in RULES:
+                if rule.name != "trailing-space":
+                    text = rule.apply(text)
+        out.append(text)
+    line = "".join(out)
+    return BY_NAME["trailing-space"].apply(line)
 
 
 def check_text(body: str) -> list[tuple[int, str, str, bool]]:
-    """``(line, name, message, fixable)`` for each defect outside code blocks."""
+    """``(line, name, message, fixable)`` for each defect outside code."""
     lines = body.splitlines()
     mask = list(code_mask(lines))
     out = []
     for n, (line, is_code) in enumerate(zip(lines, mask, strict=True), 1):
         if is_code:
             continue
+        view = _prose_view(line)
         for rule in RULES:
-            if rule.detect(line):
+            if rule.detect(view):
                 out.append((n, rule.name, rule.message, rule.fixable))
     for name, message, detect in BODY_RULES:
         if detect(body):
@@ -171,7 +212,8 @@ def fix_body(body: str) -> tuple[str, int, int]:
         if is_code:
             out.append(line)
             continue
-        review += sum(1 for r in RULES if not r.fixable and r.detect(line))
+        review += sum(1 for r in RULES
+                      if not r.fixable and r.detect(_prose_view(line)))
         new = apply_line(line)
         n += new != line
         out.append(new)

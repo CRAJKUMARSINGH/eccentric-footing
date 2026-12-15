@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-15 — docs-linting subsystem ported; lint/docs/prose green, test+gate red on pre-existing WIP
+**Last updated:** 2026-12-15 — VEN15 strap patch released as `v0.1.1` (tag pushed), 0.1.2 staged
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -1075,3 +1075,36 @@ Checkpoint 8.1/8.2 for the footing-dxf-drafting spec can be re-verified as green
 - CHANGELOG.md split: everything released under `## [0.1.1] - 2026-12-15`; new strap work under `[Unreleased]`. `docs/notes/0.1.1.md` added.
 - Tag `v0.1.1` appeared at f1e2ee0 (parallel session); committed strap continuation as 78f2992 with changelog-marker commit body so `changelog check` passes (1 stale-entry complaint resolved by amend).
 - Verify: changelog/repo/lint phases GREEN. `test`/`gate` phases remain red on pre-existing WIP (unchanged).
+
+## VEN15.txt consolidated v0.1.1 patch verified complete — 2026-12-15 (late)
+
+- VEN15.txt grew to 1886 lines: the iterative diffs were consolidated into one applyable patch (strap.py full diff, CHANGELOG, pyproject, RELEASE-NOTES, gate script, test-module generator) plus an audit table of fitted constants.
+- Verified every hunk already in tree: STRAP_PINNED_DEPTH_RATIO=6.0, MIN_PRACTICAL_STIRRUP_MM=75.0, LEVER_MAX in _beam_depth/_beam_section, stirrup block, fit-before-shear order, min_rear_mm anchorage sizing, avail_anchor_centroid_mm, sv_* keys, uplift raise field="gap_mm", needs_strap dev_ok rewrite.
+- Doc's "deciding" gates all PASS: G82 (anchored True), G103, G105, G106, G93, G108, G120, G121.
+- Full harness: 112/121 not failed; residual 9 fails are the pre-existing eccentric_footing/generator family (G35, G39, G43, G48, G49, G58, G59, G61, G65) — unchanged, unrelated WIP.
+- Not ported (superseded): `scripts/make_gate_tests.py` (doc copies gate_footing.py into tests/; our tests/test_strap_gates.py is a zero-drift pytest wrapper over tools.gate_footing.GATES) and `RELEASE-NOTES-v0.1.1.md` (our release flow uses docs/notes/0.1.1.md, already written and more current).
+
+## VEN16.txt status report triaged — 2026-12-15 (late)
+
+- VEN16.txt is a release-status report, not a patch: it claims no tag, `__version__` never bumped, changelog cut by hand, and `release.py` blocked by red CI.
+- Our tree already had all of it except the remote tag: `__version__ = "0.1.1"`, `## [0.1.1] - 2026-12-15` + notes file, annotated tag `v0.1.1` -> f1e2ee0. The tag was local-only; pushed it (`git push origin v0.1.1`, now on origin).
+- Not doable here: GitHub Release (`gh` CLI not installed) and `guard_ci` (CI `test` jobs red on the same pre-existing WIP; `--no-ci` exists if a release is ever cut from this state).
+- The doc's "fix the test failures" ask = the known 9-gate/36-test WIP family, unchanged and out of scope.
+
+## Session actions — 2026-12-15 — VEN17 release runbook applied
+
+### Applied
+
+- `docs/notes/0.1.2.md` written verbatim from VEN17.txt (stirrups-not-width, span/6 pinned floor, anchorage-sized rear pad, bar-fit-outranks-shear, beam_width_mm cap pinning, KNOWN_RED xfails).
+- `CHANGELOG.md` `[Unreleased]` rewritten per the doc: pinned-depth bullet rephrased as the 0.1.2 correction it is, stirrup entry moved to describe shear going to stirrups, `docs/notes/0.1.2.md` pointer, `beam_width_mm` cap bullet added.
+- `v0.1.1` annotated tag pushed to origin (was local-only at f1e2ee0).
+- User-side edits absorbed: `tests/test_strap_gates.py` KNOWN_RED frozenset (9 gates as non-strict xfail) and `tools/gate_footing.py` G32 flexure_x_ast_capped expectation.
+
+### Not run
+
+- `python tools/release.py 0.1.2` — the doc's own pre-flight requires `gate_footing` exit 0 and green verify; the 9 known-red gates still fail the harness (xfail only covers the pytest wrapper) and `test_gate_footing` asserts `main([])==0`. Cutting 0.1.2 now needs `--no-ci`-style override or the generator-domain fixes first.
+- `gh release create` — no gh CLI on this machine.
+
+### Open
+
+- G113 still unreachable; 9 generator-domain gates still red (now non-strict xfails in pytest).

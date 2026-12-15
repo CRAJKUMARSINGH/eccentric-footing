@@ -201,3 +201,31 @@ def test_round_trip_is_byte_identical(tmp_path):
     p.write_bytes(raw)
     _prose.write(p, _prose.read(p))
     assert p.read_bytes() == raw
+
+
+def test_check_text_skips_an_inline_code_span():
+    assert _prose.check_text("run `git checkout a -- b` now\n") == []
+
+
+def test_check_text_still_flags_a_dash_outside_the_span():
+    out = _prose.check_text("run `git checkout a -- b` -- now\n")
+    assert out == [(1, "bare-dash", "`--` used as a dash; em dash or a flag?",
+                    False)]
+
+
+def test_apply_line_never_rewrites_a_code_span():
+    line = "keep `a, ,b` and , , this\n"
+    assert _prose.apply_line(line) == "keep `a, ,b` and , this\n"
+
+
+def test_apply_line_keeps_the_space_before_a_code_span():
+    assert _prose.apply_line("see `x`\n") == "see `x`\n"
+
+
+def test_a_trailing_code_span_is_not_trailing_space():
+    assert _prose.check_text("ends with `code`\n") == []
+
+
+def test_real_trailing_space_after_a_span_is_found():
+    out = _prose.check_text("ends with `code`  \n")
+    assert out == [(1, "trailing-space", "trailing whitespace", True)]

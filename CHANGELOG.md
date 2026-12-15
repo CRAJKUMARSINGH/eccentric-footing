@@ -4,10 +4,9 @@
 
 ### Fixed
 
-- **Pinned depth gets its own verdict, corrected.** The 0.1.1 check compared
-  against moment demand; it is now the span/6 floor
-  (`STRAP_PINNED_DEPTH_RATIO`), which separates a shallow pinned beam from a
-  merely doubly reinforced one.
+- **Pinned depth is judged against the span/6 floor.** The 0.1.1 check compared
+  against moment demand, so a merely doubly reinforced beam was reported as a
+  shallow pinned one. `STRAP_PINNED_DEPTH_RATIO` separates the two.
 - **Bar fit outranks shear.** `tau_c` is read from the steel, so a section
   whose bars cannot be placed has no shear capacity to report; verdict order
   is depth, lever, pinned depth, bar fit, shear.
@@ -16,13 +15,17 @@
   only.
 - **`_beam_depth` keeps the cover fraction inside the lever limit**
   (`LEVER_MAX`), so a searched beam is never born already past it.
+- **`beam_width_mm` pins the cap, not just the seed.** It previously set the
+  starting width only, so the section could still grow past the stated value.
 
 ### Added
 
-- **The beam gets stirrups.** `tc` is concrete alone; the excess goes into
-  2-leg T8 at a Cl 40.4 spacing, floored by the Cl 26.5.1.6 minimum and capped
-  at `0.75d` / 300 mm. `tau_c,max` is the only remaining section failure, so
-  the search no longer widens a beam until concrete alone carries the shear.
+- **Shear goes to stirrups, not to width.** `tc` is concrete alone; the excess
+  goes into 2-leg T8 at a Cl 40.4 spacing, floored by the Cl 26.5.1.6 minimum
+  and capped at `0.75d` / 300 mm. `tau_c,max` is the only remaining section
+  failure, so the search no longer widens a beam until concrete alone carries
+  the shear — which produced 1.5 m wide beams that could not develop their top
+  bars.
 - `beam["sv_mm"]`, `asv_mm2`, `vs_kN`, `stirrup_ok` and `sv_practical_ok`
   added; `sv_practical_ok` flags a legal-but-cramped 50 mm spacing — reported,
   not enforced.
@@ -33,7 +36,7 @@
   the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
   G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
   position).
-- `docs/notes/0.1.1.md` release notes.
+- `docs/notes/0.1.2.md` release notes.
 
 ## [0.1.1] - 2026-12-15
 
