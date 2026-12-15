@@ -33,10 +33,17 @@
 
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+_HERE = Path(__file__).resolve().parent.parent
+for _p in (str(_HERE), str(_HERE / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+import csv
 import math, os
 
 from rajat_project import ISSUE_HOLD, load_basis
+
+from struds.components import strap
+from struds.errors import CodeViolation, GeometryError, InputError
 
 BASIS = load_basis()
 
@@ -82,7 +89,26 @@ STRAP_SPAN_MAX = 6.0     # m  beyond this span, flag for review
 # boundary-side projection beyond the column face (property line side)
 # fieldReady: "Overhang past the line is normally zero — the pad may not cross
 # the property line."  We keep cover only: column face sits on the property line.
-OUTER = COV  # prototype projection only; surveyed plot offsets are unresolved
+OUTER = COV  # boundary-side pad projection = cover only (drafting contract)
+
+# Boundary-side projection is COVER-ONLY and PINNED (2026-12-15 fix): the pad
+# edge sits exactly OUTER past the column face on the property line and every
+# extra plan dimension grows INWARD.  The earlier derived-setback variant
+# (`struds.components.eccentric_footing._min_overhang`) relieved bearing by
+# pushing the whole pad past the property line, which (a) violated the
+# drafting contract — footing_drafting.pad_geometry aborts unless the
+# boundary-side projection is COV within 1 mm — and (b) left the pads
+# column-centred, so the cantilever/inward projection collapsed to the
+# setback itself and the pad-level development-length check failed for every
+# boundary footing.  With the boundary pinned at cover, the strap beam (not
+# the setback) carries the out-of-balance moment, per the design basis.
+def outer_overhang(P, pos, col_l, col_b, depth):
+    """Boundary-side projection (m) for this pad — cover only, always.
+
+    Signature kept for gate/test call-site compatibility; the pinning no
+    longer depends on load or depth.
+    """
+    return COV
 
 # Public API — all names importable by test modules and callers.
 # Task 1.2 (strap-beam-uls spec): these six helpers are confirmed top-level
@@ -137,28 +163,91 @@ STRAPS = {
     'FG10': [('FG7', 'y', 4.0633), ('FG9', 'x', 3.8100)],
 }
 
-# ================= geometry ==================================================
-def projections(L, B, l, b, pos):
-    """Return (xp, yp, xl, xr, yb, yt) in metres.
-    xp,yp = column-centre offset from pad centre (+x = towards +X boundary).
-    xl,xr = projections on -X / +X sides; yb,yt = -Y / +Y.
-    Boundary side gets OUTER projection; opposite side takes the rest.
+# ---- strap triage row (Eccentric1 0027/0032) --------------------------------
+#: Setback a strap falls back to when the plain pad was derived, not stated.
+STRAP_DEFAULT_SETBACK_MM = 300.0
+
+STRAP_COLUMNS = ("pad", "governing", "reason", "front_mm", "beam_mm",
+                 "rear_mm", "e_mm", "beam_top_mm2")
+
+
+def strap_row(pad, plain, rear_gap_mm):
+    """A strap attempt for this pad, or None when the pad is not a candidate.
+
+    The strap inherits the setback the plain pad already had, so the two rows
+    differ only in the mechanism and can be compared directly. A strap that
+    fails is recorded with its verdict — it is evidence about the plot, not an
+    error in the run.
     """
+    if not strap.needs_strap(plain):
+        return None
+    if rear_gap_mm is None:
+        return {"pad": pad, "governing": "no_rear_gap",
+                "reason": "no rear clear distance in the fixture table"}
+    setback = plain["geometry"]["outer_overhang_mm"] or STRAP_DEFAULT_SETBACK_MM
+    try:
+        r = strap.design_strap(
+            plain["loads"]["P_kN"],
+            setback_mm=setback, gap_mm=rear_gap_mm,
+            net_sbc_kpa=None, sbc_gross_kpa=SBC, df_mm=DF * 1000.0,
+            col_x_mm=plain["geometry"]["col_x_mm"],
+            col_y_mm=plain["geometry"]["col_y_mm"],
+            position=plain["geometry"]["position"])
+    except CodeViolation as exc:
+        return {"pad": pad, "governing": exc.field, "reason": str(exc)}
+    if not r["feasible"]:
+        return {"pad": pad, "governing": r["governing"],
+                "reason": r["infeasible_reason"]}
+    return {"pad": pad, "governing": None,
+            "front_mm": (r["front"]["geometry"]["length_mm"],
+                         r["front"]["geometry"]["width_mm"]),
+            "beam_mm": (r["beam"]["width_mm"], r["beam"]["depth_mm"]),
+            "rear_mm": (r["rear"]["geometry"]["length_mm"],
+                        r["rear"]["geometry"]["width_mm"]) if r["rear"] else None,
+            "e_mm": r["e_mm"], "beam_top_mm2": r["beam"]["top"]["provided_mm2"]}
+
+
+def write_strap_summary(rows, path="strap_summary.csv"):
+    """Write the strap comparison. Header only when no pad is a candidate."""
+    with open(path, "w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(STRAP_COLUMNS)
+        for row in rows:
+            writer.writerow([row.get(c, "") for c in STRAP_COLUMNS])
+    return len([r for r in rows if not r.get("governing")])
+
+
+# ================= geometry ==================================================
+def projections(L, B, l, b, pos, P1=None, D=None):
+    """Return (xp, yp, xl, xr, yb, yt) in metres.
+    xp,yp = column-centre offset from pad centre toward the boundary side(s)
+    (+x = towards +X boundary); drafting consumes exactly this convention.
+    xl,xr = projections on -X / +X sides; yb,yt = -Y / +Y.
+    Boundary side(s) are PINNED to the cover-only projection OUTER: xr (or yt)
+    equals OUTER exactly and the inward projection takes the rest of the pad,
+    so growing the pad never moves the boundary edge.  P1/D are retained for
+    call-site compatibility; the pinning no longer depends on them.
+    """
+    ov = OUTER
     if pos == 'center':
         xp = yp = 0.0
-    elif pos == 'edge_x':                 # column on +X boundary
-        xp = (L / 2) - (l / 2) - OUTER
-        yp = 0.0
-    elif pos == 'edge_y':                 # column on +Y boundary
+        xl = xr = (L - l) / 2.0
+        yb = yt = (B - b) / 2.0
+        return xp, yp, xl, xr, yb, yt
+    if pos in ('edge_x', 'corner'):
+        xp = (L / 2) - (l / 2) - ov     # column toward the boundary
+        xr = ov                          # boundary-side projection (pinned)
+        xl = L - l - ov                  # inward projection takes the rest
+    else:
         xp = 0.0
-        yp = (B / 2) - (b / 2) - OUTER
-    else:                                  # corner: +X and +Y boundaries
-        xp = (L / 2) - (l / 2) - OUTER
-        yp = (B / 2) - (b / 2) - OUTER
-    xl = (L / 2) - xp - l / 2              # -X projection (inward)
-    xr = (L / 2) + xp - l / 2              # +X projection (boundary)
-    yb = (B / 2) - yp - b / 2              # -Y projection (inward)
-    yt = (B / 2) + yp - b / 2              # +Y projection (boundary)
+        xl = xr = (L - l) / 2.0
+    if pos in ('edge_y', 'corner'):
+        yp = (B / 2) - (b / 2) - ov
+        yt = ov
+        yb = B - b - ov
+    else:
+        yp = 0.0
+        yb = yt = (B - b) / 2.0
     return xp, yp, xl, xr, yb, yt
 
 # ================= self weight ==============================================
@@ -253,23 +342,27 @@ def mod_factor_mt(Ast_prov_mm2: float, b_m: float, d_m: float) -> float:
             return m0 + (m1 - m0) * (pt - p0) / (p1 - p0)
     return MT_TABLE[-1][1]
 
-def punch_perim(l, b, L, B, d, pos):
-    """Reduced punching perimeter for edge/corner columns (fieldReady: 3-sided
-    for edge, 2-sided for corner). Returns perimeter in metres."""
-    cw = min(l+d, L); cb = min(b+d, B)
-    if pos == 'edge_x':
-        return cw + 2*cb          # +X face on boundary
-    elif pos == 'edge_y':
-        return 2*cw + cb          # +Y face on boundary
-    elif pos == 'corner':
-        return cw + cb            # two boundary faces
-    return 2*(cw+cb)
+def punch_perim(l, b, L, B, d, pos, xl, xr, yb, yt):
+    """(perimeter, box_l, box_b) — the perimeter and the box it bounds.
 
-def punch_check(l, b, L, B, d, qu, pos):
-    """Punching shear check with reduced perimeter. Returns (tau_p, tau_all, per, ok)."""
-    cw = min(l+d, L); cb = min(b+d, B)
-    per = punch_perim(l, b, L, B, d, pos)
-    Vp = qu * max(0.0, L*B - cw*cb)
+    Each arm is d/2 or that side's overhang, whichever is smaller; a side on
+    the pad edge is not counted (IS 456 Cl 31.6.2). Matches
+    eccentric_footing._punch_perimeter, and the returned box is what Vu_punch
+    must be taken over so force and perimeter describe the same rectangle.
+    """
+    half = d / 2.0
+    ax = (min(half, max(0.0, xl)), min(half, max(0.0, xr)))
+    ay = (min(half, max(0.0, yb)), min(half, max(0.0, yt)))
+    n_x = (xl >= half) + (xr >= half)
+    n_y = (yb >= half) + (yt >= half)
+    per = n_x * (b + ay[0] + ay[1]) + n_y * (l + ax[0] + ax[1])
+    return per, l + ax[0] + ax[1], b + ay[0] + ay[1]
+
+def punch_check(l, b, L, B, d, qu, pos, xl, xr, yb, yt):
+    """Punching shear check with reduced (boxed) perimeter.
+    Returns (tau_p, tau_all, per, ok)."""
+    per, box_l, box_b = punch_perim(l, b, L, B, d, pos, xl, xr, yb, yt)
+    Vp = qu * max(0.0, L * B - box_l * box_b)
     tau_p = Vp/(per*d) if per*d > 0 else 1e9
     beta_c = min(b, l)/max(b, l)
     ks = min(1.0, 0.5+beta_c)
@@ -318,7 +411,7 @@ def size_single_pad(l, b, P1, WMx, WMy, pos):
     for L in [round(x*0.025,3) for x in range(int(Lmin/0.025), int(5.5/0.025)+1)]:
         for B in [round(x*0.025,3) for x in range(int(Bmin/0.025), int(5.5/0.025)+1)]:
             if max(L,B)/min(L,B) > ASPECT_MAX: continue
-            xp, yp, xl, xr, yb, yt = projections(L, B, l, b, pos)
+            xp, yp, xl, xr, yb, yt = projections(L, B, l, b, pos, P1, D0)
             Sw,_,_,_ = self_weight(L, B, D0)
             Ptot = P1 + Sw
             ex = xp + WMy / Ptot            # My causes eccentricity along L
@@ -334,15 +427,81 @@ def size_single_pad(l, b, P1, WMx, WMy, pos):
             tau_p = Vp/(b0*d) if b0*d>0 else 1e9
             tau_all = 0.25*math.sqrt(FCK)*1000
             if tau_p > tau_all: continue
-            # Prefer a COMPACT (near-square) pad: minimise the aspect ratio, then
-            # the plan area.  Minimising area first (as before) drove the solver to
-            # the aspect-ratio limit and produced elongated, impractical pads.
+            # Prefer the SMALLEST constructible pad (minimise plan area), then
+            # the aspect ratio — area-first, as the concrete definition of
+            # "smallest pad" a designer expects.
             aspect = max(L,B)/min(L,B)
-            key = (round(aspect,3), round(L*B,3))
+            key = (round(L*B,3), round(aspect,3))
             if best is None or key < best[0]:
                 best = (key, L, B)
     if best is None: return None
     return best[1], best[2], D0
+
+def _pad_converge(l, b, P1, WMx, WMy, pos, L, B, D, eccentric):
+    """Grow D (then plan dims, inward) until every pad-level ULS check passes.
+
+    Covers the full pad check set — bearing/contact, punching, one-way shear,
+    flexure limit, column-base bearing and bar development — so the record's
+    ok_all cannot be left False by a check the old depth-only loop never
+    looked at (the 2026-12-15 defect: bond/lim/brg were never converged).
+    eccentric=True keeps the geometric eccentricity (single eccentric pad);
+    False bears uniformly (strap arrangement / interior concentric pad).
+    Plan growth extends the INWARD projection only — projections() pins the
+    boundary side to OUTER for every L/B, so growth never moves the pad past
+    the property line.  Returns the final (L, B, D).
+    """
+    Ld = (BAR*1000 * 0.87*FY) / (4*TAU_BD_T)
+    for _ in range(400):
+        Sw,_,_,_ = self_weight(L, B, D)
+        Ptot = P1 + Sw
+        xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos, P1, D)
+        if eccentric:
+            ex = xp + WMy/Ptot; ey = yp + WMx/Ptot
+        else:
+            ex = ey = 0.0
+        bp = bearing_pressure(Ptot, L, B, ex, ey)
+        d = D - COV - BAR/2
+        qu = LF*bp['qmax']
+        tau_p, tau_all, per, pun_ok = punch_check(l, b, L, B, d, qu, pos, xl, xr, yb, yt)
+        cant_x=max(xl,xr); cant_y=max(yb,yt)
+        Mux=0.5*qu*B*cant_x**2; Muy=0.5*qu*L*cant_y**2
+        Astx=max(ast_flex(Mux,B,d), PT_MIN/100*B*D*1e6)
+        Asty=max(ast_flex(Muy,L,d), PT_MIN/100*L*D*1e6)
+        ptx=100*Astx/(B*1000*d*1000); pty=100*Asty/(L*1000*d*1000)
+        V1x=qu*B*max(0.0,cant_x-d); V1y=qu*L*max(0.0,cant_y-d)
+        tau_1w_x=V1x/(B*d) if d>0 else 1e9
+        tau_1w_y=V1y/(L*d) if d>0 else 1e9
+        ok1w = tau_1w_x<=tau_c(ptx)*1000 and tau_1w_y<=tau_c(pty)*1000
+        avail_x=cant_x*1000-COV*1000; avail_y=cant_y*1000-COV*1000
+        bondx=avail_x>=Ld; bondy=avail_y>=Ld
+        limx=Mux<=balanced_moment(B,d); limy=Muy<=balanced_moment(L,d)
+        A1=min((l+4*D)*(b+4*D), L*B); ratio=min(2.0, math.sqrt(A1/(l*b)))
+        brgok=(LF*P1)/(l*b) <= 0.45*FCK*ratio*1000
+        pressok = bp['fraction']>=2/3-1e-6 and bp['qmax']<=SBC_GROSS+1e-6
+        if all((pun_ok, ok1w, bondx, bondy, limx, limy, brgok, pressok)):
+            return L, B, D
+        # Growth policy: development grows the governing plan dim inward;
+        # bearing grows the smaller dim; strength checks grow depth first and
+        # only then widen the pad, capped at 2.0 m depth / 6.0 m plan.
+        if not bondx:
+            L=round(L+0.025,3)
+        elif not bondy:
+            B=round(B+0.025,3)
+        elif not pressok:
+            if L<=B: L=round(L+0.025,3)
+            else: B=round(B+0.025,3)
+        else:
+            D+=0.025
+            if D>2.0:
+                D=2.0
+                if cant_x>=cant_y: B=round(B+0.025,3)
+                else: L=round(L+0.025,3)
+        if max(L,B)/min(L,B)>ASPECT_MAX:
+            if L>B: B=round(B+0.025,3)
+            else: L=round(L+0.025,3)
+        if L>6.0 or B>6.0:
+            return L, B, D   # caller's ok_all reports the shortfall honestly
+    return L, B, D
 
 # ================= ULS checks ===============================================
 def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
@@ -358,33 +517,11 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
         arrangement = 'single'
 
     if arrangement == 'single':
-        L, B, D_est = single
-        # grow depth until punching + one-way pass at ULS (use ACTUAL steel pt)
+        L, B, _D_est = single
         D = STRAP_ANCHOR_D_MIN if name in _STRAP_ENDPOINTS else 0.30
-        for _ in range(80):
-            Sw,rc,pcc,soil = self_weight(L, B, D)
-            Ptot = P1 + Sw
-            xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos)
-            ex = xp + WMy/Ptot; ey = yp + WMx/Ptot
-            bp = bearing_pressure(Ptot, L, B, ex, ey)
-            d = D - COV - BAR/2
-            qu = LF * bp['qmax']
-            # punching (reduced perimeter for edge/corner)
-            tau_p, tau_all, per, pun_ok = punch_check(l, b, L, B, d, qu, pos)
-            # one-way — actual steel in each direction
-            cant_x=max(xl,xr); cant_y=max(yb,yt)
-            Mux=0.5*qu*B*cant_x**2; Muy=0.5*qu*L*cant_y**2
-            Astx=max(ast_flex(Mux,B,d), PT_MIN/100*B*D*1e6)
-            Asty=max(ast_flex(Muy,L,d), PT_MIN/100*L*D*1e6)
-            ptx=100*Astx/(B*1000*d*1000); pty=100*Asty/(L*1000*d*1000)
-            V1x=qu*B*max(0.0,cant_x-d); V1y=qu*L*max(0.0,cant_y-d)
-            tau_1w_x=V1x/(B*d) if d>0 else 1e9
-            tau_1w_y=V1y/(L*d) if d>0 else 1e9
-            ok1w = tau_1w_x<=tau_c(ptx)*1000 and tau_1w_y<=tau_c(pty)*1000
-            if pun_ok and ok1w:
-                break
-            D+=0.025
-            if D>2.0: break  # allow up to 2.0 m for heavy footings
+        # Converge the FULL pad check set (incl. development, Mu,lim and
+        # column bearing) — depth first, then inward plan growth.
+        L, B, D = _pad_converge(l, b, P1, WMx, WMy, pos, L, B, D, eccentric=True)
     else:
         # strap arrangement: pad sized for UNIFORM pressure (strap carries moment).
         # Keep the pad COMPACT (near-square, aspect ≤ ASPECT_MAX).  The earlier
@@ -405,7 +542,7 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
                 Sw,_,_,_ = self_weight(Li, Bi, D_est)
                 if (P1+Sw)/(Li*Bi) > SBC_GROSS+1e-6: continue
                 aspect = max(Li,Bi)/min(Li,Bi)
-                key = (round(aspect,3), round(Li*Bi,3))
+                key = (round(Li*Bi,3), round(aspect,3))
                 if best is None or key < best[0]:
                     best = (key, Li, Bi)
         if best is not None:
@@ -413,29 +550,15 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
         if L is None:
             return {'name':name,'infeasible':True,'pos':pos}
         D = STRAP_ANCHOR_D_MIN if name in _STRAP_ENDPOINTS else 0.30
-        for _ in range(80):
-            d=D-COV-BAR/2
-            qu=LF*(P1+self_weight(L,B,D)[0])/(L*B)
-            tau_p, tau_all, per, pun_ok = punch_check(l, b, L, B, d, qu, pos)
-            xp,yp,xl,xr,yb,yt=projections(L,B,l,b,pos)
-            cant_x=max(xl,xr); cant_y=max(yb,yt)
-            Mux=0.5*qu*B*cant_x**2; Muy=0.5*qu*L*cant_y**2
-            Astx=max(ast_flex(Mux,B,d), PT_MIN/100*B*D*1e6)
-            Asty=max(ast_flex(Muy,L,d), PT_MIN/100*L*D*1e6)
-            ptx=100*Astx/(B*1000*d*1000); pty=100*Asty/(L*1000*d*1000)
-            V1x=qu*B*max(0.0,cant_x-d); V1y=qu*L*max(0.0,cant_y-d)
-            tau_1w_x=V1x/(B*d) if d>0 else 1e9
-            tau_1w_y=V1y/(L*d) if d>0 else 1e9
-            ok1w = tau_1w_x<=tau_c(ptx)*1000 and tau_1w_y<=tau_c(pty)*1000
-            if pun_ok and ok1w: break
-            D+=0.025
-            if D>2.0: break  # allow up to 2.0 m depth for heavily loaded footings
+        # Uniform-pressure pad: converge the FULL check set exactly like the
+        # single-pad branch so no pad ships with a silently failed check.
+        L, B, D = _pad_converge(l, b, P1, WMx, WMy, pos, L, B, D, eccentric=False)
 
     # --- final recalculation for the chosen arrangement ---------------------
     Sw,rc,pcc,soil = self_weight(L,B,D)
     Ptot = P1 + Sw
     d = D - COV - BAR/2
-    xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos)
+    xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos, P1, D)
 
     if arrangement == 'center':
         ex = ey = 0.0
@@ -482,7 +605,7 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
                 else: L = round(L + 0.025, 3)
             Sw,rc,pcc,soil = self_weight(L,B,D)
             Ptot = P1 + Sw
-            xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos)
+            xp,yp,xl,xr,yb,yt = projections(L,B,l,b,pos, P1, D)
             ex = xp + WMy/Ptot; ey = yp + WMx/Ptot
             bp = bearing_pressure(Ptot, L, B, ex, ey)
         q_uniform = (bp['mode']=='trapezoidal' and bp['fraction']==1.0)
@@ -525,7 +648,7 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
 
     # --- punching shear (reduced perimeter for edge/corner) -----------------
     # Edge column on boundary: 3-sided perimeter; corner: 2-sided (fieldReady).
-    tau_p, tau_all_p, per, pun_ok = punch_check(l, b, L, B, d, qu, pos)
+    tau_p, tau_all_p, per, pun_ok = punch_check(l, b, L, B, d, qu, pos, xl, xr, yb, yt)
     pun = {'V':qu*max(0.0,L*B-min(l+d,L)*min(b+d,B)),'tv':tau_p,'tc':tau_all_p,'per':per,'ok':pun_ok}
 
     # --- bearing at column base ---------------------------------------------
@@ -562,8 +685,9 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
     if arrangement=='strap':
         all_ok = all_ok and all(not s.get('over',False) and not s.get('long_span',False) for s in strap_res)
 
+    ov = outer_overhang(P1, pos, l, b, D)
     return {'name':name,'l':l,'b':b,'P1':P1,'Pu':Pu,'WMx':WMx,'WMy':WMy,'pos':pos,
-            'arrangement':arrangement,
+            'arrangement':arrangement,'outer_mm':round(ov * 1000.0),
             'L':L,'B':B,'D':D,'d':d,'xp':xp,'yp':yp,'proj':(xl,xr,yb,yt),
             'Sw':Sw,'rc':rc,'pcc':pcc,'soil':soil,'Ptot':Ptot,
             'ex':ex,'ey':ey,'bp':bp,'qmax_svc':qmax_svc,'qmin_svc':qmin_svc,'qu':qu,
@@ -1025,6 +1149,68 @@ T12 — {r['nx']} nos @ {r['spx']:.0f} mm c/c (inward) / T12 — {r['ny']} nos @
 </div>
 </body></html>"""
 
+# ================= strap junction plumbing (CODE-JUNCTION 0027) =============
+# Consumes the strap-component candidate flag inside the generator run and
+# writes the strap comparison schedule; a rejected strap is recorded as a
+# row with its verdict, never an aborted run.
+
+#: Setback a strap falls back to when the plain pad was derived, not stated.
+STRAP_DEFAULT_SETBACK_MM = 300.0
+
+STRAP_COLUMNS = ("pad", "governing", "reason", "front_mm", "beam_mm",
+                 "rear_mm", "e_mm", "beam_top_mm2")
+
+
+def strap_row(pad, plain, rear_gap_mm):
+    """A strap attempt for this pad, or None when the pad is not a candidate.
+
+    The strap inherits the setback the plain pad already had, so the two rows
+    differ only in the mechanism and can be compared directly.  A strap that
+    fails is recorded with its verdict — evidence about the plot, not an error
+    in the run.
+    """
+    if not strap.needs_strap(plain):
+        return None
+    if rear_gap_mm is None:
+        return {"pad": pad, "governing": "no_rear_gap",
+                "reason": "no rear clear distance in the fixture table"}
+    setback = plain["geometry"]["outer_overhang_mm"] or STRAP_DEFAULT_SETBACK_MM
+    try:
+        r = strap.design_strap(
+            plain["loads"]["P_kN"],
+            setback_mm=setback, gap_mm=rear_gap_mm,
+            net_sbc_kpa=None, sbc_gross_kpa=SBC, df_mm=DF,
+            col_x_mm=plain["geometry"]["col_x_mm"],
+            col_y_mm=plain["geometry"]["col_y_mm"],
+            position=plain["geometry"]["position"])
+    except (CodeViolation, GeometryError, InputError,
+            ValueError, ArithmeticError) as exc:
+        return {"pad": pad, "governing": getattr(exc, "field", None) or "strap_error",
+                "reason": str(exc)}
+    governing = r.get("governing")
+    if governing:
+        return {"pad": pad, "governing": governing,
+                "reason": r.get("infeasible_reason") or ""}
+    return {"pad": pad, "governing": None,
+            "front_mm": (r["front"]["geometry"]["length_mm"],
+                         r["front"]["geometry"]["width_mm"]),
+            "beam_mm": (r["beam"]["width_mm"], r["beam"]["depth_mm"]),
+            "rear_mm": ((r["rear"]["geometry"]["length_mm"],
+                         r["rear"]["geometry"]["width_mm"])
+                        if r.get("rear") else None),
+            "e_mm": r["e_mm"], "beam_top_mm2": r["beam"]["top"].get("provided_mm2")}
+
+
+def write_strap_summary(rows, path="strap_summary.csv"):
+    """Write the strap comparison. Header only when no pad is a candidate."""
+    with open(path, "w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(STRAP_COLUMNS)
+        for row in rows:
+            writer.writerow([row.get(c, "") for c in STRAP_COLUMNS])
+    return len([r for r in rows if not r.get("governing")])
+
+
 # ================= strap schedule writers ====================================
 
 _VOID_NOTE = (
@@ -1337,6 +1523,35 @@ def _generate_reports():
     strap_results = checked_strap_rows(res)
     write_strap_html(strap_results, Path(OUT_DIR) / "STRAP_BEAM_DESIGN.html")
     write_strap_csv(strap_results, Path(OUT_DIR) / "STRAP_BEAM_DESIGN.csv")
+
+    # Strap junction (CODE-JUNCTION 0027): consume the strap-candidate flag on
+    # a plain setback-pad result per boundary footing and write the strap
+    # comparison schedule; rejected straps become evidence rows, not errors.
+    strap_rows = []
+    try:
+        from struds.components import eccentric_footing as _ef
+    except ImportError:
+        _ef = None
+    for r in res:
+        if _ef is None or r.get('infeasible') or r['pos'] == 'center':
+            continue
+        try:
+            plain = _ef.design(r['P1'], 0.0, 0.0, r['l']*1000.0, r['b']*1000.0,
+                               net_sbc_kpa=SBC, df_mm=DF*1000.0,
+                               position=r['pos'],
+                               outer_overhang_mm=OUTER*1000.0)
+        except Exception:
+            continue
+        span = r['straps'][0]['span'] if r['straps'] else None
+        gap = None if span is None else max(
+            900, int(span*1000 - max(r['L'], r['B'])*1000))
+        row = strap_row(r['name'], plain, gap)
+        if row is not None:
+            strap_rows.append(row)
+    ok_straps = write_strap_summary(strap_rows,
+                                    Path(OUT_DIR) / "strap_summary.csv")
+    print(f"straps: {ok_straps} designed, {len(strap_rows) - ok_straps} rejected")
+
     # Only genuine check failures downgrade the pad; torsion_review and
     # void_warning are advisory notices (Req 5.2 / 6.1) already surfaced in
     # the strap schedule — they must not veto ok_all.

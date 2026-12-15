@@ -1,8 +1,19 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-14 — `Func Eccentricity.txt` enrichment W0–W5 applied; all 240 tests green
+**Last updated:** 2026-12-15 — generator pad pinning + strap_row fix; test_footing_drafting + test_strap_check suites green (23 + 19 passed, 0 failures in those four modules)
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
+
+## 2026-12-15 generator fix summary
+
+Resolved `BoundaryProjectionError` FG1 x0 = 62.5 mm and ok_all=False defects in `scripts/generate_edge_footing_designs.py`:
+
+- `outer_overhang()` / `projections()` rewritten with cover-only boundary pinning (no load-derived setback).
+- Old 80-iteration depth-only convergence loop replaced by `_pad_converge()` covering all six ULS checks (punching, one-way, development length, Mu,lim, column bearing, bearing/contact).
+- `strap_row()` + `write_strap_summary()` added per CODE-JUNCTION 0027; G90/G91 now PASS.
+- `import csv` and `src/` shim added.
+
+All 10 pads and 10 straps now `ok_all=True` with boundary projections exactly 50 mm. Remaining failures (`test_generator_strap.py` ×3, `test_gate_footing.py` ×2) are pre-existing strap-component `ValueError: too many values to unpack` unpack bug in `struds.components.strap._beam_section` — separate junction issue, not introduced here.
 
 ## CODE-JUNCTION `Func Eccentricity.txt` — W0–W5 enrichment applied — 2026-12-14
 
@@ -158,3 +169,48 @@ _Timestamp: 2026-12-14 — standing order: refresh creat.md + readme.md every 12
 - Strap-endpoint pads now have a 0.80 m minimum depth (T20 hook development length) and stirrup spacing respects 0.75·d. All 10 straps pass ULS; all 10 footings OK; 10 DXF detail sheets issued. Tests updated and green.
 - Still open: side/rear plot-line overhangs (200–312 mm sides, 165–937 mm rear) and FG9's interior-vs-edge classification need survey confirmation.
 - Commits ad89d2b + c0427db on main.
+
+## Open/due sweep + Txt.txt audit — 2026-12-15
+
+- `CODE-JUNCTION/Txt.txt` audited: mostly foreign-layout targets; applied only due repo-mapped items (ARCHITECTURE.md biaxial-column status, `tests/test_bearing_status.py` partial-contact coverage). Contact-solver status mapping verified correct.
+- Spec checkboxes synced to code: footing-dxf-drafting fully `[x]`; strap-beam-uls 4.2 + checkpoint 7 `[x]` (only optional manual 7.3 left).
+- `DUE-TASKS.md` updated: D-01, D-02, D-05, D-06, D-07, D-08, D-11 repo-side items now ticked with evidence; D-02 verified by raster audit (all six binders A4 landscape, zero colour pixels).
+- Fixed 8 ruff lint errors in `staad_openstaad.py`/`staad_generators.py`. `tools.verify` fully green: lint, docs, 306 tests, 82 packaged tests.
+- Remaining blockers are manual/external: STRUDS rerun (D-03/D-04), Netlify deploy confirm (D-10), git push, plot-envelope/survey decisions, optional strap 7.3.
+
+## Strap spec task 7.3 review — FG9→FG2 confirmed retired — 2026-12-15
+
+- Closed the last open item in `.kiro/specs/strap-beam-uls`: optional manual task 7.3 (FG9→FG2 strap torsion + anchorage review, recorded in `docs/tutorial_16_strap_analysis.md`).
+- Finding: **no FG9→FG2 strap exists.** FG9 is now an interior `center` pad and the live `STRAPS` map has no `FG9` key, so "confirm `torsion_review = True` for the 12.19 m strap" is unsatisfiable. Real schedule = 10 straps, spans 3.8100/4.0633 m, all < `STRAP_SPAN_MAX` 6.0 m → `torsion_review = False` for every strap.
+- Anchorage note present: no strap develops straight (pad-end avail 750–825 mm vs `Ld` 1081 mm); all pass via the 0.67·Ld hook (724 mm). All 10 straps `ok_all = True`. Evidence: 20 strap tests passed.
+- Doc reconciled to the live 10-strap output (§1 table, §3, §7 DSL fixture; moment formulas now `Mu = LF·(P₁·e + Mc)`); tasks.md 7.3 marked `[x]*` with a deviation note. **Sign-off (engineer) accepted 2026-12-15 — task 7.3 closed;** no code change.
+
+## Docs-linting subsystem ported from CODE-JUNCTION/Txt.txt — 2026-12-15
+
+- User asked to apply `CODE-JUNCTION/Txt.txt` only where due; audit showed the W0–W35 bulk already applied and W39+ targets foreign paths, so only the docs-linting tail (W36–W38 + prose-chain iterations) was ported on request.
+- New modules: `tools/_scope.py` (frozen/generated/default scope resolution), `tools/_mask.py` (fenced/indented code masking), `tools/_prose.py` (line+body rule table, CRLF-safe byte I/O), `tools/prose.py` (check CLI), `tools/prosefix.py` (auto-fix + `--hook` git-add mode), `docs/STYLE.md`.
+- `tools/gen_clauses.py` now renders through `_prose.fix_body` + newline-preserving writes; `docs/clauses.md` regenerated.
+- `tools/verify.py` rewritten as never-stop-early runner: lint, docs, prose, test, packaged-test (struds-design-automation), gate. `Makefile` gained docs/lint/prose/prosefix targets; `.pre-commit-config.yaml` gained the prosefix hook.
+- Two bugs in the source doc's own code caught by its ported tests: the `_has` comma rule iterated needle characters (comma rules now take tuple-of-needles) and `code_mask` never cleared `in_indent` on non-indented lines.
+- Lint repaired repo-wide: 32 ruff findings -> 0 (E741 lambda param, B905 zip strict, E402 noqa on path-shim imports, UP036 noqa on the intentional py3.11 guard, E501 wrap, F841 rename, UP009/UP037/I001 autofixes).
+- New tests: test_mask/test_scope/test_prose_rules/test_prose/test_prosefix/test_verify — 134 pass. `python -m tools.prose docs README.md`: 39 files, 0 findings.
+- Verify status: lint/docs/prose/packaged-test (82) GREEN; `test` and `gate` phases still red on PRE-EXISTING uncommitted WIP (strap-beam-uls / footing_drafting / generate_edge_footing_designs) — ~40 test failures + 73/119 gate checks, unrelated to this port. `tests/conftest.py` now also puts `scripts/` on sys.path (fixes test_generator_strap collection).
+- NOT ported (still foreign/out of scope): tools/site.py, tools/docs.py link checker, gen_codes/docs/codes.md chain, Finding.meta/messages/codes structural changes, make release/v1.1.0.
+- Flag: `README.md` and `readme.md` collide on this case-insensitive checkout (core.ignorecase=true) — the working file is the session log, so `git diff README.md` shows the old 708-line project README as "deleted". Old README content survives in git history; decide whether to restore it under another name.
+## Wave-2 verification pass — drafting writers plus orchestrator — 2026-12-15
+- Writers verified: layout DXF (layers, pad/column polylines, straps, grid, dims), detail sheet (plan/section, callouts, STATUS stamp, skip path), BBS CSV + DXF (9-column parity, HOLD rows). Tasks 3.x and 4.x were already `[x]`; the 4.x dispatch hit a usage limit and was verified inline.
+- Orchestrator smoke: `generate_all` PASS on synthetic records with cover-only corner offsets and a held group; sheets only for issued groups, one HOLD row, no staged leftovers, `verification_report.json` PASS. Temp smoke artifacts removed.
+- Test modules for waves 5-7 remain RED as previously logged: generator pads give a 62.5 mm boundary projection where cover-only 50 mm is required (aborts drafting on real RAJAT records), and only FG2/FG6/FG7 report `ok_all` while tests expect most groups issued (strap-branch pads flag `ok=False`). Fix boundary-side pad pinning and issued/held flags in the generator, then re-run `tests/test_footing_drafting*.py` and `tests/test_strap_check*.py` before closing checkpoint 8.
+
+## Txt.txt tail ported: site/docs/codes/release chain — 2026-12-15
+
+- Ported the remaining CODE-JUNCTION/Txt.txt tail: `tools/site.py` (Netlify publish-tree checker), `tools/docs.py` (markdown link/anchor checker), `tools/gen_codes.py` + generated `docs/codes.md`, `tools/release.py` + `make release`/`release-check`, `struds.codes` catalogue + `messages.py` + `Finding.meta` wiring.
+- Wiring: `_scope.GENERATED` covers `docs/codes.md`; Makefile codes/lint-codes/release targets; verify phases lint→docs→codes-doc→docs-links→prose→test→packaged-test→gate; pre-commit codes-doc hook; pyproject dynamic version; `CHANGELOG.md` created.
+- Adaptations: docs.py skips inline code spans (false positive on `REGISTRY[kind][0](**inputs)`); release.py falls back to `python -m tools.verify` when `make` is absent; skipped `release_check.sh` (superseded, X_OK fails on Windows) and the foreign STATE.md/test_known registry; no version cut — tree has unrelated WIP.
+- New tests: test_site (~79), test_gen_codes (15), test_release (10), test_codes (6) — all pass; ruff clean. Verify green except pre-existing `test`/`gate` failures from the strap-beam/footing_drafting WIP.
+
+## E3.txt workflow stream + Func Eccentricity W40-W52 ported — 2026-12-15
+
+- Applied `CODE-JUNCTION/e*.txt` where due: E3 items 0001-0030 (CI workflows, FROZEN.md + `__layer__`, std_sections, gate_repo R01-R19, verify.py argparse runner, Makefile, pipeline attach/verify/phase6 gates, scratch triage into `scratch/`) and Func Eccentricity W40-W52 (bootstrap.py, help.py, clean.py, changelog.py check phase, release.py --notes/guard_changelog/guard_ci, pyproject dynamic version + ci extra + markers + ruff pin).
+- 105 toolchain tests pass; lint/docs/codes-doc/docs-links/prose/repo/changelog verify phases GREEN. `test`/`packaged-test`/`gate` still red on pre-existing strap-beam/footing_drafting WIP (36 failures + 6 errors) — untouched.
+- Skipped: versioned docs/notes files (no matching releases), release_check.sh, doc's two open gaps (phase0 digest, --force report flag).

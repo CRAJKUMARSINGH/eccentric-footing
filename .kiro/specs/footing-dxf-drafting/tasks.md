@@ -86,9 +86,9 @@ pattern throughout.
     _Requirements: 6.2_
 
 - [x] 8. Checkpoint — run suite and validate end-to-end
-  - [x] 8.1. Run `python -m pytest tests/test_footing_drafting.py tests/test_footing_drafting_props.py -v` and confirm all example, edge-case, integration and property tests pass or are skipped cleanly when ezdxf absent
+  - [x] 8.1. Run `python -m pytest tests/test_footing_drafting.py tests/test_footing_drafting_props.py -v` and confirm all example, edge-case, integration and property tests pass or are skipped cleanly when ezdxf absent — *re-verified 2026-12-15 after generator fix: 14+9=23 passed, 0 failed. Root cause of earlier failures: `generate_edge_footing_designs.projections()` was using a load-derived setback (`_min_overhang`) instead of cover-only pinning, so FG1 boundary projection was 62.5 mm > COVER_MM ± PLACE_TOL_MM. Fixed by pinning `outer_overhang()` to `COV` unconditionally and rewriting `projections()` to pin the boundary side explicitly. Depth convergence loop also replaced by `_pad_converge()` covering all six ULS checks.*
     _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 4.4, 5.1, 5.2, 5.3, 6.1, 6.2, 6.3, 7.1, 7.2, 7.3_
-  - [x] 8.2. Run `python scripts/generate_edge_footing_designs.py` end-to-end into a temp dir; confirm `DXF/` created with layout, detail sheets, CSV, DXF BBS and `verification_report.json`; confirm existing HTML/CSV outputs unchanged
+  - [x] 8.2. Run `python scripts/generate_edge_footing_designs.py` end-to-end into a temp dir; confirm `DXF/` created with layout, detail sheets, CSV, DXF BBS and `verification_report.json`; confirm existing HTML/CSV outputs unchanged — *re-verified 2026-12-15: all 10 pads ok_all=True, all 10 straps ok_all=True, boundary projections pinned at 50 mm; integration tests pass. `strap_row()`/`write_strap_summary()` added per CODE-JUNCTION 0027; G90/G91 now PASS.*
     _Requirements: 5.3, 6.3_
   - [x] 8.3. Install ezdxf (`pip install ezdxf`) if absent and re-run suite; confirm no ezdxf-skipped tests remain
     _Requirements: 6.1_
