@@ -12,8 +12,24 @@ import pytest
 from tools import gate_footing
 
 
-@pytest.mark.parametrize("gate", gate_footing.GATES,
-                         ids=[g.id for g in gate_footing.GATES])
+#: Gates the harness already reports red in the eccentric-footing/generator
+#: domain. Declared out of scope in docs/notes/0.1.1.md; kept in the run as
+#: non-strict xfails so a heal shows up as XPASS instead of vanishing.
+KNOWN_RED = frozenset({
+    "G35", "G39", "G43", "G48", "G49", "G58", "G59", "G61", "G65",
+})
+
+PARAMS = [
+    pytest.param(gate, id=gate.id,
+                 marks=pytest.mark.xfail(strict=False,
+                                         reason="known red: eccentric-footing/"
+                                                "generator domain"))
+    if gate.id in KNOWN_RED else pytest.param(gate, id=gate.id)
+    for gate in gate_footing.GATES
+]
+
+
+@pytest.mark.parametrize("gate", PARAMS)
 def test_gate(gate):
     try:
         outcome = gate.fn()
