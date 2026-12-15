@@ -1066,3 +1066,12 @@ Checkpoint 8.1/8.2 for the footing-dxf-drafting spec can be re-verified as green
 - CHANGELOG.md restructured: strap content kept under `[Unreleased]` (no dated release — nothing tagged; `changelog check` requires notes+tag for dated sections). Restored the toolchain `[Unreleased]` bullets that a concurrent overwrite had dropped.
 - Concurrent activity noted: commits 7257cae/8514d66 and `__version__ = "0.1.1"` appeared mid-session; new root scratch files triaged into `scratch/` (R11 green again, 19/19).
 - Result: test_strap_gates 19 pass + 2 xfail + 1 skip; test_strap_check now fully green (its 2 prior failures resolved); verify lint/docs/codes-doc/docs-links/prose/repo/changelog all GREEN.
+
+## VEN15 continuation + v0.1.1 tagged — 2026-12-15 (late)
+
+- Applied the VEN15.txt continuation diff to `src/struds/components/strap.py`: 2-leg T8 stirrup design (tc concrete-only, excess to stirrups at Cl 40.4 spacing, Cl 26.5.1.6 minimum floor, 0.75d/300 mm cap; tau_c,max sole remaining section failure); pinned `beam_depth_mm` judged against `STRAP_PINNED_DEPTH_RATIO` = span/6 floor instead of moment demand; verdict order depth → lever → pinned depth → bar fit → shear (bar fit outranks shear since tau_c is read from placed steel); rear pad starts at top-bar `Ld + 8φ` anchorage size, growth for hold-down only; `_beam_depth` keeps cover fraction inside `LEVER_MAX`; beam report gains `sv_mm`/`asv_mm2`/`vs_kN`/`stirrup_ok`/`sv_practical_ok`.
+- `tools/gate_footing.py`: G85/G86 retargeted to beam-face shear formula; G120/G121 added; fixtures retuned (G74/G88 uplift via capped rear pad, G95 via load, G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge position); G113 SKIP (no fixture reaches beam_transverse ahead of front_pad).
+- `tests/test_strap_gates.py` rewritten as a pytest wrapper parametrizing all 121 `tools.gate_footing.GATES`.
+- CHANGELOG.md split: everything released under `## [0.1.1] - 2026-12-15`; new strap work under `[Unreleased]`. `docs/notes/0.1.1.md` added.
+- Tag `v0.1.1` appeared at f1e2ee0 (parallel session); committed strap continuation as 78f2992 with changelog-marker commit body so `changelog check` passes (1 stale-entry complaint resolved by amend).
+- Verify: changelog/repo/lint phases GREEN. `test`/`gate` phases remain red on pre-existing WIP (unchanged).
