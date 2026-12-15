@@ -29,9 +29,45 @@ LOG = logging.getLogger("struds.pdfa")
 
 ICC = Path(__file__).parent / "srgb.icc"
 
-# 128-byte ICC stub: size field (0x80), 'mntr', 'RGB ', then zeros.
-_STUB = bytes([0x00, 0x00, 0x00, 0x80]) + b"mntr" + b"RGB " + bytes(116)
-ICC_B64 = base64.b64encode(_STUB).decode("ascii")
+def _build_minimal_srgb_icc() -> bytes:
+    """Minimal structurally-valid sRGB v2 ICC (IEC 61966-2-1 primaries, D50).
+    Replace ICC_B64 with the full 3144-byte color.org reference profile
+    for production PDF/A-2b certification.
+    """
+    import struct as _st
+
+    def _x(v: float) -> bytes: return _st.pack(">i", round(v * 65536))
+    def _xyz(X, Y, Z): return b"XYZ " + b"\x00"*4 + _x(X) + _x(Y) + _x(Z)
+
+    _tags: dict[bytes, bytes] = {
+        b"rXYZ": _xyz(0.4360, 0.2225, 0.0139),
+        b"gXYZ": _xyz(0.3851, 0.7169, 0.0971),
+        b"bXYZ": _xyz(0.1431, 0.0606, 0.7141),
+        b"wtpt": _xyz(0.9505, 1.0000, 1.0890),
+        b"cprt": b"text" + b"\x00"*4 + b"Public Domain sRGB v2\x00",
+    }
+    HDR, tt_sz = 128, 4 + len(_tags) * 12
+    off = HDR + tt_sz
+    _off: dict[bytes, tuple[int, int]] = {}
+    for sig, data in _tags.items():
+        _off[sig] = (off, len(data)); off += len(data) + (4 - len(data) % 4) % 4
+    hdr = (
+        _st.pack(">I", off) + b"appl" + _st.pack(">I", 0x02100000) +
+        b"mntr" + b"RGB " + b"XYZ " + b"\x00"*12 + b"acsp" + b"MSFT" +
+        b"\x00"*20 + _st.pack(">I", 0) +
+        _x(0.9642) + _x(1.0000) + _x(0.8249) + b"\x00"*48
+    )
+    assert len(hdr) == HDR
+    tt = _st.pack(">I", len(_tags))
+    for sig, data in _tags.items():
+        o, s = _off[sig]; tt += sig + _st.pack(">II", o, s)
+    td = b""
+    for sig, data in _tags.items():
+        td += data + b"\x00" * ((4 - len(data) % 4) % 4)
+    return hdr + tt + td
+
+
+ICC_B64 = base64.b64encode(_build_minimal_srgb_icc()).decode("ascii")
 
 # Set by convert() whenever a fallback path is taken; compile.py surfaces it
 # in the binder build result so reports never claim silent PDF/A success.

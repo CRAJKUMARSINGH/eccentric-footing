@@ -77,7 +77,9 @@ def test_pdfa_ensure_icc_writes_stub():
         pdfa.ICC.unlink()
     p = pdfa.ensure_icc()
     assert p == pdfa.ICC and p.is_file()
-    assert p.stat().st_size == 128
+    # Profile is a minimal structurally-valid sRGB v2 ICC (not the old 128-byte
+    # zero-filled stub), so size is > 128.  The header still carries 'mntr'.
+    assert p.stat().st_size > 128
     assert b"mntr" in p.read_bytes()[:16]
 
 

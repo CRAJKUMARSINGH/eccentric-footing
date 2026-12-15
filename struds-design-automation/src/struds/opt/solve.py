@@ -101,7 +101,9 @@ def solve(groups: list[Group], baseline: dict[str, Candidate], *,
         constraints=LinearConstraint(A, lo, hi),
         integrality=np.ones(n),
         bounds=Bounds(0, 1),
-        options={"time_limit": 30, "mip_rel_gap": 0.01, "presolve": True, "random_seed": seed},
+        # random_seed omitted: not a valid scipy 1.14 milp() key (RuntimeWarning).
+        # Determinism is enforced by the numpy tie-break kg += arange(n)*1e-6 above.
+        options={"time_limit": 30, "mip_rel_gap": 0.01, "presolve": True},
     )
     if res.x is None:
         raise Infeasible(res.message or "solver found no solution")
