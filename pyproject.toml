@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "struds"
-version = "0.1.0"
 description = "STRUDS design automation — IS 456 structural design to two PDF binders"
 requires-python = ">=3.11"
+dynamic = ["version"]
 dependencies = [
     "lark>=1.1",
     "reportlab>=4.0",
@@ -14,7 +14,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff", "pre-commit"]
+dev = ["pytest>=7", "ruff==0.17.6", "pre-commit"]
+ci = ["struds[dev,collections]"]
+docs = ["markdown>=3.5"]
 collections = ["openpyxl>=3.1", "ezdxf>=1.3.4", "pymupdf>=1.24.10", "websocket-client>=1.8"]
 desktop = [
     "pywin32; sys_platform == 'win32'",
@@ -24,6 +26,9 @@ desktop = [
 
 [project.scripts]
 struds = "struds.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "struds.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -35,10 +40,18 @@ struds = ["grammar/*.lark"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
-markers = ["slow: needs the full pipeline"]
+markers = [
+    "slow: needs the full pipeline",
+    "e2e: end-to-end through the console script",
+    "desktop: needs a windowed Windows host with STRUDS installed",
+]
 
 [tool.struds]
 clauses_doc = "docs/clauses.md"
+
+[tool.site]
+entries = ["index.html"]
+partial-prefix = "_"
 
 [tool.ruff]
 line-length = 100

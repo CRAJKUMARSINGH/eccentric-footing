@@ -12,6 +12,10 @@ CLAUSES: dict[str, str] = {
                "modified by the reinforcement factor of 23.2.1(c)."),
     "25.3.1": ("A compression member is slender when its effective length to least lateral "
                "dimension exceeds 12. Slender members require additional moments."),
+    "26.2.1": ("Development length: the bar shall be embedded for at least Ld = "
+               "phi sigma_s / (4 tau_bd) past the critical section, reduced by the "
+               "8 phi of a standard 90 degree bend where a bend is provided. Bond "
+               "is raised 25% for bars in compression."),
     "26.4.2": ("Nominal cover to all reinforcement shall be not less than the durability cover "
                "of 26.4.1 nor the fire cover of 26.4.2, whichever is greater."),
     "26.5.1.1": ("Minimum tension reinforcement in beams: not less than 0.85 bd/fy, and at "
@@ -43,15 +47,25 @@ CLAUSES: dict[str, str] = {
     "34.1.2": "Nominal cover to the earth face of a footing shall be 50 mm.",
     "34.2.4": ("One-way shear in footings: the critical section is at a distance d from the "
                "column face; shear stress shall not exceed tau_c."),
+    "34.4": ("Transfer of load at the base of a column: the bearing stress on the loaded "
+             "area shall not exceed the permissible bearing stress in direct compression "
+             "multiplied by sqrt(A1/A2), not exceeding 2, and any excess shall be carried "
+             "by dowels."),
     "38.1": ("Singly reinforced sections: the neutral axis depth shall not exceed xu,max/d, "
              "and the moment shall not exceed Mu,lim."),
 }
 
 # Clauses siblings cite that the rules/ tree does not: the explanation renderer
-# quotes them for column steps, so they stay indexed but no rule site backs them.
-AHEAD_OF_RULES: frozenset[str] = frozenset({"26.5.3.1", "26.5.3.2"})
+# quotes them for column steps (and for the footing _REASONS table), so they stay
+# indexed but no rule site backs them.
+AHEAD_OF_RULES: frozenset[str] = frozenset({"26.5.3.1", "26.5.3.2", "26.2.1", "34.4"})
 
 
 def text(clause: str) -> str:
     """Clause text, or a marker the drift test treats as a failure."""
     return CLAUSES.get(clause) or f"IS 456 cl. {clause} (not indexed)"
+
+
+def known(clause: str) -> bool:
+    """True when the clause is indexed — the guard the drift test walks."""
+    return clause in CLAUSES

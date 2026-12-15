@@ -1,43 +1,105 @@
-"""Run the repository's verification phases from any working directory."""
+"""Run every check. Never stops early; fails at the end if anything failed.
+
+`--phase NAME` (repeatable) selects a subset, `--all` runs everything,
+`--list` indexes the phases. Bare runs all phases in order.
+"""
 import argparse
 import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PHASES = {
-    "lint": ("ruff", "check", "src/struds", "tools"),
-    "docs": ("tools.gen_clauses", "--check"),
-    "test": ("pytest", "tests"),
-    "packaged-test": ("pytest", "tests"),
-}
-DEPENDENCIES = {"lint": "ruff", "test": "pytest", "packaged-test": "pytest"}
-PACKAGED_ROOT = ROOT / "struds-design-automation"
+SCOPES = ["docs", "README.md"]
+CODE = ["src/struds", "tools"]
+
+PACKAGED = ROOT / "struds-design-automation"
+
+PHASES = [
+    ("lint", [sys.executable, "-m", "ruff", "check", *CODE], ROOT),
+    ("docs", [sys.executable, "-m", "tools.gen_clauses", "--check"], ROOT),
+    ("codes-doc", [sys.executable, "-m", "tools.gen_codes", "--check"], ROOT),
+    ("docs-links", [sys.executable, "-m", "tools.docs", "--check"], ROOT),
+    ("prose", [sys.executable, "-m", "tools.prose", *SCOPES], ROOT),
+    ("repo", [sys.executable, "-m", "tools.gate_repo"], ROOT),
+    ("changelog", [sys.executable, "-m", "tools.changelog", "check"], ROOT),
+    ("test", [sys.executable, "-m", "pytest", "tests/", "-q"], ROOT),
+    ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),
+    ("gate", [sys.executable, "-m", "tools.gate_footing"], ROOT),
+]
+
+MODULES = {"struds": "struds not importable",
+           "struds.cli": "console script missing — reinstall with 'make rebootstrap'"}
+
+EXIT_PREFLIGHT = 2
+
+
+def _resolve(cmd: list[str]) -> str | None:
+    """Why ``cmd`` cannot run, or ``None``. Checks the executable, not the args."""
+    exe = cmd[0]
+    if exe == sys.executable:
+        return None
+    if os.sep in exe or Path(exe).is_absolute():
+        return None if Path(exe).exists() else f"{exe} is missing"
+    return None if shutil.which(exe) else f"{exe} is not on PATH"
+
+
+def preflight():
+    if sys.version_info < (3, 11):  # noqa: UP036 - runtime guard for fresh clones
+        return f"python 3.11+ required, got {sys.version.split()[0]}"
+    for name, why in MODULES.items():
+        if importlib.util.find_spec(name) is None:
+            return f"{why} — run 'make bootstrap'"
+    if importlib.util.find_spec("ruff") is None:
+        return "dev extra missing — run 'make bootstrap'"
+    # derived from PHASES: a new phase cannot skip its own binary check
+    for _, cmd, _ in PHASES:
+        why = _resolve(cmd)
+        if why:
+            return f"{why} — run 'pip install -e .'"
+    return None
+
+
+def run(name, cmd, cwd):
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+    return name, proc.returncode, proc.stdout + proc.stderr
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", action="append", choices=PHASES,
-                        help="run the selected phase; repeat to select several")
+    parser.add_argument("--phase", action="append", choices=[p[0] for p in PHASES],
+                        help="run only the named phase; repeat to select several")
+    parser.add_argument("--all", action="store_true", help="every phase (the default)")
+    parser.add_argument("--list", action="store_true", help="index the phases and exit")
     args = parser.parse_args(argv)
-    selected = [name for name in PHASES if not args.phase or name in args.phase]
-    missing = [module for name, module in DEPENDENCIES.items()
-               if name in selected and importlib.util.find_spec(module) is None]
-    if missing:
-        parser.error(f"missing {', '.join(missing)}; install the root project with its dev extra")
-    failures = []
-    for name in selected:
-        print(f"Checking {name}", file=sys.stderr, flush=True)
-        directory = PACKAGED_ROOT if name == "packaged-test" else ROOT
-        result = subprocess.run(
-            [sys.executable, "-m", *PHASES[name]], cwd=directory, check=False
-        )
-        if result.returncode:
-            failures.append(f"{name} ({result.returncode})")
-    if failures:
-        print("Failed phases: " + ", ".join(failures), file=sys.stderr)
-    return int(bool(failures))
+    if args.list:
+        for name, _, cwd in PHASES:
+            print(f"{name:15s} cwd={cwd.relative_to(ROOT) or '.'}")
+        return 0
+    if args.phase:
+        wanted = set(args.phase)
+        phases = [p for p in PHASES if p[0] in wanted]
+    else:
+        phases = PHASES
+    problem = preflight()
+    if problem:
+        print(f"verify: {problem}", file=sys.stderr)
+        return EXIT_PREFLIGHT
+    results = []
+    for name, cmd, cwd in phases:
+        print(f"── {name}", file=sys.stderr, flush=True)
+        results.append(run(name, cmd, cwd))
+    failed = [name for name, code, _ in results if code]
+    for name, code, out in results:
+        if code:
+            print(f"\n=== {name} failed ===\n{out.rstrip()}")
+    if failed:
+        print(f"\n{len(failed)} phase(s) failed: {', '.join(failed)}")
+        return 1
+    print(f"{len(results)} phase(s) passed")
+    return 0
 
 
 if __name__ == "__main__":

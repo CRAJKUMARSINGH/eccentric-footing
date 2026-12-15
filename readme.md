@@ -214,3 +214,8 @@ _Timestamp: 2026-12-14 — standing order: refresh creat.md + readme.md every 12
 - Applied `CODE-JUNCTION/e*.txt` where due: E3 items 0001-0030 (CI workflows, FROZEN.md + `__layer__`, std_sections, gate_repo R01-R19, verify.py argparse runner, Makefile, pipeline attach/verify/phase6 gates, scratch triage into `scratch/`) and Func Eccentricity W40-W52 (bootstrap.py, help.py, clean.py, changelog.py check phase, release.py --notes/guard_changelog/guard_ci, pyproject dynamic version + ci extra + markers + ruff pin).
 - 105 toolchain tests pass; lint/docs/codes-doc/docs-links/prose/repo/changelog verify phases GREEN. `test`/`packaged-test`/`gate` still red on pre-existing strap-beam/footing_drafting WIP (36 failures + 6 errors) — untouched.
 - Skipped: versioned docs/notes files (no matching releases), release_check.sh, doc's two open gaps (phase0 digest, --force report flag).
+
+## VEN15.txt strap patch applied — 2026-12-15
+
+- Applied `CODE-JUNCTION/VEN15.txt`: strap.py needs_strap/depth_wanted_mm/steel-layer/pinned-depth/centroid-anchor/uplift-field fixes; new tests/test_strap_gates.py (22 gates, G74/G88 xfail pending real fixtures); CHANGELOG kept under [Unreleased] (no tag/notes for a dated release).
+- Fixture adaptations documented in-file: net_sbc_kpa in _base, G81 400 mm, G95 via P_kN=3000. test_strap_check now green; gate_repo 19/19; fast verify phases all pass.

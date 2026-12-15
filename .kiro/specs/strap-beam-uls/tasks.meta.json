@@ -152,6 +152,16 @@
         "executionId": "7ef9d195-32b3-45ec-afe9-ff3b7dfc0c8e",
         "chatSessionId": "sess_c0a63caf-7884-4253-a078-7e9853f62559",
         "timestamp": 1797247893317
+      },
+      {
+        "executionId": "3daba121-f6f8-4208-958a-5dc66d9d8e97",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797265623728
+      },
+      {
+        "executionId": "3daba121-f6f8-4208-958a-5dc66d9d8e97",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797265639368
       }
     ],
     "3.2. Implement `write_strap_csv(strap_results, path)` — write to staged `.tmp` path with CSV header matching the Data Models table; include void note as a comment row; rename staged to final": [
@@ -326,6 +336,11 @@
         "executionId": "1b5ab368-96aa-48f2-b2b8-b9c0b0abde78",
         "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
         "timestamp": 1797218154903
+      },
+      {
+        "executionId": "3daba121-f6f8-4208-958a-5dc66d9d8e97",
+        "chatSessionId": "sess_c8cd031c-33ec-4731-8369-6ab932a64470",
+        "timestamp": 1797265987813
       }
     ],
     "7.2. Run `python scripts/generate_edge_footing_designs.py` end-to-end in a temp dir; open `STRAP_BEAM_DESIGN.html` and confirm all check columns present and all 10 straps pass; confirm `STRAP_BEAM_DESIGN.csv` present with correct header": [

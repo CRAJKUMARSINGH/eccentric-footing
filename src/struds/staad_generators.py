@@ -758,9 +758,14 @@ def generate_rect_slabs(
         try:
             corner_ids = [joint_by_node[str(node_id)] for node_id in slab.nodes]
         except KeyError as exc:
-            raise ValueError(f"Slab {getattr(slab, 'id', '?')} references unknown node {exc.args[0]}.") from exc
+            mark = getattr(slab, "id", "?")
+            raise ValueError(
+                f"Slab {mark} references unknown node {exc.args[0]}."
+            ) from exc
         if len(corner_ids) != 4 or len(set(corner_ids)) != 4:
-            raise ValueError(f"Slab {getattr(slab, 'id', '?')} needs four distinct corner nodes.")
+            raise ValueError(
+                f"Slab {getattr(slab, 'id', '?')} needs four distinct corner nodes."
+            )
         mesh.quad(*corner_ids)
         elements.append((mesh.element_count, slab))
 

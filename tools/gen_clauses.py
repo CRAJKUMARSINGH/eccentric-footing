@@ -12,11 +12,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+for _p in (str(ROOT), str(ROOT / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from struds.explain.clauses import CLAUSES  # noqa: E402
+from tools._prose import fix_body, read, write  # noqa: E402
 
 RULES = ROOT / "src" / "struds" / "rules"
 DOC = ROOT / "docs" / "clauses.md"
@@ -85,15 +86,15 @@ def render(found: dict[str, set[tuple[str, str]]] | None = None) -> str:
         lines += ["## Indexed, not yet cited", ""]
         lines += [f"- {c} — {CLAUSES[c]}" for c in unused]
         lines.append("")
-    return "\n".join(lines).rstrip() + "\n"
+    return fix_body("\n".join(lines).rstrip() + "\n")[0]
 
 
 def _hook(body: str) -> int:
     """Pre-commit entry: regenerate, re-stage, and let the commit through."""
-    if DOC.exists() and DOC.read_text(encoding="utf-8") == body:
+    if DOC.exists() and read(DOC) == body:
         return 0
     DOC.parent.mkdir(parents=True, exist_ok=True)
-    DOC.write_text(body, encoding="utf-8")
+    write(DOC, body)
     staged = subprocess.run(
         ["git", "add", "--", str(DOC.relative_to(ROOT))],
         cwd=ROOT, capture_output=True, text=True,
@@ -109,7 +110,7 @@ def _hook(body: str) -> int:
 def main(argv: list[str]) -> int:
     body = render()
     if "--check" in argv:
-        current = DOC.read_text(encoding="utf-8") if DOC.exists() else ""
+        current = read(DOC) if DOC.exists() else ""
         if current != body:
             print("docs/clauses.md is stale — run python -m tools.gen_clauses")
             return 1
@@ -117,7 +118,7 @@ def main(argv: list[str]) -> int:
     if "--hook" in argv:
         return _hook(body)
     DOC.parent.mkdir(parents=True, exist_ok=True)
-    DOC.write_text(body, encoding="utf-8")
+    write(DOC, body)
     print(f"wrote {DOC.relative_to(ROOT)}")
     return 0
 

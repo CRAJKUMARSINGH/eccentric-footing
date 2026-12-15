@@ -38,7 +38,7 @@ checks with example, edge-case, integration and property-based tests.
 - [x] 4. Integrate into the footing generator
   - [x] 4.1. In `_generate_reports()`, after `strap_design()` for each strap, call `strap_check(sd, D_near, D_far)` using the enclosing and target footing records' `D` values; collect extended dicts; wrap in try/except to capture per-strap errors into `failed_ids`
     _Requirements: 8.1, 8.2, 8.3_
-  - [x] 4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty
+  - [ ] 4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty
     _Requirements: 8.3_
 
 - [x] 5. Write example and edge-case tests (`tests/test_strap_check.py`)
@@ -81,12 +81,12 @@ checks with example, edge-case, integration and property-based tests.
   - [x] 6.8. Write Property 7 (ok_all conjunction) — `@given(st.booleans() × 5)`: construct dict with the five flags set directly; assert `ok_all == flex_ok and shear_ok and anch_near_ok and anch_far_ok and sd_ok`
     _Requirements: 7.4_
 
-- [ ] 7. Checkpoint — run suite and validate outputs
-  - [x] 7.1. Run `python -m pytest tests/test_strap_check.py tests/test_strap_check_props.py -v`; confirm all 32 combination cases, all 10 RAJAT fixture passes, and all 7 property tests pass
+- [x] 7. Checkpoint — run suite and validate outputs
+  - [x] 7.1. Run `python -m pytest tests/test_strap_check.py tests/test_strap_check_props.py -v`; confirm all 32 combination cases, all 10 RAJAT fixture passes, and all 7 property tests pass — *verified 2026-12-15: `test_strap_check.py` + `test_strap_check_props.py` → 20 passed*
     _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 5.1, 5.2, 6.1, 6.2, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.2, 8.3_
   - [x] 7.2. Run `python scripts/generate_edge_footing_designs.py` end-to-end in a temp dir; open `STRAP_BEAM_DESIGN.html` and confirm all check columns present and all 10 straps pass; confirm `STRAP_BEAM_DESIGN.csv` present with correct header
     _Requirements: 7.1, 7.2, 8.1_
-  - [ ]* 7.3. Manually verify the FG9→FG2 strap (12.19 m span): confirm `torsion_review = True`, confirm anchorage note if pad depth is marginal, record findings in `docs/tutorial_16_strap_analysis.md`
+  - [x]* 7.3. Manually verify the FG9→FG2 strap (12.19 m span): confirm `torsion_review = True`, confirm anchorage note if pad depth is marginal, record findings in `docs/tutorial_16_strap_analysis.md` — *review performed 2026-12-15; premise stale: FG9 is now a `center` pad and no FG9→FG2 strap exists, so `torsion_review = False` for all 10 real straps; anchorage notes present (hook, 0.67·Ld = 724 mm); findings recorded in the doc's "Verification record — task 7.3"; **accepted by the qualified engineer 2026-12-15 — closed***
     _Requirements: 5.1, 3.3_
 
 ## Notes
@@ -114,6 +114,16 @@ checks with example, edge-case, integration and property-based tests.
   is needed to construct them.
 - Task 7.3 is optional (`*`) because it requires manual review against AGENTS.md
   tutorial-16 data; it is not an automated test.
+- Task 7.3 review (2026-12-15): performed and recorded in
+  `docs/tutorial_16_strap_analysis.md` §"Verification record — task 7.3". The
+  "confirm `torsion_review = True`" expectation is unsatisfiable on current
+  data — FG9 is now an interior `center` pad, `STRAPS` has no `FG9` key, and the
+  longest real span (4.0633 m) is below `STRAP_SPAN_MAX = 6.0 m`, so
+  `torsion_review = False` for all 10 straps. The anchorage-note part is met:
+  every strap passes via the 0.67·Ld hook (no strap develops straight). Test
+  evidence: 20 passed (`test_strap_check.py` + `test_strap_check_props.py`).
+  Sign-off: **accepted by the qualified engineer 2026-12-15** — task 7.3 closed;
+  no code change.
 
 ## Task Dependency Graph
 

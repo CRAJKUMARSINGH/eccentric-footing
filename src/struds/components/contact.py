@@ -65,6 +65,8 @@ class PressureModel:
     B: float
     eL: float
     eB: float
+    eL_signed: float                # sign kept for closure; eL is the magnitude
+    eB_signed: float
     regime: str
     q_max: float
     q_min: float
@@ -288,18 +290,22 @@ def build_pressure(P: float, e_lin: float, e_bin: float, L: float, B: float) -> 
                 break
             new_l, new_b = l_t, b_t
             if corner_x < -CONTACT_TOL or corner_xy < -CONTACT_TOL:
-                if bb >= -1e-12:
+                if bb < -1e-12:
+                    xi_zero = -(a + c * b_t) / bb if c < 0 else -a / bb
+                    new_l = min(max(xi_zero, 0.0), L)
+                elif corner_x < -CONTACT_TOL:
+                    # q does not fall along xi, yet the far xi corner is in
+                    # tension: shrinking xi cannot help.
                     degenerate = True
                     break
-                xi_zero = -(a + c * b_t) / bb if c < 0 else -a / bb
-                new_l = min(max(xi_zero, 0.0), L)
             eta_edge = a + bb * new_l + c * b_t
             if corner_y < -CONTACT_TOL or eta_edge < -CONTACT_TOL:
-                if c >= -1e-12:
+                if c < -1e-12:
+                    eta_zero = -(a + bb * new_l) / c if bb < 0 else -a / c
+                    new_b = min(max(eta_zero, 0.0), B)
+                elif corner_y < -CONTACT_TOL:
                     degenerate = True
                     break
-                eta_zero = -(a + bb * new_l) / c if bb < 0 else -a / c
-                new_b = min(max(eta_zero, 0.0), B)
             if new_l <= 1e-9 or new_b <= 1e-9:
                 degenerate = True
                 break
@@ -328,7 +334,8 @@ def build_pressure(P: float, e_lin: float, e_bin: float, L: float, B: float) -> 
 
     ok = ev["status"] == "ok"
     return PressureModel(
-        P=P, L=L, B=B, eL=ex, eB=ey, regime=regime, q_max=q_max, q_min=q_min,
+        P=P, L=L, B=B, eL=ex, eB=ey, eL_signed=e_lin, eB_signed=e_bin,
+        regime=regime, q_max=q_max, q_min=q_min,
         contact_area=lc * bc if ok else 0.0, effective_l=lc, effective_b=bc,
         full_contact=ok and kern <= 1.0 + 1e-12, status=ev["status"],
         reason=ev["reason"], kern=kern, area_ratio=ev["area_ratio"],
@@ -389,11 +396,19 @@ def section_demands(model: PressureModel, col_l_mm: float, col_b_mm: float,
 
 def equilibrium_closure(model: PressureModel) -> tuple[float, float, float]:
     """Residuals (kN, kN*m, kN*m) of the field against P and P*e about the
-    footing centre — a self-check used by the tests."""
+    footing centre — a self-check used by the tests.
+
+    Uses the SIGNED eccentricity: the first moment of the field carries the
+    load's sign, while ``eL``/``eB`` are magnitudes."""
     footing = Rect(-model.L / 2.0, model.L / 2.0, -model.B / 2.0, model.B / 2.0)
     force = model.integrate(footing)
     mx = model.moment(footing, "x", 0.0)
     my = model.moment(footing, "y", 0.0)
     return (force - model.P,
-            mx - model.P * model.eL,
-            my - model.P * model.eB)
+            mx - model.P * model.eL_signed,
+            my - model.P * model.eB_signed)
+
+
+#: Relative residual the closure self-check accepts. Exact to ~1e-12 for a
+#: linear field, so this is tight enough to bite.
+CLOSURE_RTOL = 1e-9

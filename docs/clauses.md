@@ -95,5 +95,7 @@ never this file. `tests/test_docs.py` fails on drift.
 
 ## Indexed, not yet cited
 
+- 26.2.1 — Development length: the bar shall be embedded for at least Ld = phi sigma_s / (4 tau_bd) past the critical section, reduced by the 8 phi of a standard 90 degree bend where a bend is provided. Bond is raised 25% for bars in compression.
 - 26.5.3.1 — Longitudinal reinforcement in columns: 0.8% to 6% of gross area, at least four bars in rectangular columns, minimum bar diameter 12 mm.
 - 26.5.3.2 — Transverse reinforcement in columns: diameter not less than one quarter of the largest longitudinal bar nor 6 mm; spacing not exceeding the least lateral dimension nor 16 times the smallest longitudinal bar.
+- 34.4 — Transfer of load at the base of a column: the bearing stress on the loaded area shall not exceed the permissible bearing stress in direct compression multiplied by sqrt(A1/A2), not exceeding 2, and any excess shall be carried by dowels.

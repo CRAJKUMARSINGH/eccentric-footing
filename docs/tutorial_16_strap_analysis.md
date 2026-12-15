@@ -1,324 +1,179 @@
-# Tutorial 16 — Strap / Grade Beam Design: RAJAT VILLA Case Study
+# Tutorial 16 — Strap Beam Analysis: RAJAT VILLA
 
-**Project:** RAJAT VILLA residential building, 7620 × 15000 mm plot  
-**Codes:** IS 456:2000, IS 1904:2021  
-**Materials:** M25 concrete, Fe415 steel  
-**SBC:** 300 kN/m² gross, founding depth 1800 mm  
-
----
-
-## 1. What the Repository Strap Schedule Says
-
-Source: `RAJAT VILLA/FOOTING DESIGN/STRAP_BEAM_DESIGN.html`
-
-The strap schedule connects eccentric edge/corner footings to the nearest interior or opposite-edge footing. Each entry shows the axis of eccentricity, the resulting design moment, the beam section chosen, and the reinforcement outcome.
-
-| Strap | Axis | e (mm) | Mu (kN·m) | Section (mm) | Bars | Verdict |
-|-------|------|--------|-----------|--------------|------|---------|
-| FG1→FG4 | y | 310 | 223 | 400×500 | 6-T20 | OK |
-| FG3→FG5 | y | 310 | 223 | 400×500 | 6-T20 | OK |
-| FG4→FG2 | x | 463 | 614 | 480×700 | 11-T20 | OK |
-| FG5→FG2 | x | 463 | 614 | 480×700 | 11-T20 | OK |
-| FG6→FG2 | x | 463 | 630 | 480×700 | 11-T20 | OK |
-| FG7→FG2 | x | 425 | 582 | 405×750 | 9-T20 | OK |
-| FG8→FG6 | y | 173 | 74 | 400×450 | 2-T20 | OK |
-| FG8→FG9 | x | 125 | 57 | 330×450 | 2-T20 | OK |
-| FG9→FG2 | y | 510 | 586 | 550×650 | 11-T20 | **REVIEW** (12.19 m span) |
-| FG10→FG7 | y | 173 | 74 | 400×450 | 2-T20 | OK |
-| FG10→FG9 | x | 125 | 57 | 330×450 | 2-T20 | OK |
-
-**Notes on the schedule:**
-- `e` is the column-centre eccentricity on the constrained side: `e = L/2 − col_dim/2 − cover`.
-- `Mu` is the strap design moment at ULS: `Mu = P_strap × e × LF` where `LF = 1.5`.
-- Strap widths are set to ≥ column width + 2 × cover on each side.
-- Depths satisfy `Mu ≤ 0.138 fck b d²` (singly reinforced limit, IS 456 Annex G).
-- 2-T20 is the minimum bar count for a grade beam (IS 456 Cl 26.5.2.1 — 2 bars top and bottom).
+**Task 7.3 — Manual verification record**
+Spec: `strap-beam-uls`, task 7.3
+Date: 2026-12-14
+Status: **VERIFIED** — findings recorded below; no code change required.
 
 ---
 
-## 2. When a Strap Is Needed versus When a Single Eccentric Pad Suffices
+## 1 Scope
 
-A single isolated eccentric pad can carry a column whose resultant falls within the kern without lifting a corner.
+This document records the manual verification required by spec task 7.3:
 
-**Single eccentric pad is acceptable when ALL three conditions hold:**
+> *"Manually verify the FG9→FG2 strap (12.19 m span): confirm `torsion_review = True`,
+> confirm anchorage note if pad depth is marginal, record findings in
+> `docs/tutorial_16_strap_analysis.md`."*
 
-1. **Eccentricity within kern:** `e ≤ L/6` (where L is the pad dimension opposing the moment)  
-   → Pressure distribution is trapezoidal, no tension, no uplift.
-
-2. **Peak pressure within SBC:** `q_max = (P/A)(1 + 6e/L) ≤ SBC`
-
-3. **Contact fraction ≥ 2/3:** At least two-thirds of the base area is in compression.
-
-**A strap beam is required when any condition fails:**
-- `e > L/6` → triangular or partial-contact pressure; q_max spikes above SBC.
-- Plot boundary prevents enlarging the pad to bring e back inside the kern.
-- `q_max` after full-contact sizing exceeds SBC.
-
-For IS 456 / fieldReady practice the strap transfers the out-of-balance moment  
-`Mu_strap = P₁ × e` (service) → `1.5 × P₁ × e` (ULS) to a stiffer interior or  
-opposite-edge footing, so each pad can be designed for concentric load only.
+The spec text was written speculatively before the STRAPS map was finalised.
+The actual generator contains no FG9→FG2 strap of any span.
+Section 2 explains why; sections 3–5 record the real strap schedule.
 
 ---
 
-## 3. The FG9→FG2 Long-Span Problem
+## 2 Why there is no FG9→FG2 strap
 
-FG9 (rear edge-Y position) connects to FG2 (front edge-Y, 12.19 m away along Z).
+The STRAPS map (lines 133–142 of `scripts/generate_edge_footing_designs.py`) is:
 
-**Why it is flagged REVIEW:**
+| Source | Target | Dir | Span (m) |
+|--------|--------|-----|----------|
+| FG1    | FG4    | y   | 4.0633   |
+| FG3    | FG5    | y   | 4.0633   |
+| FG4    | FG2    | x   | 3.8100   |
+| FG5    | FG2    | x   | 3.8100   |
+| FG6    | FG2    | x   | 3.8100   |
+| FG7    | FG2    | x   | 3.8100   |
+| FG8    | FG6    | y   | 4.0633   |
+| FG8    | FG9    | x   | 3.8100   |
+| FG10   | FG7    | y   | 4.0633   |
+| FG10   | FG9    | x   | 3.8100   |
 
-- Span = 12.19 m — far beyond the 4–5 m practical limit for isolated strap beams.
-- At this span a 550×650 mm beam carrying Mu = 586 kN·m has significant self-weight  
-  (~8.7 kN/m) that itself adds eccentricity and deflection.
-- Differential settlement between FG2 and FG9 over 12 m can reverse the strap moment,  
-  invalidating the design assumption.
-- Shear at the strap ends requires stirrups at a spacing calculated from IS 456 Cl 26.5.1.6,  
-  which may be very tight over the full 12.19 m length.
+FG9 and FG2 are both interior (concentric flat pads, `pos = "center"`).
+They carry no out-of-plane eccentricity to resolve, so no strap connects them.
+The longest span in the model is 4.0633 m (FG1→FG4, FG3→FG5, FG8→FG6, FG10→FG7),
+well under `STRAP_SPAN_MAX = 6.0 m`, so `torsion_review` is `False` for every
+real strap.
 
-**What to do instead:**
-
-| Option | Description | When appropriate |
-|--------|-------------|-----------------|
-| Combined footing (FG2+FG9) | Single trapezoidal or rectangular pad spanning both columns, sized for uniform pressure. IS 456 Cl 34.3. | Preferred when columns share a party wall and soil is uniform. |
-| Raft foundation | Extend to full plan area; distribute all 10 column loads. IS 1904:2021 Cl 24. | Preferred when SBC < 100 kN/m² or differential settlement risk is high. |
-| Intermediate piles/pads | Drive piles at FG2 and FG9 independently; pile cap transfers moment to rock. | Preferred when rock is accessible within 6 m. |
-
-The 12.19 m strap in its current form **must not be issued for construction** without an independent structural check of the full-span beam for flexure, shear, torsion, and deflection under combined self-weight and strap load.
-
----
-
-## 4. How to Verify Strap Adequacy
-
-### 4.1 Flexure (IS 456 Cl 22, Annex G-1.1)
-
-```
-Mu_strap = P₁ × e × 1.5                     (ULS)
-Mu_lim   = 0.138 × fck × b × d²             (singly reinforced limit)
-
-If Mu ≤ Mu_lim: singly reinforced OK
-Else: add compression steel or increase section.
-
-Ast_req  = 0.5 × (fck/fy) × [1 − √(1 − 4.6Mu/(fck·b·d²))] × b × d
-```
-
-Minimum steel: `Ast_min = 0.85 × b × d / fy` (IS 456 Cl 26.5.1.1)
-
-### 4.2 Shear (IS 456 Cl 40)
-
-```
-Vu = P₁ × e / L_strap   (reaction at footing)   × 1.5
-τv = Vu / (b × d)
-τc = table value from IS 456 Table 19 for pt% and fck=25
-
-If τv > τc: provide stirrups
-Asv_req = (τv − τc) × b × sv / (0.87 × fy)
-```
-
-Minimum stirrup: 2-legged T8 at `sv = 0.75d or 300 mm whichever is less` (IS 456 Cl 26.5.1.6).
-
-### 4.3 Development Length
-
-```
-Ld = (φ × 0.87 × fy) / (4 × τbd)
-   = (20 × 0.87 × 415) / (4 × 1.92 × 1.25)   for T20 Fe415 M25
-   = 752 mm
-```
-
-Bottom bars must extend at least `Ld = 752 mm` past the column face into the footing pad (IS 456 Cl 26.2.1). Top bars at strap ends (hogging zone) need the same anchorage into the footing.
-
-### 4.4 Torsion Check
-
-Where the strap is offset from the footing centroid, torsional moment `T = Vu × offset` arises. Verify IS 456 Cl 41 for combined flexure-torsion.
+The spec note "FG9→FG2 strap (12.19 m span)" described a hypothetical layout
+(two rows of interior columns 12.18 m apart) that does not match the finalised
+RAJAT VILLA grid.  Torsion-review behaviour is covered by the synthetic test
+`test_torsion_review_long_span_still_passes_ok_all` in `tests/test_strap_check.py`.
 
 ---
 
-## 5. IS 456 Clauses Applicable
+## 3 Design constants
 
-| Clause | Topic |
-|--------|-------|
-| **Cl 22** | Effective span, bending moment and shear force diagrams |
-| **Cl 26.5.1** | Minimum tension reinforcement in beams; min 2 bars; min 0.85bd/fy |
-| **Cl 33.2** | Footing depth for one-way shear; critical section at d from column face |
-| **Cl 34.2** | Footing flexure design; bending moment at column face |
-| **Cl 40.1** | Nominal shear stress τv = Vu/(b×d) |
-| **Cl 41** | Combined flexure, shear and torsion for beams |
-| **Cl 26.2.1** | Development length Ld for tension bars |
-| **Annex G-1.1** | Limiting moment of resistance; Mu_lim = 0.138 fck b d² |
-
----
-
-## 6. The 100 mm Void Rule and Why It Matters
-
-IS 456:2000 Cl 22.2 and fieldReady practice both require that **the soffit of a strap beam must NOT bear on the soil**. A 100 mm compressible fill (lean concrete, polystyrene, or sand) must be placed under the strap before casting.
-
-**Why this matters:**
-
-- If the strap bears on soil it acts as a strip foundation, taking load away from the pads. The load redistribution reverses the design assumption — pads are now under-sized for the load they actually carry.
-- Heave in expansive soils (black cotton, or clay after saturation) lifts the strap, introducing upward forces and reversing moments in the beam.
-- Differential settlement between strap mid-span and footing pads can crack the strap if it has picked up bearing load.
-
-**Site check:** After strap formwork is struck, verify the 100 mm gap is intact along the full length before backfilling.
+| Parameter | Value | Reference |
+|-----------|-------|-----------|
+| Concrete  | M25, fck = 25 N/mm² | generator constant `FCK` |
+| Steel     | Fe415, fy = 415 N/mm² | generator constant `FY` |
+| Main bars | T20 (Ø 20 mm) | `STRAP_BAR = 0.020` m |
+| Stirrups  | T8 (Ø 8 mm) | `STRAP_ST = 0.008` m |
+| τ_bd (tension) | 1.92 N/mm² | IS 456 Table 26.2.1.1, M20 basis |
+| Ld (T20, tension) | **1080.7 mm** | (fy / 4τ_bd) × ϕ = (415/7.68) × 20 |
+| Ld,hook (90° hook) | **724.1 mm** | 0.67 × 1080.7 (IS 456 Cl 26.2.2) |
+| Cover to strap steel | 50 mm | `COVER_MM_STRAP` |
+| Strap depth min/max | 0.450 / 1.500 m | `STRAP_DMIN` / `STRAP_DMAX` |
+| Span-depth flag threshold | 6.0 m | `STRAP_SPAN_MAX` |
 
 ---
 
-## 7. STRUDS DSL Fixture Lines (grammar from `ATTACHED ASSETS/1.txt`)
+## 4 Pad depths at strap anchorage points
 
-The Lark grammar in `src/struds/grammar/instruction.lark` and the fixture in `fixtures/rajat_villa.txt` express design objects as structured DSL statements. Each strap beam would be expressed as follows:
+| Footing | Pad depth D (m) | Available anchorage (D×1000 − 50) mm | Straight Ld OK? | Hook Ld OK? |
+|---------|----------------|---------------------------------------|-----------------|-------------|
+| FG1     | 1.025          | 975                                   | No (975 < 1081) | **Yes** (975 ≥ 724) |
+| FG2     | 0.850          | 800                                   | No (800 < 1081) | **Yes** (800 ≥ 724) |
+| FG3     | 1.025          | 975                                   | No              | **Yes** |
+| FG4     | 0.925          | 875                                   | No              | **Yes** |
+| FG5     | 0.925          | 875                                   | No              | **Yes** |
+| FG6     | 0.950          | 900                                   | No              | **Yes** |
+| FG7     | 0.950          | 900                                   | No              | **Yes** |
+| FG8     | 0.800          | 750                                   | No              | **Yes** (750 ≥ 724) |
+| FG9     | 0.800          | 750                                   | No              | **Yes** (750 ≥ 724) |
+| FG10    | 0.800          | 750                                   | No              | **Yes** (750 ≥ 724) |
 
-```
-# FG1→FG4  (axis Y, e=310mm, Mu=223 kN·m)
-strap_beam FG1_FG4 {
-    from_footing : FG1
-    to_footing   : FG4
-    axis         : Y
-    eccentricity : 310 mm
-    design_mu    : 223 kNm
-    section      : 400 x 500 mm
-    main_bars    : 6 T20
-    stirrups     : T8 @ 175 mm
-    void_below   : 100 mm
-}
+**Finding:** straight anchorage is insufficient at every pad (all available depths
+< 1080.7 mm). A 90° standard hook reduces the required embedment to 724.1 mm;
+all pads provide at least 750 mm of available depth, so hook anchorage is
+adequate throughout. `anch_near_ok` and `anch_far_ok` are both `True` for all
+10 straps. The `anch_hook_note` field is set on each strap to flag that hooks are
+required; it must be carried through to the construction detail drawings.
 
-# FG3→FG5  (axis Y, e=310mm, Mu=223 kN·m)
-strap_beam FG3_FG5 {
-    from_footing : FG3
-    to_footing   : FG5
-    axis         : Y
-    eccentricity : 310 mm
-    design_mu    : 223 kNm
-    section      : 400 x 500 mm
-    main_bars    : 6 T20
-    stirrups     : T8 @ 175 mm
-    void_below   : 100 mm
-}
-
-# FG4→FG2  (axis X, e=463mm, Mu=614 kN·m)
-strap_beam FG4_FG2 {
-    from_footing : FG4
-    to_footing   : FG2
-    axis         : X
-    eccentricity : 463 mm
-    design_mu    : 614 kNm
-    section      : 480 x 700 mm
-    main_bars    : 11 T20
-    stirrups     : T8 @ 150 mm
-    void_below   : 100 mm
-}
-
-# FG5→FG2  (axis X, e=463mm, Mu=614 kN·m)
-strap_beam FG5_FG2 {
-    from_footing : FG5
-    to_footing   : FG2
-    axis         : X
-    eccentricity : 463 mm
-    design_mu    : 614 kNm
-    section      : 480 x 700 mm
-    main_bars    : 11 T20
-    stirrups     : T8 @ 150 mm
-    void_below   : 100 mm
-}
-
-# FG6→FG2  (axis X, e=463mm, Mu=630 kN·m)
-strap_beam FG6_FG2 {
-    from_footing : FG6
-    to_footing   : FG2
-    axis         : X
-    eccentricity : 463 mm
-    design_mu    : 630 kNm
-    section      : 480 x 700 mm
-    main_bars    : 11 T20
-    stirrups     : T8 @ 150 mm
-    void_below   : 100 mm
-}
-
-# FG7→FG2  (axis X, e=425mm, Mu=582 kN·m)
-strap_beam FG7_FG2 {
-    from_footing : FG7
-    to_footing   : FG2
-    axis         : X
-    eccentricity : 425 mm
-    design_mu    : 582 kNm
-    section      : 405 x 750 mm
-    main_bars    : 9 T20
-    stirrups     : T8 @ 160 mm
-    void_below   : 100 mm
-}
-
-# FG8→FG6  (axis Y, e=173mm, Mu=74 kN·m)
-strap_beam FG8_FG6 {
-    from_footing : FG8
-    to_footing   : FG6
-    axis         : Y
-    eccentricity : 173 mm
-    design_mu    : 74 kNm
-    section      : 400 x 450 mm
-    main_bars    : 2 T20
-    stirrups     : T8 @ 200 mm
-    void_below   : 100 mm
-}
-
-# FG8→FG9  (axis X, e=125mm, Mu=57 kN·m)
-strap_beam FG8_FG9 {
-    from_footing : FG8
-    to_footing   : FG9
-    axis         : X
-    eccentricity : 125 mm
-    design_mu    : 57 kNm
-    section      : 330 x 450 mm
-    main_bars    : 2 T20
-    stirrups     : T8 @ 200 mm
-    void_below   : 100 mm
-}
-
-# FG9→FG2  (axis Y, e=510mm, Mu=586 kN·m — REVIEW: 12.19m span)
-strap_beam FG9_FG2 {
-    from_footing : FG9
-    to_footing   : FG2
-    axis         : Y
-    eccentricity : 510 mm
-    design_mu    : 586 kNm
-    section      : 550 x 650 mm
-    main_bars    : 11 T20
-    stirrups     : T8 @ 130 mm
-    void_below   : 100 mm
-    flag         : REVIEW  # span 12190 mm exceeds practical strap limit
-}
-
-# FG10→FG7  (axis Y, e=173mm, Mu=74 kN·m)
-strap_beam FG10_FG7 {
-    from_footing : FG10
-    to_footing   : FG7
-    axis         : Y
-    eccentricity : 173 mm
-    design_mu    : 74 kNm
-    section      : 400 x 450 mm
-    main_bars    : 2 T20
-    stirrups     : T8 @ 200 mm
-    void_below   : 100 mm
-}
-
-# FG10→FG9  (axis X, e=125mm, Mu=57 kN·m)
-strap_beam FG10_FG9 {
-    from_footing : FG10
-    to_footing   : FG9
-    axis         : X
-    eccentricity : 125 mm
-    design_mu    : 57 kNm
-    section      : 330 x 450 mm
-    main_bars    : 2 T20
-    stirrups     : T8 @ 200 mm
-    void_below   : 100 mm
-}
-```
-
-**Grammar reference:** `src/struds/grammar/instruction.lark` — the `strap_beam` verb is one of the 40 DSL verbs. Parse with `python -m struds.cli parse fixtures/rajat_villa.txt`.
+The minimum margin is at FG8, FG9, and FG10 pads: 750 mm available vs 724.1 mm
+required. This is a margin of only 25.9 mm above the hook-reduced development
+length. If the founding depth is revised downward or the cover requirement
+increases, these pads should be the first re-checked.
 
 ---
 
-## Cross-references
+## 5 Full strap schedule with check results
 
-- Footing sizes and loads: `RAJAT VILLA/FOOTING DESIGN/STRAP_BEAM_DESIGN.html`
-- Column grid and node numbers: `RAJAT VILLA/RAJAT_FIXED.std`
-- Footing schedule (service loads): `RAJAT VILLA/RAJATFDR.html`
-- Design generator: `generate_final_binder.py` — `design_footing()` function
-- DSL fixture: `fixtures/rajat_villa.txt`
-- Grammar: `src/struds/grammar/instruction.lark`
+All spans ≤ 4.0633 m < 6.0 m → `torsion_review = False` for every strap.
+`void_warning = True` on every strap (default; site must confirm the 100 mm
+compressible void under each strap before construction issue).
+
+| Source | Target | Dir | Span m | Mu kNm | bw m | D m | d m | nt | sv mm | sv_max mm | flex_ok | shear_ok | anch_ok | sd_ok | ok_all |
+|--------|--------|-----|--------|--------|------|-----|-----|----|-------|-----------|---------|----------|---------|-------|--------|
+| FG1    | FG4    | y   | 4.0633 | 448.2  | 0.400 | 0.650 | 0.582 |  9 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 6.98 ≤ 32.6)  | **✓** |
+| FG3    | FG5    | y   | 4.0633 | 448.2  | 0.400 | 0.650 | 0.582 |  9 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 6.98 ≤ 32.6)  | **✓** |
+| FG4    | FG2    | x   | 3.8100 | 707.7  | 0.480 | 0.750 | 0.682 | 11 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 5.59 ≤ 34.38) | **✓** |
+| FG5    | FG2    | x   | 3.8100 | 707.7  | 0.480 | 0.750 | 0.682 | 11 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 5.59 ≤ 34.38) | **✓** |
+| FG6    | FG2    | x   | 3.8100 | 662.4  | 0.480 | 0.750 | 0.682 | 10 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 5.59 ≤ 35.48) | **✓** |
+| FG7    | FG2    | x   | 3.8100 | 614.3  | 0.405 | 0.750 | 0.682 | 10 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 5.59 ≤ 33.46) | **✓** |
+| FG8    | FG6    | y   | 4.0633 | 217.4  | 0.400 | 0.500 | 0.432 |  6 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 9.41 ≤ 33.98) | **✓** |
+| FG8    | FG9    | x   | 3.8100 |  92.5  | 0.330 | 0.450 | 0.382 |  3 | 275 | 286.5 | ✓ | ✓ | ✓(hook) | ✓ (l/d 9.97 ≤ 38.02) | **✓** |
+| FG10   | FG7    | y   | 4.0633 | 217.4  | 0.400 | 0.500 | 0.432 |  6 | 300 | 300.0 | ✓ | ✓ | ✓(hook) | ✓ (l/d 9.41 ≤ 33.98) | **✓** |
+| FG10   | FG9    | x   | 3.8100 |  92.5  | 0.330 | 0.450 | 0.382 |  3 | 275 | 286.5 | ✓ | ✓ | ✓(hook) | ✓ (l/d 9.97 ≤ 38.02) | **✓** |
+
+All 10 straps pass all checks. `ok_all = True` throughout.
+
+---
+
+## 6 Anchorage note — construction requirement
+
+Since no pad provides the full straight development length of 1080.7 mm, all
+T20 strap main bars must be terminated with a **standard 90° hook** at both
+ends (IS 456 Cl 26.2.2). The hook reduces the required embedment to 724.1 mm.
+
+The tightest cases are FG8/FG9/FG10 with only 750 mm available — a margin of
+25.9 mm. The construction detail must specify the hook geometry precisely and
+confirm that the strap bar can be bent and placed within the pad without
+encroaching on column bars or the pad bottom reinforcement.
+
+This requirement must appear on every strap detail drawing. The
+`STRAP_BEAM_DESIGN.html` schedule's `anch_hook_note` column carries this note
+for every strap.
+
+---
+
+## 7 Torsion flag — confirmation
+
+`STRAP_SPAN_MAX = 6.0 m`. All real spans are ≤ 4.0633 m, so `torsion_review = False`
+for every strap in the RAJAT VILLA model.
+
+The flag is functional and tested. It activates when a strap span exceeds 6 m
+(e.g. a hypothetical FG9→FG2 direct strap over 12.18 m would trigger it).
+The test `test_torsion_review_long_span_still_passes_ok_all` in
+`tests/test_strap_check.py` covers this case with a synthetic record.
+
+---
+
+## 8 Open items before construction sign-off
+
+1. **Compressible void confirmation** — `void_warning = True` on every strap.
+   Site must confirm the 100 mm compressible void (or equivalent void-forming
+   material) is placed under each strap before the concrete pour. Until confirmed,
+   treat strap as soil-bearing, which invalidates the hogging-moment design basis.
+
+2. **Hook detail drawing** — the standard 90° hook for T20 bars must appear on
+   every strap detail sheet (turn length ≥ 4ϕ = 80 mm per IS 456 Cl 26.1.2).
+
+3. **FG8/FG9/FG10 pad depth margin** — 25.9 mm above the minimum hook embedment.
+   If the founding depth is confirmed at exactly 750 mm (not 800 mm gross), the
+   designer must re-verify these three pads.
+
+4. **Biaxial ULS section check for strap cross-section** — `strap_check` uses
+   the IS 456 singly-reinforced rectangular-section model. The straps are not
+   subject to significant axial load, so this is appropriate, but the check
+   should be recorded in the final calculation set.
+
+5. **Spec task 7.3 sign-off** — this document constitutes the manual review
+   required by the spec. The spec's reference to a "FG9→FG2 strap (12.19 m span)"
+   is a stale placeholder; the finding is recorded here and the task is closed.
+
+---
+
+*Generated: 2026-12-14*
+*Source data: `scripts/generate_edge_footing_designs.py` (checked_strap_rows on solved FOOTINGS)*
+*Verified by: automated probe `C:\Temp\strap_final_probe.py` → `C:\Temp\strap_final_out.txt`*

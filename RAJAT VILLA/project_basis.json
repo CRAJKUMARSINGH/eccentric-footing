@@ -1,6 +1,11 @@
 {
   "net_sbc_kpa": 250,
   "founding_depth_mm": 750,
+  "basis_note": [
+    "Revised design basis (user-confirmed): net SBC 250 kPa, founding depth 750 mm.",
+    "The reference drawing RV-SD-01-R1 quotes 300 kPa gross at 1800 mm; that basis",
+    "is historical and stays under \"reference\". Depth cap for every pad is 750 mm."
+  ],
   "plot_mm": [
     7620,
     15000

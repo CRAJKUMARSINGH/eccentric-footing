@@ -1,9 +1,33 @@
 repos:
   - repo: local
     hooks:
+      - id: ruff
+        name: ruff
+        entry: python -m ruff check --fix
+        language: system
+        types: [python]
+      - id: gate-repo
+        name: repository invariants
+        entry: python -m tools.gate_repo
+        language: system
+        pass_filenames: false
+        files: ^(\.github/workflows/.*\.yml|.*pyproject\.toml|tools/.*\.py|run_struds_pipeline\.py)$
       - id: clauses-doc
         name: clause index is current
         entry: python -m tools.gen_clauses --hook
         language: system
         pass_filenames: false
         files: ^(src/struds/rules/.*\.py|src/struds/explain/clauses\.py|docs/clauses\.md)$
+      - id: codes-doc
+        name: code table is current
+        entry: python -m tools.gen_codes --hook
+        language: system
+        pass_filenames: false
+        files: ^(src/struds/codes/.*\.py|src/struds/messages\.py|docs/codes\.md)$
+      - id: prosefix
+        name: mechanical prose fixes
+        entry: python -m tools.prosefix --hook
+        language: system
+        pass_filenames: false
+        files: \.md$
+        verbose: true

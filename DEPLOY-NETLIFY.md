@@ -49,6 +49,13 @@ netlify login
 netlify deploy --dir=site --prod
 ```
 
+The repo's `netlify.toml` declares the publish directory:
+
+```toml
+[build]
+publish = site
+```
+
 ## Option C — Git-backed deploy (auto-deploys on every push)
 
 1. <https://app.netlify.com/start> → **Import an existing project**.

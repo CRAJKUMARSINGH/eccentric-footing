@@ -18,10 +18,13 @@ with --execute to drive selected phases. Run --help for details.
 from pathlib import Path
 import argparse
 import importlib.util
+import json
 import re
 import os, sys, time, shutil, ctypes, subprocess
 
 from rajat_project import FIXED_MODEL, ISSUE_HOLD, project_review
+from tools.std_sections import (advanced, digest, discover, sections_in_std,
+                                shape as _shape, snapshot)
 
 
 # ---- paths ------------------------------------------------------------------
@@ -35,6 +38,9 @@ LOG    = os.path.join(BASE, 'struds_pipeline_log.txt')
 STRUDS = r'C:\STRUDWIN\strudwin.exe'
 BACKUP_NAMES = ('RAJAT.bld.before_attach', 'RAJAT.bak', 'RAJAT_before_patch.bak')
 MIN_MODEL_SIZE = 5000
+LAUNCH_TIMEOUT_S = 45.0
+LAUNCH_POLL_S = 0.5
+ATTACH_ATTEMPTS = 2
 
 # ---- win32 message / control ids -------------------------------------------
 WM_COMMAND   = 0x0111
@@ -250,6 +256,21 @@ def phase0_recover():
     return True
 
 # ---- phase 1 : launch + open ------------------------------------------------
+def wait_window(timeout=LAUNCH_TIMEOUT_S):
+    """Poll for the STRUDS window instead of sleeping a fixed guess.
+
+    A flat 15 s is either wasted on a fast start or short on a cold one; either
+    way the caller cannot tell the difference between slow and dead.
+    """
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            return hwnd()
+        except Exception:
+            time.sleep(LAUNCH_POLL_S)
+    return None
+
+
 def ensure_struds():
     try:
         return hwnd()
@@ -257,11 +278,10 @@ def ensure_struds():
         pass
     log('launching strudwin.exe ...')
     subprocess.Popen([STRUDS], cwd=os.path.dirname(STRUDS), shell=False)
-    time.sleep(15)
-    try:
-        return hwnd()
-    except Exception:
-        return None
+    found = wait_window()
+    if found is None:
+        log('  strudwin.exe did not present a window within %.0fs' % LAUNCH_TIMEOUT_S)
+    return found
 
 def doc_title():
     try:
@@ -386,6 +406,25 @@ def phase1_launch():
     return False
 
 # ---- phase 2 : repair sections ---------------------------------------------
+class StrudsDied(RuntimeError):
+    """STRUDS exited mid-operation. Carries the floor that was in flight."""
+
+    def __init__(self, floor, where):
+        super().__init__(f"STRUDS died at floor {floor} during {where}")
+        self.floor = floor
+        self.where = where
+
+
+def require_alive(floor, where):
+    """Raise StrudsDied immediately rather than at the top of the next floor.
+
+    Without this a death is only noticed one iteration later, so the failure is
+    reported against the wrong floor and the in-flight floor looks successful.
+    """
+    if not alive():
+        raise StrudsDied(floor, where)
+
+
 def set_floor(fi):
     post(ID_SET_FLOOR, 0.7)
     dlg = wait_dialog(2.0)
@@ -398,50 +437,130 @@ def set_floor(fi):
     return click_ctrl(dlg, 1000, 0.4)
 
 
-def attach_section(section_match, floors=4, dump=False):
-    """Open Attach Section, pick section, click ALL, close — on each floor."""
-    for fi in range(floors):
+def attach_section(section_match, floors=4, dump=False, start_floor=0):
+    """Attach `section_match` on every floor, returning a per-floor report.
+
+    Each floor is confirmed before the dialog closes: the process must still be
+    alive after the click, and no assertion dialog may be outstanding. A floor
+    that cannot be confirmed is recorded unconfirmed rather than assumed, and
+    the run stops there — attaching on a dead STRUDS writes nothing.
+    """
+    report = []
+    for fi in range(start_floor, floors):
         if not alive():
-            log('  STRUDS died during attach (before floor %d)' % (fi + 1)); return False
+            log('  STRUDS died during attach (before floor %d)' % (fi + 1))
+            return report
+        entry = {'floor': fi + 1, 'section': None, 'attached': False,
+                 'confirmed': False, 'error': None}
         try:
             if not set_floor(fi):
                 log(f"Could not select floor {fi + 1}")
-                return False
+                entry['error'] = 'floor select'
+                report.append(entry)
+                return report
             post(ID_ATTACH_SEC, 1.5)
             dlg = wait_dialog(3.0)
             if not dlg:
-                log('  floor %d: no Attach-Section dialog' % (fi + 1)); return False
+                log('  floor %d: no Attach-Section dialog' % (fi + 1))
+                entry['error'] = 'no dialog'
+                report.append(entry)
+                return report
             win32gui.SetForegroundWindow(dlg); time.sleep(0.3)
             if dump:
                 dump_dialog(dlg, 'AttachSection Floor%d' % (fi + 1))
             got = combo_select(dlg, ATTACH_SEC_COMBO, section_match)
+            entry['section'] = got
             log('  floor %d: section=%r' % (fi + 1, got))
             if got is None or not click_ctrl(dlg, ATTACH_SEC_ALL, 0.6):
                 log('section selection or attachment control unavailable')
-                return False
+                entry['error'] = 'select or attach control'
+                report.append(entry)
+                return report
+            entry['attached'] = True
+            require_alive(fi + 1, 'attach click')
             dismiss(6)
+            require_alive(fi + 1, 'post-attach settle')
+            # No assertion dialog may remain outstanding before the dialog is
+            # closed; one left behind is the signal that the attach did not take.
+            entry['confirmed'] = not any(
+                any(k in dt.lower() for k in ASSERT_TITLES) for _, dt, _ in struds_dialogs())
             for c2 in (ATTACH_SEC_CLOSE, 2388, 1001, 2):
                 if click_ctrl(dlg, c2, 0.3):
                     break
             else:
                 pyautogui.press('escape')
             dismiss(4)
+        except StrudsDied as exc:
+            log('  %s' % exc)
+            entry['error'] = exc.where
+            report.append(entry)
+            return report
         except Exception as e:
             log('  floor %d: attach exception %r' % (fi + 1, e))
-            return False
-    return True
+            entry['error'] = repr(e)
+            report.append(entry)
+            return report
+        report.append(entry)
+    return report
 
-def phase2_repair(dump=False):
+
+ATTACH_REPORT = os.path.join(PROJ, 'attach_report.json')
+
+
+def first_unconfirmed(report):
+    for entry in report:
+        if not entry['confirmed']:
+            return entry['floor'] - 1
+    return None
+
+
+def phase2_repair(dump=False, sections=('B230x450', 'C230x450')):
+    """Attach sections with a bounded retry, resuming at the first gap.
+
+    Returns True only when every floor is confirmed. A retry re-opens the model
+    first — the assertion that kills STRUDS takes the document with it, so
+    re-attaching on the survivor would write into a half-open session.
+    """
     sep('PHASE 2  REPAIR SECTIONS')
-    log('attach B230x450 to beams (ALL, 4 floors) ...')
-    if not attach_section('B230x450', 4, dump):
+    report = []
+    resume = 0
+    attempt = 0
+    for attempt in range(1, ATTACH_ATTEMPTS + 1):
+        if attempt > 1:
+            log('attach attempt %d, resuming at floor %d' % (attempt, resume + 1))
+            if not ensure_open():
+                log('  could not reopen the model for the retry')
+                break
+        for section in sections:
+            log('attach %s to all members (ALL, 4 floors) ...' % section)
+            report = attach_section(section, dump=dump, start_floor=resume) + report
+            if not all(e['confirmed'] for e in report):
+                break
+        gap = first_unconfirmed(report)
+        if gap is None:
+            break
+        resume = gap
+    try:
+        with open(ATTACH_REPORT, 'w', encoding='utf-8') as fh:
+            json.dump({'attempts': attempt, 'floors': sorted(report, key=lambda e: e['floor'])},
+                      fh, indent=2)
+    except OSError as exc:
+        log('  could not write %s: %r' % (ATTACH_REPORT, exc))
+    confirmed = sum(1 for e in report if e['confirmed'])
+    log('  attached and confirmed %d/%d floors' % (confirmed, len(report) or 0))
+    if not (report and all(e['confirmed'] for e in report)):
         return False
-    log('attach C230x450 to columns (ALL, 4 floors) ...')
-    if not attach_section('C230x450', 4, dump):
-        return False
+    verdict = verify_attach(sections)
+    try:
+        with open(ATTACH_REPORT, 'w', encoding='utf-8') as fh:
+            json.dump({'attempts': attempt,
+                       'floors': sorted(report, key=lambda e: e['floor']),
+                       'verify': verdict}, fh, indent=2)
+    except OSError:
+        pass
     post(ID_FILE_SAVE, 2.5); dismiss(6)
     log('RAJAT.bld = %s bytes after save' % size(BLD))
-    return True
+    return verdict['ok']
 
 # ---- phase 3 : analyse ------------------------------------------------------
 def wait_until_closed(dialog, timeout):
@@ -683,6 +802,118 @@ def phase5_footing():
     return False
 
 
+# ---- export verification (phase 2 evidence, phase 6 deliverable) -----------
+STD_EXPORT_WAIT_S = 25.0
+VERIFY_STD = os.path.join(PROJ, 'attach_verify.std')
+SAVE_TITLES = ('save as', 'export', 'save')
+VERIFY_STATE = ATTACH_REPORT
+ANALYSIS_PHASES = {3, 4, 5}
+PHASE6_STATE = os.path.join(PROJ, 'phase6_export.json')
+
+
+def _answer_save(dialog, target):
+    """Put `target` in the filename field and confirm.
+
+    STRUDS defaults the export name to the model, so leaving the field alone
+    silently overwrites the working `.std` with a verification artefact. The
+    field is cleared first because the default text is already selected only
+    some of the time.
+    """
+    win32gui.SetForegroundWindow(dialog)
+    time.sleep(0.3)
+    pyautogui.hotkey('ctrl', 'a')
+    time.sleep(0.1)
+    pyautogui.write(target, interval=0.01)
+    time.sleep(0.2)
+    pyautogui.press('enter')
+
+
+def export_std(target=VERIFY_STD, timeout=STD_EXPORT_WAIT_S, remove_first=True):
+    """Export STAAD, then find what was written.
+
+    Returns (path, written, how) where `how` is 'target' when the save dialog
+    took the path, 'discovered' when STRUDS wrote somewhere of its own choosing,
+    'model' when it exported over the working model, or 'none'. The discovered
+    branch is the one that removes the guess: rather than assume a destination
+    that may never be prompted for, the directory is snapshotted and whatever
+    appeared is the artefact.
+
+    'model' is the case `discover` structurally cannot see, because `discover`
+    excludes the model. Without it an in-place export reads as a failure.
+
+    `target` is deleted first so existence is a fresh signal. Phase 6 passes
+    `remove_first=False` because the target is then the working model, which
+    must survive a failed save.
+    """
+    try:
+        if remove_first:
+            os.remove(target)
+    except OSError:
+        pass
+    before = snapshot(PROJ)
+    post(ID_EXPORT_STD, 1.5)
+    dialog = wait_dialog(6.0)
+    if dialog and any(k in win32gui.GetWindowText(dialog).lower() for k in SAVE_TITLES):
+        try:
+            _answer_save(dialog, target)
+        except Exception as exc:
+            log('  export: could not answer the save dialog: %r' % exc)
+    else:
+        dismiss(6)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if os.path.isfile(target) and os.path.getsize(target) > 0:
+            return target, True, 'target'
+        found = discover(PROJ, before, exclude=(target,))
+        if found:
+            return found, True, 'discovered'
+        if advanced(before, STD):
+            return STD, True, 'model'
+        time.sleep(0.5)
+    return None, False, 'none'
+
+
+def verify_attach(sections):
+    """Export and check the sections are really in the model.
+
+    `sections` is what this run asked to attach, so the requirement is derived
+    rather than hardcoded. `ok` requires a written artefact AND every requested
+    shape present in it.
+
+    A 'discovered' or 'model' export is copied to `VERIFY_STD` so a later save
+    phase cannot invalidate the evidence it was judged on. `overwrote_model`
+    records that the working export was consumed and will be replaced by phase 6.
+    """
+    path, written, how = export_std()
+    if written and how in ('discovered', 'model') and path != VERIFY_STD:
+        try:
+            shutil.copyfile(path, VERIFY_STD)
+            path = VERIFY_STD
+        except OSError as exc:
+            log('  verify: could not pin the %s export: %r' % (how, exc))
+    if how == 'model':
+        log('  verify: export went over the working model; phase 6 will replace it')
+    found = sections_in_std(path)
+    wanted = {_shape(label) for label in sections}
+    missing = sorted(''.join(shape) for shape in wanted - found if shape)
+    result = {'exported': path, 'advanced': written, 'how': how,
+              'overwrote_model': how == 'model',
+              'found': sorted(found), 'missing': missing,
+              'ok': written and not missing}
+    log('  verify: exported=%s how=%s missing=%s' %
+        (os.path.basename(path or '-'), how, missing or '-'))
+    return result
+
+
+def last_verify_ok():
+    """True only if the most recent recorded attach verified clean."""
+    try:
+        with open(VERIFY_STATE, encoding='utf-8') as fh:
+            return bool(json.load(fh).get('verify', {}).get('ok'))
+    except (OSError, ValueError):
+        return False
+
+
 # ---- phase 6 : save + export ------------------------------------------------
 def staad_export_has_geometry(path):
     """Check that this STRUDWIN export includes populated STAAD geometry sections."""
@@ -698,25 +929,49 @@ def staad_export_has_geometry(path):
     )
 
 
-def phase6_save():
+def phase6_save(sections=('B230x450', 'C230x450')):
+    """Export the deliverable and prove it is this phase's own output.
+
+    Refuses when the export did not advance. A no-op save leaves the previous
+    content in place, and when phase 2 consumed the model export that previous
+    content is the verification artefact — so an advancing export is the only
+    evidence the file on disk was written here.
+
+    The sections are re-checked on the result and its digest recorded, so a save
+    that advanced but wrote a stripped model is caught rather than shipped.
+    """
     sep('PHASE 6  SAVE + EXPORT')
-    before = mtime(STD)
     post(ID_FILE_SAVE, 3.0); dismiss(8)
     log('RAJAT.bld = %s bytes @ %s' % (size(BLD), time.ctime(mtime(BLD))))
-    post(ID_EXPORT_STD, 1.5)
-    dlg = wait_dialog(2.5)
-    if dlg:
-        win32gui.SetForegroundWindow(dlg); time.sleep(0.3)
-        dump_dialog(dlg, 'ExportStaad')
-        rb = ctrl(dlg, 1130)                      # SpaceFrame radio
-        if rb:
-            r = win32gui.GetWindowRect(rb)
-            pyautogui.click((r[0] + r[2]) // 2, (r[1] + r[3]) // 2); time.sleep(0.3)
-        click_ctrl(dlg, 1, 1.5); dismiss(5)
-    log('RAJAT.std = %s bytes @ %s' % (size(STD), time.ctime(mtime(STD))))
-    if mtime(STD) <= before or not staad_export_has_geometry(STD):
+    previous = {}
+    try:
+        with open(VERIFY_STATE, encoding='utf-8') as fh:
+            previous = json.load(fh).get('verify', {})
+    except (OSError, ValueError):
+        pass
+    if previous.get('overwrote_model'):
+        log('  phase 6: phase 2 consumed the model export; this save must replace it')
+    path, written, how = export_std(target=STD, remove_first=False)
+    if not written:
+        log('  phase 6: export wrote nothing (how=%s)' % how)
+        return False
+    if not staad_export_has_geometry(STD):
         log("Export did not produce updated joint coordinates, members, and supports")
         return False
+    found = sections_in_std(STD)
+    missing = sorted(''.join(item) for item in
+                     ({_shape(label) for label in sections} - found) if item)
+    if missing:
+        log('  phase 6: export is missing %s' % missing)
+        return False
+    record = {'path': path, 'how': how, 'sha256': digest(STD),
+              'replaced_verification_artefact': bool(previous.get('overwrote_model'))}
+    try:
+        with open(PHASE6_STATE, 'w', encoding='utf-8') as fh:
+            json.dump(record, fh, indent=2)
+    except OSError as exc:
+        log('  phase 6: could not record the export: %r' % exc)
+    log('  phase 6: exported %s via %s' % (os.path.basename(STD), how))
     return True
 
 PHASES = {
@@ -766,6 +1021,8 @@ def main(argv=None):
     parser.add_argument("--skip", metavar="N,N", help="comma-separated phases to omit")
     parser.add_argument("--no-recover", action="store_true", help="omit the recovery phase")
     parser.add_argument("--dump", action="store_true", help="log section dialog controls")
+    parser.add_argument("--force", action="store_true",
+                        help="analyse even though the last attach did not verify")
     parser.add_argument("--execute", action="store_true", help="run the selected phases live")
     args = parser.parse_args(argv)
     if args.execute and args.phase is None and args.instructions is None:
@@ -838,6 +1095,12 @@ def main(argv=None):
             print(f"Could not initialize STRUDWIN automation: {exc}", file=sys.stderr)
             return 1
         pyautogui.PAUSE = 0.10
+
+    if not args.force and ANALYSIS_PHASES.intersection(phases) \
+            and 2 not in phases and not last_verify_ok():
+        print("Sections are not verified. Run --phase 2 first, or pass --force.",
+              file=sys.stderr)
+        return 1
 
     for phase in phases:
         try:

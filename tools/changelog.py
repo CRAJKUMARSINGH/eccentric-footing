@@ -1,0 +1,180 @@
+"""Structural checks for CHANGELOG.md. `check` exits 1 on any problem."""
+
+import re
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHANGELOG = ROOT / "CHANGELOG.md"
+NOTES = ROOT / "docs" / "notes"
+
+HEADING = re.compile(r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?$")
+BULLET = re.compile(r"^- ")
+CODE = re.compile(r"`([^`]+)`")
+SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+class NotesError(Exception):
+    pass
+
+
+def parse(text):
+    out, current = [], None
+    for line in text.splitlines():
+        match = HEADING.match(line)
+        if match:
+            current = (match.group("version"), match.group("date"), [])
+            out.append(current)
+            continue
+        if BULLET.match(line) and current is not None:
+            current[2].append(line[2:].strip())
+    return out
+
+
+def versions(entries):
+    return [v for v, _, _ in entries if v != "Unreleased"]
+
+
+def tags():
+    proc = subprocess.run(["git", "tag", "--sort=-creatordate"],
+                          capture_output=True, text=True)
+    return [t for t in proc.stdout.split() if t.startswith("v")]
+
+
+def commits_since(tag):
+    proc = subprocess.run(["git", "log", "--format=%B", f"{tag}..HEAD"],
+                          capture_output=True, text=True, check=True)
+    return proc.stdout
+
+
+def marker(bullet):
+    code = CODE.search(bullet)
+    if code:
+        return code.group(1)
+    return " ".join(bullet.split()[:5])
+
+
+def checks(text, entries, log=None, version=None, tagged=None):
+    problems = []
+    names = [v for v, _, _ in entries]
+    released = versions(entries)
+    scoped = [version] if version else released
+
+    if version and version not in names:
+        problems.append(f"no heading for {version}")
+    if names.count("Unreleased") != 1:
+        problems.append(f"expected one [Unreleased], found {names.count('Unreleased')}")
+    if names and names[0] != "Unreleased":
+        problems.append("first heading is not [Unreleased]")
+    if entries and entries[0][1] is not None:
+        problems.append("[Unreleased] has a date")
+
+    undated = [v for v in scoped if v in names and not dict(
+        (n, d) for n, d, _ in entries).get(v)]
+    if undated:
+        problems.append(f"undated releases: {', '.join(undated)}")
+
+    bad = [v for v in scoped if not SEMVER.match(v)]
+    if bad:
+        problems.append(f"non-semver versions: {', '.join(bad)}")
+    if not version and len(released) != len(set(released)):
+        problems.append("duplicate version")
+
+    nums = [tuple(int(p) for p in v.split(".")) for v in released if SEMVER.match(v)]
+    if nums != sorted(nums, reverse=True):
+        problems.append("versions do not descend")
+
+    dates = [d for _, d, _ in entries if d]
+    if dates != sorted(dates, reverse=True):
+        problems.append("dates do not descend")
+    if [d for d in dates if d > date.today().isoformat()]:
+        problems.append("date in the future")
+
+    missing = [v for v in scoped if v in names and not (NOTES / f"{v}.md").exists()]
+    if missing:
+        problems.append(f"no notes for: {', '.join(missing)}")
+
+    if tagged is not None:
+        untagged = [v for v in released if v != version and f"v{v}" not in tagged]
+        if untagged:
+            problems.append(f"no tag for: {', '.join(untagged)}")
+
+    before = text.split("\n## [", 1)[0]
+    if [line for line in before.splitlines() if BULLET.match(line)]:
+        problems.append("bullet before the first heading")
+
+    if log is not None:
+        pending = entries[0][2] if entries else []
+        stale = [b for b in pending if marker(b) not in log]
+        if stale:
+            problems.append(f"{len(stale)} unreleased entr(y/ies) predate the newest tag")
+
+    return problems
+
+
+def check(git=True, version=None):
+    text = CHANGELOG.read_text(encoding="utf-8")
+    entries = parse(text)
+    log = tagged = None
+    if git:
+        found = tags()
+        if found:
+            log = commits_since(found[0])
+        tagged = found
+    return checks(text, entries, log, version, tagged)
+
+
+def notes_body(path, version):
+    p = Path(path)
+    if not p.exists():
+        raise NotesError(f"{path} does not exist")
+    text = p.read_text(encoding="utf-8").strip()
+    if not text:
+        raise NotesError(f"{path} is empty")
+    first = text.splitlines()[0]
+    if not first.startswith("# "):
+        raise NotesError(f"{path} must open with an H1")
+    if first != f"# struds {version}":
+        raise NotesError(f"{path} H1 must be '# struds {version}', got {first!r}")
+    return text
+
+
+def sections(text):
+    out, current = {}, None
+    for line in text.splitlines():
+        match = HEADING.match(line)
+        if match:
+            current = match.group("version")
+            out[current] = []
+            continue
+        if current is not None:
+            out[current].append(line)
+    return {version: "\n".join(lines) for version, lines in out.items()}
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if args and args[0] != "check":
+        print(f"changelog: unknown command {args[0]!r}", file=sys.stderr)
+        return 2
+    version = None
+    if "--version" in args:
+        index = args.index("--version")
+        if index + 1 >= len(args):
+            print("changelog: --version needs a value", file=sys.stderr)
+            return 2
+        version = args[index + 1]
+    try:
+        problems = check(git="--no-git" not in args, version=version)
+    except subprocess.CalledProcessError as exc:
+        print(f"changelog: git failed ({exc.returncode})", file=sys.stderr)
+        return 2
+    for problem in problems:
+        print(f"changelog: {problem}", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

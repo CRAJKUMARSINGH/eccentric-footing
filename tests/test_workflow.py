@@ -5,6 +5,8 @@ import pytest
 import app_server
 import run_struds_pipeline as desktop
 
+pytestmark = pytest.mark.desktop
+
 
 def test_empty_staad_export_is_rejected(tmp_path):
     model = tmp_path / "model.std"
@@ -417,9 +419,9 @@ def test_footing_dialog_is_not_a_completed_native_design(monkeypatch):
 
 
 def test_struds_reads_native_bond_check_values(monkeypatch):
+    import sys
     from decimal import Decimal
     from types import SimpleNamespace
-    import sys
 
     captions = {10: "Bond Check for column bars in tension fails for FG1 ",
                 11: "752.188", 12: "560"}

@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "struds"
+name = "struds-legacy"
 version = "0.1.0"
 description = "Single-line structural design automation producing two issue binders"
 readme = "README.md"
@@ -59,7 +59,6 @@ testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [
   "golden: pixel and geometry comparison against committed PDFs",
-  "e2e: full pipeline, slow",
 ]
 
 [tool.coverage.run]

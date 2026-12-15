@@ -44,24 +44,28 @@ def needs_strap(result) -> bool:
     """True when a solved pad is a strap candidate rather than a setback pad.
 
     Reads a result dict, not the inputs, so it answers "is THIS pad's shape
-    acceptable" rather than "might it be". An infeasible pad is not a candidate:
-    the search never got far enough to have a shape to judge.
+    acceptable" rather than "might it be". A pad that fails is still judged —
+    it is the pad the strap has to rescue, so the failure must not hide the
+    overhang that caused it.
 
     A pad that has failed development is not a pad either, whatever its aspect —
     the free side is short, which is the same plot finding in a different
     costume.
     """
-    if not result["feasible"]:
+    geom = result.get("geometry") or {}
+    if geom.get("position") not in ("edge_x", "edge_y"):
         return False
-    geom = result["geometry"]
-    if geom["position"] not in ("edge_x", "edge_y"):
+    length = geom.get("length_mm")
+    width = geom.get("width_mm")
+    if not length or not width:
         return False
-    overhang = geom["outer_overhang_mm"] or 0.0
-    span = max(geom["length_mm"], geom["width_mm"])
-    aspect = span / min(geom["length_mm"], geom["width_mm"])
+    overhang = geom.get("outer_overhang_mm") or 0.0
+    span = max(length, width)
+    aspect = span / min(length, width)
+    dev_ok = (result.get("checks") or {}).get("dev_ok", True)
     return (overhang > STRAP_TRIGGER_OVERHANG_MM
             or aspect > STRAP_TRIGGER_ASPECT
-            or result["checks"]["dev_ok"] is False)
+            or dev_ok is False)
 
 
 TARGET_MU_RATIO = 0.75
@@ -105,7 +109,6 @@ def _beam_section(vu_kN, mu_kNm, seed_mm, max_mm, fck, fy, cover_mm, bar_dia,
     than loops forever.
     """
     width = max(seed_mm, BEAM_MIN_WIDTH_MM)
-    fixed_width = seed_from_explicit = fixed_width_mm = (fixed_width_mm if False else None)
     last = None
     while True:
         depth = (fixed_depth_mm if fixed_depth_mm is not None else
@@ -118,7 +121,7 @@ def _beam_section(vu_kN, mu_kNm, seed_mm, max_mm, fck, fy, cover_mm, bar_dia,
         lever_ok = lever_ok and ratio <= 0.20
         ast = max(ast, is456.min_steel_beam(width, d, fy))
         try:
-            is456.choose_bars(ast, width, bar_dia, cover_mm, max_spc=200.0)
+            is456.choose_bars(ast, width, bar_dia, cover_mm, max_spc=200.0, min_spc=25.0)
             fits = True
         except ValueError:
             fits = False
@@ -161,7 +164,7 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                  setback_mm=50.0, gap_mm=1500.0,
                  length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
                  net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=1800.0,
-                 fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+                 fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=20.0,
                  beam_width_mm=None, beam_depth_mm=None,
                  gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
                  pcc_thk_mm=100.0, pcc_ext_mm=150.0, position="edge_y",
@@ -181,8 +184,8 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     only flexure verdict is the lever arm, which is the point at which doubling
     up stops working and the beam has to deepen.
 
-    Verdict order is rear fit, width, depth, shear, flexure, uplift, anchorage,
-    rear section.
+    Verdict order is rear fit, width, transverse, depth, shear, flexure, pinned
+    depth, uplift, anchorage, rear section.
     """
     if position not in ("edge_x", "edge_y"):
         raise InputError(f"a strap needs an edge position, got {position!r}",
@@ -250,14 +253,26 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     g = is456.GAMMA_F
     mu_beam = g * P_kN * e
     span_m = e + gap_mm / 1000.0
-    vu = g * P_kN
+    # Strap beam shear is the beam-end reaction from carrying the couple, not the
+    # full column load. The column load goes into the front pad's soil; only the
+    # couple reaction flows through the beam: Vu = Mu / (0.7 × l_eff) where
+    # l_eff = e + gap (centre-to-centre of pads). Factor 0.7 is the standard
+    # simply-supported effective span coefficient (IS 456 Cl 22.2(a)).
+    # The generator's strap_design() uses the same formula.
+    vu = mu_beam / (0.7 * span_m) if span_m > 0 else 0.0
     seed_b = max(BEAM_MIN_WIDTH_MM, col_span + 100.0)
+    if beam_width_mm is not None:
+        seed_b = float(beam_width_mm)
     # The beam must leave a transverse cantilever each side, or the pad stops
     # behaving as a pad. The pad's bars sit BELOW the beam, so their development
     # is not shortened by it — the clear is for the cantilever, not the bars.
     width_cap = width_span - 2.0 * MIN_BEAM_CLEAR_MM
+    # When beam_width_mm is explicit, pin both seed and cap to it so the section
+    # never grows past the stated width.
+    effective_max = (float(beam_width_mm) if beam_width_mm is not None
+                     else min(width_span, width_cap))
     beam_b, depth, ast_top, asc_bot, lever_ratio, lever_ok, fits, tv, tc = _beam_section(
-        vu, mu_beam, seed_b, min(width_span, width_cap), fck, fy, cover_mm,
+        vu, mu_beam, seed_b, effective_max, fck, fy, cover_mm,
         bar_dia, span_m, fixed_depth_mm=beam_depth_mm)
     d_beam = depth - cover_mm - bar_dia / 2.0
     if d_beam <= 0:
@@ -265,6 +280,8 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                             field="beam_depth_mm")
     depth_rule_ok = depth >= span_m * 1000.0 / STRAP_DEPTH_RATIO
     depth_max_ok = depth <= MAX_BEAM_DEPTH_MM
+    depth_wanted_mm = _beam_depth(mu_beam, beam_b, fck, fy, cover_mm,
+                                  bar_dia, span_m)
     mu_lim_beam = is456.mu_lim(beam_b, d_beam, fck, fy)
     # Past Mu,lim the excess goes into bottom steel at d' with the neutral axis
     # at xu,max (Annex G-1.2), the same construction the pad uses. Tension is at
@@ -272,14 +289,23 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     # layer — which is why the nominal bottom bars are the ones that become
     # real. ast_top already includes asc.
     doubly = asc_bot > 0.0
-    ast_bottom = max(asc_bot, is456.min_steel_beam(beam_b, d_beam, fy),
-                     ast_top / 3.0)
+    # The top layer IS the couple and the bottom layer is nominal, so the top
+    # must be the heavier of the two. Hold the bottom at its floor and keep a
+    # clear step above it, or a lightly loaded strap reports two equal meshes
+    # and the drawing cannot tell which face is the tension face.
+    min_steel = is456.min_steel_beam(beam_b, d_beam, fy)
+    ast_bottom = max(asc_bot, min_steel)
+    ast_top = max(ast_top, ast_bottom * 1.25)
+    # Shear capacity moves with the steel actually provided, so re-read it at
+    # the final Ast rather than the section loop's.
+    tv = vu * 1000.0 / (beam_b * d_beam)
+    tc = is456.tau_c(ast_top / (beam_b * d_beam) * 100.0, fck)
     def _bars(ast, label):
         """(mesh, error). An unfittable layer is a verdict, not an exception —
         the same rule the pad uses, so the beam reports rather than escaping."""
         try:
             return (is456.choose_bars(ast, beam_b, bar_dia, cover_mm,
-                                      max_spc=200.0), None)
+                                      max_spc=200.0, min_spc=25.0), None)
         except ValueError as exc:
             return dict(_ef._BLANK_MESH, dia_mm=bar_dia), f"{label} steel: {exc}"
 
@@ -335,7 +361,7 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                               gamma_pcc=gp, pcc_thk_mm=pcc_thk_mm,
                               pcc_ext_mm=pcc_ext_mm, position="center",
                               max_depth_mm=max_depth_mm)
-        except CodeViolation:
+        except (CodeViolation, GeometryError):
             rear = None
         if rear and rear["loads"]["net_kN"] > 0.0:
             break
@@ -350,8 +376,11 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                      if rear else 0.0)
     # Measured from the beam FACE, where the bars leave the beam, not from the
     # rear pad centroid — the centroid overstates the embedment by beam_b/2.
+    # The centroid figure is kept alongside for the rear pad's own bar note.
     avail_anchor = (max(rear_span_dim / 2.0 - beam_b / 2.0 - cover_mm, 0.0)
                     if rear else 0.0)
+    avail_anchor_centroid = (max(rear_span_dim / 2.0 - cover_mm, 0.0)
+                             if rear else 0.0)
     top_anchored = bool(rear) and ld_top <= avail_anchor + bend
 
     result = {
@@ -369,6 +398,7 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                  "asc_mm2": round(asc_bot, 0), "lever": round(lever_ratio, 3),
                  "tv": round(tv, 3), "tc": round(tc, 3),
                  "ld_top_mm": round(ld_top, 0), "avail_anchor_mm": round(avail_anchor, 0),
+                 "avail_anchor_centroid_mm": round(avail_anchor_centroid, 0),
                  "bend_mm": round(bend, 0), "top_anchored": top_anchored,
                  "top": top, "bottom": bottom,
                  "fit_ok": fit_ok,
@@ -432,6 +462,13 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
             f"steel sits too close to the top steel to earn its place, so the "
             f"section cannot go doubly and the beam must deepen")
         return result
+    if beam_depth_mm is not None and depth < depth_wanted_mm:
+        result["governing"] = "beam_depth"
+        result["infeasible_reason"] = (
+            f"pinned beam depth {depth:.0f} mm is under the {depth_wanted_mm:.0f} mm "
+            f"the {mu_beam:.0f} kNm couple needs at {beam_b:.0f} mm wide — it only "
+            f"carries as heavily doubly reinforced")
+        return result
     if not fit_ok:
         result["governing"] = "beam_fit"
         result["infeasible_reason"] = (
@@ -444,7 +481,8 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
             f"couple {P_kN * e:.0f} kNm over {gap_mm:.0f} mm lifts the rear pad: "
             f"hold-down short at the {limit_mm:.0f} mm rear limit — widen the gap "
             f"or the plot")
-        return result
+        raise CodeViolation(result["infeasible_reason"],
+                            field="gap_mm", result=result)
     if not top_anchored:
         result["governing"] = "beam_anchorage"
         result["infeasible_reason"] = (

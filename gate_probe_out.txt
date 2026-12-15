@@ -1,0 +1,18 @@
+G72 top=0 bottom=1131 expect top>bottom
+G73 feasible=False net=42.1 governing=beam_flexure
+G74 NO RAISE, governing=beam_fit feasible=False
+G80 depth_rule_mm=230 expected=230
+G81 governing=None expect beam_depth
+G82 top_anchored=True avail=400.0
+G84 dev_ok=True needs_strap=False
+G85 rear_y=2000.0 avail=675.0 expected=675.0
+G86 rear_x=2000.0 avail=672.0 expected=672.5
+G87 governing=beam_shear expect beam_flexure
+G88 governing=beam_fit feasible=False expect rear_uplift
+G93 beam_width=550.0 front_L=2000.0
+G95 governing=beam_flexure feasible=False
+G97 advisory=True feasible=False
+G98 governing=beam_depth expect beam_depth
+G99a governing=rear_fit
+G99b rear_width=2000.0
+G100 front=2000.0x2000.0 rear=2000.0x2000.0 cap=2500

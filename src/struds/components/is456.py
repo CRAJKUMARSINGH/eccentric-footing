@@ -74,6 +74,17 @@ def min_steel_slab(b_mm, D_mm, fy=415):
     return (0.0012 if fy >= 415 else 0.0015) * b_mm * D_mm
 
 
+def min_steel_beam(b_mm, d_mm, fy):
+    """Minimum tension steel (mm2) for a rectangular beam — IS 456 Cl 26.5.1.1(a):
+    Ast/bd not less than 0.85/fy.
+
+    Distinct from the slab rule (Cl 26.5.2.1, 0.12% of b*D): a beam carries its
+    moment in one direction with no transverse redistribution, and the slab
+    figure under-specifies it by ~1.7x at 415.
+    """
+    return 0.85 * b_mm * d_mm / fy
+
+
 def bar_area(dia_mm):
     return math.pi * dia_mm ** 2 / 4.0
 

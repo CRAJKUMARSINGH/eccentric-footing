@@ -31,6 +31,7 @@ class Step:
     ok: bool = True
     demand: float | None = None
     limit: float | None = None
+    frozen: bool = False
 
     @classmethod
     def from_finding(cls, f) -> Step:
@@ -41,6 +42,7 @@ class Step:
             bool(f.ok),
             f.demand,
             f.limit,
+            f.is_("frozen"),
         )
 
     def render(self) -> str:
@@ -52,7 +54,8 @@ class Step:
         )
         line = f"  {mark} {self.label:22} {self.value}{detail}"
         if self.clause:
-            line += f"   [{self.clause}]"
+            note = " [frozen]" if self.frozen else ""
+            line += f"   [{self.clause}]{note}"
             line += f'\n       "{clauses.text(self.clause)}"'
         return line
 

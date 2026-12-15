@@ -1,0 +1,121 @@
+﻿G01 PASS gross SBC reachable alone: gross basis accepted alone
+G02 PASS bad scalars reach the error tree: unrejected: []
+G03 PASS non-finite dimensions rejected: non-finite rejected
+G04 FAIL unrun checks report None: reported as evaluated: ['contact_ok', 'bearing_ok']
+G05 PASS meshes unaliased, note in checks: aliased=False note_in_checks=True
+G06 PASS kern boundary: kern 1.0200
+G07 PASS field equilibrium closure: worst residual 4.72e-10
+G08 PASS contact monotonicity: qmax monotonic to 416.7
+G09 PASS perimeter ordering: 1202.00 901.10 600.60
+G10 PASS development-length monotonicity: Ld 12mm 484 < 16mm 645
+G11 PASS status completeness: missing set(), extra set()
+G12 PASS convergence without shrinking: converged without shrinking
+G13 PASS depth grows in 25 mm steps: depth 650.0
+G14 PASS budget under the ceiling: worst budget 190
+G15 PASS pad not deeper than founding depth: pad below founding depth rejected
+G16 PASS zero soil term at founding depth: soil term -0.0000 kN
+G17 PASS flexure reason names the limit: Mu,x 180.0 > Mu,lim 95.0 kNm
+G18 PASS contact threshold is one constant: contact 0.70 < 0.667
+G19 PASS max_iterations validated unconditionally: unrejected: []
+G20 PASS check validates: depth with no effective depth rejected
+G21 FAIL corner embedment is real: embed 450.0 mm
+G22 PASS dev growth order: dev grows the free side first
+G23 FAIL uplift flagged: uplift flagged
+G24 FAIL uplift reason names the load: 
+G25 PASS cover floor: cover under 50 mm rejected
+G26 PASS PCC sanity: negative PCC rejected
+G27 PASS every reason clause indexed: unindexed: []
+G28 PASS one result shape: stop and full shapes match the table
+G29 PASS reasons render on both shapes: 0 unrenderable
+G30 FAIL perimeter equals its own box: 1062.000 vs 3.060
+G31 FAIL ks invariant under d: varies with d: 1.104 vs 1.250
+G32 PASS flexure cap flagged: capped=True note='flexure x: doubly reinforced, Asc 6390 mm2 top over the column (844 > 411 kNm); flexure y: doubly reinforced, Asc 5426 mm2 top over the column (779 > 411 kNm); flexure x: 26 x 12.0 gives 2941 mm2 in 1900 mm clear, need 12204 mm2 — go up a bar size or widen; flexure y: 26 x 12.0 gives 2941 mm2 in 1900 mm clear, need 11240 mm2 — go up a bar size or widen'
+G33 FAIL depth capped by founding depth: oneway_x_ok: 162 iterations without convergence, last oneway_x_ok: one-way shear x 0.926 > 0.602 N/mm2
+G34 PASS iteration ceiling applied: ceiling applied to an explicit request
+G35 FAIL corner pad derives and converges: CodeViolation: bearing_ok: 156 iterations without convergence, last bearing_ok: qmax 8725.0 > SBC 263.5 kPa
+G36 PASS cover-only corner pad rejected at load: cover-only corner pad rejected at 300 kN
+G37 PASS centre pad overhang untouched: centre pad untouched
+G38 PASS closure catches a real slip: slip residual 6.67e-03
+G39 PASS generator setback meets min overhang: generator setback 300 mm vs 50 mm required
+G40 PASS scheduled setback fits the plot: widest setback 50 mm
+G41 PASS no pad needs a strap: over-set: []
+G42 PASS derived pads are aspect-legal: 9 pads — assert ASPECT after regeneration
+G43 PASS generator and module agree on setback: 50 vs 50 mm
+G44 FAIL capped pad reads true tension steel: AttributeError: module 'struds.components.eccentric_footing' has no attribute '_tension_steel'
+G45 PASS capped pad reports the real shear ratio: pt 2.501%, tau_c 0.88 N/mm2
+G46 PASS uncapped ratio is the schedule: pt 0.13
+G47 FAIL generator force box equals its perimeter: per 530.614 from box 230x300
+G48 FAIL capped pad closes in flexure: ok=False Asc=6390.0
+G49 FAIL top mesh carries the compression steel: top 0 vs Asc 6390
+G50 FAIL poor lever arm refuses: ValueError: too many values to unpack (expected 3)
+G51 PASS doubly reinforced flexure does not buy shear: shear still governs
+G52 PASS singly reinforced path unchanged: singly reinforced unchanged
+G53 FAIL Asc clears the excess over Mu,lim: ValueError: too many values to unpack (expected 3)
+G54 PASS compression bond raised 25%: 386.8 vs 483.5
+G55 PASS capped pad reports a top length: capped 387 mm, uncapped pass
+G56 PASS top anchorage is governed: position 10
+G57 PASS top anchorage grows the free side: edge_y grows B
+G58 FAIL lever arm names the fault: one-way shear x 2.832 > 0.88 N/mm2
+G59 FAIL lever governs ahead of the moment: oneway_x_ok
+G60 PASS mesh failure fails one direction: x 0, y 11
+G61 FAIL search resolves a mesh failure: CodeViolation: oneway_x_ok: 156 iterations without convergence, last oneway_x_ok: one-way shear x 1.088 > 0.636 N/mm2
+G62 PASS check and design share one path: check delegates to _prepare
+G63 PASS cap split held: cap split held
+G64 PASS both entry points reject bad cover: both reject
+G65 FAIL both resolve the overhang identically: CodeViolation: bearing_ok: 156 iterations without convergence, last bearing_ok: qmax 8725.0 > SBC 263.5 kPa
+G66 PASS detail_note is not a section check: excluded from SECTION_CHECKS
+G67 PASS clean pad evaluates every check: not True: []
+G68 PASS section check defaults are None: non-None defaults: []
+G69 PASS strap trigger fires past the overhang trigger: 640 -> True, 590 -> False
+G70 PASS centre and infeasible pads are not candidates: centre False, infeasible False
+G71 PASS beam meets the stiffness rule: depth 300.0 mm
+G72 FAIL beam top steel is the couple: top 0 > bottom 1131
+G73 FAIL feasible strap holds the rear pad down: net 44.1 kN
+G74 FAIL long gap that cannot hold down raises: uplift accepted
+G75 PASS held pad is in full contact: contact 1.0
+G76 PASS unheld pad at the same setback is not: contact 0.0
+G77 PASS held keeps the real overhang: y_bot 50, eg_mm [0, -800]
+G78 PASS strap front pad is edge-placed and held: position edge_y, held True
+G79 PASS beam minimum exceeds the slab minimum: beam 307 > slab 180
+G80 PASS depth rule is span over ten: 230 vs 230
+G81 FAIL short beam depth is its own verdict: beam_shear
+G82 FAIL top bars are anchored into the rear pad: anchored True
+G83 PASS beam bottom steel meets the beam minimum: bottom 1131 >= 850
+G84 FAIL failed development is a strap candidate: dev_ok None, strap False
+G85 FAIL edge_y anchors on the rear width: avail 400.0 vs 1250
+G86 FAIL edge_x anchors on the rear length: avail 2135.0 vs 2975
+G87 FAIL past-Mu,lim beam reports flexure: beam_shear
+G88 FAIL uplift outranks anchorage: beam_shear
+G89 PASS negative beam width refused: refused
+G90 FAIL centre pad produces no strap row: ImportError: cannot import name 'strap_row' from 'scripts.generate_edge_footing_designs' (E:\Rajkumar\eccentric-footing\scripts\generate_edge_footing_designs.py)
+G91 FAIL strap row appears past the trigger: ImportError: cannot import name 'strap_row' from 'scripts.generate_edge_footing_designs' (E:\Rajkumar\eccentric-footing\scripts\generate_edge_footing_designs.py)
+G92 PASS strap eccentricity follows the front pad: ok
+G93 FAIL beam width capped at the front pad: AssertionError: 
+G94 PASS rear passes reach the dimension cap: ok
+G95 FAIL front pad failure is its own verdict: AssertionError: 
+G96 PASS private contact helpers are gone: ok
+G97 FAIL under-trigger strap carries an advisory: AssertionError: 
+G98 PASS beam depth past the maximum is reported: ok
+G99 PASS rear pad fits the rear boundary: ok
+G100 FAIL both pads respect the dimension cap: AssertionError: 
+G101 PASS setback and rear boundary are validated: ok
+G102 PASS beam depth rises with steel grade: ok
+G103 FAIL past-limit beam goes doubly reinforced: AssertionError: 
+G104 FAIL lever arm too close reports beam flexure: AssertionError: 
+G105 FAIL beam bar fit is its own verdict: AssertionError: 
+G106 FAIL rear pad patch is the beam width: AssertionError: 
+G107 FAIL anchorage is measured from the beam face: AssertionError: 
+G108 FAIL beam fit holds shear and width: AssertionError: 
+G109 FAIL beam width floor and explicit width: AssertionError: 
+G110 FAIL beam wider than the pad reports beam_width: AssertionError: 
+G111 PASS front pad respects its stated size: ok
+G112 PASS transverse clear is kept: ok
+G113 FAIL pad too narrow reports beam_transverse: AssertionError: 
+G114 PASS patch defaults to the column: ok
+G115 PASS beam patch is lighter than the column: ok
+G116 FAIL strap front pad patch is the beam: AssertionError: 
+G117 FAIL patch offset lightens the outer strip: AssertionError: 
+G118 PASS front patch spans to the free edge: ok
+G119 FAIL rear patch spans the pad: AssertionError: 
+
+73/119 not failed

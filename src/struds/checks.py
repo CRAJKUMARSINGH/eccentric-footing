@@ -7,18 +7,14 @@ designers and ``Finding`` from the rule engine are the same record.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import IntEnum
+import dataclasses
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
+from struds import codes
+from struds.codes import Sev
 
-class Sev(IntEnum):
-    INFO = 0
-    WARN = 1
-    ERROR = 2
-
-    @property
-    def label(self) -> str:
-        return self.name
+__all__ = ["Finding", "Sev"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +29,7 @@ class Finding:
     demand: float | None = None
     limit: float | None = None
     ok: bool | None = None
+    meta: Mapping[str, object] = field(default_factory=dict, compare=False)
 
     @classmethod
     def from_check(cls, mark, clause, text, demand, limit, ok, *,
@@ -42,11 +39,25 @@ class Finding:
                    mark=str(mark), line=line, msg=text, fix=fix,
                    demand=demand, limit=limit, ok=ok)
 
+    @classmethod
+    def from_code(cls, code: codes.Code, mark: str, line: int, msg: str,
+                  **kw) -> Finding:
+        """Build from a catalogue entry, so code, severity and clause agree."""
+        return cls(code.id, code.sev, code.clause, mark, line, msg, **kw)
+
     @property
     def utilisation(self) -> float | None:
         if self.demand is None or not self.limit:
             return None
         return self.demand / self.limit
+
+    def tagged(self, **meta) -> Finding:
+        """Copy with ``meta`` merged in. The original is unchanged."""
+        return dataclasses.replace(self, meta={**self.meta, **meta})
+
+    def is_(self, key: str) -> bool:
+        """True when ``key`` is present and truthy."""
+        return bool(self.meta.get(key))
 
     def __str__(self) -> str:
         return f"{self.sev.label:5} {self.code:14} {self.mark:8} {self.clause:10} {self.msg}"

@@ -14,14 +14,19 @@ hand-sketch / image upload for centre-line derivation), is specified in
 `STATEMENTS-GRAMMAR.md` §3.
 **Deliverable.** Landing mockup with Zone A and Zone B laid out.
 **Runs.** Here. **Acceptance.** Both zones are visible in one screenful and
-wired to their intake handlers. **Status.** [ ] mockup / [ ] wired.
+wired to their intake handlers. **Status.** [x] mockup / [x] wired
+(Zone A `/parse` + `/statements/correct`; Zone B `/staad/slab-sheet`; Zone C
+`/drafting` handoff with `review_state`/provenance — `structcalc_landing.html`).
 
 ### D-02 — Binder discipline (A4 landscape, 15 mm, B&W)
 **Goal.** Every binder is whole-page A4 landscape, 15 mm margins only, black &
 white only, and no drawing fills less than 70 % of its frame.
 **Deliverable.** `BINDER-SPEC.md` + frame enforcement.
 **Runs.** Here. **Acceptance.** Checklist in `BINDER-SPEC.md` §5 all pass.
-**Status.** [x] spec · [ ] every binder re-verified.
+**Status.** [x] spec · [x] every binder re-verified — all six live binders
+(BINDER_A, BINDER_B, DESIGN_BINDER, FINAL_BINDER, both STRUDS sandboxes) are
+A4 landscape with zero colour pixels (PyMuPDF raster audit, 2026-12); margins
+and the ≥70 % fit rule are enforced centrally in `design_pdf.py`.
 
 ### D-03 — Five-week strap-beam plan
 **Goal.** A 5-week markdown plan for the strap-beam capability, Week 1 kickoff
@@ -44,7 +49,9 @@ instructions are validated and repaired before they are applied.
 **Deliverable.** `STATEMENTS-GRAMMAR.md` §1 (spec); code lands in Week 1 of the
 plan.
 **Runs.** Here. **Acceptance.** Invalid statements return a named error code and
-a suggested correction. **Status.** [x] spec · [ ] correction loop coded.
+a suggested correction. **Status.** [x] spec · [x] correction loop coded
+(`/parse` diagnostics + `/statements/correct` + Zone A repair button;
+`tests/test_statement_diagnostics.py`).
 
 ### D-06 — Excel node-sheet ingestion (STAAD-Bentley tables)
 **Goal.** Ingest STAAD/Bentley-style node and rectangular-slab tables from an
@@ -52,14 +59,20 @@ Excel sheet / CSV paste.
 **Deliverable.** `STATEMENTS-GRAMMAR.md` §2 (schema frozen for Week 1).
 **Runs.** Your machine supplies the sheet; the parser runs here.
 **Acceptance.** A pasted node + rect-slab sheet yields a STAAD `.STD` model.
-**Status.** [x] schema frozen · [ ] sheet importer wired.
+**Status.** [x] schema frozen · [x] sheet importer wired
+(`excel_nodes.parse_node_sheet`/`parse_rect_slab_sheet` →
+`struds.staad_generators.generate_rect_slabs` → `POST /staad/slab-sheet`;
+`tests/test_intake_endpoints.py`).
 
 ### D-07 — Ground-floor sheet repetition for floors 2..10
 **Goal.** Generate the repeated storey sheets from one ground-floor source
 instead of hand-copying.
 **Deliverable.** `5-WEEK-PLAN.md` Week 1 item 3.
 **Runs.** Here. **Acceptance.** Sheets for floors 2..10 are emitted from the
-ground-floor source. **Status.** [ ] pending.
+ground-floor source. **Status.** [x] done — `project_intake.py` `REPEAT`
+floor rows expand the ground worksheet into floors 2..10 (verified: 10 floors,
+elevations 3.2 m apart, STAAD geometry emitted;
+`tests/test_statement_diagnostics.py::test_ground_floor_template_exports_ten_levels`).
 
 ### D-08 — Centre-line derivation (PDF / sketch / image)
 **Goal.** Derive centre lines from a sample project PDF, a hand sketch or an
@@ -67,7 +80,10 @@ uploaded image (Zone C).
 **Deliverable.** `STATEMENTS-GRAMMAR.md` §3; derivation is the Week 5 review
 workflow.
 **Runs.** Here. **Acceptance.** A reviewed centre-line set is produced with
-provenance and a review state. **Status.** [x] spec · [ ] derivation coded.
+provenance and a review state. **Status.** [x] spec · [x] derivation coded
+(`pdf_drafting.geometry_handoff` emits `review_state: "HOLD"`, `applied: False`,
+source sha256/page/instructions provenance; Zone C UI wired to `/drafting`
+handoff action).
 
 ### D-09 — STRUDS input bridge (no DXF import)
 **Goal.** Document the correct bridge: STRUDS does **not** take DXF. Native
@@ -92,7 +108,9 @@ with the failing pad pre-filled.
 schema, binder integration, tests, §2 `strap_required` banner).
 **Runs.** Here. **Acceptance.** Adding two components produces one binder entry;
 an infeasible pad raises the strap banner with the pad pre-filled.
-**Status.** [x] spec · [ ] endpoints coded.
+**Status.** [x] spec · [x] endpoints coded (`project_components.py` +
+`GET/POST/DELETE /project/components` + `/binder`; `components.html`;
+`tests/test_project_components.py`, `tests/test_components.py`).
 
 ---
 

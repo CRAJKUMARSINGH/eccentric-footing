@@ -1,0 +1,6 @@
+[21:34:44] Sandbox E:\Rajkumar\eccentric-footing\output\r16-bond-1d857; PID 29792
+[21:34:51] Acknowledged legacy Excel ODBC warning: Database error: Specified driver could not be loaded due to system error 126 (Driver do Microsoft Excel(*.xls)).
+[21:34:53] FG1: 752.188 mm required, 560 mm available
+[21:34:53] Invoking native Change Depth for this sandbox footing group
+[21:35:05] Process is still running. Visible windows: [(332318, '                   Bond Check Error'), (135948, 'Struds 2009(Advanced Version)(Mode-RCC design) - [RAJAT]')]
+[21:35:05] Footing file SHA-256 changed: False

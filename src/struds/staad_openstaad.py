@@ -31,12 +31,12 @@ import argparse
 import ctypes
 import json
 import re
-import sys
 import shutil
 import subprocess
+import sys
 import tempfile
-from math import isclose, isfinite
 import time
+from math import isfinite
 from pathlib import Path
 
 PROG_ID = "StaadPro.OpenSTAAD"
@@ -245,8 +245,12 @@ def parse_batch_reactions(report):
         report,
     ):
         force_unit, length_unit, table = block.groups()
-        if force_unit.upper() not in {"KN", "KNS"} or length_unit.upper() not in {"METER", "METERS", "M"}:
-            raise StaadError(f"Reaction table must use kN and m, found {force_unit} {length_unit}.")
+        force_ok = force_unit.upper() in {"KN", "KNS"}
+        length_ok = length_unit.upper() in {"METER", "METERS", "M"}
+        if not (force_ok and length_ok):
+            raise StaadError(
+                f"Reaction table must use kN and m, found {force_unit} {length_unit}."
+            )
         joint = None
         for line in table.splitlines():
             fields = line.split()
@@ -264,7 +268,7 @@ def parse_batch_reactions(report):
             if not all(isfinite(value) for value in numbers):
                 raise StaadError("STAAD reported a nonfinite support reaction.")
             results[joint, case] = {"node": joint, "loadcase": case,
-                                    **dict(zip(REACTION_FIELDS, numbers))}
+                                    **dict(zip(REACTION_FIELDS, numbers, strict=False))}
     if not results:
         raise StaadError("No completed support-reaction table in the STAAD analysis report.")
     return list(results.values())
@@ -287,14 +291,20 @@ def run_batch(model, loadcases=(1,), timeout_s=60):
                                      cwd=work, capture_output=True, text=True,
                                      errors="replace", timeout=timeout_s)
         except subprocess.TimeoutExpired as exc:
-            raise StaadError(f"STAAD batch analysis timed out after {timeout_s:g} seconds.") from exc
+            raise StaadError(
+                f"STAAD batch analysis timed out after {timeout_s:g} seconds."
+            ) from exc
         except OSError as exc:
             raise StaadError(f"Could not launch STAAD batch analysis: {exc}") from exc
         if process.returncode:
             detail = (process.stderr or process.stdout).strip()
             raise StaadError(f"STAAD batch engine exited {process.returncode}. {detail}".strip())
-        report = next((file for file in work.iterdir()
-                       if file.stem.casefold() == model.stem.casefold() and file.suffix.lower() == ".anl"), None)
+        report = next(
+            (file for file in work.iterdir()
+             if file.stem.casefold() == model.stem.casefold()
+             and file.suffix.lower() == ".anl"),
+            None,
+        )
         if report is None or not report.stat().st_size:
             raise StaadError("STAAD exited 0 but produced no nonempty .ANL report.")
         contents = report.read_text(encoding="cp1252", errors="replace")
@@ -321,7 +331,10 @@ def main(argv=None):
                         help="start STAAD.Pro if no session is running (implies --execute)")
     parser.add_argument("--loadcases", default="1",
                         help="comma-separated load cases to read reactions for (default 1)")
-    parser.add_argument("--batch", action="store_true", help="run the Bentley batch engine on a copy")
+    parser.add_argument(
+        "--batch", action="store_true",
+        help="run the Bentley batch engine on a copy",
+    )
     parser.add_argument("--expect-fy", nargs=3, metavar=("JOINT", "CASE", "KN"),
                         help="verify one expected vertical reaction to within 0.01 kN")
     args = parser.parse_args(argv)

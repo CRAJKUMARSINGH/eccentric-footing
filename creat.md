@@ -1057,3 +1057,12 @@ Only third-party deprecation warnings remain (pywinauto STA COM mode, ezdxf/pypa
 - `test_gate_footing.py` — 3 passed, 2 failures (**pre-existing**: 46/119 gate failures on the same strap-component ValueError + pre-existing G23/G24/G31/G35/G48/G49 regressions; `test_unknown_gate_is_exit_two` harness edge case broken by G99 now raising instead of being unknown)
 
 Checkpoint 8.1/8.2 for the footing-dxf-drafting spec can be re-verified as green. The strap-component ValueError behind `test_generator_strap.py` / G71–G119 is a separate junction issue outside this session's scope.
+
+## VEN15.txt strap patch applied — 2026-12-15
+
+- User asked to apply `CODE-JUNCTION/VEN15.txt` (strap verdict-integrity patch, doc targets v0.1.1).
+- `src/struds/components/strap.py`: `needs_strap` rewritten to judge failed pads from geometry; docstring verdict order updated; `depth_wanted_mm` added; steel layers asymmetric (bottom at floor, top >= 1.25x, tv/tc re-read at final Ast); pinned `beam_depth_mm` under moment demand gets `beam_depth` verdict after lever check; `avail_anchor_centroid_mm` added beside face-measured `avail_anchor_mm`; uplift raise field corrected to `gap_mm`. Already-present in tree: couple-based `vu`, `beam_width_mm` pinning, uplift raise.
+- `tests/test_strap_gates.py` added (table-driven, 22 cases + PENDING list of ~99 ids). Adaptations: `_base` gained `net_sbc_kpa=250.0` (this repo requires SBC); G81 fixture 350->400 mm (lever fires first at 350); G95/G95b re-fixtured to `P_kN=3000` because `max_depth_mm` cannot fail the front pad (`_ef.design` runs single-pass, cap only binds iteration); G74/G88 marked xfail — no fixture in the reconstructed set reaches rear uplift here.
+- CHANGELOG.md restructured: strap content kept under `[Unreleased]` (no dated release — nothing tagged; `changelog check` requires notes+tag for dated sections). Restored the toolchain `[Unreleased]` bullets that a concurrent overwrite had dropped.
+- Concurrent activity noted: commits 7257cae/8514d66 and `__version__ = "0.1.1"` appeared mid-session; new root scratch files triaged into `scratch/` (R11 green again, 19/19).
+- Result: test_strap_gates 19 pass + 2 xfail + 1 skip; test_strap_check now fully green (its 2 prior failures resolved); verify lint/docs/codes-doc/docs-links/prose/repo/changelog all GREEN.

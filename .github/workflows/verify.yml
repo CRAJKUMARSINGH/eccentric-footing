@@ -1,0 +1,45 @@
+name: verify
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[ci]"
+      - name: lint
+        run: python -m ruff check src/struds tools
+      - name: clause index is current
+        run: python -m tools.gen_clauses --check
+      - name: repo invariants
+        run: python -m tools.gate_repo
+
+  test:
+    needs: static
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[ci]"
+      - name: tests
+        run: python -m pytest tests -q

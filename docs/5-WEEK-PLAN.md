@@ -26,9 +26,10 @@ illustrative; no ten-storey result may be inferred from the pad sizes.
   requires *verified presence* of the strap in a design result **and** *verified
   absence* in the corresponding view; if the design result itself is missing,
   record a design-data gap.
-- [ ] **Ground-floor sheet repetition for floors 2..10** (repo-side): generate
+- [x] **Ground-floor sheet repetition for floors 2..10** (repo-side): generate
   the repeated storey sheets from one ground-floor source instead of hand-copying
-  ten times.
+  ten times. (`project_intake.py` `REPEAT` rows; covered by
+  `tests/test_statement_diagnostics.py::test_ground_floor_template_exports_ten_levels`.)
 - **Acceptance.** A reviewer can reproduce the tested selection and distinguish
   missing design data, missing drawing geometry and incomplete evidence.
 
