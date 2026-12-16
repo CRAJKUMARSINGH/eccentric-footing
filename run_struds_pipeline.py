@@ -196,6 +196,7 @@ class UnknownDialog(RuntimeError):
 KNOWN_DIALOGS = (
     ('section not attached', (1,), 'warn'),
     ('sections are attached', (1,), 'warn'),
+    ('attach section', (2388,), 'custom'),   # trailing space OK — 'in' match
     ('generation complete', (2, 1), 'info'),
     ('are you sure', (3002, 2, 1), 'ask'),
     ('save changes', (3002, 2), 'ask'),
@@ -543,7 +544,9 @@ def attach_section(section_match, floors=4, dump=False, start_floor=0):
                 return report
             entry['attached'] = True
             require_alive(fi + 1, 'attach click')
-            dismiss(6)
+            # Dismiss the Yes/No/Stop confirmation that "ALL" triggers,
+            # but NOT the Attach Section dialog itself (it stays open).
+            dismiss(6, stop_unknown=False)
             require_alive(fi + 1, 'post-attach settle')
             # No assertion dialog may remain outstanding before the dialog is
             # closed; one left behind is the signal that the attach did not take.
@@ -554,7 +557,7 @@ def attach_section(section_match, floors=4, dump=False, start_floor=0):
                     break
             else:
                 pyautogui.press('escape')
-            dismiss(4)
+            dismiss(4, stop_unknown=False)
         except StrudsDied as exc:
             log('  %s' % exc)
             entry['error'] = exc.where
