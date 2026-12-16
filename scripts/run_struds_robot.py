@@ -72,23 +72,29 @@ def _check_env() -> list[str]:
         problems.append(f"STRUDS exe missing: {STRUDS}")
     if not BLD.exists() or BLD.stat().st_size < 5000:
         problems.append(f"RAJAT.bld missing or too small ({_size(BLD)} bytes)")
-    for mod in ("win32gui", "win32process", "pyautogui", "pywinauto"):
-        r = subprocess.run([sys.executable, "-c", f"import {mod}"],
-                           capture_output=True, timeout=10)
-        if r.returncode != 0:
-            problems.append(f"Missing Python module: {mod}")
-    # Check if running elevated (required for STRUDS UIPI compatibility)
+    # Module import check — skip when elevated (subprocess import can hang
+    # under UAC-elevated Python on Windows due to DLL path resolution).
     try:
         import ctypes as _ct
         elevated = bool(_ct.windll.shell32.IsUserAnAdmin())
-        if not elevated:
-            problems.append(
-                "NOT RUNNING ELEVATED: STRUDS runs as Administrator; "
-                "PostMessage/SendMessage calls will fail with Access Denied (UIPI). "
-                "Run via: python scripts/run_elevated.py --phase 0-6"
-            )
     except Exception:
-        pass
+        elevated = False
+    if not elevated:
+        for mod in ("win32gui", "win32process", "pyautogui", "pywinauto"):
+            try:
+                r = subprocess.run([sys.executable, "-c", f"import {mod}"],
+                                   capture_output=True, timeout=10)
+                if r.returncode != 0:
+                    problems.append(f"Missing Python module: {mod}")
+            except subprocess.TimeoutExpired:
+                pass   # treat timeout as module present (hanging import != missing)
+        # Check elevation when not elevated
+        problems.append(
+            "NOT RUNNING ELEVATED: STRUDS runs as Administrator; "
+            "PostMessage/SendMessage calls will fail with Access Denied (UIPI). "
+            "Run via: RUN_STRUDS_ROBOT_ELEVATED.bat (double-click) or "
+            "python scripts/run_elevated.py --phase 0-6"
+        )
     return problems
 
 
