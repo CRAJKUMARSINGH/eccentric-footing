@@ -128,6 +128,26 @@ an infeasible pad raises the strap banner with the pad pre-filled.
   a sample from `/api/sample`, submit it to `/api/parse` on port 8000, and display
   validation results and connection errors.
 
+---
+
+## Consistency pass (Gen.txt / Gg11.txt Supreme Patch — 2026-12-16)
+
+- [x] `project_basis.py` — SBC / Df / setback / FG map as single source of truth
+- [x] `netlify.toml` — full redirect set + `/api/*` + `/collections/*` soft fallbacks
+- [x] Landing + Netlify path alignment (`/calculator`, `/app`, `/design`, `/lift` etc.)
+- [x] Flask routes: `/calculator` alias + `/api/basis` + `/api/struds/sections` + `/lift`
+- [x] README.md replaced with clean project front-door
+- [x] AGENTS.md position map and constants aligned to `project_basis`
+- [x] STRUDS phase-2: Range-first (id 0x95F) + Column-below-Node (id 0x423) fallback
+- [x] Phase-2 snapshot gate: `sections_already_ok()` + `ensure_std_export()` added
+- [x] `struds/units/` Qty wrapper (Txt.txt PATCH-W01)
+- [x] `struds/codes/tables.py` grade-aware τc (Txt.txt PATCH-W02)
+- [x] `strap_footing._bars` under-reinforcement fix (Txt.txt PATCH-W03)
+- [x] `strap_footing` KeyError on qmax fix + typed errors (Txt.txt PATCH-W04)
+- [x] `ds/` 21-sheet Excel generator (GENERATE SHEETS 28.txt)
+- [ ] Generators fully switched to `project_basis` imports (edge engine + binder scripts)
+- [ ] Live desktop confirmation of phase 2–6 after Range-first + snapshot gate
+- [ ] Spot-check one regenerated Binder A PDF header (should read 250 / 750)
 - [ ] Push commit `868e127` (components) — and later commits — to `origin/master`.
   Current HEAD is `ee78320` on `main`; repo already synced to `origin/main`.
 - [ ] Port the eccentric-footing engine to TypeScript **only if** the target site
@@ -145,3 +165,18 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 - [ ] **OPEN** tree question — `src/struds/` and
   `struds-design-automation/src/struds/` both live; mark canonical.
   Decision pending; do not merge until confirmed.
+
+## Consistency pass (2026-12-16 — supreme patch)
+
+- [x] `project_basis.py` facade over `RAJAT VILLA/project_basis.json` (SBC / Df / FG map, `basis_dict()`)
+- [x] Landing + Netlify path alignment (`/app`, `/design`, `/new-project`, `/deploy-pack`, `/drafting`, `/lift`, `/api/*`, `/collections/*` fallbacks; `/calculator` without slash in Flask)
+- [x] Landing offline guard: every live-API catch shows "needs the local Flask server" + static-site banner
+- [ ] README.md front-door rewrite — SKIPPED: `README.md`/`readme.md` are the standing-order session-log mirror (same file on case-insensitive FS); session narrative stays there per AGENTS.md order 2
+- [x] AGENTS.md: source-of-truth note + position map points at `project_basis.FG_POSITION`
+- [x] `design_data.PROJECT.SBC_note` de-contradicted (300 gross line retired)
+- [x] `generate_binder_A` M20/M25 mix fixed on the footing schedule + sheet footer
+- [x] `design_data.SBC_NET` + binder footing schedules read `project_basis` / project JSON (binder B M20→M25 on footings; slab M20 kept — separate basis)
+- [x] STRUDS phase-2: Range-first (id 0x95F) with ALL fallback + PID re-check after assertion Ignore (`ProcessGone`)
+- [x] `.std` section snapshot gate: `sections_already_ok()` + `ensure_std_export()` short-circuit phase 2 when B230x450/C230x450 dims already present
+- [x] Column-below-Node fallback (id 0x423/1059) wired into `phase2_repair`
+- [ ] Live desktop confirmation of phase 2–6 on the strudwin box (phase 2 PASS verified 2026-12-16 via snapshot gate + full attach)

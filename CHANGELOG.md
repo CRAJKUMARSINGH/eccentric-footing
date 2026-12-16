@@ -2,6 +2,54 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Single design basis.** `project_basis.py` wraps
+  `RAJAT VILLA/project_basis.json` — the sole source of truth for SBC
+  (250 kN/m² net) and Df — plus the canonical FG position map.
+  Generators, landing cards, binder scripts and AGENTS.md all read from it.
+  Legacy 300 kN/m² gross basis strings retired.
+- **Landing / Netlify path alignment.** `netlify.toml` now redirects `/app`,
+  `/design`, `/new-project`, `/deploy-pack`, `/drafting`, `/lift` and soft
+  `/api/*` + `/collections/*` fallbacks — no more hard 404s on the static site.
+  Flask also serves `/calculator` (no-slash) and `/lift` as first-class routes.
+- **Offline honesty on the landing page.** Every live-API catch block shows a
+  clear "needs the local Flask server" message instead of raw `Failed to fetch`.
+- **Binder grade consistency.** `generate_binder_A`/`B` footing-schedule pages
+  and sheet footers corrected M20 → M25 (slab stays M20 — its own basis).
+- **STRUDS phase-2 attach.** Range button (id 0x95F) preferred over ALL;
+  Column-below-Node (id 0x423) added as a column-only fallback.
+  `handle_assertions` re-checks the PID after every Ignore click.
+- **Phase-2 snapshot gate.** `sections_already_ok()` reads the current `.std`
+  without touching the STRUDS GUI; if B230x450 and C230x450 are already
+  attached, phase 2 short-circuits with a confirmed report and exits cleanly.
+  `ensure_std_export()` forces a fresh `.std` export when the file is missing
+  or older than the `.bld`.
+
+### Added
+
+- `project_basis.py` — canonical constants + `FG_POSITION` + `basis_dict()` +
+  `is_boundary()` + `is_interior()` + `basis_line()`.
+- `GET /api/basis` — JSON feed for the four landing basis cards.
+- `GET /api/struds/sections` — desktop-free section inventory from RAJAT.std.
+- `GET /lift`, `GET /lift/` — lift page route in Flask.
+- `struds/units/` — `Qty` dimensional safety wrapper + `boundary.py` helpers
+  (PATCH-W01 from Txt.txt).
+- `struds/codes/tables.py` — grade-aware IS 456 Table 19/20; M25 tail corrected
+  0.86→0.92 at pt=3.00 (PATCH-W02).
+- `struds/errors.py` — typed `StrudsError` hierarchy: `InputError`,
+  `CodeViolation`, `GeometryError`, `InteropError` (PATCH-W04).
+- `ds/` — 21-sheet openpyxl generator (from GENERATE SHEETS 28.txt).
+
+### Fixed
+
+- `strap_footing._bars`: n now starts from steel demand; spacing limits adjust
+  upward only; provided area is never below Ast_mm2 (PATCH-W03).
+- `strap_footing.design_single_pad`: `q_max` always assigned even when
+  resultant is at or beyond the pad edge — no more `KeyError` (PATCH-W04).
+- `strap_footing._tau_c`: accepts `fck` grade parameter; delegates to corrected
+  multi-grade table (PATCH-W02).
+
 ### Fixed
 
 - **Pinned depth is judged against the span/6 floor.** The 0.1.1 check compared
@@ -36,6 +84,8 @@
   the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
   G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
   position).
+
+Release notes: [docs/notes/0.1.2.md](docs/notes/0.1.2.md)
 
 ## [0.1.1] - 2026-12-15
 

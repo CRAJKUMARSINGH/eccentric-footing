@@ -100,6 +100,52 @@ def react_app(subpath="index.html"):
 
 
 # ── POST /parse — Lark grammar validation ─────────────────────────────────────
+@app.route("/calculator")
+@app.route("/calculator/")
+def calculator_alias():
+    """Public name used by landing page and Netlify — alias for /app/."""
+    return react_app("index.html")
+
+
+@app.route("/api/basis")
+def api_basis():
+    """Canonical design basis for landing cards and external tools.
+
+    Gen.txt / Gg11.txt: single source of truth endpoint.
+    """
+    from project_basis import basis_dict
+    return jsonify(basis_dict())
+
+
+@app.route("/api/struds/sections")
+def api_struds_sections():
+    """Read-only section inventory from RAJAT.std (no STRUDS process needed).
+
+    Gen.txt / Gg11.txt: preflight card feed.
+    """
+    from tools.project_paths import project_root
+    from tools.std_sections import dims_in_std, sections_in_std
+    std = project_root() / "RAJAT.std"
+    if not std.exists():
+        return jsonify(ok=False, error="RAJAT.std not found", sections=[], dims=[])
+    try:
+        found = sorted(''.join(t) for t in sections_in_std(str(std)))
+        dims = sorted(list(pair) for pair in dims_in_std(str(std)))
+        return jsonify(ok=True, path=str(std), sections=found, dims=dims)
+    except Exception as exc:
+        return jsonify(ok=False, error=str(exc), sections=[], dims=[])
+
+
+@app.route("/lift")
+@app.route("/lift/")
+def lift_page():
+    """Lift design page — serve dedicated page if present, else landing."""
+    lift_html = BASE / "lift.html"
+    if lift_html.exists():
+        return send_from_directory(str(BASE), "lift.html")
+    return send_from_directory(str(BASE), "structcalc_landing.html")
+
+
 @app.get("/new-project")
 def new_project():
     return send_from_directory(BASE, "new_project.html")

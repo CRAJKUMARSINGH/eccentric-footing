@@ -1257,3 +1257,23 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 
 - Committed and pushed `83f7e6a feat(release/runtime): apply CODE-JUNCTION instruction batch` (plus the previously unpushed `8486737`): `4ca0a39..83f7e6a main -> main`.
 - `scratch/` added to `.gitignore`; stray locked file `3.1` left untracked.
+
+- 2026-12-16 (STRUDS afxwin2.inl crash — resolved)
+
+## STRUDS pipeline debug-assert crash fixed; Phase 2 PASS — 2026-12-16
+
+- Root cause of `afxwin2.inl Line 39` (`ASSERT(::IsWindow(m_hWnd))`): automation was touching STRUDS dialog `CWnd`s at bad times — the untitled Yes/No/Yes-to-All attach prompt went unanswered (blind `UnknownDialog` raise), and `dismiss()` could click Close on the working 'Attach Section ' dialog mid-attach.
+- `run_struds_pipeline.py` fixes: `dismiss(exclude={dlg})` so the working attach dialog is never touched; untitled Yes/No/Yes-to-All prompt now answered explicitly with 'Yes to All' (id 1000) — recognised by controls, also handled inside `dismiss`; Attach-Section wait now requires the section combo (id 2271) instead of first-dialog; `set_floor` matches 'Select Floor' by title, pre-closes stacked strays, uses best-effort `foreground()` (SetForegroundWindow error(0) no longer fatal); `post()` logs PostMessage failures instead of crashing; export flow handles the 'Export Staad(*.std) Files' options dialog (Space Frame id 1130 + OK), the untitled progress window (left alone), and the 'generation is complete' OK — plus stale-dialog cleanup.
+- `tools/std_sections.py`: new `dims_in_std()` — STRUDS exports member properties as `PRI YD/ZD` dimensions, not labels; `verify_attach`/`phase6_save` now accept dimension evidence, so B/C 230x450 verify clean.
+- `staad_export_has_geometry`: SUPPORTS counted as range expansions ('1 TO 10 FIXED' = 10) — fixes 'geometry unavailable' false negative.
+- Result: `python run_struds_pipeline.py --phase 2 --execute` → 8/8 floors attached+confirmed, verify.ok=true, **Phase 2: PASS**. No assertion, no crash.
+
+- 2026-12-16 (CODE-JUNCTION batch 2 — supreme patch + Gg11)
+
+## Supreme patch + Gg11 applied — 2026-12-16
+
+- `supreme.patch` applied via `git apply` (excluded README.md — standing-order mirror conflict; netlify.toml + project_basis.py + app_server.py — already applied/superseded by in-flight edits). Touched: AGENTS.md, CHANGELOG.md, DUE-TASKS.md, design_data.py, scripts/generate_binder_A.py, structcalc_landing.html.
+- `project_basis.py` rewritten as JSON facade over `RAJAT VILLA/project_basis.json` (SBC 250 net, **Df now 1800 from JSON** — was hardcoded 750; REQUIRED_SECTIONS + basis_line kept for pipeline/binders). ⚠️ Df 750→1800 is a real basis change driven by the JSON reconciliation note.
+- Gg11 remaining items applied: `design_data.SBC_NET` imports project_basis; binder_B footing M20→M25 (slab M20 kept); `/api/struds/sections` fixed to return JSON-safe lists + dims; STRUDS pipeline — Range-first (0x95F) w/ ALL fallback + range-prompt cancel, `handle_assertions` raises ProcessGone on death, `attach_columns_below_node` fallback wired into phase2_repair, `sections_already_ok`+`ensure_std_export` snapshot gate short-circuits phase 2.
+- Verified live: `--phase 2 --execute` → fresh .std export → snapshot gate → **Phase 2: PASS in ~34s, zero GUI attach**.
+- Tests: std_sections/nav/runtime/release all green. CODE-JUNCTION emptied.

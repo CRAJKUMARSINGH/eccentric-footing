@@ -1,24 +1,90 @@
-# Auto Struct static deployment. Production site name is set in Netlify.
-# Flask services run separately in the local project workspace.
+# Auto Struct static deployment.
+# Flask services stay local — start with: python app_server.py
+# Production site name is configured in the Netlify dashboard.
 
 [build]
   publish = "site"
   command = ""
 
-# Preserve both calculator entry paths.
+# ── Calculator (both spellings) ───────────────────────────────────────────────
 [[redirects]]
   from = "/calculator"
-  to = "/index.html"
+  to   = "/index.html"
   status = 200
 
 [[redirects]]
   from = "/calculator/"
-  to = "/index.html"
+  to   = "/index.html"
   status = 200
 
+[[redirects]]
+  from = "/app"
+  to   = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/"
+  to   = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/*"
+  to   = "/index.html"
+  status = 200
+
+# ── Public HTML pages served from site/ ──────────────────────────────────────
+[[redirects]]
+  from = "/design"
+  to   = "/components.html"
+  status = 200
+
+[[redirects]]
+  from = "/design/"
+  to   = "/components.html"
+  status = 200
+
+[[redirects]]
+  from = "/new-project"
+  to   = "/new_project.html"
+  status = 200
+
+[[redirects]]
+  from = "/new-project/"
+  to   = "/new_project.html"
+  status = 200
+
+[[redirects]]
+  from = "/deploy-pack"
+  to   = "/deploy_pack.html"
+  status = 200
+
+[[redirects]]
+  from = "/drafting"
+  to   = "/pdf_drafting.html"
+  status = 200
+
+[[redirects]]
+  from = "/lift"
+  to   = "/index.html"
+  status = 200
+
+# ── Soft fallbacks — static site cannot serve live API; show the calculator ──
+[[redirects]]
+  from  = "/api/*"
+  to    = "/index.html"
+  status = 200
+  force  = false
+
+[[redirects]]
+  from  = "/collections/*"
+  to    = "/index.html"
+  status = 200
+  force  = false
+
+# ── Security headers ─────────────────────────────────────────────────────────
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options            = "DENY"
+    X-Content-Type-Options     = "nosniff"
+    Referrer-Policy            = "strict-origin-when-cross-origin"

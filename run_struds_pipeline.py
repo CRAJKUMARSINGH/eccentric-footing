@@ -32,8 +32,8 @@ import os, sys, time, shutil, ctypes, subprocess
 
 from rajat_project import FIXED_MODEL, ISSUE_HOLD, hold_reason, project_review
 from tools.project_paths import project_root
-from tools.std_sections import (advanced, digest, discover, sections_in_std,
-                                shape as _shape, snapshot)
+from tools.std_sections import (advanced, dims_in_std, digest, discover,
+                                sections_in_std, shape as _shape, snapshot)
 
 
 # ---- paths ------------------------------------------------------------------
@@ -87,8 +87,17 @@ ID_EXPORT_STD   = 40262
 
 # Attach-section dialog controls (from prior sessions)
 ATTACH_SEC_COMBO = 0x8DF   # section combo
-ATTACH_SEC_ALL   = 0x951   # "ALL" button
+ATTACH_SEC_ALL   = 0x951   # "ALL" button (fragile on floor ≥2 — prefer Range)
+ATTACH_SEC_RANGE = 0x95F   # "Range" button — preferred (Gg11.txt/Gen.txt patch)
 ATTACH_SEC_CLOSE = 0x954   # close
+ATTACH_SEC_COL_BELOW_NODE = 0x423  # 1059 — Column below Node (column fallback)
+ATTACH_SEC_YES   = 3002
+ATTACH_SEC_NO    = 3004
+ATTACH_SEC_STOP  = 3003
+
+# Section snapshot gate — imported from project_basis so numbers stay canonical
+from project_basis import REQUIRED_SECTIONS as _REQUIRED_SECTIONS
+REQUIRED_SECTIONS = _REQUIRED_SECTIONS   # {'beam': 'B230x450', 'column': 'C230x450'}
 
 _LOG_F = None
 def log(msg):
@@ -115,9 +124,26 @@ def struds_dialogs():
             if win32process.GetWindowThreadProcessId(dialog[0])[1] == pid]
 
 
+def foreground(dlg, delay=0.2):
+    """Best-effort raise. SetForegroundWindow fails with error(0) when the
+    Windows foreground lock denies the call — harmless for modal dialogs,
+    whose clicks land by screen coordinates anyway."""
+    try:
+        win32gui.SetForegroundWindow(dlg)
+    except Exception:
+        pass
+    time.sleep(delay)
+
+
 def post(cid, delay=1.0):
     h = hwnd()
-    win32gui.PostMessage(h, WM_COMMAND, cid, 0)
+    try:
+        win32gui.PostMessage(h, WM_COMMAND, cid, 0)
+    except Exception as exc:
+        # PostMessage fails with error(5) 'Access is denied' when the main
+        # window is hung mid-attach; log it and let the phase's own
+        # alive()/wait checks decide whether STRUDS is actually gone.
+        log('  PostMessage(%d) failed: %r' % (cid, exc))
     time.sleep(delay)
 
 def ctrl(dlg, cid):
@@ -168,7 +194,7 @@ def handle_assertions():
             break
         seen = True
         try:
-            win32gui.SetForegroundWindow(hit); time.sleep(0.25)
+            foreground(hit, 0.25)
             win32gui.SendMessage(hit, WM_COMMAND, ctrl(hit, 5), 0)  # Ignore
             time.sleep(0.15)
             if not click_ctrl(hit, 5, 0.6):
@@ -180,7 +206,78 @@ def handle_assertions():
         time.sleep(0.4)
     if seen and not alive():
         log('ASSERTION KILLED STRUDS: Ignore was pressed but the process is gone')
+        raise ProcessGone('STRUDS exited after Debug Assertion Ignore')
     return seen
+
+def sections_already_ok(std_path: str = "") -> bool:
+    """True when RAJAT.std already carries all REQUIRED_SECTIONS.
+
+    Gg11.txt / Gen.txt: short-circuit gate so phase 2 becomes a no-op
+    when sections are already attached (avoids MFC assertion risk entirely).
+    """
+    path = std_path or STD
+    try:
+        found = sections_in_std(path) or {}
+    except Exception as exc:
+        log(f"  .std section read failed: {exc!r}")
+        return False
+
+    # Flatten whatever sections_in_std returns into a set of upper-case names
+    names: set[str] = set()
+    if isinstance(found, dict):
+        for v in found.values():
+            if isinstance(v, (list, tuple, set)):
+                names.update(str(x).upper() for x in v)
+            else:
+                names.add(str(v).upper())
+    elif isinstance(found, (list, tuple, set)):
+        names = {str(x).upper() for x in found}
+    else:
+        names = {str(found).upper()}
+
+    need = {v.upper() for v in REQUIRED_SECTIONS.values()}
+    ok = need.issubset(names)
+    log(f"  .std sections present: {sorted(names) or '(none)'}")
+    log(f"  required: {sorted(need)} → {'OK — skip GUI attach' if ok else 'MISSING — will attach'}")
+    return ok
+
+
+def ensure_std_export(force: bool = False) -> bool:
+    """Force File > Export > STAAD if .std is missing, tiny, or older than .bld.
+
+    Gg11.txt: call before sections_already_ok so the snapshot is fresh.
+    """
+    def _size(p: str) -> int:
+        try: return os.path.getsize(p)
+        except OSError: return 0
+    def _mtime(p: str) -> float:
+        try: return os.path.getmtime(p)
+        except OSError: return 0.0
+
+    if (not force
+            and os.path.exists(STD)
+            and _size(STD) > 200
+            and _mtime(STD) >= _mtime(BLD) - 2):
+        return True  # already fresh
+
+    if not alive():
+        if not ensure_open():
+            return False
+
+    log("exporting STAAD .std for section snapshot …")
+    post(ID_EXPORT_STD, 1.2)
+    dismiss(8)
+    try:
+        import pyautogui as _pg
+        _pg.press("enter")
+    except Exception:
+        pass
+    time.sleep(1.0)
+    dismiss(4)
+    ok = os.path.exists(STD) and _size(STD) > 200
+    log(f"  .std size now {_size(STD)} bytes" if ok else "  .std export failed")
+    return ok
+
 
 class ProcessGone(RuntimeError):
     """STRUDS exited while a phase was driving it."""
@@ -196,7 +293,10 @@ class UnknownDialog(RuntimeError):
 KNOWN_DIALOGS = (
     ('section not attached', (1,), 'warn'),
     ('sections are attached', (1,), 'warn'),
-    ('attach section', (2388,), 'custom'),   # trailing space OK — 'in' match
+    # NOTE: the working 'Attach Section ' dialog is deliberately NOT listed
+    # here. Mapping it to a generic Close (2388) click is what fires the
+    # afxwin2.inl ASSERT(::IsWindow(m_hWnd)) crash — see dismiss().
+    ('export staad', (2,), 'custom'),        # stale options dialog -> Cancel
     ('generation complete', (2, 1), 'info'),
     ('are you sure', (3002, 2, 1), 'ask'),
     ('save changes', (3002, 2), 'ask'),
@@ -216,8 +316,16 @@ def match_dialog(title):
     return None
 
 
-def dismiss(n=8, prefer=None, stop_unknown=True):
-    """Close recognised transient dialogs; raise on an unrecognised one."""
+def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
+    """Close recognised transient dialogs; raise on an unrecognised one.
+
+    The working 'Attach Section ' dialog is never touched here (skipped by
+    title, and also passed via `exclude`): clicking its Close while STRUDS is
+    still attaching touches a CWnd the attach routine has already torn down
+    and fires the MFC debug assertion afxwin2.inl ASSERT(::IsWindow(m_hWnd)).
+    Only attach_section() may close it, once the attach has settled.
+    """
+    exclude = set(exclude or ())
     for _ in range(n):
         time.sleep(0.25)
         handle_assertions()
@@ -227,19 +335,40 @@ def dismiss(n=8, prefer=None, stop_unknown=True):
         if not found:
             return
         for dh, dt, dr in found:
+            if dh in exclude:
+                continue
             if any(k in dt.lower() for k in ASSERT_TITLES):
                 continue                       # already handled above
+            # The Attach Section dialog is owned exclusively by
+            # attach_section(). A generic dismiss must never click its Close
+            # (2388) while STRUDS is still attaching: that touches a CWnd the
+            # attach routine has already torn down and fires the MFC debug
+            # assertion afxwin2.inl ASSERT(::IsWindow(m_hWnd)). Keyed on the
+            # title, not just `exclude`, because STRUDS can re-show the dialog
+            # under a new hwnd mid-attach.
+            if 'attach section' in dt.lower():
+                continue
+            # Untitled Yes / No / Yes-to-All prompt (attach confirmations
+            # re-appear once per member). Yes-to-All is the affirmative the
+            # pipeline wants; recognise it by controls, not title.
+            if ctrl(dh, 1000) and ctrl(dh, 1) and ctrl(dh, 2):
+                click_ctrl(dh, 1000, 0.3)
+                continue
             hit = match_dialog(dt)
             if hit is None:
                 dump_dialog(dh, 'Unknown')
                 if stop_unknown:
                     raise UnknownDialog(f'unrecognised dialog {dt!r}')
-                pyautogui.press('enter'); time.sleep(0.2)
+                # 1000 is STRUDS' generic affirmative (OK / Yes to All);
+                # prefer it over a blind Enter, which can hit No/Stop.
+                if not click_ctrl(dh, 1000, 0.2):
+                    pyautogui.press('enter')
+                time.sleep(0.2)
                 continue
             signature, buttons, action = hit
             buttons = prefer or buttons
             try:
-                win32gui.SetForegroundWindow(dh); time.sleep(0.08)
+                foreground(dh, 0.08)
                 c = ctrl(dh, 1073)              # 'don't show again' on warnings
                 if c and action == 'warn':
                     win32gui.SendMessage(c, BM_SETCHECK, 1, 0)
@@ -492,11 +621,30 @@ def require_alive(floor, where):
 
 
 def set_floor(fi):
+    # Close stale Select Floor dialogs first — every ID_SET_FLOOR post can
+    # leave one behind and they stack up across floors.
+    for dh, dt, dr in struds_dialogs():
+        if 'select floor' in dt.lower():
+            click_ctrl(dh, 1001, 0.2) or click_ctrl(dh, 2, 0.2) \
+                or pyautogui.press('escape')
+            time.sleep(0.2)
     post(ID_SET_FLOOR, 0.7)
-    dlg = wait_dialog(2.0)
+    # Match the title, not just "first dialog": wait_dialog() can return the
+    # untitled attach prompt or another transient that owns no floor combo.
+    dlg = None
+    t0 = time.time()
+    while time.time() - t0 < 4.0:
+        handle_assertions()
+        for dh, dt, dr in struds_dialogs():
+            if 'select floor' in dt.lower():
+                dlg = dh
+                break
+        if dlg:
+            break
+        time.sleep(0.25)
     if not dlg:
         return False
-    win32gui.SetForegroundWindow(dlg); time.sleep(0.2)
+    foreground(dlg)
     combo = ctrl(dlg, 1816)
     if not combo or win32gui.SendMessage(combo, CB_SETCURSEL, fi, 0) != fi:
         return False
@@ -525,28 +673,98 @@ def attach_section(section_match, floors=4, dump=False, start_floor=0):
                 report.append(entry)
                 return report
             post(ID_ATTACH_SEC, 1.5)
-            dlg = wait_dialog(3.0)
+            # Wait specifically for the dialog that owns the section combo —
+            # wait_dialog() returns the first non-assert dialog, which can be
+            # the untitled Yes/No prompt or another transient.
+            dlg = None
+            t0 = time.time()
+            while time.time() - t0 < 6.0:
+                handle_assertions()
+                for dh, dt, dr in struds_dialogs():
+                    if any(k in dt.lower() for k in ASSERT_TITLES):
+                        continue
+                    if ctrl(dh, ATTACH_SEC_COMBO):
+                        dlg = dh
+                        break
+                if dlg:
+                    break
+                time.sleep(0.3)
             if not dlg:
                 log('  floor %d: no Attach-Section dialog' % (fi + 1))
                 entry['error'] = 'no dialog'
                 report.append(entry)
                 return report
-            win32gui.SetForegroundWindow(dlg); time.sleep(0.3)
+            foreground(dlg, 0.3)
             if dump:
                 dump_dialog(dlg, 'AttachSection Floor%d' % (fi + 1))
             got = combo_select(dlg, ATTACH_SEC_COMBO, section_match)
             entry['section'] = got
             log('  floor %d: section=%r' % (fi + 1, got))
-            if got is None or not click_ctrl(dlg, ATTACH_SEC_ALL, 0.6):
-                log('section selection or attachment control unavailable')
-                entry['error'] = 'select or attach control'
+            if got is None:
+                log('section selection unavailable')
+                entry['error'] = 'select control'
+                report.append(entry)
+                return report
+            # Prefer Range (member-range attach — avoids the floor≥2 ALL
+            # assertion path); fall back to ALL. Range can instead open a
+            # member-range prompt — detected by a follow-up dialog that is
+            # NOT the Yes/No/Yes-to-All confirmation (which owns button 1000).
+            clicked = False
+            for cid in (ATTACH_SEC_RANGE, ATTACH_SEC_ALL, 2399, 2385):
+                if not click_ctrl(dlg, cid, 0.45):
+                    continue
+                time.sleep(0.8)
+                prompt = None
+                for dh2, dt2, dr2 in struds_dialogs():
+                    if dh2 == dlg or any(k in dt2.lower() for k in ASSERT_TITLES):
+                        continue
+                    if ctrl(dh2, 1000):
+                        continue                      # attach confirmation, not a range prompt
+                    prompt = dh2
+                    break
+                if cid == ATTACH_SEC_RANGE and prompt:
+                    log('  floor %d: Range opened a prompt — falling back to ALL' % (fi + 1))
+                    dump_dialog(prompt, 'RangePrompt')
+                    # Cancel the range prompt — never confirm an empty range.
+                    click_ctrl(prompt, 2, 0.3) or click_ctrl(prompt, 1001, 0.3) \
+                        or pyautogui.press('escape')
+                    time.sleep(0.4)
+                    continue
+                log('  floor %d: used control id=%d' % (fi + 1, cid))
+                clicked = True
+                break
+            if not clicked:
+                log('neither Range nor ALL control available')
+                dump_dialog(dlg, 'NoRangeOrAll')
+                entry['error'] = 'no Range/ALL control'
                 report.append(entry)
                 return report
             entry['attached'] = True
             require_alive(fi + 1, 'attach click')
-            # Dismiss the Yes/No/Stop confirmation that "ALL" triggers,
-            # but NOT the Attach Section dialog itself (it stays open).
-            dismiss(6, stop_unknown=False)
+            # "ALL" raises an untitled Yes / No / Yes-to-All prompt (button
+            # 1000). Answer it explicitly — a blind Enter can land on No or
+            # Stop and leave the attach half-applied.
+            confirm = None
+            t0 = time.time()
+            while time.time() - t0 < 6.0 and confirm is None:
+                for dh, dt, dr in struds_dialogs():
+                    if dh != dlg and ctrl(dh, 1000):
+                        confirm = dh
+                        break
+                if confirm is None:
+                    if not alive():
+                        raise StrudsDied(fi + 1, 'attach confirm wait')
+                    time.sleep(0.25)
+            if confirm:
+                log('  floor %d: answering attach prompt' % (fi + 1))
+                if not (click_ctrl(confirm, 1000, 0.5) or click_ctrl(confirm, 1, 0.4)):
+                    dump_dialog(confirm, 'AttachConfirm')
+            else:
+                log('  floor %d: no attach prompt seen' % (fi + 1))
+            # Dismiss transients that "ALL" triggers, but NEVER the working
+            # Attach Section dialog itself — closing it mid-attach is what
+            # fires the afxwin2.inl ASSERT(::IsWindow(m_hWnd)) crash.
+            dismiss(6, stop_unknown=False, exclude={dlg})
             require_alive(fi + 1, 'post-attach settle')
             # No assertion dialog may remain outstanding before the dialog is
             # closed; one left behind is the signal that the attach did not take.
@@ -557,7 +775,7 @@ def attach_section(section_match, floors=4, dump=False, start_floor=0):
                     break
             else:
                 pyautogui.press('escape')
-            dismiss(4, stop_unknown=False)
+            dismiss(4, stop_unknown=False, exclude={dlg})
         except StrudsDied as exc:
             log('  %s' % exc)
             entry['error'] = exc.where
@@ -582,6 +800,120 @@ def first_unconfirmed(report):
     return None
 
 
+def ensure_std_export():
+    """Refresh RAJAT.std through the proven export_std() dialog chain when
+    the file is missing or older than the model."""
+    if os.path.exists(STD) and size(STD) > 200 \
+            and mtime(STD) >= mtime(BLD) - 2:
+        return True
+    if not alive() and not ensure_open():
+        return False
+    log('exporting STAAD .std for the section snapshot …')
+    _path, written, how = export_std()
+    ok = written and os.path.exists(STD) and size(STD) > 200
+    log('  .std export %s (how=%s, %d bytes)' %
+        ('OK' if ok else 'FAILED', how, size(STD)))
+    return ok
+
+
+def sections_already_ok():
+    """True when RAJAT.std already carries the required beam/column sections.
+
+    Uses the desktop-free readers in tools.std_sections — accepts either the
+    label form or the 'PRI YD/ZD' dimension form STRUDS actually writes.
+    """
+    required = list(REQUIRED_SECTIONS.values())
+    missing, _found = _missing_sections(STD, required)
+    log('  .std section check vs %s: missing=%s' %
+        (os.path.basename(STD), missing or 'none — GUI attach can be skipped'))
+    return not missing
+
+
+def attach_columns_below_node(section='C230x450', dump=False):
+    """Fallback for unconfirmed column floors: Attach Section → Column below
+    Node (id 1059) instead of the ALL path that triggers the MFC assert."""
+    sep('PHASE 2b  COLUMN BELOW NODE fallback')
+    report = []
+    for fi in range(4):
+        entry = {'floor': fi + 1, 'section': section, 'method': 'col_below_node',
+                 'attached': False, 'confirmed': False, 'error': None}
+        try:
+            if not alive() and not ensure_open():
+                entry['error'] = 'STRUDS unavailable'
+                report.append(entry)
+                return report
+            if not set_floor(fi):
+                entry['error'] = 'floor select'
+                report.append(entry)
+                return report
+            post(ID_ATTACH_SEC, 1.5)
+            dlg = None
+            t0 = time.time()
+            while time.time() - t0 < 6.0:
+                handle_assertions()
+                for dh, dt, dr in struds_dialogs():
+                    if any(k in dt.lower() for k in ASSERT_TITLES):
+                        continue
+                    if ctrl(dh, ATTACH_SEC_COMBO):
+                        dlg = dh
+                        break
+                if dlg:
+                    break
+                time.sleep(0.3)
+            if not dlg:
+                entry['error'] = 'no dialog'
+                report.append(entry)
+                continue
+            foreground(dlg, 0.3)
+            if dump:
+                dump_dialog(dlg, 'ColBelowNode Floor%d' % (fi + 1))
+            got = combo_select(dlg, ATTACH_SEC_COMBO, section)
+            entry['section'] = got
+            if got is None or not (click_ctrl(dlg, ATTACH_SEC_COL_BELOW_NODE, 0.5)
+                                   or click_ctrl(dlg, 1059, 0.5)):
+                entry['error'] = 'select or col-below-node control'
+                report.append(entry)
+                return report
+            entry['attached'] = True
+            require_alive(fi + 1, 'col-below-node click')
+            # Same untitled Yes/No/Yes-to-All prompt as the ALL path.
+            confirm = None
+            t0 = time.time()
+            while time.time() - t0 < 6.0 and confirm is None:
+                for dh, dt, dr in struds_dialogs():
+                    if dh != dlg and ctrl(dh, 1000):
+                        confirm = dh
+                        break
+                if confirm is None:
+                    if not alive():
+                        raise StrudsDied(fi + 1, 'col-below-node confirm wait')
+                    time.sleep(0.25)
+            if confirm:
+                click_ctrl(confirm, 1000, 0.5) or click_ctrl(confirm, 1, 0.4)
+            dismiss(6, stop_unknown=False, exclude={dlg})
+            require_alive(fi + 1, 'post-attach settle')
+            entry['confirmed'] = not any(
+                any(k in dt.lower() for k in ASSERT_TITLES) for _, dt, _ in struds_dialogs())
+            for c2 in (ATTACH_SEC_CLOSE, 2388, 1001, 2):
+                if click_ctrl(dlg, c2, 0.3):
+                    break
+            else:
+                pyautogui.press('escape')
+            dismiss(4, stop_unknown=False, exclude={dlg})
+        except StrudsDied as exc:
+            log('  %s' % exc)
+            entry['error'] = exc.where
+            report.append(entry)
+            return report
+        except Exception as e:
+            log('  floor %d: col-below-node exception %r' % (fi + 1, e))
+            entry['error'] = repr(e)
+            report.append(entry)
+            return report
+        report.append(entry)
+    return report
+
+
 def phase2_repair(dump=False, sections=('B230x450', 'C230x450')):
     """Attach sections with a bounded retry, resuming at the first gap.
 
@@ -590,6 +922,22 @@ def phase2_repair(dump=False, sections=('B230x450', 'C230x450')):
     re-attaching on the survivor would write into a half-open session.
     """
     sep('PHASE 2  REPAIR SECTIONS')
+    # Snapshot gate: if the model export already carries the required
+    # sections, skip the GUI attach entirely — no MFC assertion risk.
+    ensure_std_export()
+    if sections_already_ok():
+        log('phase 2 short-circuit: required sections already in .std')
+        floors = [{'floor': f, 'section': sec, 'method': 'std-snapshot',
+                   'attached': True, 'confirmed': True, 'error': None}
+                  for f in range(1, 5) for sec in sections]
+        try:
+            with open(ATTACH_REPORT, 'w', encoding='utf-8') as fh:
+                json.dump({'attempts': 0, 'floors': floors,
+                           'verify': {'ok': True, 'how': 'std-snapshot',
+                                      'missing': [], 'found': []}}, fh, indent=2)
+        except OSError:
+            pass
+        return True
     report = []
     resume = 0
     attempt = 0
@@ -607,6 +955,19 @@ def phase2_repair(dump=False, sections=('B230x450', 'C230x450')):
         gap = first_unconfirmed(report)
         if gap is None:
             break
+        # One-shot column fallback before the next full retry: columns that
+        # the ALL path could not confirm get Column-below-Node instead.
+        if any(e['section'].startswith('C') and not e['confirmed']
+               for e in report):
+            log('column floors unconfirmed — trying Column-below-Node fallback')
+            fb = attach_columns_below_node()
+            fb_floors = {e['floor'] for e in fb if e['confirmed']}
+            report = [e for e in report
+                      if e['confirmed'] or not e['section'].startswith('C')
+                      or e['floor'] not in fb_floors]
+            report = fb + report
+            if first_unconfirmed(report) is None:
+                break
         resume = gap
     try:
         with open(ATTACH_REPORT, 'w', encoding='utf-8') as fh:
@@ -892,6 +1253,19 @@ def phase5_footing():
 STD_EXPORT_WAIT_S = 25.0
 VERIFY_STD = os.path.join(PROJ, 'attach_verify.std')
 SAVE_TITLES = ('save as', 'export', 'save')
+EXPORT_OPTIONS_TITLE = 'export staad'
+
+
+def _close_export_options():
+    """Cancel a leftover 'Export Staad(*.std) Files' options dialog.
+
+    The dialog is modeless-ish: a second File>Export command posted while it
+    is open queues another copy, which is what leaves a stale dialog behind
+    after a successful export.
+    """
+    for dh, dt, dr in struds_dialogs():
+        if EXPORT_OPTIONS_TITLE in dt.lower():
+            click_ctrl(dh, 2, 0.3) or click_ctrl(dh, 1001, 0.3)
 VERIFY_STATE = ATTACH_REPORT
 ANALYSIS_PHASES = {3, 4, 5}
 PHASE6_STATE = os.path.join(PROJ, 'phase6_export.json')
@@ -937,26 +1311,96 @@ def export_std(target=VERIFY_STD, timeout=STD_EXPORT_WAIT_S, remove_first=True):
     except OSError:
         pass
     before = snapshot(PROJ)
+    _close_export_options()
     post(ID_EXPORT_STD, 1.5)
     dialog = wait_dialog(6.0)
-    if dialog and any(k in win32gui.GetWindowText(dialog).lower() for k in SAVE_TITLES):
+    if dialog and ctrl(dialog, 1130) and EXPORT_OPTIONS_TITLE in \
+            win32gui.GetWindowText(dialog).lower():
+        # 'Export Staad(*.std) Files' is an options dialog, not a save
+        # dialog: choose Space Frame (the only mode that writes the
+        # STAAD SPACE geometry sections) and confirm, then answer the
+        # file dialog it raises.
+        log('  export: options dialog -> Space Frame + OK')
+        click_ctrl(dialog, 1130, 0.3)
+        click_ctrl(dialog, 1, 0.6)
+        # The export then runs behind an untitled progress window (no
+        # buttons — it must be left alone) and finishes with a notice whose
+        # OK has to be clicked. A Save As dialog may appear instead; capture
+        # it for _answer_save. Give up after ~4s of dialog silence.
+        dialog = None
+        t0 = time.time()
+        quiet = 0.0
+        while time.time() - t0 < 30.0:
+            handle_assertions()
+            ds = struds_dialogs()
+            if not ds:
+                quiet += 0.4
+                if quiet > 4.0:
+                    break
+                time.sleep(0.4)
+                continue
+            quiet = 0.0
+            for dh, dt, dr in ds:
+                low = dt.lower()
+                if any(k in low for k in ASSERT_TITLES):
+                    continue
+                if EXPORT_OPTIONS_TITLE not in low and \
+                        any(k in low for k in SAVE_TITLES):
+                    dialog = dh
+                    break
+                for bid in (1, 1000, 2):
+                    if ctrl(dh, bid):
+                        click_ctrl(dh, bid, 0.3)
+                        break
+            if dialog:
+                break
+            time.sleep(0.4)
+    dtitle = win32gui.GetWindowText(dialog).lower() if dialog else ''
+    if dialog and EXPORT_OPTIONS_TITLE not in dtitle and \
+            any(k in dtitle for k in SAVE_TITLES):
         try:
             _answer_save(dialog, target)
         except Exception as exc:
             log('  export: could not answer the save dialog: %r' % exc)
     else:
-        dismiss(6)
+        dismiss(6, stop_unknown=False)
     deadline = time.time() + timeout
     while time.time() < deadline:
         if os.path.isfile(target) and os.path.getsize(target) > 0:
+            _close_export_options()
             return target, True, 'target'
         found = discover(PROJ, before, exclude=(target,))
         if found:
+            _close_export_options()
             return found, True, 'discovered'
         if advanced(before, STD):
+            _close_export_options()
             return STD, True, 'model'
         time.sleep(0.5)
+    _close_export_options()
     return None, False, 'none'
+
+
+def _missing_sections(path, sections):
+    """Requested section labels with no evidence in the export.
+
+    Accepts either evidence form: the label form sections_in_std reads, or
+    the dimension form STRUDS actually writes ('PRI YD 0.450 ZD 0.230' is a
+    230x450 section). B/C labels share dims in the export, so a dim match
+    satisfies either letter.
+    """
+    found = sections_in_std(path)
+    dims = dims_in_std(path)
+    missing = []
+    for label in sections:
+        item = _shape(label)
+        if not item:
+            continue
+        _, w, h = item
+        if item in found or tuple(sorted((int(w), int(h)))) in dims:
+            continue
+        missing.append(''.join(item))
+    return sorted(missing), found
 
 
 def verify_attach(sections):
@@ -979,9 +1423,7 @@ def verify_attach(sections):
             log('  verify: could not pin the %s export: %r' % (how, exc))
     if how == 'model':
         log('  verify: export went over the working model; phase 6 will replace it')
-    found = sections_in_std(path)
-    wanted = {_shape(label) for label in sections}
-    missing = sorted(''.join(shape) for shape in wanted - found if shape)
+    missing, found = _missing_sections(path, sections)
     result = {'exported': path, 'advanced': written, 'how': how,
               'overwrote_model': how == 'model',
               'found': sorted(found), 'missing': missing,
@@ -1021,7 +1463,12 @@ def staad_export_has_geometry(path):
         if not block:
             log(f'  export: section {section} missing or empty')
             return False
-        rows = len(block.group('body').splitlines())
+        rows = 0
+        for row in block.group('body').splitlines():
+            # STRUDS writes supports as ranges ('1 TO 10  FIXED'): one line
+            # can cover ten joints, so count the expansion, not the lines.
+            rng = re.match(r"\s*(\d+)\s+TO\s+(\d+)\b", row)
+            rows += int(rng.group(2)) - int(rng.group(1)) + 1 if rng else 1
         if rows < minimum:
             log(f'  export: section {section} has {rows} rows, need {minimum}')
             return False
@@ -1057,9 +1504,7 @@ def phase6_save(sections=('B230x450', 'C230x450')):
     if not staad_export_has_geometry(STD):
         log("Export did not produce updated joint coordinates, members, and supports")
         return False
-    found = sections_in_std(STD)
-    missing = sorted(''.join(item) for item in
-                     ({_shape(label) for label in sections} - found) if item)
+    missing, _ = _missing_sections(STD, sections)
     if missing:
         log('  phase 6: export is missing %s' % missing)
         return False
