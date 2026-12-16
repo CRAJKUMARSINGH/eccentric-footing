@@ -458,7 +458,7 @@ def _s3_col_ff():
 def _s4_footing_sched():
     story = [_h1("4. Footing Schedule — All Groups"), _sp(2)]
     story.append(_para(
-        f"M20/Fe415. SBC = {SBC_NET} kN/m² (net — OPEN ITEM). "
+        f"M25/Fe415. SBC = {SBC_NET} kN/m² (net — OPEN ITEM). "
         "Cover = 50 mm. Loads from STRUDS (service). "
         "Eccentricity checks: q_max ≤ SBC, q_min ≥ 0 (no uplift).", "small"))
     story.append(_sp(2))
@@ -908,7 +908,7 @@ def _draw_footing_detail(c, ox, oy, w, h, grp_id="A"):
                  f"Col {cb}×{cl} mm")
     c.drawString(ox + 5*mm, oy + h - 14*mm,
                  f"GF: {gf['bar_string']}  Tie: {gf['tie_string']}  "
-                 f"Cover: 50 mm  M20/Fe415")
+                 f"Cover: 50 mm  M25/Fe415")
     c.drawString(ox + 5*mm, oy + h - 20*mm,
                  f"Main bars: {ft['main_bars']}  Dist bars: {ft['dist_bars']}")
 
@@ -1172,7 +1172,7 @@ def _draw_slab_detail(c, ox, oy, w, h):
     c.drawCentredString(sx + sw/2, oy + h - 5*mm, "SECTION")
     c.setFont("Helvetica", 6)
     c.drawCentredString(sx + sw/2, oy + 4*mm,
-                        f"{thk} mm slab  M20  T10@150  T8@200")
+                        f"{thk} mm slab  M25  T10@150  T8@200")
 
 
 def _s12_slab_detail():
@@ -1191,7 +1191,7 @@ def _s13_basis():
     basis = [
         ["Parameter", "Value / Reference"],
         ["Concrete (columns)", "M25  (fck = 25 N/mm²)"],
-        ["Concrete (footings/slabs)", "M20  (fck = 20 N/mm²)"],
+        ["Concrete (footings/slabs)", "M25  (fck = 25 N/mm²)"],
         ["Steel", "Fe415  (fy = 415 N/mm²)"],
         ["Column design", "IS 456 Cl 39.3  (short column, axial)"],
         ["Min steel", "0.8% Ag"],
