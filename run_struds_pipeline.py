@@ -321,6 +321,10 @@ KNOWN_DIALOGS = (
     ('analysis options', (1,), 'custom'),
     ('design parameter', (1,), 'custom'),
     ('footing', (1,), 'custom'),
+    # STRUDS sharing-violation / generic message box (title = 'Struds 2009 ...')
+    # Dismiss with OK (button 2 is the only button in the dialog dump).
+    ('sharing violation', (2, 1), 'warn'),
+    ('struds 2009', (2, 1), 'warn'),
 )
 
 
@@ -1365,6 +1369,12 @@ def phase4_design():
         log("Design Parameters did not open; stopping before Design All")
         return False
     log('Design All ...')
+    # Re-query the design window immediately before posting — the hwnd can
+    # become stale while dismissing the Excel ODBC warning dialog.
+    design = wait_for_rcc_window(parent_pid, timeout=5) or design
+    if not win32gui.IsWindow(design):
+        log("Design window handle is invalid before Design All — aborting")
+        return False
     win32gui.PostMessage(design, WM_COMMAND, ID_DES_ALL, 0)
     # Design All is interactive in design.exe: overwrite confirm, load
     # combination, per-division stirrup reviews and debug asserts each need
@@ -1428,6 +1438,8 @@ def phase5_footing():
 
     Complete means the native bond result was read and parsed. A failure that
     parses is a pass for this phase: the phase exists to surface the check.
+    STRUDS shows a 'Reading Floors' progress dialog (blank title) before the
+    bond-check dialog; we skip blank/progress dialogs and wait for the real one.
     """
     sep('PHASE 5  FOOTING')
     _foot_state('opened')
@@ -1438,16 +1450,28 @@ def phase5_footing():
     design_pid = win32process.GetWindowThreadProcessId(design)[1]
     existing = {handle for handle, _, _ in s.dialogs()}
     win32gui.PostMessage(design, WM_COMMAND, ID_FOOT_NEW, 0)
-    deadline = time.monotonic() + 5
+    # Allow up to 30 s — STRUDS reads all floors before showing the result.
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         for handle, title, _ in s.dialogs():
-            if handle in existing or win32process.GetWindowThreadProcessId(handle)[1] != design_pid:
+            if handle in existing:
+                continue
+            try:
+                if win32process.GetWindowThreadProcessId(handle)[1] != design_pid:
+                    continue
+            except Exception:
+                continue
+            # Skip blank-title / progress dialogs (e.g. 'Reading Floors')
+            if not title.strip():
+                time.sleep(0.3)
                 continue
             _foot_state('populated')
             dump_dialog(handle, 'FootingNew')
             if "bond check error" not in title.casefold():
-                log(f"Native footing dialog {title!r} opened but carries no result")
-                return False
+                # Not the bond-check result yet — could still be loading
+                log(f"  Footing dialog {title!r} — waiting for bond-check result")
+                existing.add(handle)   # don't re-process this dialog
+                continue
             try:
                 group, required, available = read_footing_bond_failure(handle)
             except (ValueError, OSError) as exc:
@@ -1459,8 +1483,8 @@ def phase5_footing():
             _foot_state('complete')
             log("footing phase complete: native result parsed; dialog left open for revision")
             return True
-        time.sleep(0.2)
-    log("Footing New did not open a dialog in the RCC Design process")
+        time.sleep(0.3)
+    log("Footing New did not produce a bond-check result within 30 s")
     return False
 
 
