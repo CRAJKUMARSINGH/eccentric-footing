@@ -195,12 +195,20 @@ def handle_assertions():
         seen = True
         try:
             foreground(hit, 0.25)
-            win32gui.SendMessage(hit, WM_COMMAND, ctrl(hit, 5), 0)  # Ignore
-            time.sleep(0.15)
+            ignore_btn = ctrl(hit, 5)
+            if ignore_btn:
+                # Primary: send BM_CLICK directly to the Ignore button HWND.
+                # The old code sent WM_COMMAND to the dialog with the button's
+                # HWND as wParam — that is not the correct WM_COMMAND encoding
+                # (which needs the control ID, not the HWND) and was silently
+                # ignored by MFC, leaving Ignore unpressed.
+                win32gui.SendMessage(ignore_btn, BM_CLICK, 0, 0)
+                time.sleep(0.15)
+            # Fallback: screen click (works even when the message queue is busy).
             if not click_ctrl(hit, 5, 0.6):
                 c = ctrl(hit, 5)
                 if c:
-                    win32gui.SendMessage(c, 0x00F5, 0, 0)            # BM_CLICK
+                    win32gui.PostMessage(c, BM_CLICK, 0, 0)
         except Exception:
             pass
         time.sleep(0.4)
@@ -296,6 +304,13 @@ KNOWN_DIALOGS = (
     # NOTE: the working 'Attach Section ' dialog is deliberately NOT listed
     # here. Mapping it to a generic Close (2388) click is what fires the
     # afxwin2.inl ASSERT(::IsWindow(m_hWnd)) crash — see dismiss().
+    # 'Export Staad(*.std) Files' options dialog — both title forms seen in
+    # the logs.  Longer/more-specific entry must come first so it matches
+    # before the shorter 'export staad' catch-all does.
+    # Always dismiss with Cancel (button 2): confirming this dialog inside
+    # attach_section() would start a second export while attaching and can
+    # keep dismiss() busy for the full iteration budget (see log 10:14).
+    ('export staad(*.std)', (2,), 'custom'),
     ('export staad', (2,), 'custom'),        # stale options dialog -> Cancel
     ('generation complete', (2, 1), 'info'),
     ('are you sure', (3002, 2, 1), 'ask'),
@@ -326,6 +341,11 @@ def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
     Only attach_section() may close it, once the attach has settled.
     """
     exclude = set(exclude or ())
+    # Track how many times each hwnd has been dismissed so a persistent
+    # modeless dialog (e.g. 'Export Staad(*.std) Files' that re-appears
+    # immediately after Cancel) cannot consume the full iteration budget and
+    # starve the actual attach-confirmation dialogs.
+    _dismissed_count: dict[int, int] = {}
     for _ in range(n):
         time.sleep(0.25)
         handle_assertions()
@@ -339,6 +359,12 @@ def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
                 continue
             if any(k in dt.lower() for k in ASSERT_TITLES):
                 continue                       # already handled above
+            # Cap repeated dismissals of the same persistent modeless dialog
+            # (e.g. the Export options dialog that re-appears immediately
+            # after Cancel).  Two dismissals is generous; more would starve
+            # the attach-confirmation dialogs that need these iteration slots.
+            if _dismissed_count.get(dh, 0) >= 2:
+                continue
             # The Attach Section dialog is owned exclusively by
             # attach_section(). A generic dismiss must never click its Close
             # (2388) while STRUDS is still attaching: that touches a CWnd the
@@ -376,7 +402,9 @@ def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
                 for bid in buttons:
                     if click_ctrl(dh, bid, 0.25):
                         done = True; break
-                if not done:
+                if done:
+                    _dismissed_count[dh] = _dismissed_count.get(dh, 0) + 1
+                else:
                     log(f'  {dt!r} matched {signature!r} but held no preferred button')
                     dump_dialog(dh, 'NoButton')
             except Exception as exc:
@@ -938,6 +966,11 @@ def phase2_repair(dump=False, sections=('B230x450', 'C230x450')):
         except OSError:
             pass
         return True
+    # Dismiss any stale 'Export Staad(*.std) Files' options dialog left open
+    # by ensure_std_export() or a prior phase.  If it stays open it leaks
+    # into dismiss() inside attach_section() and can consume all dismiss()
+    # iteration slots before any attach-confirmation dialog is processed.
+    _close_export_options()
     report = []
     resume = 0
     attempt = 0
