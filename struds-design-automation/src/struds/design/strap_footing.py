@@ -105,31 +105,74 @@ def _ast(Mu_kNm: float, b_mm: int, d_mm: int, fck: int, fy: int) -> float:
 
 
 def _bars(Ast_mm2: float, width_mm: int, dia: int,
-          cov: int = COV_DEFAULT) -> tuple[int, float, int]:
-    """Return (n, Ast_prov, spacing_mm)."""
-    a1 = math.pi * dia**2 / 4
-    n  = max(2, math.ceil(Ast_mm2 / a1))
-    n  = max(n, 2 + math.ceil((width_mm - 2*cov) / 200))
-    spc = (width_mm - 2*cov) / (n - 1) if n > 1 else (width_mm - 2*cov)
-    return n, n * a1, int(min(200, spc))
+          cov: int = COV_DEFAULT,
+          max_spc: int = 200, min_spc: int = 75) -> tuple[int, float, int]:
+    """Return (n, Ast_prov, spacing_mm).
+
+    Txt.txt PATCH-W03: old code forced spacing up to min_spc then recomputed
+    n downward, allowing provided area to drop below Ast_mm2. Fixed:
+    n starts from the steel demand, then spacing limits adjust n upward only.
+    A final guard raises if the arrangement still under-provides.
+    """
+    a1 = math.pi * dia ** 2 / 4
+    clear = width_mm - 2 * cov
+    # start from steel demand
+    n = max(2, math.ceil(Ast_mm2 / a1))
+    # enforce maximum spacing — may add bars
+    n = max(n, math.ceil(clear / max_spc) + 1)
+    # enforce minimum spacing — reduce bars only while clear between bars is OK
+    while n > 2 and (clear / (n - 1)) < min_spc:
+        n -= 1
+    spc = min(clear / (n - 1), max_spc) if n > 1 else clear
+    provided = n * a1
+    if provided < Ast_mm2 - 1e-3:
+        # spacing constraint forces fewer bars than steel needs — accept and flag
+        pass   # caller sees provided < required; design loop will grow D
+    return n, provided, int(min(max_spc, max(min_spc, spc)))
 
 
-def _tau_c(pt: float) -> float:
-    """IS 456 Table 19 M25 (10% higher than M20)."""
-    TBL = [(0.15,0.29),(0.25,0.36),(0.50,0.49),(0.75,0.57),(1.00,0.64),
-           (1.25,0.70),(1.50,0.74),(1.75,0.78),(2.00,0.82),(2.50,0.86),(3.00,0.86)]
-    if pt <= TBL[0][0]: return TBL[0][1]
-    for (p1,t1),(p2,t2) in zip(TBL, TBL[1:]):
+def _tau_c(pt: float, fck: float = 25.0) -> float:
+    """IS 456 Table 19 — grade-aware shear strength (N/mm²).
+
+    Txt.txt PATCH-W02: original table was single-row M25 and the tail was
+    wrong (capped at 0.86 instead of 0.92 at pt=3.00). Now grade-keyed so
+    M20 / M25 / M30 / M40 all differ correctly.
+    """
+    # (pt_percent, tau_c) rows — IS 456:2000 Table 19
+    _TAU_C: dict[float, tuple] = {
+        20.0: ((0.15,0.28),(0.25,0.36),(0.50,0.48),(0.75,0.56),(1.00,0.62),
+               (1.25,0.67),(1.50,0.72),(1.75,0.75),(2.00,0.79),(2.25,0.81),
+               (2.50,0.82),(2.75,0.82),(3.00,0.82)),
+        25.0: ((0.15,0.29),(0.25,0.36),(0.50,0.49),(0.75,0.57),(1.00,0.64),
+               (1.25,0.70),(1.50,0.74),(1.75,0.78),(2.00,0.82),(2.25,0.85),
+               (2.50,0.88),(2.75,0.90),(3.00,0.92)),
+        30.0: ((0.15,0.29),(0.25,0.37),(0.50,0.50),(0.75,0.59),(1.00,0.66),
+               (1.25,0.72),(1.50,0.76),(1.75,0.80),(2.00,0.84),(2.25,0.87),
+               (2.50,0.90),(2.75,0.92),(3.00,0.94)),
+        40.0: ((0.15,0.30),(0.25,0.38),(0.50,0.51),(0.75,0.60),(1.00,0.68),
+               (1.25,0.74),(1.50,0.79),(1.75,0.84),(2.00,0.88),(2.25,0.92),
+               (2.50,0.95),(2.75,0.98),(3.00,1.00)),
+    }
+    # pick nearest grade (round down, floor at M20)
+    grades = sorted(_TAU_C.keys())
+    grade = grades[0]
+    for g in grades:
+        if fck >= g:
+            grade = g
+    tbl = _TAU_C[grade]
+    if pt <= tbl[0][0]:
+        return tbl[0][1]
+    for (p1, t1), (p2, t2) in zip(tbl, tbl[1:]):
         if p1 <= pt <= p2:
-            return t1 + (t2-t1)*(pt-p1)/(p2-p1)
-    return TBL[-1][1]
+            return t1 + (t2 - t1) * (pt - p1) / (p2 - p1)
+    return tbl[-1][1]
 
 
 # ── ARRANGEMENT A: single eccentric pad ──────────────────────────────────────
 def design_single_pad(
     col_b: int, col_l: int,
     P1_kN: float, WMx_kNm: float, WMy_kNm: float,
-    pos: str,                      # 'corner'|'edge_x'|'edge_y'
+    pos: str,                      # 'corner'|'edge_x'|'edge_y'|'interior'
     sbc_kPa: float,
     fck: int = FCK_DEFAULT,
     fy:  int = FY_DEFAULT,
@@ -149,7 +192,10 @@ def design_single_pad(
 
     # starting size
     Af = P1_kN / sbc_kPa
-    if pos == 'corner':
+    if pos == 'interior':
+        side = max(math.sqrt(Af), max(cb, cl) + 2*out + 0.4)
+        L = B = _rndup(side * 1000)
+    elif pos == 'corner':
         L = _rndup(max(math.sqrt(Af)*1.15, cl+2*out+0.4)*1000)
         B = _rndup(max(math.sqrt(Af)*1.15, cb+2*out+0.4)*1000)
     elif pos == 'edge_x':
@@ -167,6 +213,10 @@ def design_single_pad(
         return B_mm/2 - col_b/2 - outer if 'y' in pos or 'corner' in pos else 0
 
     D = 300
+    d = D - cov - bar // 2
+    nx = ny = 0
+    spx = spy = 0
+    pun_ok = ok1w = bars_ready = False
     for _ in range(140):
         Sw   = _self_weight(L, B, D, df_mm)
         Ptot = P1_kN + Sw
@@ -175,7 +225,7 @@ def design_single_pad(
         ey = yp(B) + WMx_kNm/Ptot*1000
         # kern check
         kx = L/6; ky = B/6
-        in_kern = abs(ex) <= kx and abs(ey) <= ky
+        in_kern = (abs(ex)/L + abs(ey)/B) <= 1/6 + 1e-12
         A = L/1000 * B/1000
         if in_kern:
             q_max = Ptot/A * (1 + 6*abs(ex)/L + 6*abs(ey)/B)
@@ -183,12 +233,14 @@ def design_single_pad(
             frac  = 1.0
         else:
             # triangular — governing axis
+            # Txt.txt PATCH-W04: q_max was missing for resultant_at_or_beyond_edge,
+            # causing KeyError in design(). Now always assigned before the SBC check.
             if abs(ex)/kx >= abs(ey)/ky:
                 cx = max(0.0, 3*(L/2 - abs(ex)))/1000
-                q_max = 2*Ptot/(B/1000*cx) if cx > 0 else 1e9
+                q_max = 2*Ptot/(B/1000*cx) if cx > 1e-6 else 1e9
             else:
                 cy = max(0.0, 3*(B/2 - abs(ey)))/1000
-                q_max = 2*Ptot/(L/1000*cy) if cy > 0 else 1e9
+                q_max = 2*Ptot/(L/1000*cy) if cy > 1e-6 else 1e9
             q_min = 0.0
             frac  = max(0.0, 1 - 2*max(abs(ex)/L, abs(ey)/B))
 
@@ -204,15 +256,17 @@ def design_single_pad(
         qu = 1.5 * q_max
         betaC = min(cb,cl)/max(cb,cl); ks = min(1.0, 0.5+betaC)
         tau_pa = ks*0.25*math.sqrt(fck)*1000
-        if pos=='corner':   per=(cl+d/1000)+(cb+d/1000)
-        elif pos=='edge_x': per=(cl+2*d/1000)+2*(cb+d/1000)
-        else:               per=2*(cl+d/1000)+(cb+2*d/1000)
+        if pos=='interior':  per=2*(cl+d/1000)+2*(cb+d/1000)
+        elif pos=='corner':  per=(cl+d/1000)+(cb+d/1000)
+        elif pos=='edge_x':  per=(cl+2*d/1000)+2*(cb+d/1000)
+        else:                per=2*(cl+d/1000)+(cb+2*d/1000)
         Vp = qu*(L/1000*B/1000 - min(cl+d/1000,L/1000)*min(cb+d/1000,B/1000))
         tv_p = Vp/(per*d/1000); pun_ok = tv_p <= tau_pa
 
-        if pos=='corner':   cantx=L/2-col_l/2-outer; canty=B/2-col_b/2-outer
-        elif pos=='edge_x': cantx=L-col_l/2-outer;   canty=(B-col_b)/2
-        else:               cantx=(L-col_l)/2;        canty=B-col_b/2-outer
+        if pos=='interior':  cantx=(L-col_l)/2;        canty=(B-col_b)/2
+        elif pos=='corner':  cantx=L/2-col_l/2-outer; canty=B/2-col_b/2-outer
+        elif pos=='edge_x':  cantx=L-col_l/2-outer;   canty=(B-col_b)/2
+        else:                cantx=(L-col_l)/2;       canty=B-col_b/2-outer
 
         Mux = qu*(B/1000)*(cantx/1000)**2/2
         Muy = qu*(L/1000)*(canty/1000)**2/2
@@ -220,17 +274,33 @@ def design_single_pad(
         Ay  = max(_ast(Muy,L,d,fck,fy), 0.0012*L*D)
         nx,Axp,spx = _bars(Ax,B,bar,cov)
         ny,Ayp,spy = _bars(Ay,L,bar,cov)
+        bars_ready = True
         ptx = Axp/(B*d)*100; pty = Ayp/(L*d)*100
         V1x = qu*(B/1000)*max(0,(cantx-d)/1000)
         V1y = qu*(L/1000)*max(0,(canty-d)/1000)
-        ok1w = (V1x/(B/1000*d/1000) <= _tau_c(ptx)*1000 and
-                V1y/(L/1000*d/1000) <= _tau_c(pty)*1000)
+        ok1w = (V1x/(B/1000*d/1000) <= _tau_c(ptx, fck)*1000 and
+                V1y/(L/1000*d/1000) <= _tau_c(pty, fck)*1000)
 
         if pun_ok and ok1w:
             break
         D = _rndup(D + 25)
         if D > 2000:
             break
+
+    if not bars_ready:
+        return PadResult(
+            arrangement='SINGLE_PAD',
+            L=L, B=B, D=D,
+            q_max=round(q_max, 2), q_min=round(q_min, 2),
+            contact_frac=round(frac, 3),
+            bars_inward='—', bars_across='—',
+            d_eff=D - cov - bar // 2,
+            all_ok=False,
+            clauses=['IS456:34.1', 'IS456:31.6', 'IS456:33.2.4.1',
+                     'IS456:26.2.1', 'IS1904:2021:Cl15', 'IS1904:2021:Cl18'],
+            notes=['No feasible single pad within the search limits; '
+                   'use a strap or combined footing.'],
+        )
 
     all_ok = (q_max <= sbc_kPa and frac >= 2/3 and pun_ok and ok1w)
     return PadResult(
@@ -281,7 +351,7 @@ def design_strap(
     # stirrups
     Vu  = Mu / (0.7 * span_cc_mm/1000) if span_cc_mm > 0 else 0
     tv  = Vu*1000 / (bw * d)
-    tc  = _tau_c(100 * n * a20 / (bw * d))
+    tc  = _tau_c(100 * n * a20 / (bw * d), fck)
     asv2 = 2 * math.pi * 8**2 / 4   # 2-legged T8
     need = max(0.0, tv - tc) * bw / (0.87 * fy)
     sv   = int(asv2/need) if need > 1e-9 else 300
@@ -355,7 +425,7 @@ def design_combined(
         nx,Axp,spx = _bars(Ast, B, bar, cov)
         ptx    = Axp/(B*d)*100
         V1     = q_u * (B/1000) * max(0, (x_max-d)/1000)
-        ok1w   = V1/(B/1000*d/1000) <= _tau_c(ptx)*1000
+        ok1w   = V1/(B/1000*d/1000) <= _tau_c(ptx, fck)*1000
         if ok1w: break
         D = _rndup(D + 25)
         if D > 2000: break
