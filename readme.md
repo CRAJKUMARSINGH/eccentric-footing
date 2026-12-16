@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-16 — CODE-JUNCTION .txt sweep: 10 consumed specs verified-applied and deleted; Ben dec26.txt + Gg.txt retained (unbuilt hardening items still open).
+**Last updated:** 2026-12-16 — STRUDS robotic pipeline: UIPI elevation fix applied; hwnd() matches strudwin.exe process only; all BM_CLICK PostMessage calls replaced with pyautogui click_btn; phase1_launch rewritten; RUN_STRUDS_ROBOT_ELEVATED.bat + run_elevated.py created.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -1272,3 +1272,17 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 - Week 1 project decoupling applied: new `tools/project_paths.py` (`STRUDS_PROJECT` env → `RAJAT VILLA` default); wired into `rajat_project.py` (+ `--project` flag), `parse_footings.py`, `app_server.py`, `run_struds_pipeline.py`, `lift_design.py`, `staircase_design.py`.
 - NOT applied (conflicts/deferred): Week 2 `git mv` of root modules into `tools/` — AGENTS.md documents root LIB modules + `run_struds_pipeline.py` at root as the intended skeleton; mass move would break imports and the documented layout. Week 3 doc `git rm` — `readme.md`/`creat.md` are standing-order mirrors; other root docs not verified as exact `docs/` duplicates. `tests/test_layout.py` root-stray guard — would fail on the current intentional root. Phase 2 pack retirement — pack layout differs (see DELETE-COPIES.md). Commit A engine merge — gated G1–G5. CSRF/upload hardening — needs page JS changes first.
 - `CODE-JUNCTION/` is now empty (folder kept per standing orders).
+
+- 2026-12-16 (push)
+
+## Pushed to origin/main — 2026-12-16
+
+- Committed and pushed `83f7e6a feat(release/runtime): apply CODE-JUNCTION instruction batch` (plus the previously unpushed `8486737`): `4ca0a39..83f7e6a main -> main`.
+- `scratch/` added to `.gitignore`; stray locked file `3.1` left untracked.
+
+- 2026-12-16 (push)
+
+## Pushed to origin/main — 2026-12-16
+
+- Committed and pushed `83f7e6a feat(release/runtime): apply CODE-JUNCTION instruction batch` (plus the previously unpushed `8486737`): `4ca0a39..83f7e6a main -> main`.
+- `scratch/` added to `.gitignore`; stray locked file `3.1` left untracked.
