@@ -330,16 +330,61 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     # across a 1.5 m gap actually does — growing it instead produced 1.7 m wide
     # "beams" that then could not develop their top bars. tv past tau_c,max is
     # the only section failure left: no spacing recovers a section that small.
+    #
+    # Stirrup search: start at 2-legged T8 and step up diameter (T8→T10→T12→T16)
+    # then legs (2→3→4) until the spacing meets the IS 456 limits.
+    # IS 456 Cl 26.5.1.5: sv ≤ 0.75d  and sv ≤ 300 mm.
+    # IS 456 Cl 40.4:     Asv/sv ≥ (tv - tc) × bw / (0.87 fy)
+    # Minimum stirrup: Asv/(bw·sv) ≥ 0.4/(0.87·fy)  [Cl 26.5.1.6]
+    _STIRRUP_DIAS = (8.0, 10.0, 12.0, 16.0)
+    _STIRRUP_LEGS = (2, 3, 4)
+    SV_MIN = 50.0
+
     stirrup_dia = 8.0
-    asv = 2.0 * math.pi / 4.0 * stirrup_dia ** 2
+    stirrup_legs = 2
+    asv = stirrup_legs * math.pi / 4.0 * stirrup_dia ** 2
+    sv = SV_MIN
+    stirrup_ok = False
+
+    for _sdia in _STIRRUP_DIAS:
+        for _slegs in _STIRRUP_LEGS:
+            _asv = _slegs * math.pi / 4.0 * _sdia ** 2
+            vs_kN_trial = max(tv - tc, 0.0) * beam_b * d_beam / 1000.0
+            # Required spacing from shear demand
+            if vs_kN_trial > 0.0:
+                sv_trial = 0.87 * fy * _asv * d_beam / (vs_kN_trial * 1000.0)
+            else:
+                sv_trial = 0.75 * d_beam
+            # Cap to code limits
+            sv_trial = min(sv_trial, 0.75 * d_beam, 300.0)
+            # Minimum from Cl 26.5.1.6
+            sv_min_cl = 0.87 * fy * _asv / (0.4 * beam_b)
+            sv_trial = min(sv_trial, sv_min_cl)
+            # Round down to nearest 25 mm, floor at SV_MIN
+            sv_trial = max(math.floor(sv_trial / 25.0) * 25.0, SV_MIN)
+            # Accept this combination if spacing is achievable and within limits
+            if sv_trial >= SV_MIN and sv_trial <= 0.75 * d_beam and tv <= is456.tau_c_max(fck):
+                stirrup_dia = _sdia
+                stirrup_legs = _slegs
+                asv = _asv
+                sv = sv_trial
+                stirrup_ok = True
+                break
+        if stirrup_ok:
+            break
+
+    # If no combination worked (tv > tau_c,max), mark failed with last values
+    if not stirrup_ok:
+        # Keep best (largest dia + legs) for the report
+        stirrup_dia = _STIRRUP_DIAS[-1]
+        stirrup_legs = _STIRRUP_LEGS[-1]
+        asv = stirrup_legs * math.pi / 4.0 * stirrup_dia ** 2
+        vs_kN_trial = max(tv - tc, 0.0) * beam_b * d_beam / 1000.0
+        sv = max(math.floor(
+            (0.87 * fy * asv * d_beam / (vs_kN_trial * 1000.0)
+             if vs_kN_trial > 0.0 else 0.75 * d_beam) / 25.0) * 25.0, SV_MIN)
+
     vs_kN = max(tv - tc, 0.0) * beam_b * d_beam / 1000.0
-    sv_req = (0.87 * fy * asv * d_beam / (vs_kN * 1000.0)
-              if vs_kN > 0.0 else 0.75 * d_beam)
-    sv = min(sv_req, 0.75 * d_beam, 300.0)
-    # Cl 26.5.1.6 minimum: Asv/(b sv) >= 0.4/(0.87 fy).
-    sv = min(sv, 0.87 * fy * asv / (0.4 * beam_b))
-    sv = max(math.floor(sv / 25.0) * 25.0, 50.0)
-    stirrup_ok = sv <= 0.75 * d_beam and tv <= is456.tau_c_max(fck)
     sv_practical_ok = sv >= MIN_PRACTICAL_STIRRUP_MM
     beam_ok = stirrup_ok
 
@@ -431,7 +476,8 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
                  "flexure_ok": lever_ok, "doubly": doubly,
                  "asc_mm2": round(asc_bot, 0), "lever": round(lever_ratio, 3),
                  "tv": round(tv, 3), "tc": round(tc, 3),
-                 "stirrup_dia_mm": stirrup_dia, "asv_mm2": round(asv, 0),
+                 "stirrup_dia_mm": stirrup_dia, "stirrup_legs": stirrup_legs,
+                 "asv_mm2": round(asv, 0),
                  "vs_kN": round(vs_kN, 1), "sv_mm": round(sv, 0),
                  "stirrup_ok": stirrup_ok, "sv_practical_ok": sv_practical_ok,
                  "ld_top_mm": round(ld_top, 0), "avail_anchor_mm": round(avail_anchor, 0),

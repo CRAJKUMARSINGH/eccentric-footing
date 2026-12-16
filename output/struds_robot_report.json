@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-16T13:11:21",
+  "timestamp": "2026-12-16T20:16:12",
   "struds_exe": "C:\\STRUDWIN\\strudwin.exe",
   "bld_path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.bld",
   "phases_run": [
@@ -19,16 +19,16 @@
       "returncode": 0,
       "elapsed_s": 0.3,
       "out_tail": [
-        "[13:10:31] PHASE 0  RECOVER .bld",
-        "[13:10:31] ==================================================================",
-        "[13:10:31] current RAJAT.bld = 65399 bytes",
-        "[13:10:31] current RAJAT.bld is above the recovery threshold",
-        "[13:10:31] Phase 0: OK",
-        "[13:10:31] ==================================================================",
-        "[13:10:31] SUMMARY",
-        "[13:10:31] ==================================================================",
-        "[13:10:31] phases executed OK: [0]",
-        "[13:10:31] result: PASS"
+        "[20:09:46] PHASE 0  RECOVER .bld",
+        "[20:09:46] ==================================================================",
+        "[20:09:46] current RAJAT.bld = 65399 bytes",
+        "[20:09:46] current RAJAT.bld is above the recovery threshold",
+        "[20:09:46] Phase 0: OK",
+        "[20:09:46] ==================================================================",
+        "[20:09:46] SUMMARY",
+        "[20:09:46] ==================================================================",
+        "[20:09:46] phases executed OK: [0]",
+        "[20:09:46] result: PASS"
       ]
     },
     "1": {
@@ -38,16 +38,16 @@
       "returncode": 0,
       "elapsed_s": 6.0,
       "out_tail": [
-        "[13:10:36]     Button         id=2      rect=(806,451,881,474) 'Cancel'",
-        "[13:10:36]     ScrollBar      id=-1     rect=(876,491,893,508) ''",
-        "[13:10:36]     #32770         id=0      rect=(473,243,473,508) ''",
-        "[13:10:37] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK",
-        "[13:10:37] Phase 1: OK",
-        "[13:10:37] ==================================================================",
-        "[13:10:37] SUMMARY",
-        "[13:10:37] ==================================================================",
-        "[13:10:37] phases executed OK: [1]",
-        "[13:10:37] result: PASS"
+        "[20:09:52]     Button         id=2      rect=(806,451,881,474) 'Cancel'",
+        "[20:09:52]     ScrollBar      id=-1     rect=(876,491,893,508) ''",
+        "[20:09:52]     #32770         id=0      rect=(473,243,473,508) ''",
+        "[20:09:52] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK",
+        "[20:09:52] Phase 1: OK",
+        "[20:09:52] ==================================================================",
+        "[20:09:52] SUMMARY",
+        "[20:09:52] ==================================================================",
+        "[20:09:52] phases executed OK: [1]",
+        "[20:09:52] result: PASS"
       ]
     },
     "2": {
@@ -57,18 +57,18 @@
       "sections_missing": [],
       "note": "8/4 floors confirmed; sections missing: []",
       "returncode": 0,
-      "elapsed_s": 1.6,
+      "elapsed_s": 92.4,
       "out_tail": [
-        "[13:10:38] PHASE 2  REPAIR SECTIONS",
-        "[13:10:38] ==================================================================",
-        "[13:10:38]   .std section check vs RAJAT.std: missing=none \u2014 GUI attach can be skipped",
-        "[13:10:38] phase 2 short-circuit: required sections already in .std",
-        "[13:10:38] Phase 2: OK",
-        "[13:10:38] ==================================================================",
-        "[13:10:38] SUMMARY",
-        "[13:10:38] ==================================================================",
-        "[13:10:38] phases executed OK: [2]",
-        "[13:10:38] result: PASS"
+        "[20:11:13]   attached and confirmed 8/8 floors",
+        "[20:11:15]   export: options dialog -> Space Frame + OK",
+        "[20:11:22]   verify: exported=attach_verify.std how=discovered missing=-",
+        "[20:11:25] RAJAT.bld = 65399 bytes after save",
+        "[20:11:25] Phase 2: OK",
+        "[20:11:25] ==================================================================",
+        "[20:11:25] SUMMARY",
+        "[20:11:25] ==================================================================",
+        "[20:11:25] phases executed OK: [2]",
+        "[20:11:25] result: PASS"
       ]
     },
     "3": {
@@ -77,83 +77,68 @@
       "ok": true,
       "note": "ESR = 80536 bytes",
       "returncode": 0,
-      "elapsed_s": 20.0,
+      "elapsed_s": 23.5,
       "out_tail": [
-        "[13:10:53] Analysis options ...",
-        "[13:10:55] Perform Analysis ...",
-        "[13:10:56] Confirming the options requested by Perform Analysis",
-        "[13:10:58] ESR after:  80536 bytes @ Wed Dec 16 13:10:58 2026  -> UPDATED",
-        "[13:10:58] Phase 3: OK",
-        "[13:10:58] ==================================================================",
-        "[13:10:58] SUMMARY",
-        "[13:10:58] ==================================================================",
-        "[13:10:58] phases executed OK: [3]",
-        "[13:10:58] result: PASS"
+        "[20:11:39] Analysis options ...",
+        "[20:11:41] Perform Analysis ...",
+        "[20:11:42] Confirming the options requested by Perform Analysis",
+        "[20:11:48] ESR after:  80536 bytes @ Wed Dec 16 20:11:48 2026  -> UPDATED",
+        "[20:11:48] Phase 3: OK",
+        "[20:11:48] ==================================================================",
+        "[20:11:48] SUMMARY",
+        "[20:11:48] ==================================================================",
+        "[20:11:48] phases executed OK: [3]",
+        "[20:11:48] result: PASS"
       ]
     },
     "4": {
-      "fds_size": 36812,
-      "fds_updated": false,
       "ok": false,
-      "note": "RAJATD.fds = 36812 bytes",
-      "returncode": 1,
-      "elapsed_s": 6.5,
-      "out_tail": [
-        "Construction issue hold: released",
-        "[13:11:00] ==================================================================",
-        "[13:11:00] PHASE 4  RCC DESIGN",
-        "[13:11:00] ==================================================================",
-        "[13:11:01] Excel ODBC warning dialog 0x140a98 would not dismiss",
-        "[13:11:01] mode title now: 'Struds 2009(Advanced Version)(Mode-RCC design)'",
-        "[13:11:01] Design Parameters ...",
-        "[13:11:05] Design All ...",
-        "[13:11:05] Phase 4 exception: error(1400, 'PostMessage', 'Invalid window handle.')",
-        "[13:11:05] Phase 4: FAIL/INCOMPLETE"
-      ]
+      "note": "timeout",
+      "elapsed_s": 240
     },
     "5": {
-      "result_parsed": false,
-      "ok": false,
-      "note": "footing phase failed",
-      "returncode": 1,
-      "elapsed_s": 6.5,
+      "result_parsed": true,
+      "ok": true,
+      "note": "native footing result parsed",
+      "returncode": 0,
+      "elapsed_s": 9.7,
       "out_tail": [
-        "[13:11:06] ==================================================================",
-        "[13:11:06] PHASE 5  FOOTING",
-        "[13:11:06] ==================================================================",
-        "[13:11:06]   footing state: idle -> opened",
-        "[13:11:11]   footing state: opened -> populated",
-        "[13:11:11]   --- dialog controls FootingNew (hwnd=724394 title='') ---",
-        "[13:11:11]     Static         id=1015   rect=(570,328,842,341) 'Reading Floors'",
-        "[13:11:11]     Static         id=65535  rect=(531,318,563,350) ''",
-        "[13:11:11] Native footing dialog '' opened but carries no result",
-        "[13:11:11] Phase 5: FAIL/INCOMPLETE"
+        "[20:15:58]   footing state: populated -> result-parsed",
+        "[20:15:58] FG1 native tension bond check failed: 752.188 mm required, 585 mm available, 167.188 mm short.",
+        "[20:15:58]   footing state: result-parsed -> complete",
+        "[20:15:58] footing phase complete: native result parsed; dialog left open for revision",
+        "[20:15:58] Phase 5: OK",
+        "[20:15:58] ==================================================================",
+        "[20:15:58] SUMMARY",
+        "[20:15:58] ==================================================================",
+        "[20:15:58] phases executed OK: [5]",
+        "[20:15:58] result: PASS"
       ]
     },
     "6": {
-      "ok": false,
+      "ok": true,
       "std_size": 29221,
-      "std_updated": false,
+      "std_updated": true,
       "std_sections": {
         "JOINT COORDINATES": true,
         "MEMBER INCIDENCES": true,
         "SUPPORTS": true
       },
-      "phase6_record_sha256": "",
+      "phase6_record_sha256": "3314fa740379a8fc0358721138b46cbca3825a96a3cfa82131dbaaf3ac09503c",
       "note": "RAJAT.std = 29221 bytes; sections {'JOINT COORDINATES': True, 'MEMBER INCIDENCES': True, 'SUPPORTS': True}",
-      "returncode": 1,
-      "elapsed_s": 9.8,
+      "returncode": 0,
+      "elapsed_s": 13.4,
       "out_tail": [
-        "[13:11:18] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK",
-        "[13:11:18] ==================================================================",
-        "[13:11:18] PHASE 6  SAVE + EXPORT",
-        "[13:11:18] ==================================================================",
-        "[13:11:21]   --- dialog controls Unknown (hwnd=3084516 title='Struds 2009 (Advanced Version)') ---",
-        "[13:11:21]     Button         id=2      rect=(798,404,873,427) 'OK'",
-        "[13:11:21]     Static         id=20     rect=(499,339,531,371) ''",
-        "[13:11:21]     Static         id=65535  rect=(540,349,860,364) 'A sharing violation occurred while accessi'",
-        "[13:11:21] Phase 6 BLOCKED: unrecognised dialog 'Struds 2009 (Advanced Version)'",
-        "[13:11:21] Phase 6: BLOCKED"
+        "[20:15:59] ==================================================================",
+        "[20:16:03] RAJAT.bld = 65399 bytes @ Wed Dec 16 20:16:00 2026",
+        "[20:16:04]   export: options dialog -> Space Frame + OK",
+        "[20:16:12]   phase 6: exported RAJAT.std via target",
+        "[20:16:12] Phase 6: OK",
+        "[20:16:12] ==================================================================",
+        "[20:16:12] SUMMARY",
+        "[20:16:12] ==================================================================",
+        "[20:16:12] phases executed OK: [6]",
+        "[20:16:12] result: PASS"
       ]
     }
   },
