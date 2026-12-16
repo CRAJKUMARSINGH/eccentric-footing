@@ -268,7 +268,7 @@ class TestEccentricFootingFieldDemands:
         from struds.components.eccentric_footing import design
         r = design(P_kN=600, Mx_kNm=7.0, My_kNm=5.0,
                    col_x_mm=230, col_y_mm=300, length_mm=2500, width_mm=2500,
-                   depth_mm=650)
+                   depth_mm=650, net_sbc_kpa=250.0)
         assert "dev_ok" in r["checks"]
         assert "col_bearing_ok" in r["checks"]
 
@@ -276,7 +276,7 @@ class TestEccentricFootingFieldDemands:
         from struds.components.eccentric_footing import design
         r = design(P_kN=600, Mx_kNm=0, My_kNm=0,
                    col_x_mm=300, col_y_mm=300, length_mm=2000, width_mm=2000,
-                   depth_mm=600)
+                   depth_mm=600, net_sbc_kpa=250.0)
         # column bearing should pass for a moderate load on M25
         # (whether fck defaults to 25 or is set here)
         assert isinstance(r["checks"]["col_bearing_ok"], bool)

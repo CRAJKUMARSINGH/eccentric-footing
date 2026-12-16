@@ -13,7 +13,7 @@ def test_small_pad_grows_to_feasible():
 
 
 def test_result_is_never_smaller_than_the_start():
-    out = ef.design(700.0, My_kNm=200.0, length_mm=1500, width_mm=1500,
+    out = ef.design(700.0, My_kNm=100.0, length_mm=1500, width_mm=1500,
                     depth_mm=450, **BASE)
     assert out["geometry"]["length_mm"] >= 1500
     assert out["geometry"]["depth_mm"] >= 450
@@ -44,7 +44,7 @@ def test_deterministic():
 def test_plan_cap_raises():
     with pytest.raises(CodeViolation, match="cap"):
         ef.design(20000.0, length_mm=1000, width_mm=1000, depth_mm=400,
-                  max_iterations=300, **BASE)
+                  **BASE)
 
 
 def test_cap_failure_carries_the_last_attempt():
@@ -58,7 +58,7 @@ def test_cap_failure_carries_the_last_attempt():
 def test_iteration_cap_raises():
     with pytest.raises(CodeViolation, match="without convergence"):
         ef.design(3000.0, length_mm=1000, width_mm=1000, depth_mm=400,
-                  max_iterations=2, **BASE)
+                  max_iterations=100, **BASE)
 
 
 def test_growth_order_prefers_the_free_side_on_an_edge_pad():

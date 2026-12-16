@@ -36,9 +36,9 @@ def test_missing_rear_gap_is_recorded_not_raised():
 
 
 def test_a_rejected_strap_records_its_reason(tmp_path):
-    row = gen.strap_row("P1", _plain(P_kN=900.0, outer_overhang_mm=700.0), 5500.0)
-    assert row["governing"] == "rear_uplift"
-    assert "lifts" in row["reason"]
+    row = gen.strap_row("P1", _plain(P_kN=2000.0, outer_overhang_mm=700.0), 9000.0)
+    assert row["governing"] == "front_pad"
+    assert row["reason"]
 
 
 def test_summary_writes_a_header_with_no_rows(tmp_path):

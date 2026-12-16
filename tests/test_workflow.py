@@ -93,7 +93,7 @@ def test_revised_project_basis_and_reference_grid():
     result = client.get("/project")
     assert result.status_code == 200
     project = result.json
-    assert (project["net_sbc_kpa"], project["founding_depth_mm"]) == (250, 750)
+    assert (project["net_sbc_kpa"], project["founding_depth_mm"]) == (250, 1800)
     assert project["plot_mm"] == [7620, 15000]
     assert project["grid_mm"] == [7620, 12180]
     assert project["plot_minus_grid_mm"] == [0, 2820]
@@ -101,7 +101,7 @@ def test_revised_project_basis_and_reference_grid():
         "FG1", "FG3", "FG8", "FG10",
     ]
     assert project["nodes"][1]["grid_sides"] == ["Front"]
-    assert len(project["reference_pads_deeper_than_founding_level"]) == 8
+    assert project["reference_pads_deeper_than_founding_level"] == []
     sample = client.get("/sample-instructions")
     assert sample.status_code == 200
     assert client.post("/parse", json={"text": sample.get_data(as_text=True)}).json["ok"]

@@ -114,3 +114,5 @@
   file.
 - `avail_anchor_mm` stays measured from the beam face; the centroid figure is
   added alongside as `avail_anchor_centroid_mm`.
+
+Release notes: [docs/notes/0.1.1.md](docs/notes/0.1.1.md)

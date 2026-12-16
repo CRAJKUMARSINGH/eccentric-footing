@@ -14,6 +14,14 @@ One command drives the whole chain that was previously done by hand:
 
 By default only an offline preflight runs. Use --phase N or --phase N-M
 with --execute to drive selected phases. Run --help for details.
+
+Exit codes:
+  0   every selected phase executed and reported OK
+  1   a selected phase failed, was incomplete, or was blocked
+  10  preflight passed; nothing executed (--execute absent)
+  11  preflight problems, or the hold left nothing runnable
+  2   usage error (argparse)
+  A bare 0 therefore always means the desktop was actually driven.
 """
 from pathlib import Path
 import argparse
@@ -38,6 +46,12 @@ LOG    = os.path.join(BASE, 'struds_pipeline_log.txt')
 STRUDS = r'C:\STRUDWIN\strudwin.exe'
 BACKUP_NAMES = ('RAJAT.bld.before_attach', 'RAJAT.bak', 'RAJAT_before_patch.bak')
 MIN_MODEL_SIZE = 5000
+
+# ---- exit codes -------------------------------------------------------------
+EXIT_PASS = 0
+EXIT_PHASE_FAIL = 1
+EXIT_PREFLIGHT_ONLY = 10
+EXIT_PREFLIGHT_FAIL = 11
 LAUNCH_TIMEOUT_S = 45.0
 LAUNCH_POLL_S = 0.5
 ATTACH_ATTEMPTS = 2
@@ -60,10 +74,13 @@ ID_ATTACH_MAT   = 40611
 ID_SF_GENERATE  = 40646
 ID_ANAL_OPT     = 40019
 ID_ANAL_PERF    = 40031
-ID_MODE_RCC     = 40207
-ID_MODE_PREPRO  = 40025
-ID_DES_PARAM    = 40191  # Native design.exe RCC Design menu
-ID_DES_ALL      = 40207  # Native design.exe RCC Design menu
+# Preprocessor-window IDs and design.exe-window IDs are different namespaces and
+# overlap numerically (40207 is both Mode>RCC and Design All). Every constant
+# below names the window it must be posted to.
+ID_MODE_RCC     = 40207  # main window
+ID_MODE_PREPRO  = 40025  # main window
+ID_DES_PARAM    = 40191  # design.exe window (prepro equivalent 40187)
+ID_DES_ALL      = 40207  # design.exe window (prepro equivalent 40390)
 ID_FOOT_NEW     = 40013
 ID_EXPORT_STD   = 40262
 
@@ -160,32 +177,79 @@ def handle_assertions():
         except Exception:
             pass
         time.sleep(0.4)
+    if seen and not alive():
+        log('ASSERTION KILLED STRUDS: Ignore was pressed but the process is gone')
     return seen
 
-def dismiss(n=8, prefer=(1, 1000, 3002, 2)):
-    """Close transient dialogs (warnings/prompts) via OK-ish buttons."""
+class ProcessGone(RuntimeError):
+    """STRUDS exited while a phase was driving it."""
+
+
+class UnknownDialog(RuntimeError):
+    """A dialog with no recorded signature is on screen."""
+
+
+# Recognised transient dialogs: signature -> (buttons, action).
+# A dialog that matches nothing stops the run with a control dump instead of
+# being dismissed with a blind Enter, which is what killed earlier runs.
+KNOWN_DIALOGS = (
+    ('section not attached', (1,), 'warn'),
+    ('sections are attached', (1,), 'warn'),
+    ('generation complete', (2, 1), 'info'),
+    ('are you sure', (3002, 2, 1), 'ask'),
+    ('save changes', (3002, 2), 'ask'),
+    ('select floor', (1000,), 'custom'),
+    ('analysis options', (1,), 'custom'),
+    ('design parameter', (1,), 'custom'),
+    ('footing', (1,), 'custom'),
+)
+
+
+def match_dialog(title):
+    """Return (signature, buttons, action) for a known title, else None."""
+    low = title.lower()
+    for signature, buttons, action in KNOWN_DIALOGS:
+        if signature in low:
+            return signature, buttons, action
+    return None
+
+
+def dismiss(n=8, prefer=None, stop_unknown=True):
+    """Close recognised transient dialogs; raise on an unrecognised one."""
     for _ in range(n):
         time.sleep(0.25)
         handle_assertions()
-        d = struds_dialogs()
-        if not d:
+        if not alive():
+            raise ProcessGone('STRUDS exited during dialog handling')
+        found = struds_dialogs()
+        if not found:
             return
-        for dh, dt, dr in d:
+        for dh, dt, dr in found:
             if any(k in dt.lower() for k in ASSERT_TITLES):
                 continue                       # already handled above
+            hit = match_dialog(dt)
+            if hit is None:
+                dump_dialog(dh, 'Unknown')
+                if stop_unknown:
+                    raise UnknownDialog(f'unrecognised dialog {dt!r}')
+                pyautogui.press('enter'); time.sleep(0.2)
+                continue
+            signature, buttons, action = hit
+            buttons = prefer or buttons
             try:
                 win32gui.SetForegroundWindow(dh); time.sleep(0.08)
-                c = ctrl(dh, 1073)              # optional 'don't show again'
-                if c:
+                c = ctrl(dh, 1073)              # 'don't show again' on warnings
+                if c and action == 'warn':
                     win32gui.SendMessage(c, BM_SETCHECK, 1, 0)
                 done = False
-                for bid in prefer:
+                for bid in buttons:
                     if click_ctrl(dh, bid, 0.25):
                         done = True; break
                 if not done:
-                    pyautogui.press('enter'); time.sleep(0.2)
-            except Exception:
-                pass
+                    log(f'  {dt!r} matched {signature!r} but held no preferred button')
+                    dump_dialog(dh, 'NoButton')
+            except Exception as exc:
+                log(f'  dialog {dt!r}: {exc!r}')
 
 def combo_select(dlg, cid, match):
     """Select first combo item whose text contains `match`. Returns text or None."""
@@ -769,8 +833,23 @@ def read_footing_bond_failure(dialog):
     return group.group().upper(), required, available
 
 
+PHASE5_STATE = 'idle'
+
+
+def _foot_state(new):
+    global PHASE5_STATE
+    log(f'  footing state: {PHASE5_STATE} -> {new}')
+    PHASE5_STATE = new
+
+
 def phase5_footing():
+    """Footing New, driven as opened -> populated -> result-parsed -> complete.
+
+    Complete means the native bond result was read and parsed. A failure that
+    parses is a pass for this phase: the phase exists to surface the check.
+    """
     sep('PHASE 5  FOOTING')
+    _foot_state('opened')
     parent_pid = win32process.GetWindowThreadProcessId(hwnd())[1]
     design = wait_for_rcc_window(parent_pid, timeout=5)
     if not design:
@@ -784,19 +863,22 @@ def phase5_footing():
         for handle, title, _ in s.dialogs():
             if handle in existing or win32process.GetWindowThreadProcessId(handle)[1] != design_pid:
                 continue
+            _foot_state('populated')
             dump_dialog(handle, 'FootingNew')
-            if "bond check error" in title.casefold():
-                try:
-                    group, required, available = read_footing_bond_failure(handle)
-                    log(f"{group} native tension bond check failed: {required} mm required, "
-                        f"{available} mm available, {required - available} mm short.")
-                except (ValueError, OSError) as exc:
-                    log(f"Native footing bond check failed: {exc}")
-                log("Native bond-check dialog left open for footing revision.")
+            if "bond check error" not in title.casefold():
+                log(f"Native footing dialog {title!r} opened but carries no result")
                 return False
-            log(f"Native footing dialog {title!r} left open for selection. "
-                "Footing design and drawing export are unverified.")
-            return False
+            try:
+                group, required, available = read_footing_bond_failure(handle)
+            except (ValueError, OSError) as exc:
+                log(f"Native bond-check dialog could not be parsed: {exc}")
+                return False
+            _foot_state('result-parsed')
+            log(f"{group} native tension bond check failed: {required} mm required, "
+                f"{available} mm available, {required - available} mm short.")
+            _foot_state('complete')
+            log("footing phase complete: native result parsed; dialog left open for revision")
+            return True
         time.sleep(0.2)
     log("Footing New did not open a dialog in the RCC Design process")
     return False
@@ -923,10 +1005,23 @@ def staad_export_has_geometry(path):
     except (OSError, UnicodeError):
         return False
     required_sections = ("JOINT COORDINATES", "MEMBER INCIDENCES", "SUPPORTS")
-    return all(
-        re.search(rf"(?im)^[ \t]*{section}[ \t]*\r?\n[ \t]*\d+\b", text)
-        for section in required_sections
-    )
+    # A header plus one stray row is not a model. Require populated sections
+    # with at least the row counts the real RAJAT export is known to exceed.
+    if not re.search(r"(?im)^[ \t]*STAAD[ \t]+SPACE", text):
+        log('  export: no STAAD SPACE header')
+        return False
+    for section, minimum in zip(required_sections, (20, 20, 5), strict=True):
+        block = re.search(
+            rf"(?ims)^[ \t]*{section}[ \t]*\r?\n(?P<body>(?:[ \t]*\d+[^\n]*\r?\n?)+)", text
+        )
+        if not block:
+            log(f'  export: section {section} missing or empty')
+            return False
+        rows = len(block.group('body').splitlines())
+        if rows < minimum:
+            log(f'  export: section {section} has {rows} rows, need {minimum}')
+            return False
+    return True
 
 
 def phase6_save(sections=('B230x450', 'C230x450')):
@@ -1047,11 +1142,23 @@ def main(argv=None):
             parser.error(str(exc))
     if not phases:
         parser.error("no phases selected")
-    if ISSUE_HOLD and {4, 5}.intersection(phases):
-        parser.error(f"Design All and Footing New are on hold. {ISSUE_HOLD}")
+    held = []
+    if ISSUE_HOLD:
+        held = [phase for phase in phases if phase in (4, 5)]
+        if held:
+            phases = [phase for phase in phases if phase not in (4, 5)]
+            sep('HOLD ACTIVE')
+            log(f'ISSUE_HOLD is set: {ISSUE_HOLD}')
+            log(f'phases {held} BLOCKED by the construction hold')
+            if not phases:
+                log('no runnable phase remains; nothing to do')
+                return EXIT_PREFLIGHT_FAIL
 
     print(f"Selected phases: {phases}")
     print(f"Model: {BLD} ({size(BLD)} bytes)")
+    print(f"Construction issue hold: {'ACTIVE' if ISSUE_HOLD else 'released'}")
+    for phase in held:
+        print(f"  phase {phase}: BLOCKED by the hold")
     if not staad_export_has_geometry(STD):
         print(f"STAAD geometry unavailable in {STD}. A populated export is required downstream.")
     if not args.execute:
@@ -1059,7 +1166,7 @@ def main(argv=None):
             review = project_review()
         except (OSError, ValueError) as exc:
             print(f"Reference grid check failed for {FIXED_MODEL.name}: {exc}", file=sys.stderr)
-            return 1
+            return EXIT_PREFLIGHT_FAIL
         print(f"Reference grid: {len(review['nodes'])} supports in {review['model']}.")
         print(f"Construction issue hold: {review['issue_hold']}")
     problems = []
@@ -1079,10 +1186,11 @@ def main(argv=None):
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:
-        return 1
+        return EXIT_PREFLIGHT_FAIL
     if not args.execute:
         print("Preflight passed. No live phases executed.")
-        return 0
+        print(f"Exit {EXIT_PREFLIGHT_ONLY}: nothing was executed.")
+        return EXIT_PREFLIGHT_ONLY
 
     if needs_ui:
         global win32gui, win32process, pyautogui, s
@@ -1093,27 +1201,36 @@ def main(argv=None):
             import struds_ui as s
         except (ImportError, OSError) as exc:
             print(f"Could not initialize STRUDWIN automation: {exc}", file=sys.stderr)
-            return 1
+            return EXIT_PREFLIGHT_FAIL
         pyautogui.PAUSE = 0.10
 
     if not args.force and ANALYSIS_PHASES.intersection(phases) \
             and 2 not in phases and not last_verify_ok():
         print("Sections are not verified. Run --phase 2 first, or pass --force.",
               file=sys.stderr)
-        return 1
+        return EXIT_PHASE_FAIL
 
     for phase in phases:
         try:
             if phase > 1 and not ensure_open():
                 raise RuntimeError("RAJAT could not be opened")
             ok = phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
+        except (ProcessGone, UnknownDialog) as exc:
+            log(f'Phase {phase} BLOCKED: {exc}')
+            log(f'Phase {phase}: BLOCKED')
+            return EXIT_PHASE_FAIL
         except Exception as exc:
             log(f"Phase {phase} exception: {exc!r}")
             ok = False
         log(f"Phase {phase}: {'OK' if ok else 'FAIL/INCOMPLETE'}")
         if not ok:
-            return 1
-    return 0
+            return EXIT_PHASE_FAIL
+    sep('SUMMARY')
+    log(f'phases executed OK: {phases}')
+    if held:
+        log(f'phases blocked by hold: {held}')
+    log('result: PASS')
+    return EXIT_PASS
 
 
 if __name__ == "__main__":

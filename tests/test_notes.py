@@ -13,8 +13,17 @@ def test_every_notes_file_is_linked_from_its_own_section():
         return
     text = CHANGELOG.read_text(encoding="utf-8")
     bodies = changelog_sections(text)
-    missing = [p.name for p in notes
-               if f"docs/notes/{p.name}" not in bodies.get(p.stem, "")]
+    missing = []
+    for p in notes:
+        rel = f"docs/notes/{p.name}"
+        body = bodies.get(p.stem)
+        # A notes file staged ahead of its release has no dated section yet;
+        # it must at least be pointed at somewhere in the changelog.
+        if body is not None:
+            if rel not in body:
+                missing.append(p.name)
+        elif rel not in text:
+            missing.append(p.name)
     assert not missing, f"notes not linked under their release: {missing}"
 
 

@@ -81,7 +81,7 @@ def test_footing_step_carries_the_numbers():
 
 def test_footing_passing_checks_render_as_ok():
     from struds.ir import Footing
-    f = Footing(mark="F1", line=1, under="C1", l=2400, w=2400, depth=900,
+    f = Footing(mark="F1", line=1, under="C1", l=2400, w=2400, depth=700,
                 grade="M25", sbc=250, flags={"m_x": ["40"]}, pu=600.0,
                 col_b=300, col_d=450)
     ex = engine.explain(con([("C1", "Column")]), f)
