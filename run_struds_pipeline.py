@@ -82,6 +82,8 @@ ID_MODE_RCC     = 40207  # main window
 ID_MODE_PREPRO  = 40025  # main window
 ID_DES_PARAM    = 40191  # design.exe window (prepro equivalent 40187)
 ID_DES_ALL      = 40207  # design.exe window (prepro equivalent 40390)
+ID_DES_SAVE     = 40342  # design.exe File>Save (0x9D96)
+ID_DES_PREPRO   = 40260  # design.exe Mode>Prepro (0x9D04)
 ID_FOOT_NEW     = 40013
 ID_EXPORT_STD   = 40262
 
@@ -1106,25 +1108,45 @@ def design_child_pids(parent_pid):
 
 
 def acknowledge_excel_driver_warning(dialog):
-    """Acknowledge the specific warning observed in STRUDS 2009 design.exe."""
+    """Dismiss the legacy Excel ODBC warning observed in STRUDS 2009 design.exe.
+
+    Matching is on the stable phrases rather than the full sentence: the
+    driver text varies with the installed Excel ODBC driver. Dismissal is
+    verified by the window actually closing — a posted BM_CLICK is not
+    always honoured on this dialog, so SendMessageTimeout and a real mouse
+    click are the fallbacks.
+    """
+    if not win32gui.IsWindow(dialog):
+        return False
     if win32gui.GetWindowText(dialog).strip().casefold() != "design":
         return False
     message = ctrl(dialog, 65535)
     if not message:
         return False
-    warning = " ".join(win32gui.GetWindowText(message).split())
-    expected = (
-        "Database error: Specified driver could not be loaded due to system "
-        "error 126 (Driver do Microsoft Excel(*.xls))."
-    )
-    if warning != expected:
+    warning = " ".join(win32gui.GetWindowText(message).split()).casefold()
+    if not ("driver could not be loaded" in warning and "excel" in warning):
         return False
     button = ctrl(dialog, 2)
-    if not button or win32gui.GetWindowText(button).strip() != "OK" or not win32gui.IsWindowEnabled(button):
+    if not button or win32gui.GetWindowText(button).strip() != "OK" \
+            or not win32gui.IsWindowEnabled(button):
         return False
     win32gui.PostMessage(button, BM_CLICK, 0, 0)
-    log(f"Acknowledged legacy Excel ODBC warning: {warning}")
-    return True
+    time.sleep(0.4)
+    if not win32gui.IsWindow(dialog):
+        log(f"Acknowledged legacy Excel ODBC warning: {warning}")
+        return True
+    win32gui.SendMessageTimeout(button, BM_CLICK, 0, 0, SMTO_ABORTIFHUNG, 2000)
+    time.sleep(0.4)
+    if not win32gui.IsWindow(dialog):
+        log(f"Acknowledged legacy Excel ODBC warning: {warning}")
+        return True
+    click_ctrl(dialog, 2, 0.4)
+    time.sleep(0.3)
+    if not win32gui.IsWindow(dialog):
+        log(f"Acknowledged legacy Excel ODBC warning: {warning}")
+        return True
+    log(f"Excel ODBC warning dialog {dialog:#x} would not dismiss")
+    return False
 
 
 def wait_for_rcc_window(parent_pid, timeout=35):
@@ -1151,13 +1173,77 @@ def wait_for_rcc_window(parent_pid, timeout=35):
     return None
 
 
+def design_exe_pids():
+    """PIDs of every running design.exe (the RCC design module)."""
+    from win32com.client import GetObject
+
+    service = GetObject("winmgmts:")
+    return {
+        int(process.ProcessId)
+        for process in service.ExecQuery(
+            "SELECT ProcessId FROM Win32_Process WHERE Name='design.exe'"
+        )
+    }
+
+
+def find_rcc_window(timeout=0):
+    """Locate the 'Mode-RCC design' top-level window of any design.exe.
+
+    strudwin.exe spawns design.exe and exits when RCC Design mode is
+    entered, so the window must be found by design.exe PID — strudwin
+    parentage does not survive the handoff. While waiting, the legacy
+    Excel ODBC warning on design.exe dialogs is acknowledged.
+    """
+    deadline = time.monotonic() + timeout
+    acknowledged = set()
+    while True:
+        pids = design_exe_pids()
+        for dialog, _, _ in s.dialogs():
+            if (dialog not in acknowledged and pids
+                    and win32process.GetWindowThreadProcessId(dialog)[1] in pids
+                    and acknowledge_excel_driver_warning(dialog)):
+                acknowledged.add(dialog)
+        windows = []
+
+        def collect(window, _):
+            if (win32gui.IsWindowVisible(window) and win32gui.IsWindowEnabled(window)
+                    and win32gui.GetMenu(window) and pids
+                    and win32process.GetWindowThreadProcessId(window)[1] in pids
+                    and "mode-rcc design" in win32gui.GetWindowText(window).casefold()):
+                windows.append(window)
+        win32gui.EnumWindows(collect, None)
+        if len(windows) == 1:
+            return windows[0]
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(0.5)
+
+
+def rcc_window(timeout=35):
+    """Return the RCC Design window, entering RCC mode first if needed.
+
+    If an RCC session already exists (design.exe survived a previous mode
+    switch), it is reused. Otherwise STRUDS is guaranteed open via
+    ensure_open and Mode>RCC is posted on the prepro window.
+    """
+    design = find_rcc_window(timeout=min(timeout, 3))
+    if design:
+        return design
+    try:
+        main = hwnd()
+    except RuntimeError:
+        if not ensure_open():
+            return None
+        main = hwnd()
+    parent_pid = win32process.GetWindowThreadProcessId(main)[1]
+    win32gui.PostMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
+    return wait_for_rcc_window(parent_pid, timeout=timeout)
+
+
 def phase4_design():
     sep('PHASE 4  RCC DESIGN')
     t0 = mtime(FDS)
-    main = hwnd()
-    parent_pid = win32process.GetWindowThreadProcessId(main)[1]
-    win32gui.PostMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
-    design = wait_for_rcc_window(parent_pid)
+    design = rcc_window()
     if not design:
         log("RCC Design window did not become available")
         return False
@@ -1248,8 +1334,7 @@ def phase5_footing():
     """
     sep('PHASE 5  FOOTING')
     _foot_state('opened')
-    parent_pid = win32process.GetWindowThreadProcessId(hwnd())[1]
-    design = wait_for_rcc_window(parent_pid, timeout=5)
+    design = rcc_window(timeout=10)
     if not design:
         log("RCC Design window unavailable for Footing New")
         return False
@@ -1508,6 +1593,57 @@ def staad_export_has_geometry(path):
     return True
 
 
+def _design_dialogs(pid):
+    return [(h, t) for h, t, _ in s.dialogs()
+            if win32process.GetWindowThreadProcessId(h)[1] == pid]
+
+
+def _dismiss_design_prompts(pid, timeout):
+    """Best-effort answers for modal prompts owned by design.exe.
+
+    Used only around the Mode>Prepro transition, where a 'save changes?'
+    style prompt is the expected dialog. The Excel ODBC warning gets its
+    dedicated handler; other prompts get Yes/OK/Cancel in that order.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        dialogs = _design_dialogs(pid)
+        if not dialogs:
+            return True
+        for dh, dt in dialogs:
+            if acknowledge_excel_driver_warning(dh):
+                continue
+            low = dt.lower()
+            order = (6, 1, 1000) if 'save' in low else (1, 6, 1000, 2)
+            for bid in order:
+                button = ctrl(dh, bid)
+                if button and win32gui.IsWindowEnabled(button):
+                    win32gui.PostMessage(button, BM_CLICK, 0, 0)
+                    break
+        time.sleep(0.4)
+    return not _design_dialogs(pid)
+
+
+def _return_to_prepro(design, timeout=40):
+    """Ask design.exe for Mode>Prepro and wait for strudwin.exe to return.
+
+    strudwin.exe exits when RCC Design mode takes over; switching back to
+    Prepro relaunches it with the model. Returns True once hwnd() resolves.
+    """
+    design_pid = win32process.GetWindowThreadProcessId(design)[1]
+    win32gui.PostMessage(design, WM_COMMAND, ID_DES_PREPRO, 0)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            hwnd()
+            return True
+        except RuntimeError:
+            pass
+        _dismiss_design_prompts(design_pid, 1.0)
+        time.sleep(0.5)
+    return False
+
+
 def phase6_save(sections=('B230x450', 'C230x450')):
     """Export the deliverable and prove it is this phase's own output.
 
@@ -1520,6 +1656,27 @@ def phase6_save(sections=('B230x450', 'C230x450')):
     that advanced but wrote a stripped model is caught rather than shipped.
     """
     sep('PHASE 6  SAVE + EXPORT')
+    try:
+        hwnd()
+    except RuntimeError:
+        # strudwin.exe handed the session to design.exe on Mode>RCC and
+        # exited. Persist through design.exe, then switch back to Prepro so
+        # the .std export path (a prepro feature) is available again.
+        design = find_rcc_window(timeout=5)
+        if design is None:
+            log('  phase 6: neither strudwin.exe nor an RCC window is available')
+            return False
+        design_pid = win32process.GetWindowThreadProcessId(design)[1]
+        log('  phase 6: strudwin.exe absent; saving via design.exe')
+        win32gui.PostMessage(design, WM_COMMAND, ID_DES_SAVE, 0)
+        _dismiss_design_prompts(design_pid, 10)
+        if not _return_to_prepro(design):
+            log('  phase 6: could not return to Prepro mode; .std export unavailable')
+            return False
+        if not ensure_open():
+            log('  phase 6: Prepro returned without the RAJAT model')
+            return False
+        dismiss(8)
     post(ID_FILE_SAVE, 3.0); dismiss(8)
     log('RAJAT.bld = %s bytes @ %s' % (size(BLD), time.ctime(mtime(BLD))))
     previous = {}
