@@ -12,31 +12,52 @@ def test_empty_staad_export_is_rejected(tmp_path):
     model = tmp_path / "model.std"
     model.write_text("JOINT COORDINATES\nMEMBER INCIDENCES\nSUPPORTS\nFINISH\n")
     assert not desktop.staad_export_has_geometry(model)
-    model.write_text(
-        "JOINT COORDINATES\n1 0 0 0; 2 0 1 0\n"
-        "MEMBER INCIDENCES\n1 1 2\nSUPPORTS\n1 FIXED\nFINISH\n"
-    )
+
+    def export(joints, members, supports):
+        return (
+            "STAAD SPACE\n"
+            "JOINT COORDINATES\n"
+            + "".join(f"{n} 0 0 0\n" for n in range(1, joints + 1))
+            + "MEMBER INCIDENCES\n"
+            + "".join(f"{n} {n} {n + 1}\n" for n in range(1, members + 1))
+            + "SUPPORTS\n"
+            + "".join(f"{n} FIXED\n" for n in range(1, supports + 1))
+            + "FINISH\n"
+        )
+
+    # A header plus a handful of rows is still not a model.
+    model.write_text(export(2, 1, 1))
+    assert not desktop.staad_export_has_geometry(model)
+    # A populated export (at least the real RAJAT row counts) is accepted.
+    model.write_text(export(20, 20, 5))
     assert desktop.staad_export_has_geometry(model)
 
 
 def test_active_hold_stops_desktop_phases_before_live_execution(monkeypatch):
-    # While the hold is active, Design All / Footing New (phases 4-5) are blocked
+    # While the hold is active, Design All / Footing New (phases 4-5) are blocked.
+    # Selecting only the held phases leaves nothing runnable, so the run exits
     # before any live phase touches the desktop.
     monkeypatch.setattr(desktop, "ISSUE_HOLD", "surveyed plot-line offsets pending")
 
     def unexpected(*args):
         pytest.fail("Blocked phase reached the live desktop")
 
-    monkeypatch.setitem(desktop.PHASES, 1, unexpected)
-    with pytest.raises(SystemExit) as outcome:
-        desktop.main(["--phase", "1-6", "--execute"])
-    assert outcome.value.code == 2
+    monkeypatch.setitem(desktop.PHASES, 4, unexpected)
+    monkeypatch.setitem(desktop.PHASES, 5, unexpected)
+    assert desktop.main(["--phase", "4-5", "--execute"]) == desktop.EXIT_PREFLIGHT_FAIL
 
 
-def test_released_hold_does_not_block_desktop_phases():
-    # Hold released (ISSUE_HOLD falsy): selecting phases 4-5 must clear the gate.
+def test_released_hold_does_not_block_desktop_phases(monkeypatch, capsys):
+    # Hold released: selecting phases 4-5 must clear the gate. Without --execute
+    # the offline preflight runs (exit 10 on a clean host) and nothing is
+    # reported as blocked.
+    monkeypatch.setattr(desktop, "hold_reason", lambda: None)
     assert not desktop.ISSUE_HOLD
-    assert desktop.main(["--phase", "4-5"]) in (0, 1)
+    assert desktop.main(["--phase", "4-5"]) in (
+        desktop.EXIT_PREFLIGHT_ONLY, desktop.EXIT_PREFLIGHT_FAIL)
+    output = capsys.readouterr().out
+    assert "Construction issue hold: released" in output
+    assert "BLOCKED by the hold" not in output
 
 
 def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):

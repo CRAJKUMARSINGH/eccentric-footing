@@ -77,6 +77,18 @@ def _check_env() -> list[str]:
                            capture_output=True, timeout=10)
         if r.returncode != 0:
             problems.append(f"Missing Python module: {mod}")
+    # Check if running elevated (required for STRUDS UIPI compatibility)
+    try:
+        import ctypes as _ct
+        elevated = bool(_ct.windll.shell32.IsUserAnAdmin())
+        if not elevated:
+            problems.append(
+                "NOT RUNNING ELEVATED: STRUDS runs as Administrator; "
+                "PostMessage/SendMessage calls will fail with Access Denied (UIPI). "
+                "Run via: python scripts/run_elevated.py --phase 0-6"
+            )
+    except Exception:
+        pass
     return problems
 
 

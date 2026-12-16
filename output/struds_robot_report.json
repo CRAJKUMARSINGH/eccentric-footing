@@ -1,0 +1,55 @@
+{
+  "timestamp": "2026-12-16T09:32:17",
+  "struds_exe": "C:\\STRUDWIN\\strudwin.exe",
+  "bld_path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.bld",
+  "phases_run": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "results": {
+    "0": {
+      "bld_size_after": 65399,
+      "ok": true,
+      "note": "RAJAT.bld = 65399 bytes",
+      "returncode": 0,
+      "elapsed_s": 0.4,
+      "out_tail": [
+        "[09:31:27] PHASE 0  RECOVER .bld",
+        "[09:31:27] ==================================================================",
+        "[09:31:27] current RAJAT.bld = 65399 bytes",
+        "[09:31:27] current RAJAT.bld is above the recovery threshold",
+        "[09:31:27] Phase 0: OK",
+        "[09:31:27] ==================================================================",
+        "[09:31:27] SUMMARY",
+        "[09:31:27] ==================================================================",
+        "[09:31:27] phases executed OK: [0]",
+        "[09:31:27] result: PASS"
+      ]
+    },
+    "1": {
+      "struds_title_found": true,
+      "ok": false,
+      "note": "launch/open failed",
+      "returncode": 1,
+      "elapsed_s": 50.5,
+      "out_tail": [
+        "Construction issue hold: released",
+        "[09:31:27]   export: section JOINT COORDINATES missing or empty",
+        "STAAD geometry unavailable in E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.std. A populated export is required downstream.",
+        "[09:31:28] ==================================================================",
+        "[09:31:28] PHASE 1  LAUNCH + OPEN",
+        "[09:31:28] ==================================================================",
+        "[09:31:29] STRUDS hwnd=69126 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'",
+        "[09:31:30] STARTUP: queue Open Existing Building",
+        "[09:32:17] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro)' -> NO RAJAT DOC",
+        "[09:32:17] Phase 1: FAIL/INCOMPLETE"
+      ]
+    }
+  },
+  "overall_ok": false
+}

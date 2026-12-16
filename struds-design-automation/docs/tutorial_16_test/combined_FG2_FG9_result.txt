@@ -6,10 +6,10 @@ span c/c    : 12180 mm (Y direction)
 SBC         : 300.0 kN/m2 gross
 
 COMBINED PAD (design_combined)
-  pad size          : 14700 x 2600 x 1275 mm
+  pad size          : 14700 x 2600 x 2025 mm
   aspect L/B        : 5.65
-  uniform pressure  : 114.5 kN/m2 (service incl. self-weight)
-  bottom steel      : 4973592-T16@0
+  uniform pressure  : 123.8 kN/m2 (service incl. self-weight)
+  bottom steel      : 34-T16@75
   notes             : Resultant centred — uniform pressure. Check punching under each column separately.; IS456:34 | IS1904:2021
 
 STRAP OPTION (design_strap, for comparison)

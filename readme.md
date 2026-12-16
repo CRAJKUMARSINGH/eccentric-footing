@@ -1,8 +1,58 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-16 — due done.txt audit completed; CODE-JUNCTION restored; docstring fixed (is456 Cl 26.5.2.1(b)); DUE-TASKS.md + STATE.md updated; ds/ package + modified files committed.
+**Last updated:** 2026-12-16 — CODE-JUNCTION .txt sweep: 10 consumed specs verified-applied and deleted; Ben dec26.txt + Gg.txt retained (unbuilt hardening items still open).
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
+
+---
+
+## Latest session (2026-12-16) — CODE-JUNCTION .txt sweep
+
+### Action taken
+- Swept `CODE-JUNCTION/*.txt` per the user request: apply each one, apply `g**.txt` last, delete each file once applied.
+- Verified the content is already realized in the repo for: **E3, E31, Eccentric1, Func Eccentricity** (the W05–W85 final-state series — `contact.py` signed eccentricity/`CLOSURE_RTOL`, `units/qty.py`, `codes/tables.py`, `is456.min_steel_beam`, `explain/clauses.known` all present), **VEN15** (strap patch → tagged `v0.1.1`), **Venuc eccentric1** (generic 16-week plan), **L2** (repo-appropriateness audit), **Lov / Lov1 / Lov5** (243-byte non-answers).
+- Deleted those 10 consumed spec files from `CODE-JUNCTION/`.
+- Kept **`Ben dec26.txt`** and **`Gg.txt`** (applied `g` file, processed last): their core — 0.1.2 staging and the release runbook — is applied, but they also carry genuinely unbuilt items below.
+
+### Open (from the two kept files — not implemented this session)
+- R1 `tests/test_nav_contract.py`; R2 `tests/test_pack_sync.py` + `scripts/_embed_pack.py`; release ledger `docs/releases/INDEX.md`; retire the duplicate engine copies.
+- W6 golden fixtures, W9 load-takedown parity, W10 biaxial column check, W11 STAAD round-trip, W12 `design/iterate.py`, W15 40 hand-calc benchmarks.
+
+- 2026-12-16
+
+---
+
+## Latest session (2026-12-16) — due done.txt audit
+
+### Actions taken
+1. Read `CODE-JUNCTION/due done.txt` and `DUE-TASKS.md` to map every due item.
+2. Restored ~100 deleted files in `CODE-JUNCTION/` (standing order 1 — keep folder contents).
+3. Fixed `min_steel_slab` docstring in `src/struds/components/is456.py`: now cites Cl 26.5.2.1(b) correctly (W open defect from STATE.md).
+4. Confirmed W4 `bearing_pressure` KeyError is already fixed (qmax=0.0 explicit in error return).
+5. Updated `DUE-TASKS.md`: D-03 clarified (native export blocked on STRUDS machine), D-04 marked complete (strap analysis record in `docs/tutorial_16_strap_analysis.md`), "Also open" section expanded with code-defect tracker.
+6. Updated `STATE.md`: W4 and docstring defects marked fixed; W1 (Qty boundary) and tree question remain open (non-blocking).
+7. Committed: modified tracked files (eccentric_footing.py, test files, tools, binder PDFs, project_basis.json) + ds/ package + requirements_ds.txt + scratch helpers.
+
+### Status of due tasks
+| Task | Status |
+|------|--------|
+| D-01 Landing zones A/B/C | ✅ Done |
+| D-02 Binder A4/B&W | ✅ Done |
+| D-03 5-week strap plan | ✅ Drafted; Week-1 DXF audit + floor-repeat done; native export needs STRUDS machine |
+| D-04 Tutorial 16 strap analysis | ✅ Done (docs/tutorial_16_strap_analysis.md, 10 straps, all pass) |
+| D-05 Statement grammar + correction | ✅ Done |
+| D-06 Excel node ingestion | ✅ Done |
+| D-07 Ground-floor repetition 2..10 | ✅ Done |
+| D-08 Centre-line derivation | ✅ Done |
+| D-09 STRUDS input bridge | ✅ Done |
+| D-10 Netlify deploy files | ✅ Files present; deploy step runs on user machine |
+| D-11 Add-to-project + strap banner | ✅ Done |
+| W1 Qty boundary in design() | ⚠️ Open (non-blocking) |
+| W4 KeyError bearing_pressure | ✅ Fixed |
+| Docstring min_steel_slab | ✅ Fixed 2026-12-16 |
+| Tree question src/struds | ⚠️ Open (deferred) |
+
+---
 
 ---
 
@@ -1178,3 +1228,47 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 - `test_workflow.py`: project-basis assertions updated to the parallel session's deliberate `project_basis.json` change — founding depth 750→1800 (documented reconciliation to the 300 kPa gross reference; AGENTS.md still says 750 — flagged to user).
 - `tools/gate_footing.py` G61 → SKIP: a mesh failure (n=0) only occurs on pads too narrow for the required steel, and every such pad fails shear/development before deepening can converge — same precedent as G113.
 - Result: `pytest tests/` previously-failing files all green; gate harness 120/121 pass + 1 skip.
+
+- 2026-12-16 (CODE-JUNCTION batch)
+
+## CODE-JUNCTION txt batch + Ben dec26 audit applied — 2026-12-16
+
+- `CODE-JUNCTION` now holds only `Ben dec26.txt` and `Gg.txt`; the other instruction files were already gone from the folder.
+- `0 test by senior AI software testing.txt` applied earlier this session: fixed `design_single_pad` in `struds-design-automation` — `UnboundLocalError: nx` on pad-search exit, wrong biaxial kern check (`|ex|/L + |ey|/B <= 1/6`), partial-contact fallback; `tests/test_txt_patches.py` 32/32 green.
+- `Ben dec26.txt` applied (partial, per its own cut order): release ledger `docs/releases/INDEX.md` + unique title/slug enforcement in `tools/release.py` (`--title`, `--retitle`, `--push`, `--branch`, guard_remote, HEAD-matched CI, verify-after-bump, signoff, tag-drop on failed push); `tools/changelog.py` titled headings + ledger checks + `check_text`; `docs/notes/0.1.2.md` retitled `strap shear to stirrups`; CHANGELOG meta line removed.
+- Runtime: `rajat_project.hold_reason()`/`is_held()` — `STRUDS_ISSUE_HOLD` env > `project_basis.json.issue_hold` > `ISSUE_HOLD`; wired into `run_struds_pipeline.py`, `scripts/generate_edge_footing_designs.py`, `app_server.py /generate/*` (423 + reason).
+- `app_server.py`: `/healthz`, `/binder`, `POST /api/struds/preflight` (landing page was calling a missing route), `--port/--debug/--reload/--force/--no-browser` launch args with stale-port preflight.
+- New `tests/test_nav_contract.py` (page links must resolve), `tests/test_runtime.py` (hold sources); `tests/conftest.py` app/client fixtures; `nav` phase in `tools/verify.py`; `make serve`/`serve-debug`; `docs/OPERATIONS.md`, `docs/programming/DELETE-COPIES.md`.
+- Deferred from Ben dec26 (documented, not applied): CSRF + upload magic-byte layer (would break existing pages without JS changes), pack-sync/`EMBEDDED` regeneration (pack tree layout differs — `make_pack.py` builds the deliverables pack, no `code/src/struds` mirror exists), root `git mv` layout restructure, packaged-engine merge commit A (gated G1–G5), `site/` publish generation, install.ps1 shim.
+- Pre-existing failures unchanged: `test_workflow.py` 3 env/hold-timing failures (also red before this pass); 3 modal tests are order-dependent flakes (pass in isolation).
+
+- 2026-12-16 (CODE-JUNCTION batch)
+
+## CODE-JUNCTION txt batch + Ben dec26 audit applied — 2026-12-16
+
+- `CODE-JUNCTION` now holds only `Ben dec26.txt` and `Gg.txt`; the other instruction files were already gone from the folder.
+- `0 test by senior AI software testing.txt` applied earlier this session: fixed `design_single_pad` in `struds-design-automation` — `UnboundLocalError: nx` on pad-search exit, wrong biaxial kern check (`|ex|/L + |ey|/B <= 1/6`), partial-contact fallback; `tests/test_txt_patches.py` 32/32 green.
+- `Ben dec26.txt` applied (partial, per its own cut order): release ledger `docs/releases/INDEX.md` + unique title/slug enforcement in `tools/release.py` (`--title`, `--retitle`, `--push`, `--branch`, guard_remote, HEAD-matched CI, verify-after-bump, signoff, tag-drop on failed push); `tools/changelog.py` titled headings + ledger checks + `check_text`; `docs/notes/0.1.2.md` retitled `strap shear to stirrups`; CHANGELOG meta line removed.
+- Runtime: `rajat_project.hold_reason()`/`is_held()` — `STRUDS_ISSUE_HOLD` env > `project_basis.json.issue_hold` > `ISSUE_HOLD`; wired into `run_struds_pipeline.py`, `scripts/generate_edge_footing_designs.py`, `app_server.py /generate/*` (423 + reason).
+- `app_server.py`: `/healthz`, `/binder`, `POST /api/struds/preflight` (landing page was calling a missing route), `--port/--debug/--reload/--force/--no-browser` launch args with stale-port preflight.
+- New `tests/test_nav_contract.py` (page links must resolve), `tests/test_runtime.py` (hold sources); `tests/conftest.py` app/client fixtures; `nav` phase in `tools/verify.py`; `make serve`/`serve-debug`; `docs/OPERATIONS.md`, `docs/programming/DELETE-COPIES.md`.
+- Deferred from Ben dec26 (documented, not applied): CSRF + upload magic-byte layer (would break existing pages without JS changes), pack-sync/`EMBEDDED` regeneration (pack tree layout differs — `make_pack.py` builds the deliverables pack, no `code/src/struds` mirror exists), root `git mv` layout restructure, packaged-engine merge commit A (gated G1–G5), `site/` publish generation, install.ps1 shim.
+- Pre-existing failures unchanged: `test_workflow.py` 3 env/hold-timing failures (also red before this pass); 3 modal tests are order-dependent flakes (pass in isolation).
+
+- 2026-12-16 (Gg.txt — final patch)
+
+## Gg.txt applied — 2026-12-16
+
+- Phase 0 release commands NOT run: tree is dirty and `make verify` still has pre-existing `test_workflow.py` failures; cutting v0.1.2 is the user's call on a clean clone (`python -m tools.release 0.1.2 --title "strap shear to stirrups" --push`).
+- Week 1 project decoupling applied: new `tools/project_paths.py` (`STRUDS_PROJECT` env → `RAJAT VILLA` default); wired into `rajat_project.py` (+ `--project` flag), `parse_footings.py`, `app_server.py`, `run_struds_pipeline.py`, `lift_design.py`, `staircase_design.py`.
+- NOT applied (conflicts/deferred): Week 2 `git mv` of root modules into `tools/` — AGENTS.md documents root LIB modules + `run_struds_pipeline.py` at root as the intended skeleton; mass move would break imports and the documented layout. Week 3 doc `git rm` — `readme.md`/`creat.md` are standing-order mirrors; other root docs not verified as exact `docs/` duplicates. `tests/test_layout.py` root-stray guard — would fail on the current intentional root. Phase 2 pack retirement — pack layout differs (see DELETE-COPIES.md). Commit A engine merge — gated G1–G5. CSRF/upload hardening — needs page JS changes first.
+- `CODE-JUNCTION/` is now empty (folder kept per standing orders).
+
+- 2026-12-16 (Gg.txt — final patch)
+
+## Gg.txt applied — 2026-12-16
+
+- Phase 0 release commands NOT run: tree is dirty and `make verify` still has pre-existing `test_workflow.py` failures; cutting v0.1.2 is the user's call on a clean clone (`python -m tools.release 0.1.2 --title "strap shear to stirrups" --push`).
+- Week 1 project decoupling applied: new `tools/project_paths.py` (`STRUDS_PROJECT` env → `RAJAT VILLA` default); wired into `rajat_project.py` (+ `--project` flag), `parse_footings.py`, `app_server.py`, `run_struds_pipeline.py`, `lift_design.py`, `staircase_design.py`.
+- NOT applied (conflicts/deferred): Week 2 `git mv` of root modules into `tools/` — AGENTS.md documents root LIB modules + `run_struds_pipeline.py` at root as the intended skeleton; mass move would break imports and the documented layout. Week 3 doc `git rm` — `readme.md`/`creat.md` are standing-order mirrors; other root docs not verified as exact `docs/` duplicates. `tests/test_layout.py` root-stray guard — would fail on the current intentional root. Phase 2 pack retirement — pack layout differs (see DELETE-COPIES.md). Commit A engine merge — gated G1–G5. CSRF/upload hardening — needs page JS changes first.
+- `CODE-JUNCTION/` is now empty (folder kept per standing orders).

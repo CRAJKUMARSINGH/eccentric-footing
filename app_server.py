@@ -38,7 +38,8 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from rajat_project import project_review
+from rajat_project import hold_reason, project_review
+from tools.project_paths import project_root
 
 try:
     from flask import Flask, jsonify, request, send_file, send_from_directory
@@ -47,7 +48,7 @@ except ImportError:
     from flask import Flask, jsonify, request, send_file, send_from_directory
 
 BASE    = Path(__file__).parent
-OUT_DIR = BASE / "RAJAT VILLA" / "FOOTING DESIGN"
+OUT_DIR = project_root() / "FOOTING DESIGN"
 DIST    = BASE / "dist"           # React build output
 SRC_DIR = BASE / "src"            # React src/ for reference
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -265,10 +266,17 @@ def component_run(name):
 
 
 # ── PDF generation ─────────────────────────────────────────────────────────────
+def _hold():
+    """Active construction hold reason, or None."""
+    return FOOTING_HOLD or hold_reason()
+
+
 @app.route("/generate/binder_a", methods=["POST"])
 def gen_a():
-    if FOOTING_HOLD:
-        return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
+    reason = _hold()
+    if reason:
+        return jsonify({"status": "held", "reason": reason,
+                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 423
     _patch(request.get_json() or {})
     r = _run("generate_binder_A.py")
     f = _latest("BINDER_A_CALCULATIONS")
@@ -279,8 +287,10 @@ def gen_a():
 
 @app.route("/generate/binder_b", methods=["POST"])
 def gen_b():
-    if FOOTING_HOLD:
-        return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
+    reason = _hold()
+    if reason:
+        return jsonify({"status": "held", "reason": reason,
+                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 423
     _patch(request.get_json() or {})
     r = _run("generate_binder_B.py")
     f = _latest("BINDER_B")
@@ -291,8 +301,10 @@ def gen_b():
 
 @app.route("/generate/both", methods=["POST"])
 def gen_both():
-    if FOOTING_HOLD:
-        return jsonify({"status": "held", "reason": FOOTING_HOLD}), 423
+    reason = _hold()
+    if reason:
+        return jsonify({"status": "held", "reason": reason,
+                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 423
     _patch(request.get_json() or {})
     _run("generate_binder_A.py")
     _run("generate_binder_B.py")
@@ -455,6 +467,12 @@ def lift():
     return send_file(str(page))
 
 
+@app.post("/api/struds/preflight")
+def staad_preflight_api():
+    """POST alias for the OpenSTAAD preflight the landing page calls."""
+    return staad()
+
+
 @app.get("/staad")
 def staad():
     """Offline OpenSTAAD preflight: STAAD install + model summary (no COM)."""
@@ -576,6 +594,39 @@ def status():
     return jsonify({"status": "running", "pdfs": pdfs})
 
 
+@app.get("/binder")
+def binder():
+    """Component binder PDFs generated from /project/components/<id>/binder."""
+    files = [
+        {"file": f.name, "size": f.stat().st_size}
+        for f in sorted(OUT.glob("DRAFT_COMPONENT_REGISTER_*.pdf"),
+                        key=lambda p: p.stat().st_mtime, reverse=True)
+    ]
+    return jsonify({"binders": files,
+                    "hint": "Generate one with POST /project/components/<id>/binder"})
+
+
+@app.get("/healthz")
+def healthz():
+    """Optional-dependency and output-writability report."""
+    import importlib.util
+
+    optional = {name: importlib.util.find_spec(name) is not None
+                for name in ("reportlab", "fitz", "pymupdf", "ezdxf",
+                             "openpyxl", "lark")}
+    try:
+        OUT.mkdir(parents=True, exist_ok=True)
+        probe = OUT / ".healthz"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        writable = True
+    except OSError:
+        writable = False
+    ok = writable
+    return jsonify({"ok": ok, "output_writable": writable,
+                    "optional_dependencies": optional}), 200 if ok else 503
+
+
 # ── Offline deploy pack ────────────────────────────────────────────────────────
 @app.route("/deploy-pack")
 def deploy_pack_page():
@@ -653,18 +704,48 @@ def _patch(data: dict) -> None:
 
 # ── Launch ─────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    print("StructCalc — http://localhost:5000")
-    print("  /            → landing page")
-    print("  /app/        → React footing calculator (needs: pnpm build)")
-    print("  /parse       → Lark grammar validation")
-    print("  /generate/*  → PDF binders")
-    print("  /status      → list PDFs")
-    print("  /deploy-pack → offline deploy pack (copy make_pack.py, run it)")
+    import argparse
+    import socket
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=5000)
+    parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--reload", action="store_true",
+                        help="Werkzeug reloader; imports the app twice")
+    parser.add_argument("--force", action="store_true",
+                        help="bind anyway when the port answers")
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+
+    with socket.socket() as probe:
+        probe.settimeout(0.4)
+        held = probe.connect_ex(("127.0.0.1", args.port)) == 0
+    if held and not args.force:
+        print(f"port {args.port} is already answering — a stale server is "
+              f"serving old code.\n"
+              f"  find it:  netstat -ano | findstr :{args.port}\n"
+              f"  or run:   python app_server.py --port {args.port + 1}\n"
+              f"  override: --force")
+        raise SystemExit(2)
+    if held:
+        print(f"warning: binding {args.port} with another process answering")
+
+    print("StructCalc — http://localhost:%d" % args.port)
+    print("  /            -> landing page")
+    print("  /app/        -> React footing calculator (needs: pnpm build)")
+    print("  /parse       -> Lark grammar validation")
+    print("  /generate/*  -> PDF binders")
+    print("  /status      -> list PDFs")
+    print("  /binder      -> component binder PDFs")
+    print("  /healthz     -> dependency and output check")
+    print("  /deploy-pack -> offline deploy pack (copy make_pack.py, run it)")
     print()
-    print("STRUDS engine  → start separately: uvicorn struds.web.app:app --port 8000")
+    print("STRUDS engine  -> start separately: uvicorn struds.web.app:app --port 8000")
     print()
-    threading.Thread(
-        target=lambda: (time.sleep(1.2), webbrowser.open("http://localhost:5000")),
-        daemon=True,
-    ).start()
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    if not args.no_browser:
+        threading.Thread(
+            target=lambda: (time.sleep(1.2), webbrowser.open(f"http://localhost:{args.port}")),
+            daemon=True,
+        ).start()
+    app.run(host="127.0.0.1", port=args.port, debug=args.debug,
+            use_reloader=args.reload)

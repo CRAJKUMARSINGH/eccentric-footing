@@ -1,0 +1,10 @@
+
+======================================================================
+SUMMARY
+======================================================================
+  Phase 0: PASS     0.4s  RAJAT.bld = 65399 bytes
+  Phase 1: FAIL    50.5s  launch/open failed
+
+Result: SOME PHASES FAILED
+Report: E:\Rajkumar\eccentric-footing\output\struds_robot_report.json
+Evidence: E:\Rajkumar\eccentric-footing\docs\tutorial_16_test\native_export_evidence.txt

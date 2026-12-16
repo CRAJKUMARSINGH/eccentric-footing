@@ -1,9 +1,13 @@
 """Extract footing calculations from the detailed STRUDS HTML report."""
 import argparse
 import re
+import sys
 from pathlib import Path
 
-DEFAULT_REPORT = Path(__file__).resolve().parent / "RAJAT VILLA" / "DETAILED FOOTING DESIGN.html"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tools.project_paths import project_root
+
+DEFAULT_REPORT = project_root() / "DETAILED FOOTING DESIGN.html"
 
 
 def parse_report(path):

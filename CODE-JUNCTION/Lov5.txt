@@ -1,1 +1,0 @@
-I found the eccentric-footing repository, but I can't see what the patch should fix: it has no open issues. I also can't publish a release to your GitHub from here. Once you tell me what the patch should change, I can build it in this project.

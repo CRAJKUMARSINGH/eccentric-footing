@@ -14,16 +14,19 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
 _SRC = str(BASE / "src")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
+from tools.project_paths import project_root  # noqa: E402
 from struds.components import staircase  # noqa: E402
 
 from design_pdf import (View, Footer, build_doc, schedule_table,  # noqa: E402
                         H2, NOTE, GREY, mm, PageBreak, Paragraph, Spacer)
 
-PROJECT = BASE / "RAJAT VILLA"
+PROJECT = project_root()
 OUT = PROJECT / "STAIRCASE DESIGN"
 
 # A small catalogue of residential stair variants (the "bunch of designs").

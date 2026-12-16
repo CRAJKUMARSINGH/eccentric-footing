@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all release release-check
+.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all release release-check serve serve-debug nav
 
 help:  ## List targets
 	@python tools/help.py
@@ -35,6 +35,9 @@ test:  ## Test suite only
 test-packaged:  ## Packaged-layer test suite
 	python -m tools.verify --phase packaged-test
 
+nav:  ## Landing-page link contract
+	python -m pytest tests/test_nav_contract.py -q
+
 repo:  ## Repository invariants (gate_repo)
 	python -m tools.gate_repo
 
@@ -67,6 +70,12 @@ distclean-dry:  ## Show what distclean would remove
 
 distclean-all:  ## Remove build output and .venv
 	@python tools/clean.py --venv
+
+serve:  ## Run the app on 5000, reloader off
+	python app_server.py
+
+serve-debug:  ## Run with the reloader and the debugger
+	python app_server.py --debug --reload
 
 release:  ## Tag a release; needs VERSION and its notes file
 	python tools/release.py $(VERSION)

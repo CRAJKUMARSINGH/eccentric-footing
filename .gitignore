@@ -81,3 +81,6 @@ _*.txt
 
 # Windows NUL artifact (reserved name, breaks checkout)
 /nul
+
+# Agent/session scratch — never commit
+scratch/

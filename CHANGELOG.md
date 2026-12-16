@@ -36,7 +36,6 @@
   the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
   G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
   position).
-- `docs/notes/0.1.2.md` release notes.
 
 ## [0.1.1] - 2026-12-15
 

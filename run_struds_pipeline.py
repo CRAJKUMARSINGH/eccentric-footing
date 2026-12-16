@@ -30,14 +30,15 @@ import json
 import re
 import os, sys, time, shutil, ctypes, subprocess
 
-from rajat_project import FIXED_MODEL, ISSUE_HOLD, project_review
+from rajat_project import FIXED_MODEL, ISSUE_HOLD, hold_reason, project_review
+from tools.project_paths import project_root
 from tools.std_sections import (advanced, digest, discover, sections_in_std,
                                 shape as _shape, snapshot)
 
 
 # ---- paths ------------------------------------------------------------------
 BASE   = os.path.dirname(os.path.abspath(__file__))
-PROJ   = os.path.join(BASE, 'RAJAT VILLA')
+PROJ   = str(project_root())
 BLD    = os.path.join(PROJ, 'RAJAT.bld')
 STD    = os.path.join(PROJ, 'RAJAT.std')
 ESR    = os.path.join(PROJ, 'RAJAT.ESR')
@@ -1143,12 +1144,13 @@ def main(argv=None):
     if not phases:
         parser.error("no phases selected")
     held = []
-    if ISSUE_HOLD:
+    hold = ISSUE_HOLD or hold_reason()
+    if hold:
         held = [phase for phase in phases if phase in (4, 5)]
         if held:
             phases = [phase for phase in phases if phase not in (4, 5)]
             sep('HOLD ACTIVE')
-            log(f'ISSUE_HOLD is set: {ISSUE_HOLD}')
+            log(f'construction issue hold is set: {hold}')
             log(f'phases {held} BLOCKED by the construction hold')
             if not phases:
                 log('no runnable phase remains; nothing to do')
@@ -1156,7 +1158,7 @@ def main(argv=None):
 
     print(f"Selected phases: {phases}")
     print(f"Model: {BLD} ({size(BLD)} bytes)")
-    print(f"Construction issue hold: {'ACTIVE' if ISSUE_HOLD else 'released'}")
+    print(f"Construction issue hold: {'ACTIVE' if hold else 'released'}")
     for phase in held:
         print(f"  phase {phase}: BLOCKED by the hold")
     if not staad_export_has_geometry(STD):

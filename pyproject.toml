@@ -44,6 +44,7 @@ markers = [
     "slow: needs the full pipeline",
     "e2e: end-to-end through the console script",
     "desktop: needs a windowed Windows host with STRUDS installed",
+    "struds: drives the STRUDS desktop app; opt in with -m struds",
 ]
 
 [tool.struds]

@@ -1,0 +1,23 @@
+  OK  isolated.xlsx
+  OK  combined.xlsx
+  OK  eccentric.xlsx
+  OK  pile.xlsx
+  OK  raft.xlsx
+  OK  shearwall.xlsx
+  OK  column.xlsx
+  OK  wall.xlsx
+  OK  slab.xlsx
+  OK  drift.xlsx
+  OK  stiffness.xlsx
+  OK  torsion.xlsx
+  OK  deflection.xlsx
+  OK  etabsbeam.xlsx
+  OK  etabscol.xlsx
+  OK  windstatic.xlsx
+  OK  floordead.xlsx
+  OK  sunken.xlsx
+  OK  liftload.xlsx
+  OK  stairload.xlsx
+  OK  tankcap.xlsx
+
+21 built, 0 failed

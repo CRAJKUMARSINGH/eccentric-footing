@@ -1,11 +1,15 @@
 """Read-only RAJAT VILLA grid and issue checks."""
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parent / "RAJAT VILLA"
+from tools.project_paths import project_root
+
+PROJECT = project_root()
 FIXED_MODEL = PROJECT / "RAJAT_FIXED.std"
+BASIS = PROJECT / "project_basis.json"
 REFERENCE_GRID = {
     1: (0, 0), 2: (1, 0), 3: (2, 0),
     4: (0, 1), 5: (2, 1), 6: (0, 2), 7: (2, 2),
@@ -17,6 +21,28 @@ ISSUE_HOLD = False
 # lines, zero offset) and FG2/FG9 are interior concentric flat pads. Set this to
 # a non-empty string to re-impose the hold; that string is what the callers
 # (/generate/*, run_struds_pipeline.py) report while held.
+
+
+def hold_reason():
+    """Reason string while construction output is held, else None.
+
+    Precedence: STRUDS_ISSUE_HOLD env (empty string releases), then the
+    "issue_hold" key in project_basis.json, then the ISSUE_HOLD constant,
+    then released.
+    """
+    if "STRUDS_ISSUE_HOLD" in os.environ:
+        return os.environ["STRUDS_ISSUE_HOLD"] or None
+    try:
+        value = json.loads(BASIS.read_text(encoding="utf-8")).get("issue_hold")
+    except (OSError, ValueError):
+        value = None
+    if value in (None, False, ""):
+        return ISSUE_HOLD or None
+    return value if isinstance(value, str) else "held"
+
+
+def is_held():
+    return hold_reason() is not None
 
 
 def load_basis():
@@ -61,7 +87,16 @@ def read_supports(model):
     return {node: joints[node] for node in supported}
 
 
-def project_review(model=FIXED_MODEL):
+def _set_project(path):
+    """Rebind the project paths after ``--project`` is parsed."""
+    global PROJECT, BASIS, FIXED_MODEL
+    PROJECT = Path(path).expanduser().resolve()
+    BASIS = PROJECT / "project_basis.json"
+    FIXED_MODEL = PROJECT / "RAJAT_FIXED.std"
+
+
+def project_review(model=None):
+    model = Path(model) if model else FIXED_MODEL
     basis = load_basis()
     supports = read_supports(model)
     x0, _, z0 = supports[1]
@@ -92,16 +127,17 @@ def project_review(model=FIXED_MODEL):
             f"FG{i}" for i, depth in enumerate(basis["reference"]["pad_depths_mm"], 1)
             if depth > basis["founding_depth_mm"]
         ],
-        "issue_hold": ISSUE_HOLD,
+        "issue_hold": hold_reason() or ISSUE_HOLD,
     }
 
 
-def column_group_review(model=FIXED_MODEL):
+def column_group_review(model=None):
     """Screen base-column groups by plan reflection, section and reported loads."""
     from collections import defaultdict
 
     from parse_footings import DEFAULT_REPORT, parse_report
 
+    model = Path(model) if model else FIXED_MODEL
     project = project_review(model)
     reports = parse_report(DEFAULT_REPORT)
     width, length = project["grid_mm"]
@@ -152,9 +188,13 @@ def column_group_review(model=FIXED_MODEL):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--model", type=Path, default=FIXED_MODEL)
+    cli.add_argument("--project", type=Path,
+                     help="project data folder (default: STRUDS_PROJECT env or RAJAT VILLA)")
+    cli.add_argument("--model", type=Path, default=None)
     cli.add_argument("--column-groups", action="store_true", help="review base-column groups by symmetry and reported loads")
     args = cli.parse_args()
+    if args.project:
+        _set_project(args.project)
     try:
         review = column_group_review if args.column_groups else project_review
         print(json.dumps(review(args.model), indent=2))

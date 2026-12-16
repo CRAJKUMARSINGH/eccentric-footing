@@ -1,0 +1,161 @@
+=== GIT STATUS ===
+ D CODE-JUNCTION/E3.txt
+ D CODE-JUNCTION/Eccentric1.txt
+ D "CODE-JUNCTION/Func Eccentricity.txt"
+ D "CODE-JUNCTION/GENERATE SHEETS 28.txt"
+ D CODE-JUNCTION/Txt.txt
+ D CODE-JUNCTION/VEN15.txt
+ D CODE-JUNCTION/VEN17.txt
+ D CODE-JUNCTION/auto-struct-deploy-pack/5-WEEK-PLAN.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/BINDER-SPEC.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/COMPONENT-ADDITION.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/DEPLOY-NETLIFY.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/DUE-TASKS.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/MANIFEST.json
+ D CODE-JUNCTION/auto-struct-deploy-pack/README.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/STATEMENTS-GRAMMAR.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/STRUDS-INPUT-BRIDGE.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/TUTORIAL-16.md
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/design_pdf.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/lift_design.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/lift_drafting.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/make_pack.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/pyproject.toml
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/__init__.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/cli.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/__init__.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/eccentric_footing.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/is456.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/liftwell.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/shear_wall.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/staircase.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/components/two_column.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/db/__init__.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/db/models.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/grammar/__init__.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/ir.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/parser.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/staad_generators.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds/staad_openstaad.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/code/staircase_design.py
+ D CODE-JUNCTION/auto-struct-deploy-pack/lift/RAJAT_VILLA_LIFT.dxf
+ D CODE-JUNCTION/auto-struct-deploy-pack/lift/RAJAT_VILLA_LIFT_DESIGN.json
+ D CODE-JUNCTION/auto-struct-deploy-pack/lift/RAJAT_VILLA_LIFT_DRAWINGS.pdf
+ D CODE-JUNCTION/auto-struct-deploy-pack/lift/RAJAT_VILLA_LIFT_SCHEDULE.csv
+ D CODE-JUNCTION/auto-struct-deploy-pack/lift/RAJAT_VILLA_LIFT_SKETCH.html
+ D CODE-JUNCTION/auto-struct-deploy-pack/netlify.toml
+ D CODE-JUNCTION/auto-struct-deploy-pack/project/project_basis.json
+ D CODE-JUNCTION/auto-struct-deploy-pack/site/_headers
+ D CODE-JUNCTION/auto-struct-deploy-pack/staircase/STAIR-1_DESIGN.json
+ D CODE-JUNC
+=== UNPUSHED ===
+(none)
+=== KEY FILES ===
+  OK       5-WEEK-PLAN.md
+  OK       BINDER-SPEC.md
+  OK       STATEMENTS-GRAMMAR.md
+  OK       TUTORIAL-16.md
+  OK       DEPLOY-NETLIFY.md
+  OK       STRUDS-INPUT-BRIDGE.md
+  OK       COMPONENT-ADDITION.md
+  OK       DUE-TASKS.md
+  OK       netlify.toml
+  OK       site/_headers
+  OK       docs/tutorial_16_strap_analysis.md
+  OK       project_components.py
+  MISSING  excel_nodes.py
+  OK       src/struds/components/eccentric_footing.py
+  OK       src/struds/components/is456.py
+  OK       tests/test_components.py
+  OK       tests/test_project_components.py
+  OK       tests/test_statement_diagnostics.py
+  OK       tests/test_intake_endpoints.py
+  OK       structcalc_landing.html
+  OK       components.html
+  OK       STATE.md
+
+=== PYTEST ===
+e ahead of front_pad
+G114 PASS patch defaults to the column: ok
+G115 PASS beam patch is lighter than the column: ok
+G116 PASS strap front pad patch is the beam: ok
+G117 PASS patch offset lightens the outer strip: ok
+G118 PASS front patch spans to the free edge: ok
+G119 PASS rear patch spans the pad: ok
+G120 PASS shear above tc is carried by stirrups: sv 50.0 mm carries 269.7 kN
+G121 PASS stirrup spacing is practical at light shear: sv 225.0 mm
+
+120/121 not failed
+__________________ test_a_rejected_strap_records_its_reason ___________________
+tests\test_generator_strap.py:40: in test_a_rejected_strap_records_its_reason
+    assert row["governing"] == "front_pad"
+E   AssertionError: assert None == 'rear_uplift'
+_________________ test_result_is_never_smaller_than_the_start _________________
+tests\test_iterate.py:16: in test_result_is_never_smaller_than_the_start
+    out = ef.design(700.0, My_kNm=100.0, length_mm=1500, width_mm=1500,
+src\struds\components\eccentric_footing.py:834: in design
+    raise CodeViolation(
+E   struds.errors.CodeViolation: oneway_x_ok: oneway_x_ok at every cap (6000 mm plan, 750 mm depth — capped by founding depth): one-way shear x 0.538 > 0.461 N/mm2
+____________________________ test_plan_cap_raises _____________________________
+tests\test_iterate.py:45: in test_plan_cap_raises
+    with pytest.raises(CodeViolation, match="cap"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'cap'
+E     Actual message: 'bearing_ok: 200 iterations without convergence (ceiling 200; asked for 300), last bearing_ok: qmax 579.2 > SBC 263.5 kPa'
+__________________________ test_iteration_cap_raises __________________________
+tests\test_iterate.py:59: in test_iteration_cap_raises
+    with pytest.raises(CodeViolation, match="without convergence"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'without convergence'
+E     Actual message: 'bearing_ok: bearing_ok at every cap (6000 mm plan, 750 mm depth — capped by founding depth): qmax 3020.4 > SBC 263.5 kPa'
+____________ test_every_notes_file_is_linked_from_its_own_section _____________
+tests\test_notes.py:18: in test_every_notes_file_is_linked_from_its_own_section
+    rel = f"docs/notes/{p.name}"
+E   AssertionError: notes not linked under their release: ['0.1.2.md']
+E   assert not ['0.1.2.md']
+________________ test_revised_project_basis_and_reference_grid ________________
+tests\test_workflow.py:96: in test_revised_project_basis_and_reference_grid
+    assert (project["net_sbc_kpa"], project["founding_depth_mm"]) == (250, 1800)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert (250, 1800) == (250, 750)
+E     
+E     At index 1 diff: 1800 != 750
+E     Use -v to get more diff
+============================== warnings summary ===============================
+tests/test_footing_drafting.py: 222 warnings
+tests/test_footing_drafting_props.py: 7050 warnings
+tests/test_strap_check.py: 186 warnings
+tests/test_workflow.py: 1 warning
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\ezdxf\query.py:444: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    query_args = EntityQueryParser.parseString(query, parseAll=True)
+
+tests/test_footing_drafting.py: 222 warnings
+tests/test_footing_drafting_props.py: 7050 warnings
+tests/test_strap_check.py: 186 warnings
+tests/test_workflow.py: 1 warning
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\pyparsing\util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'
+    return fn(self, *args, **kwargs)
+
+tests/test_workflow.py::test_desktop_stops_after_failed_phase
+  C:\Users\Rajkumar\AppData\Roaming\Python\Python313\site-packages\pywinauto\__init__.py:80: UserWarning: Revert to STA COM threading mode
+    warnings.warn("Revert to STA COM threading mode", UserWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_contact_solver.py::TestEccentricFootingFieldDemands::test_dev_ok_in_checks
+FAILED tests/test_contact_solver.py::TestEccentricFootingFieldDemands::test_col_bearing_check_pass
+FAILED tests/test_explain.py::test_footing_passing_checks_render_as_ok - Stop...
+FAILED tests/test_gate_footing.py::test_all_gates_pass - assert 1 == 0
+FAILED tests/test_generator_strap.py::test_a_rejected_strap_records_its_reason
+FAILED tests/test_iterate.py::test_result_is_never_smaller_than_the_start - s...
+FAILED tests/test_iterate.py::test_plan_cap_raises - AssertionError: Regex pa...
+FAILED tests/test_iterate.py::test_iteration_cap_raises - AssertionError: Reg...
+FAILED tests/test_notes.py::test_every_notes_file_is_linked_from_its_own_section
+FAILED tests/test_workflow.py::test_revised_project_basis_and_reference_grid
+
+RETURNCODE: 1
+
+=== STAGED DELETIONS (CODE-JUNCTION files) ===
+  1 deleted files in working tree

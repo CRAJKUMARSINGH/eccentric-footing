@@ -9,11 +9,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = ROOT / "CHANGELOG.md"
 NOTES = ROOT / "docs" / "notes"
+LEDGER = ROOT / "docs" / "releases" / "INDEX.md"
 
-HEADING = re.compile(r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?$")
+HEADING = re.compile(
+    r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2})"
+    r"(?: — (?P<title>.+?))?)?\s*$")
+TITLE_HEADING = re.compile(
+    r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2} — .+$", re.M)
 BULLET = re.compile(r"^- ")
 CODE = re.compile(r"`([^`]+)`")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`", re.M)
+# Title-less headings are tolerated only for releases before 0.1.2.
+TITLED_FROM = (0, 1, 2)
 
 
 class NotesError(Exception):
@@ -114,8 +122,36 @@ def checks(text, entries, log=None, version=None, tagged=None):
     return problems
 
 
-def check(git=True, version=None):
-    text = CHANGELOG.read_text(encoding="utf-8")
+def ledger():
+    if not LEDGER.exists():
+        return []
+    return ROW.findall(LEDGER.read_text(encoding="utf-8"))
+
+
+def _tup(version):
+    return tuple(int(x) for x in version.split("."))
+
+
+def check_ledger(releases, text, problems):
+    rows = ledger()
+    numbers = [n for n, _, _ in rows]
+    slugs = [s for _, _, s in rows]
+    if len(numbers) != len(set(numbers)):
+        problems.append("ledger repeats a number")
+    if len(slugs) != len(set(slugs)):
+        problems.append("ledger repeats a slug")
+    known = set(numbers)
+    titled = set(TITLE_HEADING.findall(text))
+    for version in releases:
+        if _tup(version) < TITLED_FROM:
+            continue
+        if version not in known:
+            problems.append(f"{version} has no ledger row")
+        if version not in titled:
+            problems.append(f"{version} heading carries no title")
+
+
+def check_text(text, git=True, version=None):
     entries = parse(text)
     log = tagged = None
     if git:
@@ -123,10 +159,16 @@ def check(git=True, version=None):
         if found:
             log = commits_since(found[0])
         tagged = found
-    return checks(text, entries, log, version, tagged)
+    problems = checks(text, entries, log, version, tagged)
+    check_ledger(versions(entries), text, problems)
+    return problems
 
 
-def notes_body(path, version):
+def check(git=True, version=None):
+    return check_text(CHANGELOG.read_text(encoding="utf-8"), git=git, version=version)
+
+
+def notes_body(path, version, title=None):
     p = Path(path)
     if not p.exists():
         raise NotesError(f"{path} does not exist")
@@ -136,8 +178,15 @@ def notes_body(path, version):
     first = text.splitlines()[0]
     if not first.startswith("# "):
         raise NotesError(f"{path} must open with an H1")
-    if first != f"# struds {version}":
-        raise NotesError(f"{path} H1 must be '# struds {version}', got {first!r}")
+    prefix = f"# struds {version}"
+    if not first.startswith(prefix):
+        raise NotesError(f"{path} H1 must start with '# struds {version}', got {first!r}")
+    rest = first[len(prefix):]
+    if rest and not rest.startswith(" — "):
+        raise NotesError(f"{path} H1 must be '# struds {version}' or "
+                         f"'# struds {version} — <title>', got {first!r}")
+    if title and title not in first:
+        raise NotesError(f"{path} first line must carry the title {title!r}")
     return text
 
 

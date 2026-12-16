@@ -40,7 +40,7 @@ for _p in (str(_HERE), str(_HERE / "src")):
 import csv
 import math, os
 
-from rajat_project import ISSUE_HOLD, load_basis
+from rajat_project import ISSUE_HOLD, hold_reason, load_basis
 
 from struds.components import strap
 from struds.errors import CodeViolation, GeometryError, InputError
@@ -1642,6 +1642,7 @@ def _generate_reports():
 
 
 if __name__ == "__main__":
-    if ISSUE_HOLD:
-        raise SystemExit(ISSUE_HOLD)
+    reason = ISSUE_HOLD or hold_reason()
+    if reason:
+        raise SystemExit(reason)
     _generate_reports()

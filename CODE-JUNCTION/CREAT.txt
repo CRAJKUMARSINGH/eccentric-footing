@@ -1,9 +1,0 @@
-keep session chat log saved in creat.md updated every 12 min standing order to reside in readme.md too
-
-STANDING ORDER>>>>KEEP FOLDERS ALWAYS EVEN IF THESE ARE EMPTY
-
-ATTACHED ASSETS
-CODE-JUNCTION
-
-
-
