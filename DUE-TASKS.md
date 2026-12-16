@@ -33,7 +33,9 @@ and the ≥70 % fit rule are enforced centrally in `design_pdf.py`.
 items actionable immediately.
 **Deliverable.** `5-WEEK-PLAN.md`.
 **Runs.** Here. **Acceptance.** Week 1 items each have a named owner and
-evidence. **Status.** [x] drafted · [ ] Week 1 native export reproduced.
+evidence. **Status.** [x] drafted · [ ] Week 1 native export reproduced
+(blocked on STRUDS being available on this machine; the DXF audit and
+ground-floor repetition items from Week 1 are both done — see D-07).
 
 ### D-04 — Tutorial 16 rerun (STRUDS, RAJAT data)
 **Goal.** Rerun STRUDS with the eccentric footing **inside** the plot limit and
@@ -41,7 +43,11 @@ record which straps the repo draws.
 **Deliverable.** `TUTORIAL-16.md` (procedure) → result in
 `docs/tutorial_16_strap_analysis.md`.
 **Runs.** **Your machine** (needs STRUDS + RAJAT data). **Acceptance.** The
-record table is filled and cross-checked. **Status.** [ ] pending rerun.
+record table is filled and cross-checked. **Status.** [x] strap analysis record
+complete (`docs/tutorial_16_strap_analysis.md` — 10 straps, all checks pass,
+anchorage hook requirement documented; spec task 7.3 closed 2026-12-14).
+Procedure doc (`TUTORIAL-16.md`) in place. The STRUDS native-export step (record
+the installed version + views) still runs on your machine.
 
 ### D-05 — Structured statement grammar + correction loop
 **Goal.** A structured statement grammar and a correction loop so statemental
@@ -123,5 +129,19 @@ an infeasible pad raises the strap banner with the pad pre-filled.
   validation results and connection errors.
 
 - [ ] Push commit `868e127` (components) — and later commits — to `origin/master`.
+  Current HEAD is `ee78320` on `main`; repo already synced to `origin/main`.
 - [ ] Port the eccentric-footing engine to TypeScript **only if** the target site
   is JS-side; the Python engine is the reference.
+
+## Code defects (open from STATE.md review)
+
+- [ ] **W1** `eccentric_footing.design()` still takes bare floats; `Qty` boundary
+  not wired to the IR (non-blocking — all tests pass; the CLI already coerces
+  kwarg strings to floats).
+- [x] **W4** `bearing_pressure` `resultant_at_or_beyond_edge` path: `qmax=0.0`
+  is now explicit in the error return — `KeyError` fixed.
+- [x] **docstring** `min_steel_slab` now cites IS 456 Cl 26.5.2.1(b) correctly
+  (was citing the shear clause; fixed 2026-12-16).
+- [ ] **OPEN** tree question — `src/struds/` and
+  `struds-design-automation/src/struds/` both live; mark canonical.
+  Decision pending; do not merge until confirmed.

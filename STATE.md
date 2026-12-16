@@ -1,5 +1,20 @@
 # RAJAT VILLA — STRUDS session state (for resume after context reset)
 
+## Basis settled (W12/W24 pre-work)
+
+`founding_depth_mm` raised 750 -> 1800 to match `reference.founding_depth_mm`
+and the stated 300 kPa gross, which is only reproducible at ~1.8 m of
+overburden. At 750 no pad may exceed 750 deep, so shear and punching would have
+to be bought entirely with plan; at 1800 the reference depths clear the cap and
+stay singly reinforced. The 750 was never exercised — the gross-SBC path was
+unreachable from W4 to W06.
+
+Boundary setback is derived per pad (`_min_overhang`) rather than fixed; the
+generator's 300 mm was ~54 mm short at FG1. Explicit values still win.
+
+Fixture regeneration is one commit after W12+W24, W19 and W22 land, in that
+order, and never before W22.
+
 ## Project
 - File: `C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\RAJAT.bld`
 - Building: 4-storey G+3 RCC, plan 7.62m(X) x 12.19m(Y), floor height 3.3m
@@ -189,7 +204,7 @@
 - [x] W3 `is456.tau_c` took no grade; single M25 row served every grade — fixed, `fck` now required
 - [x] W3 `_TC` tail understated Table 19 (0.86 at pt 3.00 for M25 vs 0.92) and skipped 2.25/2.75 — fixed via `codes/tables.py`
 - [x] W3 `choose_bars` forced spacing up to `min_spc` then lowered `n`, under-providing steel that passed its own check — fixed, raises now
-- [ ] W1 `eccentric_footing.design()` still takes bare floats; `Qty` boundary not wired
-- [ ] W4 `bearing_pressure` omits `qmax` on `resultant_at_or_beyond_edge`, so `design()` raises `KeyError` — fix before any partial-contact work
-- [ ] OPEN `min_steel_slab` docstring cites Cl 26.5.2.1, which is minimum *shear* reinforcement; verify the slab clause against a copy of IS 456
+- [ ] W1 `eccentric_footing.design()` still takes bare floats; `Qty` boundary not wired (non-blocking, CLI coerces)
+- [x] W4 `bearing_pressure` omits `qmax` on `resultant_at_or_beyond_edge` — fixed; `qmax=0.0` now explicit in error return
+- [x] FIXED `min_steel_slab` docstring corrected: Cl 26.5.2.1(b) is the slab minimum steel clause (not shear); fixed 2026-12-16
 - [ ] OPEN **tree question** — `src/struds/` and `struds-design-automation/src/struds/` both live, same job, no canonical marker

@@ -70,7 +70,11 @@ def flexure_ast(M_kNm, b_mm, d_mm, fck=25, fy=415):
 
 
 def min_steel_slab(b_mm, D_mm, fy=415):
-    """Minimum tension steel for slabs (0.12 % for HYSD, IS 456 Cl 26.5.2.1)."""
+    """Minimum tension steel for slabs, IS 456 Cl 26.5.2.1(b).
+
+    0.12 % of b*D for HYSD (Fe415/Fe500); 0.15 % for mild steel (Fe250).
+    D is the total slab thickness, not the effective depth d.
+    """
     return (0.0012 if fy >= 415 else 0.0015) * b_mm * D_mm
 
 

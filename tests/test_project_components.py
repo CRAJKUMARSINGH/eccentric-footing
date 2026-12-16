@@ -9,6 +9,7 @@ def test_draft_components_persist_and_export(monkeypatch, tmp_path):
     client = app_server.app.test_client()
     pad = {"kind": "eccentric_footing", "mark": "F1", "inputs": {
         "P_kN": 900, "My_kNm": 600, "iterate": False, "position": "edge_x",
+        "net_sbc_kpa": 250.0,
     }}
     response = client.post("/project/components", json=pad)
     assert response.status_code == 201, response.json

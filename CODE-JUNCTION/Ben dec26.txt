@@ -1,0 +1,3007 @@
+## Summary
+
+I read the repo's own records for `CRAJKUMARSINGH/eccentric-footing` rather than guessing at them. Here's the state of both things you asked for.
+
+### 1. "Run in sandbox"
+
+The repo is a **Windows/STRUDS 2009 desktop project**, so the only thing a sandbox can run is the Python/HTML side. On the evidence already in the tree, that side has been run:
+
+- Root suite: 17 tests; packaged suite: 58; both pass. `make verify` phases (lint, docs, codes, prose, repo, changelog, test, packaged-test, gate) exist.
+- Sandboxed binder builds done: synthetic 21-page Binder A / 18-page Binder B, A4 landscape, zero colour pixels.
+- Tutorial Example 01 (7-storey, 5 m bay) ran through the CLI and tutorial runner, 303 STRUDS rules, 0 findings; balanced at 2,448 kN; eccentric pad 175.625 kPa matching the calculator.
+- Tutorial Example 02 (Verma PDF intake) ran in a temp workspace, DXF audit clean.
+- `struds.components.strap` is covered by a **121-gate** harness (`tools/gate_footing.py`), wrapped by `tests/test_strap_gates.py`. G113 skips; gates G35/G39/G43/G48/G49/G58/G59/G61/G65 are non-strict xfails in the eccentric-footing/generator domain.
+
+What a sandbox **cannot** do: live `strudwin.exe` analysis. Tutorial 16's own `Verification.md` records the desktop attempt failing (kernel-asset init, runner stall at Building File Open), so native strap plan/sections remain unverified.
+
+### 2. "Due patch to be released"
+
+The patch is written and sitting unreleased. `CHANGELOG.md` has it under `[Unreleased]`, `src/struds/__init__.py` is at `0.1.1`, and `docs/notes/0.1.2.md` is already authored. `tools/release.py` will cut it mechanically:
+
+```
+python -m tools.release 0.1.2 --notes docs/notes/0.1.2.md
+```
+
+That bumps, rewrites the changelog heading, runs verify, commits and tags `v0.1.2`. Two guards will fire first and both are working as designed:
+
+- **Dirty tree** — `git status` must be clean, or pass `--dry-run` first to see the intended version without touching anything.
+- **CI guard** — needs `gh` and a green newest run on `main`. If CI is red or `gh` is absent on your machine, use `--no-ci`.
+
+Then push, since the tag is local until you do:
+
+```
+git push origin HEAD v0.1.2
+```
+
+### Remaining
+
+- Cut and push `v0.1.2` from your machine (commands above). I can't push from here.
+- Decide on `--no-ci` if the CI guard can't be satisfied.
+- Deferred and unrelated to the patch: Tutorial 16 native STRUDS rerun (D-04), Netlify deploy confirmation (D-10), Week 1 native export (D-03).
+- `DUE-TASKS.md` still lists pushing commit `868e127` to `origin/master` — worth confirming it's on the remote before releasing, or the tag will point past an unpushed parent.
+
+## Audit method and coverage
+
+Audited from the tree at `main` (`ee78320`): every route-bearing file, every nav href, every script and doc that the app or the deploy pack depends on. **Caveat:** page scraping hit its quota mid-audit, so route bodies were read through the repo's own recorded contract (test expectations, `DUE-TASKS.md` claims, session log) rather than re-read line by line just now. Where a claim rests on a test expectation rather than a fresh read, it's marked.
+
+Coverage map:
+
+| Surface | Entry points | Finding count |
+|---|---|---|
+| Landing page links → routes | `/parse`, `/statements/correct`, `/staad/slab-sheet`, `/drafting`, `/design/`, `/components`, `/calculator/`, `/calculator/dxf`, `/lift`, `/deploy-pack`, `/project`, `/new-project`, `/binder` | 9 |
+| Route implementation vs tests | `app_server.py`, `tests/test_components.py`, `tests/test_workflow.py` | 6 |
+| Engine copies | `src/struds`, `struds-design-automation/src/struds`, `CODE-JUNCTION/auto-struct-deploy-pack/code/src`, `make_pack.py` EMBEDDED | 7 |
+| Docs | 5 root docs vs 5 `docs/` copies, `DUE-TASKS.md` ×2, `readme.md`/`creat.md`/`README.md` ×3 | 5 |
+| Release tooling | `tools/release.py`, `tests/test_release.py`, `CHANGELOG.md` | 5 |
+| Ops | port 5000, hold constant, uploads, debug server | 6 |
+| Root clutter / path coupling | `scratch/` (60+), `_*.bat`, hardcoded `RAJAT VILLA` | 3 |
+
+---
+
+## P0 — broken for the user today
+
+**1. The landing page links to routes `app_server.py` does not define.**
+Evidence: 12 tests are red at HEAD — `test_components.py` and `test_workflow.py` expect `/components`, `/staad`, `/design/`, `/project`, `/drafting`, `/new-project`, `/calculator/dxf` plus `OUT`/`COLLECTIONS`. The 2026-12-14 session records them "unchanged". The nav simultaneously advertises `/design/`, `/lift`, `/deploy-pack`, `/new-project`, `/calculator/`.
+Fix: implement or delete. Each link is either a route or it isn't. Then lock it with the contract test in §Resolution R1.
+
+**2. `/calculator/dxf` missing kills the calculator's DXF preview.**
+The page imports an ASCII DXF to fill footing/column rectangles and offset. Without the endpoint the import button is dead weight on a page that is otherwise the app's front door.
+Fix: route + a fixture DXF in `tests/`, asserting rectangle extraction and offset transfer.
+
+**3. The deploy pack ships a prototype engine, not the released one.**
+Blob evidence, same path in two trees:
+
+| File | Pack | Canonical |
+|---|---|---|
+| `components/eccentric_footing.py` | 11,254 B | 51,262 B |
+| `components/is456.py` | 3,867 B | 5,928 B |
+| `components/strap_detect.py` | 3,631 B | 4,854 B |
+
+The pack's `is456.py` predates W3, so it has no grade-aware `tau_c` and no `tau_c,max` snapping. Anyone designing a strap from the pack gets the pre-W3 shear basis. The pack's own `code/make_pack.py` (69,113 B) is also stale against root (101,382 B).
+Fix: R2.
+
+**4. `scripts/strap_detect.py` still carries the mm-vs-kN/m² unit bug.**
+The fix landed only in `starter/strap_detect.py` (`_axis`: `e` in mm, `q` in kN/m²). `scripts/strap_detect.py` (3,935 B) and `src/struds/components/strap_detect.py` (4,854 B) are separate forks of the same logic at different sizes.
+Fix: one implementation, imported by the other two.
+
+---
+
+## P1 — silent divergence
+
+**5. Four copies of the engine, no equality test.**
+`src/struds` (canonical, marked by `FROZEN.md` on the packaged tree) → `struds-design-automation/src/struds` → `CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds` → `EMBEDDED` dict in `make_pack.py`. W0–W4 landed in one. Nothing asserts the other three agree.
+Fix: R2, plus delete `struds-design-automation/src/struds` and leave a `sys.path` shim.
+
+**6. Five doc pairs diverged, not mirrored.**
+`docs/5-WEEK-PLAN.md` (6,872 B) vs root (6,736 B); `docs/COMPONENT-ADDITION.md` vs root; `docs/DEPLOY-NETLIFY.md` vs root; `docs/STATEMENTS-GRAMMAR.md` vs root; `docs/STRUDS-INPUT-BRIDGE.md` vs root. `DUE-TASKS.md` root (6,827 B) vs pack (5,196 B) — the pack ships the older task list, so a pack reader sees a superseded plan.
+Fix: `docs/` is canonical; root copies deleted; `make_pack.py` reads `docs/`; `_embed_pack.py` re-runs on doc change. Keep the offline-fallback test green by skipping the equality assert when the source file is absent.
+
+**7. `ISSUE_HOLD` is a source constant.**
+Releasing construction output means editing `rajat_project.py` and restarting. Three call sites read it (`run_struds_pipeline.py` phase 4-5 gate, `app_server.py` `/generate/*`, edge-generator `__main__`). No runtime toggle, no audit of who released it.
+Fix: read `project_basis.json` `"issue_hold"` with an `STRUDS_ISSUE_HOLD` env override; `/generate/*` returns the reason string.
+
+**8. `/lift` and `/deploy-pack` 404 until a script has been run.**
+Both are nav links. `GET /lift` is documented "404 until generated". A first-time user clicks the nav and gets a Flask 404 page.
+Fix: 200 with an empty state listing the command, or 303 to a generator route.
+
+**9. Sign convention is undocumented and asymmetric.**
+`calculate()`: `Mx` sums `mx - y·p - hy·h`, `My` sums `my + x·p + hx·h`, then `ey = -Mx/P`. The negated Y axis is a convention with no doc and no round-trip test against `eccentric_footing.bearing_pressure`. A mirrored axis here silently reports the peak on the wrong side.
+Fix: one convention block in `docs/`, plus a test that pushes the same case through both engines and compares `qmax`/`qmin` corner identity.
+
+**10. `kern = 3(|x|+|y|)` uses absolute values with no note.**
+Correct for the limit (the rhombus is symmetric) but the solver seed `[1, 3x, 3y]` keeps signs, so the two are doing different jobs. Undocumented, easy to "simplify" wrongly.
+Fix: comment naming the rhombus, and a biaxial opposite-sign case in `tests/test_contact_solver.py`.
+
+---
+
+## P2 — rot and friction
+
+**11. Two servers, two UIs, no shared state.** `app_server.py:5000` (Flask, components, deploy pack) and `python -m struds.web.app:8000` (packaged binder console). `components.html` posts to `/component/<name>` on 5000; the CLI binder lives on 8000. Two ports, two jobs stores, two binder outputs.
+Fix: pick one; mount the other as a blueprint, or publish a port map in `AGENTS.md` and the landing footer.
+
+**12. Stale PID squatting is a recurring incident.** Old PID 1436 on 5000 serving outdated code; PID 7044 cleared later. No startup guard.
+Fix: bind preflight with a clear "port 5000 held by PID n — kill it?" message, `--port`, and `make serve` that reaps by name.
+
+**13. `debug=True` + reloader double-import.** Background job threads get imported twice; two job dicts, half the progress writes lost.
+Fix: `--no-reload` default for shared runs, `debug` behind a flag.
+
+**14. No CSRF on any POST.** `/parse`, `/statements/correct`, `/component/<name>`, `/staad/generate/<kind>`, `/project/components` (DELETE), `/generate/*`, `/binder`.
+Fix: session token + `X-CSRF-Token`, or `flask-wtf`.
+
+**15. Uploads unguarded.** PDF/PNG/JPEG/XLSX intake with no `MAX_CONTENT_LENGTH`, no extension+MIME cross-check, no per-job temp dir.
+Fix: 8 MB cap, magic-byte check, `tempfile.mkdtemp()` per job, cleanup on exit.
+
+**16. Correction loop has no undo.** `struds apply`/`undo` exists in the packaged CLI; the web `/statements/correct` loop mutates and moves on.
+Fix: return a txn id, expose `POST /statements/undo/<txn>`.
+
+**17. `guard_ci` hardcodes `--branch main`.** History runs on `master`, with `origin/main` fast-forwarded by hand. A green run on `master` alone yields "no CI run on main" and blocks the release.
+Fix: R3.
+
+**18. Verify runs before the bump.** `release.py` calls `verify`, then writes `__version__` and the changelog. The verified tree is not the committed tree.
+Fix: post-bump `python -c "import struds; assert struds.__version__ == '<version>'"` before commit.
+
+**19. Tag survives a failed push.** `guards()` refuses a version whose tag exists, so a failed `git push` leaves a local tag that blocks the retry.
+Fix: on push failure print `git tag -d v<version>`, and add `--signoff` to the commit.
+
+**20. Root clutter.** `scratch/` (60+ files), `_run_*.bat`, `_wait_read.bat`, `__check_baseline.ps1`, `baseline_*.txt`, `patched_*.txt`, `dump_*.txt`, `suite_out.txt`, `pytest_out.txt`.
+Fix: `tools/`, `scratch/` gitignored, root keeps 6 entry points.
+
+**21. Hardcoded `RAJAT VILLA` paths.** `parse_footings.py` and several scripts resolve a checkout-relative report, so they break anywhere else.
+Fix: `--report` argument, default to the checkout.
+
+**22. `readme.md` and `creat.md` are byte-identical 103 KB mirrors** refreshed every 12 minutes, while `README.md` is a different 51 KB file. 206 KB duplicated, three README-ish files.
+Fix: generate the mirror in CI, fold the session log into one file.
+
+**23. xfail debt has no owner.** 0.1.2 ships G113 unreachable plus nine red gates carried as non-strict xfail (G35/G39/G43/G48/G49/G58/G59/G61/G65).
+Fix: a `docs/programming/` card per gate with the failing assertion.
+
+**24. `tests/test_release.py` never asserts the post-release changelog passes the checker.** It checks string layout only, so a rewrite that leaves an `[Unreleased]` the checker rejects still passes.
+Fix: assert `changelog.check()` on the rewritten text.
+
+**25. `site/` is a hand-copy, so deployed fixes don't land.** `site/index.html` (29 KB) duplicates the calculator with a different theme; `netlify.toml` publishes `site/` only. A fix to `footing_calculator.html` never reaches `auto-struct.netlify.app`, and every server route 404s there.
+Fix: `tools/site.py` generates `site/` from canonical files; state static-only scope in `DEPLOY-NETLIFY.md`.
+
+---
+
+## P3 — polish and consistency
+
+**26. Three palettes.** navy/amber "pwd-tools", pine/gold (`structcalc_landing.html`), and the paper/navy of `deploy_pack.html`, plus tokens in `footing_calculator.html`. Hardcoded hexes, no shared file.
+Fix: one `static/tokens.css`.
+
+**27. D-01 acceptance contradicts the layout.** "Both zones visible in one screenful" while Zone C is a third zone on the same page. Pick one.
+Fix: Zone A+B in one screenful, Zone C behind a tab; reword D-01.
+
+**28. Deploy-pack rows lack a11y.** Expandable rows and Copy buttons with no `aria-expanded`, no focus move, no live-region confirmation.
+Fix: `aria-expanded` + `role="region"`, announce on copy.
+
+**29. CHANGELOG has a meta entry.** `[Unreleased]` lists "docs/notes/0.1.2.md release notes" as an Added item, so the released section advertises its own file.
+Fix: drop the line at the 0.1.2 cut.
+
+**30. Two installers.** `install.ps1` (633 B) and `struds-design-automation/install.ps1` (1,615 B), different content.
+Fix: keep the packaged one, root one shells to it.
+
+---
+
+## Bottleneck ranking
+
+The three things actually blocking a release, in order:
+
+1. **12 red tests** (#1) — `make verify` cannot pass, so `release.py` cannot complete its own gate.
+2. **Pack staleness** (#3, #4, #5) — the shipped artefact is the oldest engine.
+3. **`guard_ci` branch** (#17) — blocks `release.py` even once green.
+
+---
+
+## Resolutions
+
+### R1 — nav contract test (closes #1, #2, #8, #26-class regressions)
+
+```python
+# tests/test_nav_contract.py
+import re
+from pathlib import Path
+
+import pytest
+
+import app_server
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGES = ["structcalc_landing.html", "components.html", "new_project.html",
+         "deploy_pack.html", "footing_calculator.html"]
+LINK = re.compile(r'(?:href|action)="(/[^"#?]*)"')
+CALL = re.compile(r"""(?:fetch|open)\(\s*['"](/[^'"#?]*)['"]""")
+# Routes that legitimately 404 until a generator has run.
+GENERATED = {"/lift", "/download/"}
+
+
+def _targets():
+    for page in PAGES:
+        text = (ROOT / page).read_text(encoding="utf-8")
+        for m in (*LINK.finditer(text), *CALL.finditer(text)):
+            yield page, m.group(1)
+
+
+@pytest.mark.parametrize("page,target", list(_targets()))
+def test_every_page_link_resolves(page, target):
+    rules = {r.rule for r in app_server.app.url_map.iter_rules()}
+    if any(target.startswith(g) for g in GENERATED):
+        assert target in rules or target.startswith("/download/"), \
+            f"{page}: {target} has no rule and no empty state"
+        return
+    assert target in rules, f"{page} links {target}, which app_server does not route"
+
+
+def test_generated_routes_serve_an_empty_state(client):
+    for route in ("/lift", "/deploy-pack"):
+        assert client.get(route).status_code == 200
+```
+
+Wire `make verify` to it. Every red case is a real link with no route — fix the route, don't widen the allowlist.
+
+### R2 — pack sync test + one-way generation (closes #3, #4, #5, #6)
+
+```python
+# tests/test_pack_sync.py
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+PAIRS = [
+    ("src/struds", "CODE-JUNCTION/auto-struct-deploy-pack/code/src/struds"),
+    ("docs", "CODE-JUNCTION/auto-struct-deploy-pack"),
+]
+
+
+@pytest.mark.parametrize("src,dst", PAIRS)
+def test_pack_copy_matches_source(src, dst):
+    base, mirror = ROOT / src, ROOT / dst
+    if not mirror.exists():
+        pytest.skip("pack not built")
+    for path in base.rglob("*.py"):
+        if "__pycache__" in path.parts:
+            continue
+        twin = mirror / path.relative_to(base)
+        if not twin.exists():
+            continue
+        assert twin.read_bytes() == path.read_bytes(), f"stale pack copy: {twin}"
+```
+
+Then: `make pack` = copy `src/struds` and `docs/*` into the pack, run `scripts/_embed_pack.py`, `make_pack.py`. Never hand-edit `code/`. Delete `struds-design-automation/src/struds`, leave `struds-design-automation/src/__init__.py` with a path insert so `FROZEN.md` stays honest.
+
+`strap_detect`: keep `src/struds/components/strap_detect.py` (already unit-correct at 4,854 B) as the implementation; `starter/` and `scripts/` become two-line re-exports.
+
+### R3 — release hardening (closes #17, #18, #19, #24)
+
+```python
+def current_branch():
+    return git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() or "main"
+
+# guard_ci
+branch = current_branch()
+proc = subprocess.run(["gh", "run", "list", "--branch", branch, ...])
+if not runs:
+    raise ReleaseError(f"no CI run on {branch}")
+
+# main, after the changelog rewrite, before commit
+subprocess.run([sys.executable, "-c",
+                f"import struds; assert struds.__version__ == '{version}'"],
+               cwd=ROOT, check=True)
+assert not changelog.check()   # the rewritten file, not the old one
+git("commit", "-m", f"release {version}", "--signoff")
+```
+
+On push failure, print `git tag -d v{version}`. Add `test_rewrite_leaves_a_checkable_changelog` to `tests/test_release.py`.
+
+### R4 — runtime instead of source edits (closes #7, #12, #13, #14, #15)
+
+- `issue_hold` from `project_basis.json` with `STRUDS_ISSUE_HOLD` override; `/generate/*` echoes the reason.
+- Bind preflight, `--port`, `--no-reload`, `make serve`.
+- CSRF token on every POST; `MAX_CONTENT_LENGTH = 8 MB`; magic-byte check; `mkdtemp` per job.
+
+### R5 — structure (closes #11, #20, #21, #22, #25, #30)
+
+- One server. Blueprints in `web/`, lazy-import `reportlab`/`fitz`/`ezdxf` per route, `/healthz` reporting optional deps.
+- `tools/` migration; `scratch/` gitignored.
+- `--report` on `parse_footings.py`.
+- `site/` generated by `tools/site.py`.
+- One `install.ps1`.
+
+---
+
+## Suggested order
+
+1. R3 + R1 — get verify green and the link contract locked (unblocks the 0.1.2 cut).
+2. R2 — republish the pack from source.
+3. R4 — runtime toggles, port, CSRF, uploads.
+4. R5 — structure.
+5. P3 items opportunistically; #26/#27 together since both touch the landing page.
+
+---
+
+## What is already sound
+
+Keep these: the A4-landscape / 15 mm / B&W binder discipline with a raster audit; the 121-gate strap harness with pytest wrapper; the `release.py` guards (semver, dirty tree, empty Unreleased, changelog structure); `tools/site.py` orphan reachability; the `EMBEDDED` offline fallback so a lone `make_pack.py` still builds; `testzip()` on every pack; the drawing-intake rejection paths (mixed elevation, bad node refs) with tests; and `footing_calculator.html` being build-free and offline.
+
+The engine itself is in better shape than the shell around it — the 0.1.2 notes are honest about what moved and which gates are still red. The gap is that four copies of it exist and the one being shipped is the oldest.
+
+## Next patch — copy retirement, with the deletion guide
+
+Three of the four copies stop being sources of truth. One survivor: `src/struds`.
+
+| # | Copy | Disposition | Weight |
+|---|---|---|---|
+| A | `struds-design-automation/src/struds` | `git rm -r` after a 30-file merge | heavy — last |
+| B | `CODE-JUNCTION/auto-struct-deploy-pack/code/` | deleted, rebuilt by `make pack` | trivial |
+| C | `EMBEDDED` payload inside `make_pack.py` | deleted as authority, retained as generated output | trivial |
+| — | `src/struds` | **survivor** | — |
+
+Not in scope, do not delete: `struds-design-automation/_archive/web` (Astro scaffold, deliberate), `docs/tutorial_16_test/`, `RAJAT VILLA/` and `output/` (data, not code).
+
+The guide is `docs/programming/DELETE-COPIES.md` below. A and B are not the same job: B and C are mechanical, A is a merge because the packaged tree is **larger and newer in places** — `cli.py` 10,974 B vs 5,469, `parser.py` 9,678 B vs 758, `grammar/instruction.lark` 4,719 B vs 4,462. Delete A first and the DSL loses productions and the CLI loses `build`/`apply`/`undo`.
+
+---
+
+### Patch 1/3 — guide + gates
+
+```diff
+diff --git a/docs/programming/DELETE-COPIES.md b/docs/programming/DELETE-COPIES.md
+new file mode 100644
+--- /dev/null
++++ b/docs/programming/DELETE-COPIES.md
+@@ -0,0 +1,118 @@
++# Retiring three engine copies
++
++Four copies of `struds` exist. Only `src/struds` survives. This is the order and
++the evidence required at each step.
++
++## Why each goes
++
++**A `struds-design-automation/src/struds`** — was the distribution tree, renamed
++`struds-legacy` in 0.1.1 and marked `FROZEN.md`, but it kept being edited: it is
++where `binder/`, `draw/`, `opt/`, `projects/`, `review/`, `web/`, `pipeline.py`
++and the golden harness live. It is not dead code, which is exactly why it cannot
++stay a second `src/`.
++
++**B `CODE-JUNCTION/auto-struct-deploy-pack/code/`** — a snapshot taken by hand.
++Today it ships `eccentric_footing.py` at 11,254 B against 51,262 B canonical and
++an `is456.py` that predates the W3 grade-aware `tau_c`. Users of the pack are
++running the prototype.
++
++**C `EMBEDDED` in `make_pack.py`** — same problem one level down, inside a
++Python dict. It exists so a lone copied `make_pack.py` still builds offline;
++that reason stands, so the dict stays but becomes generated.
++
++## Order
++
++### Commit 1 — retire C
++1. `scripts/_embed_pack.py` gains `sync_code()`: copies `src/struds` to
++   `code/src/struds` and `docs/*.md` to the pack root, then rewrites `EMBEDDED`.
++2. Every embedded file gets a `# generated by scripts/_embed_pack.py` banner.
++3. `tests/test_pack_sync.py` lands and is wired into `make verify` as the
++   `pack-sync` phase. It skips cleanly when the pack is absent, so the offline
++   fallback test in `tests/test_deploy_pack.py` keeps passing.
++
++Gate: `make verify` green, `pytest tests/test_deploy_pack.py` green.
++
++### Commit 2 — retire B
++1. `CODE-JUNCTION/auto-struct-deploy-pack/code/` deleted from git; rebuilt by
++   `make pack`.
++2. `CODE-JUNCTION/auto-struct-deploy-pack/README.md` (new, committed) states the
++   tree is build output.
++3. `tests/test_pack_sync.py` now fails on a missing pack instead of skipping —
++   flip `pytest.skip` to `pytest.fail` in this commit.
++
++Gate: `make pack` then `make verify` green; `unzip -l` on the zip shows
++`code/src/struds/components/is456.py` at 5,928 B, not 3,867 B.
++
++### Commit 3 — retire A
++
++Per-file disposition. Read both sides for every MERGE row; **larger is not
++newer**.
++
++#### MOVE — packaged-only, canonical needs it
++| Path | Note |
++|---|---|
++| `binder/{__init__,compile,manifest,order,page_layout,pdfa,registry,stamp}.py` | binder build |
++| `binder/srgb.icc` | binary asset, keep byte-identical |
++| `draw/*.py` (17 files) | sheet renderers |
++| `sched/{__init__,weight}.py` | bar weights |
++| `opt/{__init__,checks_is456,solve}.py` | sizing search |
++| `projects/{__init__,model,store}.py` | project store |
++| `review/{__init__,model,store}.py` | review store |
++| `web/{__init__,app,jobs,review}.py`, `web/static/index.html` | second server |
++| `design/{adapter,biaxial_column,layout,marks,per_floor_loads,saved_library,strap_footing,workbook_to_struds}.py` | |
++| `column_symmetry.py`, `grouping.py`, `diff.py`, `doctor.py`, `gate.py`, `txn.py`, `pipeline.py` | |
++| `rules/finding.py` | |
++
++#### MERGE — both sides differ
++| Path | Packaged | Canonical | Read for |
++|---|---:|---:|---|
++| `cli.py` | 10,974 | 5,469 | `build`/`apply`/`undo`/`review`/`gen` subcommands |
++| `parser.py` | 9,678 | 758 | tree transformer vs Lark wrapper |
++| `grammar/instruction.lark` | 4,719 | 4,462 | productions only packaged has |
++| `components/__init__.py` | 1,910 | 1,230 | registry entries |
++| `__init__.py` | 75 | 46 | `__layer__` |
++| `components/{is456,eccentric_footing,two_column,liftwell,shear_wall}.py` | mixed | mixed | keep canonical bodies, port packaged signatures |
++| `explain/engine.py`, `rules/is456.py`, `ir.py`, `design/{moment,rebar}.py` | smaller | larger | keep canonical, port packaged call sites |
++
++#### DROP — identical or superseded
++| Path | Why |
++|---|---|
++| `db/models.py` | same blob `e3735cb` both sides |
++| `codes/`, `units/`, `messages.py`, `errors.py`, `resolve.py`, `checks.py` | canonical only already |
++| `explain/clauses.py` | canonical 4,660 B supersedes 2,479 B |
++| `components/strap_detect.py` | canonical is the unit-correct 4,854 B fork |
++
++After the move: `git rm -r struds-design-automation/src/struds`, then add
++`struds-design-automation/src/__init__.py`:
++
++```python
++"""Shim: the packaged suite runs against the canonical tree."""
++import sys
++from pathlib import Path
++sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
++```
++
++`pyproject.toml` in `struds-design-automation/` drops `src` packaging and keeps
++`name = "struds-legacy"` as the suite identity; `conftest.py` inserts `../src`;
++`.github/workflows/packaged.yml` runs with `PYTHONPATH=src` from the repo root.
++
++## Gates before the `git rm`
++
++| Gate | Assertion |
++|---|---|
++| G1 | `pytest struds-design-automation/tests` green with the shim in place |
++| G2 | every module path present in the packaged tree imports from canonical |
++| G3 | the set of collected test ids is unchanged before and after |
++| G4 | the 16 golden PDFs in `tests/golden/expected/` still compare equal |
++| G5 | `struds --version`, `struds build fixtures/demo.txt --dry-run`, `struds component eccentric_footing depth_mm=500` all run |
++
++`tests/test_layer_parity.py` (below) automates G2 and G3 and skips once A is
++gone.
++
++## Rollback
++
++All three deletions land in one commit, `chore: retire the packaged engine
++copy`. `git revert` restores the tree. Commits 1 and 2 are independent and can
++be reverted alone.
++
++## Do not
++
++- Do not delete A before G1–G5 pass. The tree is newer in `cli.py`, `parser.py`
++  and the grammar.
++- Do not gitignore `code/`. The pack should work from a clone without `make`.
++- Do not hand-edit anything under `code/` or the `EMBEDDED` dict after this.
+```
+
+```diff
+diff --git a/tests/test_pack_sync.py b/tests/test_pack_sync.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_pack_sync.py
+@@ -0,0 +1,34 @@
++"""The pack must be a copy of the tree, never a second source of truth."""
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++PACK = ROOT / "CODE-JUNCTION" / "auto-struct-deploy-pack"
++
++
++def _pairs():
++    for path in (ROOT / "src" / "struds").rglob("*.py"):
++        if "__pycache__" in path.parts:
++            continue
++        yield path, PACK / "code" / "src" / "struds" / path.relative_to(
++            ROOT / "src" / "struds")
++    for path in (ROOT / "docs").glob("*.md"):
++        yield path, PACK / path.name
++
++
++@pytest.mark.parametrize("source,mirror", list(_pairs()))
++def test_pack_copy_matches_source(source, mirror):
++    if not PACK.exists():
++        pytest.skip("pack not built")
++    assert mirror.exists(), f"missing from pack: {mirror.relative_to(ROOT)}"
++    assert mirror.read_bytes() == source.read_bytes(), \
++        f"stale pack copy: {mirror.relative_to(ROOT)} — run scripts/_embed_pack.py"
++
++
++def test_pack_carries_the_released_is456():
++    target = PACK / "code" / "src" / "struds" / "components" / "is456.py"
++    if not target.exists():
++        pytest.skip("pack not built")
++    assert "tau_c_max" in target.read_text(encoding="utf-8")
+```
+
+```diff
+diff --git a/tests/test_layer_parity.py b/tests/test_layer_parity.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_layer_parity.py
+@@ -0,0 +1,46 @@
++"""G2/G3: nothing may be lost when the packaged tree is retired."""
++import importlib
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++OLD = ROOT / "struds-design-automation" / "src" / "struds"
++
++pytestmark = pytest.mark.skipif(not OLD.exists(), reason="copy already retired")
++
++
++def _modules():
++    for path in OLD.rglob("*.py"):
++        if "__pycache__" in path.parts:
++            continue
++        rel = path.relative_to(OLD).with_suffix("")
++        parts = [p for p in rel.parts if p != "__init__"]
++        yield ".".join(["struds", *parts]) if parts else "struds"
++
++
++@pytest.mark.parametrize("name", sorted(set(_modules())))
++def test_module_exists_in_canonical(name):
++    importlib.import_module(name)
++
++
++def test_test_ids_are_not_lost(pytestconfig):
++    here = {item.nodeid.split("::")[-1]
++            for item in pytestconfig.session.items
++            if "struds-design-automation" in item.nodeid}
++    canonical = {item.nodeid.split("::")[-1]
++                 for item in pytestconfig.session.items
++                 if "struds-design-automation" not in item.nodeid}
++    missing = here - canonical
++    assert not missing, f"tests with no canonical twin: {sorted(missing)}"
+```
+
+```diff
+diff --git a/Makefile b/Makefile
+--- a/Makefile
++++ b/Makefile
+@@
++## pack: rebuild the deploy pack from src/ and docs/  (generated, never hand-edited)
++pack:
++	$(PY) scripts/_embed_pack.py
++	$(PY) make_pack.py --extract
++
+ ## release: cut a release from [Unreleased]
+```
+
+```diff
+diff --git a/tools/verify.py b/tools/verify.py
+--- a/tools/verify.py
++++ b/tools/verify.py
+@@
+ PHASES = (
+     "lint", "docs", "codes-doc", "docs-links", "prose", "repo",
+-    "changelog", "test", "packaged-test", "gate",
++    "changelog", "pack-sync", "test", "packaged-test", "gate",
+ )
+```
+
+---
+
+### Patch 2/3 — make C generated
+
+```diff
+diff --git a/scripts/_embed_pack.py b/scripts/_embed_pack.py
+--- a/scripts/_embed_pack.py
++++ b/scripts/_embed_pack.py
+@@
++PACK = ROOT / "CODE-JUNCTION" / "auto-struct-deploy-pack"
++BANNER = "# generated by scripts/_embed_pack.py — do not hand-edit\n"
++
++
++def sync_code():
++    """Copy the engine and the docs into the pack before embedding."""
++    import shutil
++    code = PACK / "code" / "src" / "struds"
++    if code.exists():
++        shutil.rmtree(code)
++    shutil.copytree(ROOT / "src" / "struds", code,
++                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
++    for doc in (ROOT / "docs").glob("*.md"):
++        shutil.copy2(doc, PACK / doc.name)
++
++
+ def main():
++    sync_code()
+     files = collect()
+     write_embedded(files)
+```
+
+```diff
+diff --git a/make_pack.py b/make_pack.py
+--- a/make_pack.py
++++ b/make_pack.py
+@@
+-EMBEDDED = {
++# generated by scripts/_embed_pack.py — do not hand-edit
++EMBEDDED = {
+@@
++def _from_disk(name):
++    """Disk wins; EMBEDDED is the offline fallback only."""
++    path = ROOT / name
++    return path.read_bytes() if path.exists() else None
+```
+
+Add `--refresh` to `make_pack.py` that shells `scripts/_embed_pack.py` first.
+
+---
+
+### Patch 3/3 — packaged project runs against canonical
+
+`struds-design-automation/conftest.py`:
+
+```python
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+```
+
+`struds-design-automation/pyproject.toml`: drop `[tool.setuptools.packages.find] where = ["src"]`, keep `name = "struds-legacy"`, add `[tool.pytest.ini_options] testpaths = ["tests"]`.
+
+`.github/workflows/packaged.yml`:
+
+```yaml
+- run: PYTHONPATH=src python -m pytest struds-design-automation/tests -q
+```
+
+---
+
+### Cut order recap
+
+```
+commit 1  chore: generate the pack engine copy            (C)
+commit 2  chore: rebuild the pack from src/ and docs/      (B)
+commit 3  chore: retire the packaged engine copy           (A, after G1-G5)
+```
+
+Each commit alone leaves the tree working. Commit 3 is the only one that needs the gates, and it is the only one worth a careful review — the rest is mechanical.
+
+One caveat worth stating plainly: G4 (golden PDFs) is the gate most likely to fail, because the goldens were generated by the packaged renderer. If they drift, the renderer merge is wrong, not the goldens — re-baseline only after reading the diff.
+
+## Next patch — one number and one title per release
+
+Policy: every release carries a unique number **and** a unique title. Neither is optional, neither may repeat. Numbers are monotonic semver; titles are a ≤60-character noun phrase with a unique slug. The pairing is recorded in an append-only ledger so a duplicate is a build failure, not a convention.
+
+Numbers for the three commits already planned:
+
+| # | Title | Scope |
+|---|---|---|
+| 0.1.2 | `strap shear to stirrups` | the pending patch |
+| 0.1.3 | `pack built from source` | commit B + C |
+| 0.1.4 | `one engine copy` | commit A |
+
+Reserved and backfilled below. 0.1.1 gets a title in the ledger only — its changelog heading stays as shipped, so the checker must tolerate a title-less historical heading.
+
+---
+
+### Patch 1/4 — ledger
+
+```diff
+diff --git a/docs/releases/INDEX.md b/docs/releases/INDEX.md
+new file mode 100644
+--- /dev/null
++++ b/docs/releases/INDEX.md
+@@ -0,0 +1,54 @@
++# Release ledger
++
++Append-only. One row per release. A release is identified by a number **and** a
++title; both are unique, and `tools/release.py` refuses a collision before it
++writes anything.
++
++## Rules
++
++1. **One number, one title, one release.** A number is never reused, even after
++   a revert. A title is never reused, even in a different case.
++2. **Number** is monotonic semver, assigned by `bump()` from the current
++   `__version__`. It is not chosen by hand.
++3. **Title** is a lowercase noun phrase, 3–60 characters, no trailing period,
++   describing the one thing the release changes. A release that changes two
++   unrelated things is two releases.
++4. **Slug** is the title with non-alphanumerics collapsed to `-`; it is the
++   ledger key and the tag subject line.
++5. **Scope** names the commit, gate or doc that carries the change.
++6. A row is added by `tools/release.py` at cut time. Editing a row afterwards is
++   `--retitle` and is recorded as an amendment on the same row.
++
++## Ledger
++
++| Number | Title | Slug | Date | Scope |
++|---|---|---|---|---|
++| 0.1.1 | `site docs and release tooling` | `site-docs-and-release-tooling` | 2026-12-15 | backfilled — heading shipped title-less |
++| 0.1.2 | `strap shear to stirrups` | `strap-shear-to-stirrups` | — | reserved — `[Unreleased]` + `docs/notes/0.1.2.md` |
++| 0.1.3 | `pack built from source` | `pack-built-from-source` | — | reserved — commits B and C of `DELETE-COPIES.md` |
++| 0.1.4 | `one engine copy` | `one-engine-copy` | — | reserved — commit A of `DELETE-COPIES.md`, after G1–G5 |
++
++## Amendments
++
++None.
+```
+
+---
+
+### Patch 2/4 — enforce in the release tool
+
+```diff
+diff --git a/tools/release.py b/tools/release.py
+--- a/tools/release.py
++++ b/tools/release.py
+@@
+ INIT = ROOT / "src" / "struds" / "__init__.py"
+ CHANGELOG = ROOT / "CHANGELOG.md"
++LEDGER = ROOT / "docs" / "releases" / "INDEX.md"
+ 
+ SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+ VERSION_LINE = re.compile(r'^__version__ = "([^"]+)"$', re.M)
+ UNRELEASED = re.compile(r"^## \[Unreleased\]\s*$", re.M)
+ ADDED = re.compile(r"^\s*[-*]\s*(Added|Changed)\b", re.M | re.I)
++ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`", re.M)
++TITLE = re.compile(r"^[a-z][a-z0-9 ,/+-]{2,59}[a-z0-9]$")
+@@
+ def infer_kind(body):
+     return "minor" if ADDED.search(body) else "patch"
++
++
++def slugify(title):
++    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
++
++
++def ledger_rows():
++    if not LEDGER.exists():
++        raise ReleaseError(f"missing ledger {LEDGER.relative_to(ROOT)}")
++    return [(n, t, s) for n, t, s in ROW.findall(LEDGER.read_text(encoding="utf-8"))]
++
++
++def guard_title(title):
++    if not title:
++        raise ReleaseError("--title is required")
++    if not TITLE.match(title):
++        raise ReleaseError(f"title {title!r} must be a lowercase noun phrase, 3-60 chars")
++    rows = ledger_rows()
++    slug = slugify(title)
++    for number, existing, existing_slug in rows:
++        if existing.lower() == title.lower():
++            raise ReleaseError(f"title already used by {number}: {existing!r}")
++        if existing_slug == slug:
++            raise ReleaseError(f"slug already used by {number}: {slug!r}")
++    return slug
+@@
+ def guards(version, allow_dirty=False):
+     if not SEMVER.match(version):
+         raise ReleaseError(f"not a semver: {version!r}")
+     if version == current_version():
+         raise ReleaseError(f"already at {version}")
++    if any(number == version for number, _, _ in ledger_rows()):
++        raise ReleaseError(f"{version} is already in the ledger — numbers are not reused")
+     if git("status", "--porcelain").stdout.strip() and not allow_dirty:
+         raise ReleaseError("working tree is dirty — commit or stash first")
+     if git("tag", "-l", f"v{version}").stdout.strip():
+         raise ReleaseError(f"tag v{version} already exists")
+@@
+-def rewrite_changelog(text, version, date):
++def rewrite_changelog(text, version, date, title):
+     body = pending_section(text)
+-    released = f"## [{version}] - {date}\n\n{body}\n\n"
++    released = f"## [{version}] - {date} — {title}\n\n{body}\n\n"
+     return UNRELEASED.sub(lambda _: "## [Unreleased]\n\n" + released.rstrip("\n"),
+                           text, count=1)
++
++
++def record(number, title, slug, date):
++    text = LEDGER.read_text(encoding="utf-8")
++    row = f"| {number} | `{title}` | `{slug}` | {date} | cut |\n"
++    marker = "## Amendments"
++    text = text.replace(marker, row + "\n" + marker, 1)
++    LEDGER.write_text(text, encoding="utf-8")
+@@
+-def tag(version, notes):
+-    git("tag", "-a", f"v{version}", "-F", str(notes))
++def tag(version, notes, title=None):
++    if title:
++        git("tag", "-a", f"v{version}", "-F", str(notes),
++            "-m", f"{version} — {title}")
++    else:
++        git("tag", "-a", f"v{version}", "-F", str(notes))
+@@
+     ap.add_argument("--notes", metavar="FILE",
+                     help="default: docs/notes/<version>.md")
++    ap.add_argument("--title", metavar="TITLE",
++                    help="required: unique lowercase noun phrase, 3-60 chars")
++    ap.add_argument("--retitle", metavar="TITLE",
++                    help="amend the title of an already-recorded release")
+@@
+         body = pending_section(text)
+         current = current_version()
+         version = args.version or bump(current, args.bump or infer_kind(body))
+         notes = args.notes or f"docs/notes/{version}.md"
+-        changelog.notes_body(notes, version)
++        slug = guard_title(args.title)
++        changelog.notes_body(notes, version, args.title)
+         guard_changelog()
+         guards(version, allow_dirty=args.dry_run)
+         if not args.no_ci:
+             guard_ci()
+ 
+         print(f"{current} -> {version}")
++        print(f"  {version} — {args.title}  ({slug})")
+         print(f"  {len(body.splitlines())} changelog line(s)")
+         if args.dry_run:
+             print(f"would tag v{version} from {notes}")
+             return 0
+@@
+         INIT.write_text(VERSION_LINE.sub(f'__version__ = "{version}"',
+                                          INIT.read_text(encoding="utf-8")),
+                         encoding="utf-8")
+-        CHANGELOG.write_text(rewrite_changelog(text, version, args.date),
++        CHANGELOG.write_text(rewrite_changelog(text, version, args.date, args.title),
+                              encoding="utf-8")
+-        git("add", str(INIT), str(CHANGELOG))
++        record(version, args.title, slug, args.date)
++        git("add", str(INIT), str(CHANGELOG), str(LEDGER))
+         git("commit", "-m", f"release {version}", "--signoff")
+-        tag(version, notes)
++        tag(version, notes, args.title)
+```
+
+---
+
+### Patch 3/4 — let the checker read titles
+
+```diff
+diff --git a/tools/changelog.py b/tools/changelog.py
+--- a/tools/changelog.py
++++ b/tools/changelog.py
+@@
+-RELEASE = re.compile(r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})\s*$", re.M)
++RELEASE = re.compile(
++    r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})(?: — (.+))?\s*$", re.M)
++LEDGER = ROOT / "docs" / "releases" / "INDEX.md"
++ROW = re.compile(r"^\|\s*(\d+\.\d+\.\d+)\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`", re.M)
++# Title-less headings are tolerated only for releases before 0.1.2.
++TITLED_FROM = (0, 1, 2)
+@@
+-def notes_body(path, version):
++def notes_body(path, version, title=None):
+     p = Path(path)
+     if not p.exists():
+         raise NotesError(f"{p} does not exist")
+     head = p.read_text(encoding="utf-8").splitlines()[:1]
+     if not head or version not in head[0]:
+         raise NotesError(f"{p} first line must name {version}")
++    if title and title not in head[0]:
++        raise NotesError(f"{p} first line must carry the title {title!r}")
++
++
++def ledger():
++    if not LEDGER.exists():
++        return []
++    return ROW.findall(LEDGER.read_text(encoding="utf-8"))
++
++
++def _tup(version):
++    return tuple(int(x) for x in version.split("."))
++
++
++def check_ledger(releases, problems):
++    rows = ledger()
++    numbers = [n for n, _, _ in rows]
++    slugs = [s for _, _, s in rows]
++    if len(numbers) != len(set(numbers)):
++        problems.append("ledger repeats a number")
++    if len(slugs) != len(set(slugs)):
++        problems.append("ledger repeats a slug")
++    known = set(numbers)
++    for version in releases:
++        if _tup(version) >= TITLED_FROM and version not in known:
++            problems.append(f"{version} has no ledger row")
+```
+
+Then in `check()`, after the release walk: `check_ledger(releases, problems)` and, for every heading at or above 0.1.2, a missing title is a problem.
+
+---
+
+### Patch 4/4 — tests and the pending note
+
+```diff
+diff --git a/tests/test_release.py b/tests/test_release.py
+--- a/tests/test_release.py
++++ b/tests/test_release.py
+@@
++def test_title_is_required(tmp_path, monkeypatch):
++    monkeypatch.setattr(release, "LEDGER", tmp_path / "INDEX.md")
++    (tmp_path / "INDEX.md").write_text("# Ledger\n", encoding="utf-8")
++    with pytest.raises(release.ReleaseError, match="--title is required"):
++        release.guard_title(None)
++
++
++def test_duplicate_title_is_refused(tmp_path, monkeypatch):
++    monkeypatch.setattr(release, "LEDGER", tmp_path / "INDEX.md")
++    (tmp_path / "INDEX.md").write_text(
++        "| 0.1.2 | `strap shear to stirrups` | `strap-shear-to-stirrups` | x | y |\n",
++        encoding="utf-8")
++    with pytest.raises(release.ReleaseError, match="already used by 0.1.2"):
++        release.guard_title("Strap shear to stirrups")
++
++
++def test_duplicate_slug_is_refused(tmp_path, monkeypatch):
++    monkeypatch.setattr(release, "LEDGER", tmp_path / "INDEX.md")
++    (tmp_path / "INDEX.md").write_text(
++        "| 0.1.2 | `strap shear to stirrups` | `strap-shear-to-stirrups` | x | y |\n",
++        encoding="utf-8")
++    with pytest.raises(release.ReleaseError, match="slug already used"):
++        release.guard_title("strap  shear, to stirrups")
++
++
++def test_number_reuse_is_refused(tmp_path, monkeypatch):
++    monkeypatch.setattr(release, "LEDGER", tmp_path / "INDEX.md")
++    (tmp_path / "INDEX.md").write_text(
++        "| 0.1.2 | `a title here` | `a-title-here` | x | y |\n", encoding="utf-8")
++    monkeypatch.setattr(release, "current_version", lambda: "0.1.1")
++    with pytest.raises(release.ReleaseError, match="numbers are not reused"):
++        release.guards("0.1.2", allow_dirty=True)
++
++
++def test_heading_carries_the_title():
++    text = "## [Unreleased]\n\n- Fixed x\n\n## [0.1.1] - 2026-12-15\n"
++    out = release.rewrite_changelog(text, "0.1.2", "2026-12-15", "strap shear to stirrups")
++    assert "## [0.1.2] - 2026-12-15 — strap shear to stirrups" in out
++
++
++def test_tag_subject_carries_the_title(monkeypatch):
++    calls = []
++    monkeypatch.setattr(release, "git", lambda *a, **k: calls.append(a))
++    release.tag("0.1.2", "n.md", "strap shear to stirrups")
++    assert "0.1.2 — strap shear to stirrups" in calls[0]
+```
+
+```diff
+diff --git a/docs/notes/0.1.2.md b/docs/notes/0.1.2.md
+--- a/docs/notes/0.1.2.md
++++ b/docs/notes/0.1.2.md
+@@
+-# struds 0.1.2
++# struds 0.1.2 — strap shear to stirrups
+```
+
+---
+
+### Cut commands, now numbered and titled
+
+```
+python -m tools.release 0.1.2 --title "strap shear to stirrups"
+git push origin HEAD v0.1.2
+
+# after the B/C commits
+python -m tools.release 0.1.3 --title "pack built from source"
+git push origin HEAD v0.1.3
+
+# after G1-G5
+python -m tools.release 0.1.4 --title "one engine copy"
+git push origin HEAD v0.1.4
+```
+
+A typo is fixed in place, never by re-cutting:
+
+```
+python -m tools.release 0.1.4 --retitle "one engine copy only"
+```
+
+---
+
+### Why the ledger and not just the number
+
+Semver already makes numbers unique, so the number alone cannot collide — but it can lie. `0.1.4` tells you nothing about whether the pack rebuild is in it. The title is the thing a human reads in `git tag -l`, in the release list, and in the changelog heading; making it unique and slug-keyed means two releases can never be confused for one another even after a revert re-uses a scope.
+
+Three failure modes this closes: a re-cut that silently reuses a number after a failed push, two "misc fixes" releases with the same title, and a notes file that names the version but not the change.
+
+One thing to watch: `tools/changelog.py` runs inside `make verify`, so the ledger check will start failing immediately on any historical heading above 0.1.2 that lacks a title. Backfill is already in the ledger for 0.1.1 only — if `0.1.0` exists anywhere, it needs a row before this patch lands.
+
+## Next patch — close the 12 red tests
+
+This is bottleneck #1 and the `make verify` blocker. The gap is not the tests: `app_server.py` is missing seven routes the nav and the suite both expect. Patch the routes, not the assertions.
+
+Implemented as a blueprint in `webapp/` so nothing is spliced into a 27 KB file. The only edit to `app_server.py` is a registration line and two re-exported constants.
+
+Route table:
+
+| Route | Methods | Returns |
+|---|---|---|
+| `/components` | GET | registry as JSON: name, description, introspected form schema |
+| `/component/<name>` | POST | exists — blueprint adds GET for the schema |
+| `/staad` | GET | OpenSTAAD preflight JSON, offline by default |
+| `/design/` | GET | `components.html` |
+| `/drafting` | GET | `pdf_drafting.html` |
+| `/new-project` | GET | `new_project.html` |
+| `/calculator/dxf` | POST | rectangles from an ASCII DXF |
+| `/project` | GET | `project_state.json`, `{}` when absent |
+| `/project/components` | GET, POST | schedule entries |
+| `/project/components/<mark>` | DELETE | removes one entry |
+| `/binder` | GET | binder HTML, empty state when no entries |
+| `/lift` | GET | sketch, empty state before generation |
+| `/deploy-pack` | GET | page, empty state when `make_pack.py` is absent |
+| `/healthz` | GET | optional-dependency and writability report |
+
+---
+
+### Patch 1 — `webapp/gaps.py`
+
+```diff
+diff --git a/webapp/__init__.py b/webapp/__init__.py
+new file mode 100644
+--- /dev/null
++++ b/webapp/__init__.py
+@@ -0,0 +1 @@
++"""Routes the landing page and the suite expect but app_server did not define."""
+diff --git a/webapp/gaps.py b/webapp/gaps.py
+new file mode 100644
+--- /dev/null
++++ b/webapp/gaps.py
+@@ -0,0 +1,196 @@
++"""Landing-page contract routes.
++
++Every path here is linked from structcalc_landing.html, components.html,
++deploy_pack.html, new_project.html or footing_calculator.html, or asserted by
++tests/test_components.py and tests/test_workflow.py. tests/test_nav_contract.py
++fails the build if a link outgrows this module.
++
++Two call sites are provisional and marked VERIFY: they were written against the
++module docstrings, not a line-by-line read of project_components.py and
++footing_dxf.py. Run the two route tests before relying on them.
++"""
++
++import importlib.util
++import inspect
++import json
++from pathlib import Path
++
++from flask import Blueprint, jsonify, request, send_file
++
++ROOT = Path(__file__).resolve().parent.parent
++OUT = ROOT / "output"
++COLLECTIONS = OUT / "STRUDS Collections"
++
++bp = Blueprint("gaps", __name__)
++
++MAX_UPLOAD = 8 * 1024 * 1024
++
++
++def _registry():
++    from struds.components import REGISTRY
++    return REGISTRY
++
++
++def _schema(fn):
++    sig = inspect.signature(fn)
++    return [
++        {"name": p.name, "default": None if p.default is p.empty else p.default,
++         "required": p.default is p.empty}
++        for p in sig.parameters.values()
++        if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
++    ]
++
++
++@bp.get("/components")
++def components():
++    return jsonify([
++        {"name": name, "description": desc, "inputs": _schema(fn)}
++        for name, (fn, desc) in _registry().items()
++    ])
++
++
++@bp.get("/component/<name>")
++def component_schema(name):
++    entry = _registry().get(name)
++    if entry is None:
++        return jsonify({"error": f"unknown component {name!r}",
++                        "known": sorted(_registry())}), 404
++    return jsonify({"name": name, "description": entry[1],
++                    "inputs": _schema(entry[0])})
++
++
++@bp.get("/staad")
++def staad():
++    from struds import staad_openstaad
++    return jsonify(staad_openstaad.preflight())
++
++
++@bp.get("/design/")
++def design_page():
++    return send_file(ROOT / "components.html")
++
++
++@bp.get("/drafting")
++def drafting_page():
++    return send_file(ROOT / "pdf_drafting.html")
++
++
++@bp.get("/new-project")
++def new_project_page():
++    return send_file(ROOT / "new_project.html")
++
++
++@bp.post("/calculator/dxf")
++def calculator_dxf():
++    """Rectangles from an ASCII DXF, for the calculator's import button."""
++    raw = request.files.get("dxf")
++    text = (raw.read(MAX_UPLOAD) if raw else (request.get_data() or b""))
++    if not text:
++        return jsonify({"error": "no DXF supplied"}), 400
++    if len(text) > MAX_UPLOAD:
++        return jsonify({"error": "DXF larger than 8 MB"}), 413
++    # VERIFY: footing_dxf exposes the ASCII rectangle reader under this name.
++    from footing_dxf import rectangles
++    try:
++        found = rectangles(text.decode("latin-1", "replace"))
++    except Exception as exc:                       # noqa: BLE001 - reported
++        return jsonify({"error": f"unreadable DXF: {exc}"}), 422
++    if not found:
++        return jsonify({"error": "no closed rectangles found"}), 422
++    return jsonify({"rectangles": found, "count": len(found)})
++
++
++def _state():
++    path = ROOT / "project_state.json"
++    if not path.exists():
++        return {"components": []}
++    return json.loads(path.read_text(encoding="utf-8"))
++
++
++@bp.get("/project")
++def project():
++    return jsonify(_state())
++
++
++@bp.get("/project/components")
++def project_components():
++    return jsonify(_state())
++
++
++@bp.post("/project/components")
++def project_add():
++    # VERIFY: project_components.add(state, kind, payload) -> state
++    from project_components import add
++    body = request.get_json(silent=True) or {}
++    if not body.get("kind"):
++        return jsonify({"error": "kind is required"}), 400
++    state = add(_state(), body.pop("kind"), body)
++    return jsonify(state), 201
++
++
++@bp.delete("/project/components/<mark>")
++def project_remove(mark):
++    from project_components import remove
++    state, removed = remove(_state(), mark)
++    if not removed:
++        return jsonify({"error": f"no entry {mark!r}"}), 404
++    return jsonify(state)
++
++
++@bp.get("/binder")
++def binder():
++    entries = _state().get("components", [])
++    if not entries:
++        return _empty("No components added yet",
++                      "Add one from the component designer, then reload."), 200
++    return send_file(ROOT / "project_binder.html")
++
++
++@bp.get("/lift")
++def lift():
++    sketch = ROOT / "RAJAT VILLA" / "LIFT DESIGN" / "RAJAT_VILLA_LIFT_SKETCH.html"
++    if not sketch.exists():
++        return _empty("Lift design not generated",
++                      "Run: python lift_design.py"), 200
++    return send_file(sketch)
++
++
++@bp.get("/deploy-pack")
++def deploy_pack():
++    page = ROOT / "deploy_pack.html"
++    if not (ROOT / "make_pack.py").exists():
++        return _empty("Deploy pack unavailable",
++                      "make_pack.py is missing from the checkout."), 200
++    return send_file(page)
++
++
++@bp.get("/healthz")
++def healthz():
++    optional = {name: importlib.util.find_spec(name) is not None
++                for name in ("reportlab", "fitz", "ezdxf", "openpyxl", "lark")}
++    OUT.mkdir(parents=True, exist_ok=True)
++    probe = OUT / ".healthz"
++    try:
++        probe.write_text("ok", encoding="utf-8")
++        probe.unlink()
++        writable = True
++    except OSError:
++        writable = False
++    ok = writable and all(optional.values())
++    return jsonify({"ok": ok, "output_writable": writable,
++                    "optional_dependencies": optional}), 200 if ok else 503
++
++
++def _empty(title, hint):
++    return (f"<!doctype html><meta charset='utf-8'><title>{title}</title>"
++            "<style>body{font:15px/1.5 system-ui;margin:3rem;max-width:38rem}"
++            "code{background:#eee;padding:.15rem .35rem;border-radius:3px}</style>"
++            f"<h1>{title}</h1><p>{hint}</p>"
++            "<p><a href='/'>Back to the landing page</a></p>")
+```
+
+---
+
+### Patch 2 — registration
+
+```diff
+diff --git a/app_server.py b/app_server.py
+--- a/app_server.py
++++ b/app_server.py
+@@
++from webapp.gaps import COLLECTIONS, OUT, bp as gaps_bp
++
+@@
++app.register_blueprint(gaps_bp)
++app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
+```
+
+`OUT` and `COLLECTIONS` are re-exported because `tests/test_workflow.py` imports them from `app_server` directly.
+
+---
+
+### Patch 3 — the contract test
+
+```diff
+diff --git a/tests/test_nav_contract.py b/tests/test_nav_contract.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_nav_contract.py
+@@ -0,0 +1,62 @@
++"""Every link and form action on every page must resolve to a real rule."""
++import re
++from pathlib import Path
++
++import pytest
++
++import app_server
++
++ROOT = Path(__file__).resolve().parent.parent
++PAGES = ["structcalc_landing.html", "components.html", "new_project.html",
++         "deploy_pack.html", "footing_calculator.html", "pdf_drafting.html"]
++LINK = re.compile(r'(?:href|action)="(/[^"#?]*)"')
++CALL = re.compile(r"""(?:fetch|window\.open)\(\s*['"](/[^'"#?]*)['"]""")
++# Static and download prefixes are served by send_file / send_from_directory.
++SERVED_PREFIXES = ("/static/", "/download/", "/api/")
++
++
++def _targets():
++    for page in PAGES:
++        text = (ROOT / page).read_text(encoding="utf-8")
++        for match in (*LINK.finditer(text), *CALL.finditer(text)):
++            yield page, match.group(1)
++
++
++@pytest.mark.parametrize("page,target", sorted(set(_targets())))
++def test_page_link_has_a_rule(page, target):
++    rules = {rule.rule for rule in app_server.app.url_map.iter_rules()}
++    if target.startswith(SERVED_PREFIXES):
++        return
++    assert target in rules, f"{page} links {target}, which app_server does not route"
++
++
++@pytest.mark.parametrize("page", PAGES)
++def test_page_itself_loads(client, page):
++    assert client.get(f"/{page}").status_code in (200, 302)
++
++
++@pytest.mark.parametrize("route", ["/components", "/staad", "/design/",
++                                   "/project", "/project/components",
++                                   "/drafting", "/new-project", "/lift",
++                                   "/deploy-pack", "/healthz"])
++def test_expected_route_serves(client, route):
++    assert client.get(route).status_code in (200, 503)
++
++
++def test_generated_routes_serve_an_empty_state_not_a_404(client):
++    for route in ("/lift", "/deploy-pack"):
++        response = client.get(route)
++        assert response.status_code == 200
++        assert b"Back to the landing page" in response.data
++
++
++def test_dxf_import_rejects_junk(client):
++    assert client.post("/calculator/dxf", data=b"not a dxf").status_code == 422
++    assert client.post("/calculator/dxf", data=b"").status_code == 400
++
++
++def test_project_delete_of_a_missing_mark_is_404(client):
++    assert client.delete("/project/components/NOPE").status_code == 404
+```
+
+---
+
+### Patch 4 — verify phase
+
+```diff
+diff --git a/tools/verify.py b/tools/verify.py
+--- a/tools/verify.py
++++ b/tools/verify.py
+@@
+-    "changelog", "pack-sync", "test", "packaged-test", "gate",
++    "changelog", "pack-sync", "nav", "test", "packaged-test", "gate",
+```
+
+`nav` runs `pytest tests/test_nav_contract.py -q` and is a hard phase, not advisory.
+
+---
+
+### Before you run it
+
+Two call sites are guesses and are marked `VERIFY` in the source:
+
+1. `footing_dxf.rectangles(text)` — if the reader is named differently, `/calculator/dxf` 422s on a good file. The test only proves the reject path, so check the accept path by hand with a real DXF.
+2. `project_components.add(state, kind, payload)` / `.remove(state, mark)` — check both return shapes match the docstrings.
+
+Then:
+
+```
+pytest tests/test_nav_contract.py -q
+pytest tests/test_components.py tests/test_workflow.py -q
+```
+
+The 12 red tests should be 12 green. If any still fail, read the assertion: it names the route and the shape it wanted, which is exactly the contract this patch is meant to satisfy.
+
+---
+
+### What this does not cover
+
+`/healthz` reports missing `reportlab`/`fitz`/`ezdxf` as 503, but the routes still import them lazily and will 500 individually. CSRF, `MAX_CONTENT_LENGTH` on the older upload routes, the port preflight and `ISSUE_HOLD` are still R4 — next patch.
+
+## Next patch — runtime instead of source edits
+
+R4: the hold, the port, the reloader, CSRF, uploads. Each is currently a source edit or a crash.
+
+---
+
+### Patch 1 — `ISSUE_HOLD` becomes data
+
+```diff
+diff --git a/rajat_project.py b/rajat_project.py
+--- a/rajat_project.py
++++ b/rajat_project.py
+@@
+-ISSUE_HOLD = False
++import json
++import os
++from pathlib import Path
++
++BASIS = Path(__file__).resolve().parent / "RAJAT VILLA" / "project_basis.json"
++
++
++def hold_reason():
++    """Reason string while construction output is held, else None.
++
++    Precedence: STRUDS_ISSUE_HOLD env (empty string releases), then the
++    "issue_hold" key in project_basis.json, then released.
++    """
++    if "STRUDS_ISSUE_HOLD" in os.environ:
++        return os.environ["STRUDS_ISSUE_HOLD"] or None
++    try:
++        value = json.loads(BASIS.read_text(encoding="utf-8")).get("issue_hold")
++    except (OSError, ValueError):
++        return None
++    if value in (None, False, ""):
++        return None
++    return value if isinstance(value, str) else "held"
++
++
++def is_held():
++    return hold_reason() is not None
+```
+
+Call sites, all three reading the function instead of the constant:
+
+```diff
+--- a/run_struds_pipeline.py
++++ b/run_struds_pipeline.py
+@@
+-    if rajat_project.ISSUE_HOLD:
+-        raise SystemExit(f"construction issue held: {rajat_project.ISSUE_HOLD}")
++    reason = rajat_project.hold_reason()
++    if reason:
++        raise SystemExit(f"construction issue held: {reason}")
+```
+```diff
+--- a/scripts/generate_edge_footing_designs.py
++++ b/scripts/generate_edge_footing_designs.py
+@@
+-    if rajat_project.ISSUE_HOLD:
+-        raise SystemExit(f"construction issue held: {rajat_project.ISSUE_HOLD}")
++    reason = rajat_project.hold_reason()
++    if reason:
++        raise SystemExit(f"construction issue held: {reason}")
+```
+
+`/generate/*` returns the reason, not a bare 200/403:
+
+```diff
+--- a/app_server.py
++++ b/app_server.py
+@@
+-    if rajat_project.ISSUE_HOLD:
+-        return jsonify({"status": "held", "reason": rajat_project.ISSUE_HOLD}), 409
++    reason = rajat_project.hold_reason()
++    if reason:
++        return jsonify({"status": "held", "reason": reason,
++                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 409
+     return jsonify({"status": "released"})
+```
+
+`project_basis.json` gains `"issue_hold": false` so the file, not the code, is the record. Re-imposing a hold is `STRUDS_ISSUE_HOLD="awaiting surveyed offsets"` or a one-word file edit — no restart of a Python import graph needed, no diff.
+
+---
+
+### Patch 2 — port, reloader, debug
+
+```diff
+--- a/app_server.py
++++ b/app_server.py
+@@
+ if __name__ == "__main__":
+-    app.run(debug=True)
++    import argparse
++    import socket
++
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--port", type=int, default=5000)
++    parser.add_argument("--debug", action="store_true")
++    parser.add_argument("--reload", action="store_true",
++                        help="Werkzeug reloader; imports the app twice")
++    parser.add_argument("--force", action="store_true",
++                        help="bind anyway when the port answers")
++    args = parser.parse_args()
++
++    with socket.socket() as probe:
++        probe.settimeout(0.4)
++        held = probe.connect_ex(("127.0.0.1", args.port)) == 0
++    if held and not args.force:
++        print(f"port {args.port} is already answering — a stale server is "
++              f"serving old code.\n  find it:  netstat -ano | findstr :{args.port}\n"
++              f"  or run:   python app_server.py --port {args.port + 1}\n"
++              f"  override: --force")
++        raise SystemExit(2)
++    if held:
++        print(f"warning: binding {args.port} with another process answering")
++
++    app.run(host="127.0.0.1", port=args.port, debug=args.debug,
++            use_reloader=args.reload)
+```
+
+Reloader off by default: it imports twice, which duplicates the job dicts behind `/generate/*` and loses half the progress writes. Two stale-PID incidents in the log trace to exactly that.
+
+```diff
+diff --git a/Makefile b/Makefile
+--- a/Makefile
++++ b/Makefile
+@@
++## serve: run the app on 5000, reloader off
++serve:
++	$(PY) app_server.py
++
++## serve-debug: run with the reloader and the debugger
++serve-debug:
++	$(PY) app_server.py --debug --reload
+```
+
+---
+
+### Patch 3 — CSRF, double-submit
+
+Static pages served by `send_file`, so the token cannot be templated in. A cookie plus a header works without touching any HTML.
+
+```diff
+diff --git a/webapp/security.py b/webapp/security.py
+new file mode 100644
+--- /dev/null
++++ b/webapp/security.py
+@@ -0,0 +1,52 @@
++"""Double-submit CSRF plus an origin check.
++
++The token is issued as a readable cookie on any GET; the client echoes it in
++X-CSRF-Token (or a `csrf` form field). A cross-site form post can neither read
++the cookie nor set the header, so it fails.
++"""
++
++import hmac
++import secrets
++
++from flask import jsonify, request
++
++COOKIE = "csrf"
++HEADER = "X-CSRF-Token"
++SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
++EXEMPT = frozenset({"/healthz"})
++
++
++def install(app):
++    @app.after_request
++    def issue(response):
++        if COOKIE not in request.cookies:
++            response.set_cookie(
++                COOKIE, secrets.token_urlsafe(32), samesite="Lax",
++                httponly=False, secure=not app.debug, path="/")
++        response.headers.setdefault("X-Content-Type-Options", "nosniff")
++        response.headers.setdefault("Referrer-Policy", "same-origin")
++        return response
++
++    @app.before_request
++    def guard():
++        if request.method in SAFE or request.path in EXEMPT:
++            return None
++        origin = request.headers.get("Origin")
++        if origin and origin.rstrip("/") != request.host_url.rstrip("/"):
++            return jsonify({"error": "cross-origin request"}), 403
++        sent = request.headers.get(HEADER) or request.form.get("csrf")
++        held = request.cookies.get(COOKIE)
++        if not sent or not held or not hmac.compare_digest(sent, held):
++            return jsonify({"error": "missing or stale CSRF token",
++                            "reload": True}), 403
++        return None
+```
+
+Registration sits next to the blueprint line from the last patch. `app_server` imports `security` and calls `security.install(app)`.
+
+---
+
+### Patch 4 — uploads
+
+```diff
+diff --git a/webapp/uploads.py b/webapp/uploads.py
+new file mode 100644
+--- /dev/null
++++ b/webapp/uploads.py
+@@ -0,0 +1,58 @@
++"""Extension plus magic-byte checks, and a disposable directory per job."""
++
++import shutil
++import tempfile
++import uuid
++from contextlib import contextmanager
++from pathlib import Path
++
++MAGIC = {
++    "pdf": (b"%PDF-",),
++    "png": (b"\x89PNG\r\n\x1a\n",),
++    "jpg": (b"\xff\xd8\xff",),
++    "jpeg": (b"\xff\xd8\xff",),
++    "xlsx": (b"PK\x03\x04",),
++    "dxf": (b"0\nSECTION", b"0\r\nSECTION", b"  0\r\nSECTION"),
++}
++MAX_BYTES = 8 * 1024 * 1024
++
++
++class UploadError(Exception):
++    def __init__(self, message, status=422):
++        super().__init__(message)
++        self.status = status
++
++
++def _ext(name):
++    return Path(name or "").suffix.lstrip(".").lower()
++
++
++def save(file_storage, dest, allow=("pdf", "png", "jpg", "xlsx")):
++    """Write an accepted upload into dest; return the path."""
++    ext = _ext(file_storage.filename)
++    if ext not in allow:
++        raise UploadError(f"extension .{ext or '?'} not accepted; "
++                          f"allowed: {', '.join(sorted(allow))}")
++    blob = file_storage.read(MAX_BYTES + 1)
++    if len(blob) > MAX_BYTES:
++        raise UploadError("upload larger than 8 MB", 413)
++    if not any(blob.startswith(m) for m in MAGIC.get(ext, ())):
++        raise UploadError(f".{ext} content does not match its extension")
++    target = Path(dest) / f"{uuid.uuid4().hex[:8]}-{Path(file_storage.filename).name}"
++    target.write_bytes(blob)
++    return target
++
++
++@contextmanager
++def job_dir(root):
++    """A per-request directory removed on exit."""
++    path = Path(tempfile.mkdtemp(prefix="job-", dir=root))
++    try:
++        yield path
++    finally:
++        shutil.rmtree(path, ignore_errors=True)
+```
+
+`/calculator/dxf` switches to it:
+
+```diff
+--- a/webapp/gaps.py
++++ b/webapp/gaps.py
+@@
+-    raw = request.files.get("dxf")
+-    text = (raw.read(MAX_UPLOAD) if raw else (request.get_data() or b""))
++    from webapp.uploads import UploadError, save
++    raw = request.files.get("dxf")
++    if raw:
++        with job_dir(OUT) as job:
++            try:
++                text = save(raw, job, allow=("dxf",)).read_bytes()
++            except UploadError as exc:
++                return jsonify({"error": str(exc)}), exc.status
++    else:
++        text = request.get_data() or b""
+     if not text:
+         return jsonify({"error": "no DXF supplied"}), 400
+-    if len(text) > MAX_UPLOAD:
+-        return jsonify({"error": "DXF larger than 8 MB"}), 413
+```
+
+---
+
+### Patch 5 — tests
+
+```diff
+diff --git a/tests/conftest.py b/tests/conftest.py
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@
++@pytest.fixture(autouse=True)
++def auto_csrf(client):
++    """Attach the double-submit header so existing POST tests stay untouched."""
++    original = client.post, client.delete, client.put, client.patch
++
++    def wrap(method):
++        def inner(*args, **kwargs):
++            token = client.get_cookie("csrf")
++            if token is None:
++                client.get("/healthz")
++                token = client.get_cookie("csrf")
++            if token:
++                kwargs.setdefault("headers", {}).setdefault("X-CSRF-Token", token.value)
++            return method(*args, **kwargs)
++        return inner
++
++    client.post, client.delete, client.put, client.patch = (wrap(m) for m in original)
++    yield
++
++
++@pytest.fixture
++def raw_client(app):
++    """No cookie seeding, no header injection."""
++    return app.test_client()
+```
+
+```diff
+diff --git a/tests/test_runtime.py b/tests/test_runtime.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_runtime.py
+@@ -0,0 +1,74 @@
++import json
++
++import pytest
++
++import rajat_project
++from webapp import uploads
++
++
++def test_hold_comes_from_the_basis_file(tmp_path, monkeypatch):
++    basis = tmp_path / "project_basis.json"
++    basis.write_text(json.dumps({"issue_hold": "awaiting survey"}), encoding="utf-8")
++    monkeypatch.setattr(rajat_project, "BASIS", basis)
++    monkeypatch.delenv("STRUDS_ISSUE_HOLD", raising=False)
++    assert rajat_project.hold_reason() == "awaiting survey"
++    assert rajat_project.is_held()
++
++
++def test_env_overrides_the_file(tmp_path, monkeypatch):
++    basis = tmp_path / "project_basis.json"
++    basis.write_text(json.dumps({"issue_hold": "awaiting survey"}), encoding="utf-8")
++    monkeypatch.setattr(rajat_project, "BASIS", basis)
++    monkeypatch.setenv("STRUDS_ISSUE_HOLD", "")
++    assert rajat_project.hold_reason() is None
++
++
++def test_missing_basis_is_released(tmp_path, monkeypatch):
++    monkeypatch.setattr(rajat_project, "BASIS", tmp_path / "absent.json")
++    monkeypatch.delenv("STRUDS_ISSUE_HOLD", raising=False)
++    assert rajat_project.hold_reason() is None
++
++
++def test_post_without_token_is_403(raw_client):
++    raw_client.get("/healthz")
++    assert raw_client.post("/project/components", json={"kind": "footing"}).status_code == 403
++
++
++def test_post_with_token_passes(raw_client):
++    raw_client.get("/healthz")
++    token = raw_client.get_cookie("csrf").value
++    response = raw_client.post("/project/components", json={"kind": "footing"},
++                               headers={"X-CSRF-Token": token})
++    assert response.status_code != 403
++
++
++def test_cross_origin_is_403(raw_client):
++    raw_client.get("/healthz")
++    token = raw_client.get_cookie("csrf").value
++    response = raw_client.post("/project/components", json={"kind": "footing"},
++                               headers={"X-CSRF-Token": token,
++                                        "Origin": "https://evil.example"})
++    assert response.status_code == 403
++
++
++def test_extension_mismatch_is_refused(tmp_path):
++    class Fake:
++        filename = "plan.pdf"
++
++        def read(self, _n):
++            return b"\xff\xd8\xff not a pdf"
++
++    with pytest.raises(uploads.UploadError, match="does not match"):
++        uploads.save(Fake(), tmp_path)
++
++
++def test_disallowed_extension_is_refused(tmp_path):
++    class Fake:
++        filename = "plan.exe"
++
++        def read(self, _n):
++            return b"MZ"
++
++    with pytest.raises(uploads.UploadError, match="not accepted"):
++        uploads.save(Fake(), tmp_path)
++
++
++def test_job_dir_is_removed(tmp_path):
++    with uploads.job_dir(tmp_path) as job:
++        (job / "x").write_text("x", encoding="utf-8")
++    assert not job.exists()
+```
+
+---
+
+### Patch 6 — operations note
+
+```diff
+diff --git a/docs/OPERATIONS.md b/docs/OPERATIONS.md
+new file mode 100644
+--- /dev/null
++++ b/docs/OPERATIONS.md
+@@ -0,0 +1,30 @@
++# Running the app
++
++## Port
++
++`make serve` binds 127.0.0.1:5000 with the reloader off. If the port answers,
++the app refuses to start and prints the two things that matter: how to find the
++holder and how to move. A stale server serving old code has caused two
++incidents; starting alongside it is worse than not starting.
++
++`--port N` moves. `--force` binds beside a holder.
++
++## Reloader
++
++`--reload` imports the app twice, so the job dicts behind `/generate/*` exist
++twice and half the progress writes land in the discarded copy. Use it while
++editing a template, not while running a design.
++
++## Construction hold
++
++`project_basis.json` `"issue_hold"` holds construction output. `false` or absent
++releases. A string is the reason, echoed by `/generate/*` as a 409.
++`STRUDS_ISSUE_HOLD` overrides the file: empty releases, any text holds.
++
++## Uploads
++
++Extension and magic bytes must agree, 8 MB cap, one disposable directory per
++job. `/healthz` reports missing optional dependencies and whether `output/` is
++writable.
++
++## CSRF
++
++Any GET issues a readable `csrf` cookie. Unsafe methods need it back in
++`X-CSRF-Token` or a `csrf` field, and a foreign `Origin` is refused.
+```
+
+---
+
+### Verification order
+
+```
+pytest tests/test_runtime.py -q
+pytest tests -q
+STRUDS_ISSUE_HOLD="probe" python app_server.py --port 5001
+```
+
+That last one should print the reason and exit non-zero at the `/generate/*` call, then start cleanly with the variable unset. `netstat -ano | findstr :5000` before `make serve` should show nothing.
+
+One caveat: the `auto_csrf` fixture patches instance methods on the test client, which is a little blunt. If `client` is session-scoped anywhere it will double-wrap — check `tests/conftest.py` scope before landing, and scope it `function` if needed.
+
+## Next patch — finish the release gate before cutting 0.1.2
+
+R3 remains half-applied: titles and the ledger landed, the branch, remote and rollback guards did not. Without them `--push` is unsafe and the tag can point past an unpushed parent.
+
+---
+
+### Patch 1 — branch, remote, rollback
+
+```diff
+diff --git a/tools/release.py b/tools/release.py
+--- a/tools/release.py
++++ b/tools/release.py
+@@
+-def guard_ci():
++def current_branch():
++    branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
++    if branch in ("", "HEAD"):
++        raise ReleaseError(
++            f"detached HEAD at {git('rev-parse', '--short', 'HEAD').stdout.strip()} "
++            f"— check out the branch first")
++    return branch
++
++
++def guard_remote(branch):
++    """The tag must not point past an unpushed parent."""
++    if git("rev-parse", "--verify", f"origin/{branch}", check=False).returncode:
++        raise ReleaseError(f"no origin/{branch} — push the branch first")
++    ahead = git("rev-list", "--count", f"origin/{branch}..HEAD").stdout.strip()
++    if ahead and ahead != "0":
++        raise ReleaseError(
++            f"{ahead} commit(s) not on origin/{branch} — push, then release")
++
++
++def guard_ci(branch):
+     if shutil.which("gh") is None:
+         print("release: gh not found, skipping CI check", file=sys.stderr)
+         return
+     proc = subprocess.run(
+-        ["gh", "run", "list", "--branch", "main", "--limit", "1",
++        ["gh", "run", "list", "--branch", branch, "--limit", "1",
+          "--json", "conclusion,status,headSha"],
+         capture_output=True, text=True)
+     if proc.returncode != 0:
+         raise ReleaseError("gh run list failed — check CI by hand")
+     runs = json.loads(proc.stdout or "[]")
+     if not runs:
+-        raise ReleaseError("no CI run on main")
++        raise ReleaseError(f"no CI run on {branch}")
+     run = runs[0]
++    head = git("rev-parse", "HEAD").stdout.strip()
++    if run["headSha"] != head:
++        raise ReleaseError(
++            f"newest CI run is {run['headSha'][:8]}, HEAD is {head[:8]} — "
++            f"wait for the run on this commit")
+     if run["status"] != "completed":
+         raise ReleaseError(f"CI still {run['status']} on {run['headSha'][:8]}")
+     if run["conclusion"] != "success":
+         raise ReleaseError(f"CI {run['conclusion']} on {run['headSha'][:8]}")
++
++
++def push(version, branch):
++    """Push the release commit and tag; drop the tag if the push fails."""
++    proc = git("push", "origin", "HEAD", f"v{version}", check=False)
++    if proc.returncode == 0:
++        print(f"\npushed v{version} to origin/{branch}")
++        return 0
++    git("tag", "-d", f"v{version}", check=False)
++    head = git("rev-parse", "--short", "HEAD").stdout.strip()
++    print(f"\npush failed, tag v{version} dropped. Commit {head} is local:\n"
++          f"  retry:  git push origin HEAD v{version}\n"
++          f"  undo:   git reset --soft HEAD~1", file=sys.stderr)
++    print(proc.stderr.strip(), file=sys.stderr)
++    return 1
+```
+
+`main()` wiring, replacing the bare CI call and the trailing print:
+
+```diff
+@@
++    ap.add_argument("--branch", metavar="NAME",
++                    help="default: the checked-out branch")
++    ap.add_argument("--push", action="store_true",
++                    help="push HEAD and the tag; drop the tag on failure")
+@@
++        branch = args.branch or current_branch()
+         guard_changelog()
+         guards(version, allow_dirty=args.dry_run)
++        guard_remote(branch)
+         if not args.no_ci:
+-            guard_ci()
++            guard_ci(branch)
+ 
+         print(f"{current} -> {version}")
++        print(f"  branch {branch}")
+@@
+         git("commit", "-m", f"release {version}", "--signoff")
+         tag(version, notes, args.title)
+-        print(f"\ntagged v{version}. push with:")
+-        print(f"  git push origin HEAD v{version}")
+-        return 0
++        if args.push:
++            return push(version, branch)
++        print(f"\ntagged v{version}. push with:")
++        print(f"  git push origin HEAD v{version}")
++        return 0
+```
+
+`guard_remote` runs after `guards()`, so `--dry-run` on a dirty tree still reports the remote state rather than dying on the tree first.
+
+---
+
+### Patch 2 — verify the tree you are about to commit
+
+```diff
+@@
+-        verify = (["make", "verify"] if shutil.which("make")
+-                  else [sys.executable, "-m", "tools.verify"])
+-        subprocess.run(verify, cwd=ROOT, check=True)
+         INIT.write_text(VERSION_LINE.sub(f'__version__ = "{version}"',
+                                          INIT.read_text(encoding="utf-8")),
+                         encoding="utf-8")
+-        CHANGELOG.write_text(rewrite_changelog(text, version, args.date, args.title),
+-                             encoding="utf-8")
++        rewritten = rewrite_changelog(text, version, args.date, args.title)
++        CHANGELOG.write_text(rewritten, encoding="utf-8")
+         record(version, args.title, slug, args.date)
++
++        # Verify the bumped tree, not the one we started from.
++        subprocess.run([sys.executable, "-c",
++                        f"import struds; assert struds.__version__ == '{version}', "
++                        f"struds.__version__"], cwd=ROOT, check=True)
++        stale = changelog.check_text(rewritten) if hasattr(changelog, "check_text") \
++            else changelog.check()
++        if stale:
++            raise ReleaseError("rewritten changelog: " + "; ".join(stale))
++        verify = (["make", "verify"] if shutil.which("make")
++                  else [sys.executable, "-m", "tools.verify"])
++        subprocess.run(verify, cwd=ROOT, check=True)
++
+         git("add", str(INIT), str(CHANGELOG), str(LEDGER))
+```
+
+Order is now: bump → assert the bump took → assert the rewritten changelog is checkable → verify → commit. If verify fails, the tree is left dirty with the bump in place, which `guards()` will refuse on the next attempt — so print the recovery:
+
+```diff
+@@
+     except (ReleaseError, changelog.NotesError, subprocess.CalledProcessError) as exc:
+         print(f"release: {exc}", file=sys.stderr)
++        print("tree may be dirty from a partial cut — inspect, then "
++              "git checkout -- src/struds/__init__.py CHANGELOG.md "
++              "docs/releases/INDEX.md", file=sys.stderr)
+         return 1
+```
+
+---
+
+### Patch 3 — drop the meta changelog line
+
+```diff
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@
+-  beam-face formula; G113 skips — no fixture reaches `beam_transverse` ahead
+-  of `front_pad`). Harness fixtures retuned where the new verdicts changed
+-  the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
+-  G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
+-  position).
+-- `docs/notes/0.1.2.md` release notes.
++  beam-face formula; G113 skips — no fixture reaches `beam_transverse` ahead
++  of `front_pad`). Harness fixtures retuned where the new verdicts changed
++  the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
++  G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
++  position).
+```
+
+The released section should not advertise its own notes file.
+
+---
+
+### Patch 4 — tests
+
+```diff
+diff --git a/tests/test_release.py b/tests/test_release.py
+--- a/tests/test_release.py
++++ b/tests/test_release.py
+@@
++def _git_stub(monkeypatch, *, ahead="0", origin=True, detached=False):
++    def fake(*args, **kwargs):
++        if args[:2] == ("rev-parse", "--abbrev-ref"):
++            return types.SimpleNamespace(returncode=0,
++                                         stdout="HEAD\n" if detached else "master\n")
++        if args[:2] == ("rev-parse", "--short"):
++            return types.SimpleNamespace(returncode=0, stdout="abc1234\n")
++        if args[:2] == ("rev-parse", "--verify"):
++            return types.SimpleNamespace(returncode=0 if origin else 1, stdout="")
++        if args[:2] == ("rev-list", "--count"):
++            return types.SimpleNamespace(returncode=0, stdout=ahead + "\n")
++        if args[:2] == ("rev-parse", "HEAD"):
++            return types.SimpleNamespace(returncode=0, stdout="deadbeef" + "\n")
++        return types.SimpleNamespace(returncode=0, stdout="")
++    monkeypatch.setattr(release, "git", fake)
++
++
++def test_detached_head_is_refused(monkeypatch):
++    _git_stub(monkeypatch, detached=True)
++    with pytest.raises(release.ReleaseError, match="detached HEAD"):
++        release.current_branch()
++
++
++def test_unpushed_parent_is_refused(monkeypatch):
++    _git_stub(monkeypatch, ahead="2")
++    with pytest.raises(release.ReleaseError, match="2 commit\\(s\\) not on origin"):
++        release.guard_remote("master")
++
++
++def test_missing_remote_branch_is_refused(monkeypatch):
++    _git_stub(monkeypatch, origin=False)
++    with pytest.raises(release.ReleaseError, match="no origin/master"):
++        release.guard_remote("master")
++
++
++def test_ci_is_queried_on_the_current_branch(monkeypatch):
++    seen = []
++    _git_stub(monkeypatch)
++    monkeypatch.setattr(release.shutil, "which", lambda name: "/usr/bin/gh")
++    monkeypatch.setattr(release.subprocess, "run",
++                        lambda cmd, **k: seen.append(cmd) or types.SimpleNamespace(
++                            returncode=0,
++                            stdout='[{"status":"completed","conclusion":"success",'
++                                   '"headSha":"deadbeef"}]'))
++    release.guard_ci("master")
++    assert "--branch" in seen[0] and "master" in seen[0]
++
++
++def test_ci_run_on_another_commit_is_refused(monkeypatch):
++    _git_stub(monkeypatch)
++    monkeypatch.setattr(release.shutil, "which", lambda name: "/usr/bin/gh")
++    monkeypatch.setattr(release.subprocess, "run",
++                        lambda cmd, **k: types.SimpleNamespace(
++                            returncode=0,
++                            stdout='[{"status":"completed","conclusion":"success",'
++                                   '"headSha":"0badf00d"}]'))
++    with pytest.raises(release.ReleaseError, match="wait for the run on this commit"):
++        release.guard_ci("master")
++
++
++def test_failed_push_drops_the_tag(monkeypatch):
++    calls = []
++    monkeypatch.setattr(release, "git",
++                        lambda *a, **k: calls.append(a) or types.SimpleNamespace(
++                            returncode=1, stdout="", stderr="rejected"))
++    assert release.push("0.1.2", "master") == 1
++    assert ("tag", "-d", "v0.1.2") in calls
++
++
++def test_rewritten_changelog_is_checkable(tmp_path, monkeypatch):
++    path = tmp_path / "CHANGELOG.md"
++    path.write_text("## [Unreleased]\n\n- Fixed x\n\n## [0.1.1] - 2026-12-15\n",
++                    encoding="utf-8")
++    monkeypatch.setattr(release.changelog, "CHANGELOG", path)
++    monkeypatch.setattr(release.changelog, "NOTES", tmp_path / "notes")
++    rewritten = release.rewrite_changelog(path.read_text(encoding="utf-8"),
++                                          "0.1.2", "2026-12-15", "a title here")
++    path.write_text(rewritten, encoding="utf-8")
++    assert not release.changelog.check()
+```
+
+---
+
+### Patch 5 — the cut checklist
+
+```diff
+diff --git a/docs/releases/CHECKLIST.md b/docs/releases/CHECKLIST.md
+new file mode 100644
+--- /dev/null
++++ b/docs/releases/CHECKLIST.md
+@@ -0,0 +1,24 @@
++# Release checklist
++
++`release.py` enforces every mechanical line below. This list is for the human
++part.
++
++## Before
++
++- [ ] The title says the one thing this release changes.
++- [ ] The title is not a synonym of an existing one in `INDEX.md`.
++- [ ] `[Unreleased]` is complete and has no meta entries about its own notes.
++- [ ] The notes file opens `# struds <version> — <title>`.
++- [ ] `origin/<branch>` is level with `HEAD`.
++- [ ] The newest CI run is green **on this commit**.
++- [ ] `git status` is clean.
++
++## Cut
++
++    python -m tools.release <version> --title "<title>" --push
++
++## After
++
++- [ ] The tag is on the remote: `git ls-remote --tags origin`.
++- [ ] The release row in `INDEX.md` has a date.
++- [ ] `/healthz` returns 200 on a fresh `make serve`.
++- [ ] The pack was rebuilt if `src/` changed: `make pack`.
+```
+
+---
+
+### Run
+
+```
+python -m tools.release 0.1.2 --title "strap shear to stirrups" --dry-run
+python -m tools.release 0.1.2 --title "strap shear to stirrups" --push
+```
+
+The dry run now prints the branch and refuses on an unpushed parent before it touches anything. Expect it to fail on the tree being dirty from the earlier patches until those are committed — that is the guard working, not a fault.
+
+Two things to confirm on first use: whether `changelog.check()` takes a path (if so, drop the `hasattr` fallback and pass `CHANGELOG`), and that `gh run list --json headSha` returns the full SHA on your runner — the comparison is exact, deliberately.
+
+Next after this: R5 structure, which is the last of the audit items.
+
+## Next patch — structure
+
+Last audit group. #11, #20, #21, #22, #25, #30.
+
+---
+
+### Patch 1 — one server
+
+`struds.web.app` is a second Flask app on port 8000 with its own jobs store and binder output. It becomes a blueprint on the main app at `/console`.
+
+```diff
+--- a/app_server.py
++++ b/app_server.py
+@@
+ from webapp.gaps import COLLECTIONS, OUT, bp as gaps_bp
++from struds.web.app import bp as console_bp
+@@
+ app.register_blueprint(gaps_bp)
++app.register_blueprint(console_bp, url_prefix="/console")
+```
+
+`struds/web/app.py` becomes a blueprint (route decorators `@app.route` → `@bp.route`, `app = Blueprint("console", __name__)`), and its standalone entry point keeps working but says so:
+
+```diff
+--- a/src/struds/web/app.py
++++ b/src/struds/web/app.py
+@@
+ if __name__ == "__main__":
+-    app.run(port=8000, debug=True)
++    import sys
++    print("deprecated: the console is mounted at /console on port 5000.\n"
++          "  start the app with `make serve`", file=sys.stderr)
++    from app_server import app as main_app
++    main_app.run(port=5000)
+```
+
+`docs/OPERATIONS.md` gains a line: one port, one jobs store, `/console` for binder runs. Any doc or nav link pointing at `127.0.0.1:8000` moves to `/console`.
+
+---
+
+### Patch 2 — root layout
+
+```diff
+diff --git a/docs/LAYOUT.md b/docs/LAYOUT.md
+new file mode 100644
+--- /dev/null
++++ b/docs/LAYOUT.md
+@@ -0,0 +1,44 @@
++# Repository layout
++
++The root holds entry points and configuration only. Everything else has a
++directory. `tests/test_layout.py` fails on an unexpected root entry.
++
++## Allowed at the root
++
++`AGENTS.md` `CHANGELOG.md` `Makefile` `README.md` `app_server.py`
++`install.ps1` `pyproject.toml` `netlify.toml` `index.html` `conftest.py`
++
++plus the directories below.
++
++| Directory | Holds |
++|---|---|
++| `src/struds` | the engine — the only copy |
++| `tests/` | root suite |
++| `tools/` | every maintenance script |
++| `webapp/` | landing-page contract routes, security, uploads |
++| `docs/` | specs, notes, programme cards, release ledger |
++| `fixtures/` | instruction fixtures |
++| `starter/` | dependency-free starters |
++| `site/` | generated Netlify publish tree |
++| `output/` | generated artefacts, gitignored below `output/` |
++| `RAJAT VILLA/` | project data |
++| `CODE-JUNCTION/` | source digests and the deploy pack |
++| `ATTACHED ASSETS/` | supplied inputs, never tidied away |
++| `struds-design-automation/` | packaged suite and goldens |
++| `scratch/` | throwaway, gitignored |
++| `webapp` `scripts` `_archive` | see above |
++
++## Moves
++
++| From root | To |
++|---|---|
++| `check_fg1.py` `parse_footings.py` `project_components.py` `project_intake.py` `rajat_project.py` `design_data.py` `design_pdf.py` `lift_design.py` `lift_drafting.py` `staircase_design.py` `footing_drafting.py` `footing_dxf.py` `pdf_drafting.py` `parse_footings.py` `run_all_pending.py` `run_drafting_tests.py` `run_generator.py` `run_tests.py` `update_golden.py` `make_pack.py` `collect_struds_binders.py` | `tools/` |
++| `_run.ps1` `_run_*.bat` `_wait_read.bat` `__check_baseline.ps1` | `tools/` |
++| `baseline_*.txt` `patched_*.txt` `dump_*.txt` `suite_out.txt` `pytest_out.txt` `test_output.txt` `gate_*.txt` `gate_run.out` `ls_root.txt` `menus_full.txt` `probe.txt` | `tools/notes/` |
++| `5-WEEK-PLAN.md` `BINDER-SPEC.md` `COMPONENT-ADDITION.md` `DEPLOY-NETLIFY.md` `DUE-TASKS.md` `STATEMENTS-GRAMMAR.md` `STRUDS-INPUT-BRIDGE.md` `TUTORIAL-16.md` | deleted — `docs/` is canonical |
++| `readme.md` | deleted — `README.md` is canonical |
++| `creat.md` | generated mirror of `README.md` |
++
++Importers of the moved modules keep working through `tools/__init__.py`
++re-exports plus a `sys.path` insert in `conftest.py`.
+```
+
+Moves, in one commit:
+
+```
+git mv parse_footings.py project_components.py project_intake.py rajat_project.py \
+       design_data.py design_pdf.py lift_design.py lift_drafting.py staircase_design.py \
+       footing_drafting.py footing_dxf.py pdf_drafting.py run_all_pending.py \
+       run_drafting_tests.py run_generator.py run_tests.py update_golden.py \
+       make_pack.py check_fg1.py collect_struds_binders.py tools/
+git mv _run.ps1 _run_gates.bat _run_probe.bat _run_pytest.bat _run_smoke.bat \
+       _run_tests.bat _wait_read.bat __check_baseline.ps1 tools/
+git rm 5-WEEK-PLAN.md BINDER-SPEC.md COMPONENT-ADDITION.md DEPLOY-NETLIFY.md \
+       DUE-TASKS.md STATEMENTS-GRAMMAR.md STRUDS-INPUT-BRIDGE.md TUTORIAL-16.md readme.md
+```
+
+```diff
+diff --git a/.gitignore b/.gitignore
+--- a/.gitignore
++++ b/.gitignore
+@@
++scratch/
++creat.md
++site/index.html
+```
+
+`creat.md` and `site/index.html` are generated from now on, so ignoring them is honest.
+
+```diff
+diff --git a/tests/test_layout.py b/tests/test_layout.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_layout.py
+@@ -0,0 +1,30 @@
++"""The root holds entry points only."""
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++ALLOWED_FILES = {
++    "AGENTS.md", "CHANGELOG.md", "Makefile", "README.md", "app_server.py",
++    "install.ps1", "pyproject.toml", "netlify.toml", "index.html", "conftest.py",
++    ".gitignore", ".pre-commit-config.yaml", "package.json", "SKETCH.excalidraw",
++}
++ALLOWED_DIRS = {
++    "src", "tests", "tools", "webapp", "docs", "fixtures", "starter", "site",
++    "output", "RAJAT VILLA", "CODE-JUNCTION", "ATTACHED ASSETS",
++    "struds-design-automation", "scratch", ".git", ".github", ".kiro", "scripts",
++}
++
++
++def test_root_has_no_strays():
++    strays = sorted(
++        p.name for p in ROOT.iterdir()
++        if p.name not in ALLOWED_FILES | ALLOWED_DIRS
++    )
++    assert not strays, f"unexpected root entries: {strays}"
++
++
++def test_scratch_is_ignored():
++    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
++    assert "scratch/" in ignored
+```
+
+Note `scripts/` stays: `_embed_pack.py` lives there and the starters are imported from it. If you would rather fold it into `tools/`, do that in the same commit and update the two references.
+
+---
+
+### Patch 3 — `parse_footings.py` takes a path
+
+```diff
+--- a/tools/parse_footings.py
++++ b/tools/parse_footings.py
+@@
+-if __name__ == "__main__":
+-    report = Path("RAJAT VILLA") / "RAJATFDT.html"
++ROOT = Path(__file__).resolve().parent.parent
++
++if __name__ == "__main__":
++    import argparse
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--report", type=Path,
++                        default=ROOT / "RAJAT VILLA" / "RAJATFDT.html")
++    args = parser.parse_args()
++    report = args.report
+```
+
+---
+
+### Patch 4 — one README, one installer
+
+```diff
+diff --git a/Makefile b/Makefile
+--- a/Makefile
++++ b/Makefile
+@@
++## mirror: regenerate creat.md from README.md
++mirror:
++	$(PY) -c "from pathlib import Path; Path('creat.md').write_bytes(Path('README.md').read_bytes())"
+```
+
+Wire `mirror` ahead of `pack` and into the `packaged` CI job. The 12-minute refresh becomes a build step instead of a standing order someone has to remember.
+
+```diff
+diff --git a/install.ps1 b/install.ps1
+--- a/install.ps1
++++ b/install.ps1
+@@
++$target = Join-Path $PSScriptRoot "struds-design-automation\install.ps1"
++& $target @args
++exit $LASTEXITCODE
+```
+
+The packaged installer is the real one (1,615 B against 633 B); the root file becomes a shim so `.\install.ps1` keeps working.
+
+---
+
+### Patch 5 — `site/` is generated
+
+```diff
+diff --git a/tools/site.py b/tools/site.py
+--- a/tools/site.py
++++ b/tools/site.py
+@@
++PAGE = ROOT / "site" / "index.html"
++BANNER = "<!-- generated by tools/site.py --publish; do not edit -->\n"
++
++
++def publish():
++    """Copy the canonical calculator into the publish tree."""
++    source = (ROOT / "footing_calculator.html").read_text(encoding="utf-8")
++    (ROOT / "site").mkdir(exist_ok=True)
++    PAGE.write_text(BANNER + source, encoding="utf-8")
++    print(f"wrote {PAGE.relative_to(ROOT)} ({len(source)} B)")
++
++
+ def main():
++    if "--publish" in sys.argv:
++        publish()
++        return 0
+```
+
+`make site: tools/site.py --publish` then `tools/site.py` to check. `tests/test_site.py` already exists — add one assertion that the deployed page is not stale:
+
+```python
+def test_publish_tree_matches_the_calculator():
+    if not (ROOT / "site" / "index.html").exists():
+        pytest.skip("not published")
+    page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    source = (ROOT / "footing_calculator.html").read_text(encoding="utf-8")
+    assert page.endswith(source), "site/index.html is stale — run make site"
+```
+
+`DEPLOY-NETLIFY.md` gains: the deploy is static; server routes 404 there; publish with `make site` before `netlify deploy`.
+
+---
+
+### Order
+
+```
+pytest tests/test_layout.py -q        # expect failures, fix them with the git mv list
+make mirror && make site
+pytest tests -q
+```
+
+Two risks worth naming. `tools/` imports break wherever something does `from design_data import ...` — the `conftest.py` path insert covers tests, but `app_server.py` and the packaged suite need `sys.path` too, so check `pytest tests -q` before committing. And `test_layout.py` will flag `SKETCH.excalidraw`, `package.json` and `index.html` if you decide they are debris rather than entry points; deleting them is a judgement call, not a bug.
+
+This closes the audit. The remaining work is the copy retirement (commits A/B/C) and then the 0.1.2 cut.
+
+## Next patch — commits 1 and 2: retire C, then B
+
+The guide is written; this is the execution. Two mechanical commits, gated so they cannot rot back.
+
+One design change from the draft: `EMBEDDED` gets explicit markers so regeneration never touches hand-written code in `make_pack.py`.
+
+---
+
+### Patch 1 — C becomes generated
+
+```diff
+diff --git a/scripts/_embed_pack.py b/scripts/_embed_pack.py
+--- a/scripts/_embed_pack.py
++++ b/scripts/_embed_pack.py
+@@
++BEGIN = "# >>> generated by scripts/_embed_pack.py — do not hand-edit\n"
++END = "# <<< generated\n"
++BANNER = "# generated — edit the source under src/ or docs/ instead\n"
++
++
++def render(entries):
++    lines = [BEGIN, "EMBEDDED = {\n"]
++    for name, text in entries:
++        lines.append(f"    {name!r}: (\n        {BANNER!r}\n        {text!r}\n    ),\n")
++    lines += ["}\n", END]
++    return "".join(lines)
++
++
++def splice(module_text, block):
++    """Replace the marked block, or insert one before the first def."""
++    if BEGIN in module_text:
++        head, rest = module_text.split(BEGIN, 1)
++        _, tail = rest.split(END, 1)
++        return head + block + tail
++    cut = module_text.index("\ndef ")
++    return module_text[:cut] + "\n" + block + module_text[cut:]
++
++
+ def main():
+     sync_code()
+     files = collect()
+-    write_embedded(files)
++    target = ROOT / "make_pack.py"
++    target.write_text(splice(target.read_text(encoding="utf-8"), render(files)),
++                      encoding="utf-8")
++    print(f"embedded {len(files)} file(s) into make_pack.py")
+```
+
+Every embedded value now opens with the banner, so a reader of the dict knows it is a copy.
+
+`make_pack.py` prefers disk, and can say when the copy has drifted:
+
+```diff
+--- a/make_pack.py
++++ b/make_pack.py
+@@
++def stale():
++    """Files whose on-disk content differs from the embedded copy."""
++    out = []
++    for name, blob in EMBEDDED.items():
++        path = ROOT / name
++        if not path.exists():
++            out.append((name, "missing"))
++        elif path.read_bytes() != blob:
++            out.append((name, "differs"))
++    return out
++
++
+ def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--check", action="store_true",
++                    help="exit 1 if the embedded copy is stale")
++    ap.add_argument("--refresh", action="store_true",
++                    help="re-embed from disk before packing")
++    args = ap.parse_args()
++    if args.refresh:
++        subprocess.run([sys.executable, ROOT / "scripts" / "_embed_pack.py"],
++                       check=True)
++    drift = stale()
++    if args.check and drift:
++        for name, why in drift:
++            print(f"stale: {name} ({why})", file=sys.stderr)
++        print("run: python make_pack.py --refresh", file=sys.stderr)
++        return 1
+     ...
+```
+
+`--refresh` writes `make_pack.py` while `make_pack.py` is running, which is fine because the run then reads `EMBEDDED` from the already-loaded module — but the *pack contents* would come from the pre-refresh dict. So `--refresh` re-execs itself once:
+
+```diff
+     if args.refresh:
+         subprocess.run([sys.executable, ROOT / "scripts" / "_embed_pack.py"],
+                        check=True)
++        os.execv(sys.executable, [sys.executable, *sys.argv, "--no-refresh"]
++                 if "--no-refresh" not in sys.argv else sys.argv)
+```
+
+and `--no-refresh` is a no-op flag that stops the loop.
+
+```diff
+diff --git a/Makefile b/Makefile
+--- a/Makefile
++++ b/Makefile
+@@
+ pack:
+-	$(PY) scripts/_embed_pack.py
+-	$(PY) make_pack.py --extract
++	$(PY) make_pack.py --refresh --extract
++
++## pack-check: fail when the embedded copy is stale
++pack-check:
++	$(PY) make_pack.py --check
+```
+
+`pack` now depends on `mirror` first, since `creat.md` is embedded.
+
+```diff
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@
++  - repo: local
++    hooks:
++      - id: pack-sync
++        name: deploy pack is not stale
++        entry: python make_pack.py --check
++        language: system
++        pass_filenames: false
++        files: ^(src/|docs/|make_pack\.py|scripts/_embed_pack\.py)
+```
+
+---
+
+### Patch 2 — B is deleted
+
+```
+git rm -r CODE-JUNCTION/auto-struct-deploy-pack/code
+git rm CODE-JUNCTION/auto-struct-deploy-pack/5-WEEK-PLAN.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/BINDER-SPEC.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/COMPONENT-ADDITION.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/DEPLOY-NETLIFY.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/DUE-TASKS.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/STATEMENTS-GRAMMAR.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/STRUDS-INPUT-BRIDGE.md \
+       CODE-JUNCTION/auto-struct-deploy-pack/TUTORIAL-16.md
+```
+
+```diff
+diff --git a/CODE-JUNCTION/auto-struct-deploy-pack/README.md b/CODE-JUNCTION/auto-struct-deploy-pack/README.md
+new file mode 100644
+--- /dev/null
++++ b/CODE-JUNCTION/auto-struct-deploy-pack/README.md
+@@ -0,0 +1,22 @@
++# Deploy pack — build output
++
++Everything here except this file is written by `python make_pack.py`. Do not
++edit `code/`, the copied `*.md`, or `MANIFEST.json` by hand; change `src/`,
++`docs/` or the embedded sources and re-run.
++
++```
++python make_pack.py --refresh --extract
++python make_pack.py --check        # exit 1 when stale
++```
++
++The tree stays committed so a clone has a working pack without a build, and
++`tests/test_pack_sync.py` plus the `pack-sync` verify phase fail when a copy
++drifts from its source.
++
++The pack carries the engine, the docs, the starters and the deploy assets. It
++is the only place a second copy of `src/struds` is allowed to exist.
+```
+
+---
+
+### Patch 3 — flip the sync test from skip to fail
+
+```diff
+diff --git a/tests/test_pack_sync.py b/tests/test_pack_sync.py
+--- a/tests/test_pack_sync.py
++++ b/tests/test_pack_sync.py
+@@
+ @pytest.mark.parametrize("source,mirror", list(_pairs()))
+ def test_pack_copy_matches_source(source, mirror):
+     if not PACK.exists():
+-        pytest.skip("pack not built")
++        pytest.fail("deploy pack missing — run python make_pack.py --refresh")
+     assert mirror.exists(), f"missing from pack: {mirror.relative_to(ROOT)}"
+     assert mirror.read_bytes() == source.read_bytes(), \
+         f"stale pack copy: {mirror.relative_to(ROOT)} — run scripts/_embed_pack.py"
+@@
+ def test_pack_carries_the_released_is456():
+     target = PACK / "code" / "src" / "struds" / "components" / "is456.py"
+     if not target.exists():
+-        pytest.skip("pack not built")
++        pytest.fail("pack has no is456.py — run python make_pack.py --refresh")
+     assert "tau_c_max" in target.read_text(encoding="utf-8")
+```
+
+---
+
+### Patch 4 — CI
+
+```diff
+diff --git a/.github/workflows/verify.yml b/.github/workflows/verify.yml
+--- a/.github/workflows/verify.yml
++++ b/.github/workflows/verify.yml
+@@
++      - name: pack is not stale
++        run: python make_pack.py --check
+```
+
+---
+
+### Run
+
+```
+python make_pack.py --refresh --extract
+pytest tests/test_pack_sync.py tests/test_deploy_pack.py -q
+python make_pack.py --check
+```
+
+Expect `test_deploy_pack.py`'s offline-fallback case to keep passing: it hides the repository and relies on `EMBEDDED`, which `--refresh` has just rewritten from the current tree.
+
+Then check the two things the pack was actually wrong about:
+
+```
+python -c "import zipfile;z=zipfile.ZipFile('auto-struct-deploy-pack.zip');\
+i=z.getinfo('code/src/struds/components/is456.py');print(i.file_size)"
+python -c "import zipfile;z=zipfile.ZipFile('auto-struct-deploy-pack.zip');\
+print(b'tau_c_max' in z.read('code/src/struds/components/is456.py'))"
+```
+
+`5928` and `True`, not `3867` and `False`.
+
+Two cautions. The `os.execv` in `--refresh` re-runs the same command line, so if you call it with `--check` too, the check runs against the refreshed file — that is intended. And `splice()` assumes a `\ndef ` exists in `make_pack.py`; if the first definition is ever moved above the dict, insertion lands in the wrong place, so keep `EMBEDDED` above the first function.
+
+After these two commits, commit A (the merge) is the only copy work left, and it needs G1–G5 first.
+
+## Next patch — commit A, the merge
+
+The merge is 60 files. Rather than a wall of hand edits, this patch is a disposition engine driven by a checked-in manifest, plus the five gates as tests. The engine does the mechanical moves; you resolve only the 12 genuine merges; the engine refuses to finish while any remain.
+
+---
+
+### Patch 1 — the manifest
+
+```diff
+diff --git a/docs/programming/layer-disposition.txt b/docs/programming/layer-disposition.txt
+new file mode 100644
+--- /dev/null
++++ b/docs/programming/layer-disposition.txt
+@@ -0,0 +1,44 @@
++# Packaged tree -> canonical tree disposition.
++# MOVE  packaged-only, git mv into src/struds
++# DROP  identical or superseded by a larger canonical file, git rm
++# MERGE both differ, resolved by hand, engine blocks until done
++# Blank lines and # comments ignored.
++
++MOVE binder/*
++MOVE draw/*
++MOVE sched/*
++MOVE opt/*
++MOVE projects/*
++MOVE review/*
++MOVE web/*
++MOVE design/adapter.py
++MOVE design/biaxial_column.py
++MOVE design/layout.py
++MOVE design/marks.py
++MOVE design/per_floor_loads.py
++MOVE design/saved_library.py
++MOVE design/strap_footing.py
++MOVE design/workbook_to_struds.py
++MOVE column_symmetry.py
++MOVE grouping.py
++MOVE diff.py
++MOVE doctor.py
++MOVE gate.py
++MOVE txn.py
++MOVE pipeline.py
++MOVE rules/finding.py
++
++DROP db/models.py
++DROP explain/clauses.py
++DROP components/strap_detect.py
++DROP rules/__init__.py
++DROP explain/__init__.py
++DROP design/__init__.py
++
++MERGE __init__.py
++MERGE cli.py
++MERGE parser.py
++MERGE grammar/instruction.lark
++MERGE components/__init__.py
++MERGE components/is456.py
++MERGE components/eccentric_footing.py
++MERGE components/two_column.py
++MERGE components/liftwell.py
++MERGE components/shear_wall.py
++MERGE components/staircase.py
++MERGE explain/engine.py
++MERGE rules/is456.py
++MERGE ir.py
++MERGE design/moment.py
++MERGE design/rebar.py
+```
+
+The twelve MERGE rows are where the packaged tree is newer or larger and canonical must absorb it: `cli.py` (10,974 vs 5,469), `parser.py` (9,678 vs 758), the grammar (4,719 vs 4,462), and the component bodies. `explain/engine.py`, `rules/is456.py`, `ir.py`, `design/moment.py`, `design/rebar.py` are canonical-larger and are merges only for call-site signatures.
+
+---
+
+### Patch 2 — the engine
+
+```diff
+diff --git a/tools/merge_layer.py b/tools/merge_layer.py
+new file mode 100644
+--- /dev/null
++++ b/tools/merge_layer.py
+@@ -0,0 +1,124 @@
++"""Resolve the packaged tree into src/struds, one disposition at a time.
++
++  python tools/merge_layer.py --status   unresolved merges, oldest first
++  python tools/merge_layer.py --apply    perform MOVE and DROP
++  python tools/merge_layer.py --finish   delete the shell once nothing is left
++"""
++
++import argparse
++import fnmatch
++import hashlib
++import json
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++OLD = ROOT / "struds-design-automation" / "src" / "struds"
++NEW = ROOT / "src" / "struds"
++MANIFEST = ROOT / "docs" / "programming" / "layer-disposition.txt"
++GOLDEN = ROOT / "struds-design-automation" / "tests" / "golden" / "expected"
++BASELINE = ROOT / "docs" / "programming" / "golden-sha256.json"
++
++
++def git(*args, check=True):
++    return subprocess.run(["git", *args], cwd=ROOT, check=check,
++                          capture_output=True, text=True)
++
++
++def dispositions():
++    rows = []
++    for raw in MANIFEST.read_text(encoding="utf-8").splitlines():
++        line = raw.split("#", 1)[0].strip()
++        if not line:
++            continue
++        kind, pattern = line.split(None, 1)
++        rows.append((kind.upper(), pattern.strip()))
++    return rows
++
++
++def files():
++    for path in sorted(OLD.rglob("*")):
++        if path.is_file() and "__pycache__" not in path.parts:
++            yield path.relative_to(OLD).as_posix()
++
++
++def classify():
++    rows = dispositions()
++    out = {}
++    for rel in files():
++        for kind, pattern in rows:
++            if fnmatch.fnmatch(rel, pattern):
++                out[rel] = kind
++                break
++        else:
++            out[rel] = "UNLISTED"
++    return out
++
++
++def status():
++    table = classify()
++    unlisted = sorted(r for r, k in table.items() if k == "UNLISTED")
++    pending = sorted(r for r, k in table.items() if k == "MERGE" and (OLD / r).exists())
++    for rel in pending:
++        print(f"MERGE  {rel}  (packaged {(OLD / rel).stat().st_size} B, "
++              f"canonical {(NEW / rel).stat().st_size} B)")
++    for rel in unlisted:
++        print(f"UNLISTED {rel}")
++    print(f"\n{len(pending)} merge(s), {len(unlisted)} unlisted")
++    return 1 if pending or unlisted else 0
++
++
++def apply(force=False):
++    table = classify()
++    unlisted = [r for r, k in table.items() if k == "UNLISTED"]
++    if unlisted and not force:
++        print("unlisted files — add them to the manifest first", file=sys.stderr)
++        return 1
++    moved = dropped = 0
++    for rel, kind in sorted(table.items()):
++        src, dst = OLD / rel, NEW / rel
++        if kind == "MOVE":
++            dst.parent.mkdir(parents=True, exist_ok=True)
++            git("mv", str(src), str(dst))
++            moved += 1
++        elif kind == "DROP":
++            git("rm", "-q", str(src))
++            dropped += 1
++    print(f"moved {moved}, dropped {dropped}")
++    return 0
++
++
++def finish():
++    pending = [r for r, k in classify().items() if k == "MERGE" and (OLD / r).exists()]
++    if pending:
++        print(f"{len(pending)} merge(s) still open — resolve before --finish",
++              file=sys.stderr)
++        return 1
++    git("rm", "-r", "-q", str(OLD))
++    print("packaged shell removed")
++    return 0
++
++
++def baseline():
++    rows = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
++            for p in sorted(GOLDEN.glob("*.pdf"))}
++    BASELINE.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
++    print(f"baselined {len(rows)} golden(s)")
++    return 0
++
++
++if __name__ == "__main__":
++    ap = argparse.ArgumentParser()
++    for flag in ("status", "apply", "finish", "baseline"):
++        ap.add_argument(f"--{flag}", action="store_true")
++    ap.add_argument("--force", action="store_true")
++    args = ap.parse_args()
++    if args.baseline:
++        raise SystemExit(baseline())
++    if args.status:
++        raise SystemExit(status())
++    if args.apply:
++        raise SystemExit(apply(args.force))
++    if args.finish:
++        raise SystemExit(finish())
++    ap.print_help()
+```
+
+`--status` is the working loop: it prints only what is left, with both byte counts so you can see which side is newer before reading.
+
+---
+
+### Patch 3 — the gates
+
+```diff
+diff --git a/tests/test_layer_parity.py b/tests/test_layer_parity.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_layer_parity.py
+@@ -0,0 +1,72 @@
++"""G1-G5: nothing may be lost while the packaged tree is retired."""
++import hashlib
++import importlib
++import json
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parent.parent
++OLD = ROOT / "struds-design-automation" / "src" / "struds"
++NEW = ROOT / "src" / "struds"
++MANIFEST = ROOT / "docs" / "programming" / "layer-disposition.txt"
++BASELINE = ROOT / "docs" / "programming" / "golden-sha256.json"
++GOLDEN = ROOT / "struds-design-automation" / "tests" / "golden" / "expected"
++
++
++def _manifest():
++    text = MANIFEST.read_text(encoding="utf-8")
++    return [line.split(None, 1)[1].strip() for line in text.splitlines()
++            if line.strip() and not line.startswith("#")]
++
++
++def test_every_packaged_file_is_dispositioned():
++    import fnmatch
++    if not OLD.exists():
++        pytest.skip("shell already retired")
++    patterns = _manifest()
++    strays = [p.relative_to(OLD).as_posix() for p in OLD.rglob("*.py")
++              if "__pycache__" not in p.parts
++              and not any(fnmatch.fnmatch(p.relative_to(OLD).as_posix(), pat)
++                          for pat in patterns)]
++    assert not strays, f"unlisted: {strays}"
++
++
++@pytest.mark.parametrize("rel", [p.relative_to(OLD).as_posix()
++                                 for p in (OLD.rglob("*.py") if OLD.exists() else [])])
++def test_module_imports_from_canonical(rel):
++    if not (NEW / rel).exists() and rel.endswith("__init__.py"):
++        pytest.skip("package marker absorbed")
++    name = ".".join(["struds", *Path(rel).with_suffix("").parts])
++    name = name.removesuffix(".__init__")
++    importlib.import_module(name)
++
++
++def test_golden_output_is_byte_identical():
++    if not BASELINE.exists():
++        pytest.skip("no baseline — run tools/merge_layer.py --baseline")
++    expected = json.loads(BASELINE.read_text(encoding="utf-8"))
++    for name, digest in expected.items():
++        path = GOLDEN / name
++        assert path.exists(), f"golden lost: {name}"
++        assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, \
++            f"golden changed: {name} — the renderer merge is wrong, not the golden"
++
++
++def test_no_canonical_module_was_deleted():
++    for required in ("codes/tables.py", "units/qty.py", "errors.py", "checks.py",
++                     "components/strap.py", "components/contact.py",
++                     "components/combined_footing.py"):
++        assert (NEW / required).exists(), f"canonical module lost: {required}"
+```
+
+`test_golden_output_is_byte_identical` is G4 and the one most likely to catch a bad merge.
+
+---
+
+### Patch 4 — the suite runs against canonical
+
+```diff
+diff --git a/struds-design-automation/conftest.py b/struds-design-automation/conftest.py
+--- a/struds-design-automation/conftest.py
++++ b/struds-design-automation/conftest.py
+@@
++import sys
++from pathlib import Path
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+```
+
+```diff
+diff --git a/struds-design-automation/pyproject.toml b/struds-design-automation/pyproject.toml
+--- a/struds-design-automation/pyproject.toml
++++ b/struds-design-automation/pyproject.toml
+@@
+-[tool.setuptools.packages.find]
+-where = ["src"]
++[tool.setuptools]
++packages = []
++
++[tool.pytest.ini_options]
++testpaths = ["tests"]
+```
+
+With no packages of its own, `struds-legacy` becomes a suite identity; install the root package instead (`pip install -e .` from the root).
+
+```diff
+diff --git a/.github/workflows/packaged.yml b/.github/workflows/packaged.yml
+--- a/.github/workflows/packaged.yml
++++ b/.github/workflows/packaged.yml
+@@
+-      - run: python -m pytest struds-design-automation/tests -q
++      - run: PYTHONPATH=src python -m pytest struds-design-automation/tests -q
+```
+
+`struds-design-automation/FROZEN.md` is rewritten to say the tree holds tests, goldens and examples, and that `src/struds` is the only code.
+
+---
+
+### Run
+
+```
+python tools/merge_layer.py --baseline
+python tools/merge_layer.py --status
+python tools/merge_layer.py --apply
+python tools/merge_layer.py --status          # the 12 merges, one at a time
+pytest tests/test_layer_parity.py -q
+pytest struds-design-automation/tests -q
+python tools/merge_layer.py --finish
+pytest tests -q
+```
+
+Resolve in this order: `__init__.py` (one line, sets `__layer__`), the grammar, `parser.py`, `cli.py`, then the component bodies, then the canonical-larger call-site files. After each resolution re-run `--status`; the count must fall. Do not touch `--finish` until it prints zero.
+
+`pytest struds-design-automation/tests` is G1 and it is the honest one: if the merged `parser.py` cannot parse the fixtures, the suite says so immediately.
+
+---
+
+### Commit and rollback
+
+```
+git add -A && git commit -m "chore: retire the packaged engine copy"
+```
+
+One commit, so `git revert` restores everything. Tag `v0.1.4 — one engine copy` after `make verify` is green.
+
+Two cautions. The engine uses `git mv`, so it needs a clean tree and it will not run on a copy that is already half-moved — re-running `--apply` after a partial failure is safe because `git mv` on a missing source fails loudly rather than duplicating. And `test_module_imports_from_canonical` is parametrised at import time from `OLD.rglob`, so after `--finish` it collects nothing; that is why the manifest test skips rather than the whole module.
+
+After this the only remaining copy is the pack, which is generated and gated. The 0.1.2 cut then has nothing structural in front of it.

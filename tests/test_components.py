@@ -25,7 +25,8 @@ def test_default_designs_are_feasible(name):
 def test_interior_pad_footing_is_feasible_with_full_contact():
     result = REGISTRY["eccentric_footing"][0](
         P_kN=700, Mx_kNm=7.33, My_kNm=5.81,
-        col_x_mm=230, col_y_mm=300, length_mm=2500, width_mm=2500, depth_mm=650)
+        col_x_mm=230, col_y_mm=300, length_mm=2500, width_mm=2500, depth_mm=650,
+        net_sbc_kpa=250.0)
     assert result["loads"]["mode"] == "full_contact"
     assert result["checks"]["contact_ok"]
     assert result["feasible"]
@@ -39,7 +40,8 @@ def test_corner_pad_with_cover_only_overhang_fails_bearing():
     result = REGISTRY["eccentric_footing"][0](
         P_kN=700, Mx_kNm=7.33, My_kNm=5.81,
         col_x_mm=230, col_y_mm=300, length_mm=2200, width_mm=2200, depth_mm=600,
-        position="corner", iterate=False)
+        position="corner", iterate=False, net_sbc_kpa=250.0,
+        outer_overhang_mm=50.0)
     assert result["geometry"]["position"] == "corner"
     assert not result["feasible"]
     assert not result["checks"]["contact_ok"]

@@ -27,7 +27,9 @@ PHASES = [
     ("changelog", [sys.executable, "-m", "tools.changelog", "check"], ROOT),
     ("test", [sys.executable, "-m", "pytest", "tests/", "-q"], ROOT),
     ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),
-    ("gate", [sys.executable, "-m", "tools.gate_footing"], ROOT),
+    ("gate", [sys.executable, "-m", "tools.gate_repo"], ROOT),
+    ("gate-footing", [sys.executable, "-m", "tools.gate_footing"], ROOT),
+    ("e2e", [sys.executable, "-m", "pytest", "tests/", "-m", "e2e", "-q"], ROOT),
 ]
 
 MODULES = {"struds": "struds not importable",
