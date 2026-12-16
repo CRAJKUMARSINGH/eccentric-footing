@@ -151,6 +151,20 @@ async function json(url, options) {
   if (!response.ok) throw new Error(data.error || data.errors?.join(' · ') || 'Request failed');
   return data;
 }
+function isLocalServer() {
+  return location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+}
+function offlineMsg(action) {
+  return isLocalServer()
+    ? action + ' failed — is app_server.py running on :5000?'
+    : action + ' needs the local Flask server (python app_server.py). The static site only serves the calculator and static pages.';
+}
+if (!isLocalServer()) {
+  const banner = document.createElement('p');
+  banner.className = 'callout';
+  banner.textContent = 'Static site: the calculator and pages work offline. Validate / preflight / archive / binder generation need python app_server.py on localhost:5000.';
+  document.querySelector('main')?.prepend(banner);
+}
 function draw(project) {
   const ctx = byId('plan').getContext('2d');
   const scale = 340 / project.grid_mm[1];
@@ -201,7 +215,7 @@ async function showProject() {
     }
     draw(p);
   } catch (error) {
-    set('dimensions', 'Project dimensions unavailable. ' + error.message);
+    set('dimensions', offlineMsg('Project dimensions') + ' ' + error.message);
     set('model', 'Support grid unavailable.');
     set('clearance', 'Plot clearance could not be checked.');
   }
@@ -219,7 +233,7 @@ async function showArchive() {
       link.textContent = name;
       item.appendChild(document.createElement('span')).textContent = Math.ceil(bytes / 1024) + ' KB';
     }
-  } catch (error) { list.replaceChildren(); list.appendChild(document.createElement('li')).textContent = 'Archive unavailable. ' + error.message; }
+  } catch (error) { list.replaceChildren(); list.appendChild(document.createElement('li')).textContent = offlineMsg('Binder archive'); }
 }
 byId('sample').addEventListener('click', async () => {
   try {
@@ -227,7 +241,7 @@ byId('sample').addEventListener('click', async () => {
     if (!response.ok) throw new Error('Sample unavailable');
     byId('input').value = await response.text();
     byId('input').focus();
-  } catch (error) { set('result', error.message); }
+  } catch (error) { set('result', offlineMsg('Sample load')); }
 });
 byId('check').addEventListener('click', async () => {
   byId('check').disabled = true;
@@ -238,7 +252,7 @@ byId('check').addEventListener('click', async () => {
       `Line ${d.line} · ${d.code} · ${d.message}${d.suggestion ? '\nSuggested edit: ' + d.suggestion : ''}`) :
       [...r.errors, ...r.warnings];
     set('result', [r.ok ? r.nodes + ' instruction records checked.' : 'Check failed.', ...messages].join('\n'));
-  } catch (error) { set('result', error.message); }
+  } catch (error) { set('result', offlineMsg('Instruction check')); }
   finally { byId('check').disabled = false; }
 });
 
@@ -261,7 +275,7 @@ byId('zone-a-check').addEventListener('click', async () => {
       `Line ${d.line} · ${d.code} · ${d.message}${d.suggestion ? ' — ' + d.suggestion : ''}`) :
       [...r.errors, ...r.warnings];
     zoneOutput('zone-a-result').textContent = [r.ok ? `${r.nodes} records checked.` : 'Check failed.', ...messages].join('\n');
-  } catch (error) { zoneOutput('zone-a-result').textContent = error.message; }
+  } catch (error) { zoneOutput('zone-a-result').textContent = offlineMsg('Zone A validate'); }
   finally { byId('zone-a-check').disabled = false; }
 });
 byId('zone-a-fix').addEventListener('click', async () => {
@@ -272,7 +286,7 @@ byId('zone-a-fix').addEventListener('click', async () => {
     const diagnostics = r.diagnostics?.length ? r.diagnostics.map(d => `[${d.severity}] ${d.code} line ${d.line}: ${d.message}${d.hint ? ' — ' + d.hint : ''}`) : [];
     zoneOutput('zone-a-result').textContent = [`Status: ${r.status}`, 'Corrected text:', r.corrected, ...diagnostics].join('\n');
     if (r.status !== 'HOLD') byId('zone-a-text').value = r.corrected;
-  } catch (error) { zoneOutput('zone-a-result').textContent = error.message; }
+  } catch (error) { zoneOutput('zone-a-result').textContent = offlineMsg('Zone A repair'); }
   finally { byId('zone-a-fix').disabled = false; }
 });
 byId('zone-b-build').addEventListener('click', async () => {
@@ -286,7 +300,7 @@ byId('zone-b-build').addEventListener('click', async () => {
     const lines = [r.title, ...r.summary.map(row => `${row[0]}: ${row[1]}`), ...r.warnings.map(w => 'warning: ' + w)];
     zoneOutput('zone-b-result').textContent = lines.join('\n') + '\n\n' + r.text;
     downloadBlob(r.filename, r.text, 'text/plain');
-  } catch (error) { zoneOutput('zone-b-result').textContent = error.message; }
+  } catch (error) { zoneOutput('zone-b-result').textContent = offlineMsg('Build STAAD draft'); }
   finally { byId('zone-b-build').disabled = false; }
 });
 byId('zone-c-handoff').addEventListener('click', async () => {
@@ -312,7 +326,7 @@ byId('zone-c-handoff').addEventListener('click', async () => {
     zoneOutput('zone-c-result').appendChild(document.createElement('br'));
     zoneOutput('zone-c-result').appendChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (error) { zoneOutput('zone-c-result').textContent = error.message; }
+  } catch (error) { zoneOutput('zone-c-result').textContent = offlineMsg('Derive geometry'); }
   finally { byId('zone-c-handoff').disabled = false; }
 });
 showProject();
@@ -332,7 +346,7 @@ byId('run-preflight').addEventListener('click', async () => {
     output.hidden = !result.log;
     bar.value = response.ok ? 1 : 0;
   } catch (error) {
-    byId('preflight-status').textContent = 'Preflight request failed. ' + error.message;
+    byId('preflight-status').textContent = offlineMsg('Preflight');
     bar.value = 0;
   } finally {
     button.disabled = false;

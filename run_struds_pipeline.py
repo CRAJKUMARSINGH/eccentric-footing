@@ -1149,6 +1149,97 @@ def acknowledge_excel_driver_warning(dialog):
     return False
 
 
+def _click_dialog_button(button):
+    """Click a dialog button via synchronous BM_CLICK.
+
+    design.exe dialogs ignore *posted* BM_CLICK messages (verified live:
+    PostMessage leaves them open, SendMessage dismisses them), so the
+    timeout variant is used to stay safe on a busy message loop.
+    """
+    try:
+        win32gui.SendMessageTimeout(button, BM_CLICK, 0, 0,
+                                    SMTO_ABORTIFHUNG, 2000)
+    except Exception:
+        pass
+
+
+def answer_design_dialog(dialog):
+    """Answer modal prompts owned by design.exe.
+
+    Handles the legacy Excel ODBC warning, the 'design files already
+    exist / Design All will overwrite' Yes-No prompt, the load-combination
+    picker and the per-beam stirrup notice — all of which block Design All
+    until answered. Returns True when the dialog was handled.
+    """
+    if acknowledge_excel_driver_warning(dialog):
+        return True
+    if not win32gui.IsWindow(dialog):
+        return False
+    # design.exe is also a debug MFC build: the same class of assert that
+    # afxwin2.inl produced in strudwin.exe surfaces here as a
+    # 'Microsoft Visual C++ Debug Library' dialog. Ignore continues.
+    if "debug assertion failed" in win32gui.GetWindowText(dialog).casefold() \
+            or "visual c++ debug library" in win32gui.GetWindowText(dialog).casefold():
+        ignore = ctrl(dialog, 5)
+        if ignore and win32gui.IsWindowEnabled(ignore):
+            _click_dialog_button(ignore)
+            log("Ignored design.exe debug assertion")
+            return True
+        return False
+    title = win32gui.GetWindowText(dialog).strip().casefold()
+    if title == "stirrup detailing":
+        # Per-division stirrup review. OK alone only re-validates and the
+        # dialog re-appears for the next violating division; the Dia/Leg
+        # combos must be set first. Observed violation: spacing ~80 mm <
+        # min 100 mm at Dia 8 / leg 2 — Dia 10 / leg 4 clears it with
+        # margin. The combos are owner-drawn, so select by index
+        # (dia: 6,8,10,...; leg: 2,4,6,...).
+        dia = ctrl(dialog, 1251)
+        leg = ctrl(dialog, 1252)
+        if dia:
+            win32gui.SendMessage(dia, 0x014E, 2, 0)  # CB_SETCURSEL '10'
+        if leg:
+            win32gui.SendMessage(leg, 0x014E, 1, 0)  # CB_SETCURSEL '4'
+        ok = ctrl(dialog, 1)
+        if ok and win32gui.IsWindowEnabled(ok):
+            _click_dialog_button(ok)
+            log("Answered design.exe stirrup detailing (dia 10 / leg 4)")
+            return True
+        return False
+    if title == "select load combination":
+        # Design All blocks on this modal: pick the first (usually only)
+        # combination and confirm, otherwise beam/column design never runs.
+        lb = ctrl(dialog, 5379)
+        if lb:
+            win32gui.SendMessage(lb, 0x0186, 0, 0)  # LB_SETCURSEL
+        ok = ctrl(dialog, 1100)
+        if ok and win32gui.IsWindowEnabled(ok):
+            _click_dialog_button(ok)
+            log("Answered design.exe load-combination prompt")
+            return True
+        return False
+    if title != "design":
+        return False
+    message = ctrl(dialog, 65535)
+    if not message:
+        return False
+    text = " ".join(win32gui.GetWindowText(message).split()).casefold()
+    if "already exist" in text and "overwrite" in text:
+        yes = ctrl(dialog, 6)
+        if yes and win32gui.IsWindowEnabled(yes):
+            _click_dialog_button(yes)
+            log("Answered design.exe overwrite prompt (Yes)")
+            return True
+    if "not sufficient" in text:
+        # Follow-up notice after a rejected stirrup review (OK id=2).
+        ok = ctrl(dialog, 2)
+        if ok and win32gui.IsWindowEnabled(ok):
+            _click_dialog_button(ok)
+            log("Acknowledged design.exe stirrup sufficiency notice")
+            return True
+    return False
+
+
 def wait_for_rcc_window(parent_pid, timeout=35):
     deadline = time.monotonic() + timeout
     acknowledged = set()
@@ -1156,7 +1247,7 @@ def wait_for_rcc_window(parent_pid, timeout=35):
         child_pids = design_child_pids(parent_pid)
         for dialog, _, _ in s.dialogs():
             if dialog not in acknowledged and win32process.GetWindowThreadProcessId(dialog)[1] in child_pids:
-                if acknowledge_excel_driver_warning(dialog):
+                if answer_design_dialog(dialog):
                     acknowledged.add(dialog)
 
         windows = []
@@ -1201,12 +1292,15 @@ def find_rcc_window(timeout=0):
         for dialog, _, _ in s.dialogs():
             if (dialog not in acknowledged and pids
                     and win32process.GetWindowThreadProcessId(dialog)[1] in pids
-                    and acknowledge_excel_driver_warning(dialog)):
+                    and answer_design_dialog(dialog)):
                 acknowledged.add(dialog)
         windows = []
 
         def collect(window, _):
-            if (win32gui.IsWindowVisible(window) and win32gui.IsWindowEnabled(window)
+            # IsWindowEnabled is deliberately not required: a modal prompt
+            # (Excel warning, overwrite confirm) disables the RCC window
+            # while it is up, and the window must still be found then.
+            if (win32gui.IsWindowVisible(window)
                     and win32gui.GetMenu(window) and pids
                     and win32process.GetWindowThreadProcessId(window)[1] in pids
                     and "mode-rcc design" in win32gui.GetWindowText(window).casefold()):
@@ -1272,13 +1366,16 @@ def phase4_design():
         return False
     log('Design All ...')
     win32gui.PostMessage(design, WM_COMMAND, ID_DES_ALL, 0)
-    deadline = time.monotonic() + 35
+    # Design All is interactive in design.exe: overwrite confirm, load
+    # combination, per-division stirrup reviews and debug asserts each need
+    # an answer, so the budget is generous.
+    deadline = time.monotonic() + 600
     acknowledged = set()
     while time.monotonic() < deadline and mtime(FDS) <= t0:
         for dialog, _, _ in s.dialogs():
             if (dialog not in acknowledged
                     and win32process.GetWindowThreadProcessId(dialog)[1] == design_pid
-                    and acknowledge_excel_driver_warning(dialog)):
+                    and answer_design_dialog(dialog)):
                 acknowledged.add(dialog)
         time.sleep(0.5)
     t1 = mtime(FDS)
@@ -1611,14 +1708,14 @@ def _dismiss_design_prompts(pid, timeout):
         if not dialogs:
             return True
         for dh, dt in dialogs:
-            if acknowledge_excel_driver_warning(dh):
+            if answer_design_dialog(dh):
                 continue
             low = dt.lower()
             order = (6, 1, 1000) if 'save' in low else (1, 6, 1000, 2)
             for bid in order:
                 button = ctrl(dh, bid)
                 if button and win32gui.IsWindowEnabled(button):
-                    win32gui.PostMessage(button, BM_CLICK, 0, 0)
+                    _click_dialog_button(button)
                     break
         time.sleep(0.4)
     return not _design_dialogs(pid)

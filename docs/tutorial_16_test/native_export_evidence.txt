@@ -1,5 +1,5 @@
 # D-03 Week 1 — native STRUDS export evidence
-# Generated: 2026-12-16 09:32:17
+# Generated: 2026-12-16 13:11:21
 
 strudwin.exe: C:\STRUDWIN\strudwin.exe
 strudwin.exe present: True
@@ -7,18 +7,28 @@ strudwin.exe size: 2723328 bytes
 strudwin.exe PE version: 1.0.0.1
 
 Artefacts after pipeline run:
-  PRESENT  RAJAT.std (STAAD export) (315 bytes)
+  PRESENT  RAJAT.std (STAAD export) (29221 bytes)
   PRESENT  RAJAT.ESR (analysis result) (80536 bytes)
   PRESENT  RAJATD.fds (footing design) (36812 bytes)
   PRESENT  RAJATD.cds (column design) (85504 bytes)
   PRESENT  RAJATFDR.html (footing schedule) (9332 bytes)
   PRESENT  DETAILED FOOTING DESIGN.html (268719 bytes)
-  ABSENT   attach_report.json
+  PRESENT  attach_report.json (1496 bytes)
   ABSENT   phase6_export.json
 
 RAJAT.std geometry sections:
-  (RAJAT.std absent or too small)
+  PRESENT  STAAD SPACE
+  PRESENT  JOINT COORDINATES
+  PRESENT  MEMBER INCIDENCES
+  PRESENT  MEMBER PROPERTIES
+  PRESENT  SUPPORTS
+  PRESENT  LOAD
 
 Phase results summary:
-  Phase 0: PASS  0.4s  RAJAT.bld = 65399 bytes
-  Phase 1: FAIL  50.5s  launch/open failed
+  Phase 0: PASS  0.3s  RAJAT.bld = 65399 bytes
+  Phase 1: PASS  6.0s  STRUDS launched + RAJAT doc open
+  Phase 2: PASS  1.6s  8/4 floors confirmed; sections missing: []
+  Phase 3: PASS  20.0s  ESR = 80536 bytes
+  Phase 4: FAIL  6.5s  RAJATD.fds = 36812 bytes
+  Phase 5: FAIL  6.5s  footing phase failed
+  Phase 6: FAIL  9.8s  RAJAT.std = 29221 bytes; sections {'JOINT COORDINATES': True, 'MEMBER INCIDENCES': True, 'SUPPORTS': True}

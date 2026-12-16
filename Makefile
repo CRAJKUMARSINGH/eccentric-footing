@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all release release-check serve serve-debug nav
+.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav
 
 help:  ## List targets
 	@python tools/help.py
@@ -76,6 +76,10 @@ serve:  ## Run the app on 5000, reloader off
 
 serve-debug:  ## Run with the reloader and the debugger
 	python app_server.py --debug --reload
+
+pack:  ## Rebuild the deploy pack from src/ and docs/ (never hand-edit the output)
+	python scripts/_embed_pack.py
+	python make_pack.py --extract
 
 release:  ## Tag a release; needs VERSION and its notes file
 	python tools/release.py $(VERSION)

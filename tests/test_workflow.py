@@ -393,10 +393,22 @@ def test_struds_only_acknowledges_the_known_excel_driver_warning(monkeypatch):
         12: "OK",
     }
     clicks = []
+    open_windows = {10}
+
+    def is_window(handle):
+        return handle in open_windows
+
+    def post_message(handle, message, wparam, lparam):
+        # Clicking the OK button is what actually closes the dialog.
+        clicks.append((handle, message, wparam, lparam))
+        if handle == 12:
+            open_windows.discard(10)
+
     gui = SimpleNamespace(
         GetWindowText=captions.__getitem__,
+        IsWindow=is_window,
         IsWindowEnabled=lambda handle: True,
-        PostMessage=lambda *args: clicks.append(args),
+        PostMessage=post_message,
     )
     monkeypatch.setattr(desktop, "win32gui", gui, raising=False)
     monkeypatch.setattr(desktop, "ctrl", lambda dialog, id: {65535: 11, 2: 12}.get(id))
@@ -405,9 +417,16 @@ def test_struds_only_acknowledges_the_known_excel_driver_warning(monkeypatch):
     assert desktop.acknowledge_excel_driver_warning(10)
     assert clicks == [(12, desktop.BM_CLICK, 0, 0)]
     clicks.clear()
-    captions[11] = captions[11].replace("126", "127")
+
+    # A dialog left open whose message is not the known driver warning is not
+    # acknowledged (matching is on the stable phrases, not the error number).
+    open_windows.add(10)
+    captions[11] = "Database error: The specified table does not exist.\n"
     assert not desktop.acknowledge_excel_driver_warning(10)
-    captions[11] = captions[11].replace("127", "126")
+
+    # ...nor is an unrelated window that happens to own the same control ids.
+    captions[11] = ("Database error: Specified driver could not be loaded due to "
+                    "system error  126 (Driver do Microsoft Excel(*.xls)).\n")
     captions[10] = "Other application"
     assert not desktop.acknowledge_excel_driver_warning(10)
     assert not clicks
@@ -418,14 +437,15 @@ def test_footing_dialog_is_not_a_completed_native_design(monkeypatch):
 
     posted = []
     inspected = []
+    # phase5_footing snapshots the open dialogs and then looks for the one it
+    # just opened; dialogs() is consumed twice, so the iterator yields both.
     dialogs = iter([[(8, "Old dialog", None)], [
         (8, "Old dialog", None), (9, "Unrelated dialog", None), (10, "Footing", None),
     ]])
-    monkeypatch.setattr(desktop, "hwnd", lambda: 1)
-    monkeypatch.setattr(desktop, "wait_for_rcc_window", lambda pid, timeout: 2)
+    monkeypatch.setattr(desktop, "rcc_window", lambda timeout=0: 2)
     monkeypatch.setattr(desktop, "s", SimpleNamespace(dialogs=lambda: next(dialogs)), raising=False)
     monkeypatch.setattr(desktop, "win32process", SimpleNamespace(
-        GetWindowThreadProcessId=lambda handle: (0, {1: 1, 2: 2, 9: 9, 10: 2}[handle]),
+        GetWindowThreadProcessId=lambda handle: (0, {2: 2, 9: 9, 10: 2}[handle]),
     ), raising=False)
     monkeypatch.setattr(desktop, "win32gui", SimpleNamespace(
         PostMessage=lambda *args: posted.append(args),

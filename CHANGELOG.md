@@ -25,6 +25,17 @@
   attached, phase 2 short-circuits with a confirmed report and exits cleanly.
   `ensure_std_export()` forces a fresh `.std` export when the file is missing
   or older than the `.bld`.
+- **RCC design mode (design.exe) hardening.** strudwin.exe hands the session
+  to design.exe and may exit, so phases 4/5 now locate the 'Mode-RCC design'
+  window by design.exe PID (`find_rcc_window`/`rcc_window`) instead of
+  strudwin parentage. `answer_design_dialog()` answers the design.exe modal
+  chain — Excel ODBC error-126 warning (verified dismissal via
+  SendMessageTimeout/mouse fallback, since posted BM_CLICK is ignored),
+  'design files already exist' overwrite confirm (Yes), 'Select Load
+  Combination' (first combo + OK), per-division 'Stirrup Detailing' reviews
+  (Dia 10 / leg 4 then OK — bare OK just re-validates), 'not sufficient'
+  notices and MFC debug asserts (Ignore). Phase 6 saves via design.exe
+  File>Save and returns through Mode>Prepro when strudwin.exe is absent.
 
 ### Added
 

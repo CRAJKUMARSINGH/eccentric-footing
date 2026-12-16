@@ -336,7 +336,7 @@ def _p1_cover():
 def _p2_footing():
     story = [_h1("Footing Schedule"), _sp(2)]
     story.append(_para(
-        "M20 / Fe415.  SBC = {} kN/m2 (net -- OPEN ITEM).  "
+        "M25 / Fe415.  SBC = {} kN/m2 (net -- OPEN ITEM).  "
         "Cover = 50 mm.  Loads from STRUDS.".format(SBC_NET), "small"))
     story.append(_sp(2))
 
@@ -758,7 +758,7 @@ def _draw_ft_detail(c, ox, oy, w, h, grp_id="A"):
                      int(L_mm), int(B_mm), int(D_mm), cb, cl))
     c.setFont("Helvetica", 6.5)
     c.drawString(ox + 4*mm, oy + h - 14*mm,
-                 "GF: {}   Tie: {}   Cover 50 mm   M20/Fe415".format(
+                 "GF: {}   Tie: {}   Cover 50 mm   M25/Fe415".format(
                      gf["bar_string"], gf["tie_string"]))
     c.drawString(ox + 4*mm, oy + h - 20*mm,
                  "Main bars: {}   Dist bars: {}".format(

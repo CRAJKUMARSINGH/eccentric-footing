@@ -179,10 +179,8 @@ def notes_body(path, version, title=None):
     if not first.startswith("# "):
         raise NotesError(f"{path} must open with an H1")
     prefix = f"# struds {version}"
-    if not first.startswith(prefix):
-        raise NotesError(f"{path} H1 must start with '# struds {version}', got {first!r}")
-    rest = first[len(prefix):]
-    if rest and not rest.startswith(" — "):
+    rest = first[len(prefix):] if first.startswith(prefix) else None
+    if rest is None or (rest and not rest.startswith(" — ")):
         raise NotesError(f"{path} H1 must be '# struds {version}' or "
                          f"'# struds {version} — <title>', got {first!r}")
     if title and title not in first:

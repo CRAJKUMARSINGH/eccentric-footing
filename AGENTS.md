@@ -47,11 +47,12 @@ Schedule from `RAJATFDR.html` / STRUDS report (P1 = service incl. self-weight, P
 Geometry: `RAJAT.std` nodes X∈{5.569,9.379,13.189}, Y∈{-9.734,-13.794,-17.854,-21.914}; 10 perimeter columns. STRUDS coords differ (front-left = 5.569,+9.734). **FG→column node/edge-direction map is still not extracted.**
 
 ## Design constants currently used
-M20/Fe415; SBC = 250 kN/m² net (revised basis below); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
+M20/Fe415; SBC = 250 kN/m² net (canonical — `RAJAT VILLA/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
-- Position map (resolved 2026-12-11): FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X (left/right boundary); FG2/FG9 = interior (concentric flat pad).
+- Position map (single source: `project_basis.FG_POSITION`, resolved 2026-12-11): FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X (left/right boundary); FG2/FG9 = interior (concentric flat pad).
+> **Source of truth for numbers and FG roles:** `RAJAT VILLA/project_basis.json` via `project_basis.py`. Do not hard-code SBC, Df, setback or FG classifications in generators or reports.
 - Include footing concrete + soil self-weight in pressure equilibrium; otherwise edge/corner resultants have no stable bearing solution.
 - Use rigid-footing biaxial pressure with partial contact (port of `src/calculate.js` or the root `.xls`) for qmax/qmin/contact fraction.
 - Constrain plan aspect ratio and projections to constructible/bay/plot limits; if required isolated pad is impractical, recommend combined footing/raft instead of oversized isolated pad.

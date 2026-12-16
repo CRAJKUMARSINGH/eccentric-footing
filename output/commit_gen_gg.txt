@@ -1,0 +1,15 @@
+add project_basis.py: rc=0 warning: in the working copy of 'project_basis.py', LF will be replaced by CRLF 
+add netlify.toml: rc=0 
+add app_server.py: rc=0 
+add run_struds_pipeline.py: rc=0 
+add CHANGELOG.md: rc=0 
+add DUE-TASKS.md: rc=0 
+add creat.md: rc=0 warning: in the working copy of 'creat.md', LF will be replaced by CRLF the next
+add readme.md: rc=0 warning: in the working copy of 'readme.md', LF will be replaced by CRLF the nex
+commit rc=0
+[main 2d8a476] feat(basis/netlify/struds): Gen.txt + Gg11.txt Supreme Patch
+ 8 files changed, 853 insertions(+), 38 deletions(-)
+ create mode 100644 project_basis.py
+ALREADY GONE: Gen.txt
+ALREADY GONE: Gg11.txt
+Remaining *.txt in CODE-JUNCTION: []

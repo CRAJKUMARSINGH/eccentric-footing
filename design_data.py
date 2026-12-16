@@ -13,6 +13,11 @@ import math
 import sys
 from pathlib import Path
 
+try:
+    from project_basis import SBC_NET_KNM2 as SBC_NET
+except ImportError:
+    SBC_NET = 250.0  # fallback — canonical value is RAJAT VILLA/project_basis.json
+
 # ---------------------------------------------------------------------------
 # 1.txt Fix 3 — validate the DSL fixture at import time
 # ---------------------------------------------------------------------------
@@ -338,7 +343,7 @@ FOOTINGS_EXCLUDED = {"FG2": "Concentric — excluded from eccentric design set"}
 # ---------------------------------------------------------------------------
 # Footing checks (reference SBC = 250 kN/m², net — OPEN ITEM)
 # ---------------------------------------------------------------------------
-SBC_NET = 250.0   # kN/m²  — net or gross: OPEN ITEM
+# SBC = 250 kN/m² (net — canonical via project_basis import above)
 
 def _footing_checks(fg_id):
     """Quick service stress check for a footing."""
@@ -443,7 +448,7 @@ PROJECT = {
     "date": __import__('datetime').date.today().strftime("%d/%m/%Y"),
     "codes": ["IS 456:2000", "IS 13920:2016", "IS 875 Part 1&2", "IS 1904:2021"],
     "engineer": "[Structural Engineer — sign & stamp]",
-    "SBC_note": "SBC = 300 kN/m² gross (updated per session — confirm from soil report)",
+    "SBC_note": "SBC = 250 kN/m² net (canonical — RAJAT VILLA/project_basis.json)",
     "concrete_col": "M25",
     "concrete_fdn": "M25",
     "steel": "Fe415",

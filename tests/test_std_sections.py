@@ -1,6 +1,7 @@
 import pytest
 
-from tools.std_sections import advanced, digest, discover, sections_in_std, shape, snapshot
+from tools.std_sections import (advanced, dims_in_std, digest, discover,
+                                sections_in_std, shape, snapshot)
 
 STD = """\
 UNIT METER KN
@@ -45,6 +46,26 @@ def test_sections_ignores_outside_the_block(tmp_path):
 def test_sections_of_a_missing_file_is_empty(tmp_path):
     assert sections_in_std(tmp_path / "absent.std") == set()
     assert sections_in_std(None) == set()
+
+
+INDIAN_STD = """\
+MEMBER PROPERTIES INDIAN
+1 TO 2 4 PRI YD 0.450 ZD 0.230
+3 5 PRI YD 0.230 ZD 0.300
+CONSTANTS
+E 22360680.000 ALL
+"""
+
+
+def test_dims_reads_indian_property_blocks(tmp_path):
+    path = tmp_path / "m.std"
+    path.write_text(INDIAN_STD, encoding="utf-8")
+    assert dims_in_std(path) == {(230, 450), (230, 300)}
+
+
+def test_dims_of_a_missing_file_is_empty(tmp_path):
+    assert dims_in_std(tmp_path / "absent.std") == set()
+    assert dims_in_std(None) == set()
 
 
 def test_discover_finds_a_new_file(tmp_path):

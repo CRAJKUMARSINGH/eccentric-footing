@@ -53,6 +53,31 @@ def sections_in_std(path):
     return {item for item in found if item}
 
 
+PROPERTY_DIMS = re.compile(r"\bYD\s+([-\d.]+)\s+ZD\s+([-\d.]+)", re.IGNORECASE)
+
+
+def dims_in_std(path):
+    """(minor, major) section dims in mm from 'PRI YD <> ZD <>' exports.
+
+    STRUDS' STAAD export writes member properties as dimensions
+    ('PRI YD 0.450 ZD 0.230'), not section labels, so sections_in_std sees
+    nothing. This is the dimension-side view of the same evidence.
+    """
+    dims = set()
+    if not path or not os.path.isfile(path):
+        return dims
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            for match in PROPERTY_DIMS.finditer(line):
+                try:
+                    a = float(match.group(1)) * 1000
+                    b = float(match.group(2)) * 1000
+                except ValueError:
+                    continue
+                dims.add((int(round(min(a, b))), int(round(max(a, b)))))
+    return dims
+
+
 def snapshot(directory, suffix=".std"):
     """mtime map of every matching file, for detecting what an export created."""
     taken = {}

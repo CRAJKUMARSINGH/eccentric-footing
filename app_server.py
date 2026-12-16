@@ -136,16 +136,6 @@ def api_struds_sections():
         return jsonify(ok=False, error=str(exc), sections=[], dims=[])
 
 
-@app.route("/lift")
-@app.route("/lift/")
-def lift_page():
-    """Lift design page — serve dedicated page if present, else landing."""
-    lift_html = BASE / "lift.html"
-    if lift_html.exists():
-        return send_from_directory(str(BASE), "lift.html")
-    return send_from_directory(str(BASE), "structcalc_landing.html")
-
-
 @app.get("/new-project")
 def new_project():
     return send_from_directory(BASE, "new_project.html")

@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-16T09:32:17",
+  "timestamp": "2026-12-16T13:11:21",
   "struds_exe": "C:\\STRUDWIN\\strudwin.exe",
   "bld_path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.bld",
   "phases_run": [
@@ -17,37 +17,143 @@
       "ok": true,
       "note": "RAJAT.bld = 65399 bytes",
       "returncode": 0,
-      "elapsed_s": 0.4,
+      "elapsed_s": 0.3,
       "out_tail": [
-        "[09:31:27] PHASE 0  RECOVER .bld",
-        "[09:31:27] ==================================================================",
-        "[09:31:27] current RAJAT.bld = 65399 bytes",
-        "[09:31:27] current RAJAT.bld is above the recovery threshold",
-        "[09:31:27] Phase 0: OK",
-        "[09:31:27] ==================================================================",
-        "[09:31:27] SUMMARY",
-        "[09:31:27] ==================================================================",
-        "[09:31:27] phases executed OK: [0]",
-        "[09:31:27] result: PASS"
+        "[13:10:31] PHASE 0  RECOVER .bld",
+        "[13:10:31] ==================================================================",
+        "[13:10:31] current RAJAT.bld = 65399 bytes",
+        "[13:10:31] current RAJAT.bld is above the recovery threshold",
+        "[13:10:31] Phase 0: OK",
+        "[13:10:31] ==================================================================",
+        "[13:10:31] SUMMARY",
+        "[13:10:31] ==================================================================",
+        "[13:10:31] phases executed OK: [0]",
+        "[13:10:31] result: PASS"
       ]
     },
     "1": {
       "struds_title_found": true,
+      "ok": true,
+      "note": "STRUDS launched + RAJAT doc open",
+      "returncode": 0,
+      "elapsed_s": 6.0,
+      "out_tail": [
+        "[13:10:36]     Button         id=2      rect=(806,451,881,474) 'Cancel'",
+        "[13:10:36]     ScrollBar      id=-1     rect=(876,491,893,508) ''",
+        "[13:10:36]     #32770         id=0      rect=(473,243,473,508) ''",
+        "[13:10:37] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK",
+        "[13:10:37] Phase 1: OK",
+        "[13:10:37] ==================================================================",
+        "[13:10:37] SUMMARY",
+        "[13:10:37] ==================================================================",
+        "[13:10:37] phases executed OK: [1]",
+        "[13:10:37] result: PASS"
+      ]
+    },
+    "2": {
+      "ok": true,
+      "floors_confirmed": 8,
+      "verify_ok": true,
+      "sections_missing": [],
+      "note": "8/4 floors confirmed; sections missing: []",
+      "returncode": 0,
+      "elapsed_s": 1.6,
+      "out_tail": [
+        "[13:10:38] PHASE 2  REPAIR SECTIONS",
+        "[13:10:38] ==================================================================",
+        "[13:10:38]   .std section check vs RAJAT.std: missing=none \u2014 GUI attach can be skipped",
+        "[13:10:38] phase 2 short-circuit: required sections already in .std",
+        "[13:10:38] Phase 2: OK",
+        "[13:10:38] ==================================================================",
+        "[13:10:38] SUMMARY",
+        "[13:10:38] ==================================================================",
+        "[13:10:38] phases executed OK: [2]",
+        "[13:10:38] result: PASS"
+      ]
+    },
+    "3": {
+      "esr_size": 80536,
+      "esr_updated": true,
+      "ok": true,
+      "note": "ESR = 80536 bytes",
+      "returncode": 0,
+      "elapsed_s": 20.0,
+      "out_tail": [
+        "[13:10:53] Analysis options ...",
+        "[13:10:55] Perform Analysis ...",
+        "[13:10:56] Confirming the options requested by Perform Analysis",
+        "[13:10:58] ESR after:  80536 bytes @ Wed Dec 16 13:10:58 2026  -> UPDATED",
+        "[13:10:58] Phase 3: OK",
+        "[13:10:58] ==================================================================",
+        "[13:10:58] SUMMARY",
+        "[13:10:58] ==================================================================",
+        "[13:10:58] phases executed OK: [3]",
+        "[13:10:58] result: PASS"
+      ]
+    },
+    "4": {
+      "fds_size": 36812,
+      "fds_updated": false,
       "ok": false,
-      "note": "launch/open failed",
+      "note": "RAJATD.fds = 36812 bytes",
       "returncode": 1,
-      "elapsed_s": 50.5,
+      "elapsed_s": 6.5,
       "out_tail": [
         "Construction issue hold: released",
-        "[09:31:27]   export: section JOINT COORDINATES missing or empty",
-        "STAAD geometry unavailable in E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.std. A populated export is required downstream.",
-        "[09:31:28] ==================================================================",
-        "[09:31:28] PHASE 1  LAUNCH + OPEN",
-        "[09:31:28] ==================================================================",
-        "[09:31:29] STRUDS hwnd=69126 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'",
-        "[09:31:30] STARTUP: queue Open Existing Building",
-        "[09:32:17] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro)' -> NO RAJAT DOC",
-        "[09:32:17] Phase 1: FAIL/INCOMPLETE"
+        "[13:11:00] ==================================================================",
+        "[13:11:00] PHASE 4  RCC DESIGN",
+        "[13:11:00] ==================================================================",
+        "[13:11:01] Excel ODBC warning dialog 0x140a98 would not dismiss",
+        "[13:11:01] mode title now: 'Struds 2009(Advanced Version)(Mode-RCC design)'",
+        "[13:11:01] Design Parameters ...",
+        "[13:11:05] Design All ...",
+        "[13:11:05] Phase 4 exception: error(1400, 'PostMessage', 'Invalid window handle.')",
+        "[13:11:05] Phase 4: FAIL/INCOMPLETE"
+      ]
+    },
+    "5": {
+      "result_parsed": false,
+      "ok": false,
+      "note": "footing phase failed",
+      "returncode": 1,
+      "elapsed_s": 6.5,
+      "out_tail": [
+        "[13:11:06] ==================================================================",
+        "[13:11:06] PHASE 5  FOOTING",
+        "[13:11:06] ==================================================================",
+        "[13:11:06]   footing state: idle -> opened",
+        "[13:11:11]   footing state: opened -> populated",
+        "[13:11:11]   --- dialog controls FootingNew (hwnd=724394 title='') ---",
+        "[13:11:11]     Static         id=1015   rect=(570,328,842,341) 'Reading Floors'",
+        "[13:11:11]     Static         id=65535  rect=(531,318,563,350) ''",
+        "[13:11:11] Native footing dialog '' opened but carries no result",
+        "[13:11:11] Phase 5: FAIL/INCOMPLETE"
+      ]
+    },
+    "6": {
+      "ok": false,
+      "std_size": 29221,
+      "std_updated": false,
+      "std_sections": {
+        "JOINT COORDINATES": true,
+        "MEMBER INCIDENCES": true,
+        "SUPPORTS": true
+      },
+      "phase6_record_sha256": "",
+      "note": "RAJAT.std = 29221 bytes; sections {'JOINT COORDINATES': True, 'MEMBER INCIDENCES': True, 'SUPPORTS': True}",
+      "returncode": 1,
+      "elapsed_s": 9.8,
+      "out_tail": [
+        "[13:11:18] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK",
+        "[13:11:18] ==================================================================",
+        "[13:11:18] PHASE 6  SAVE + EXPORT",
+        "[13:11:18] ==================================================================",
+        "[13:11:21]   --- dialog controls Unknown (hwnd=3084516 title='Struds 2009 (Advanced Version)') ---",
+        "[13:11:21]     Button         id=2      rect=(798,404,873,427) 'OK'",
+        "[13:11:21]     Static         id=20     rect=(499,339,531,371) ''",
+        "[13:11:21]     Static         id=65535  rect=(540,349,860,364) 'A sharing violation occurred while accessi'",
+        "[13:11:21] Phase 6 BLOCKED: unrecognised dialog 'Struds 2009 (Advanced Version)'",
+        "[13:11:21] Phase 6: BLOCKED"
       ]
     }
   },

@@ -1,0 +1,75 @@
+{
+  "attempts": 0,
+  "floors": [
+    {
+      "floor": 1,
+      "section": "B230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 1,
+      "section": "C230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 2,
+      "section": "B230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 2,
+      "section": "C230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 3,
+      "section": "B230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 3,
+      "section": "C230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 4,
+      "section": "B230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    },
+    {
+      "floor": 4,
+      "section": "C230x450",
+      "method": "std-snapshot",
+      "attached": true,
+      "confirmed": true,
+      "error": null
+    }
+  ],
+  "verify": {
+    "ok": true,
+    "how": "std-snapshot",
+    "missing": [],
+    "found": []
+  }
+}

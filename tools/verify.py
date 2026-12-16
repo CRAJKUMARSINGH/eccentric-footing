@@ -25,6 +25,7 @@ PHASES = [
     ("prose", [sys.executable, "-m", "tools.prose", *SCOPES], ROOT),
     ("repo", [sys.executable, "-m", "tools.gate_repo"], ROOT),
     ("changelog", [sys.executable, "-m", "tools.changelog", "check"], ROOT),
+    ("pack-sync", [sys.executable, "-m", "pytest", "tests/test_pack_sync.py", "-q"], ROOT),
     ("nav", [sys.executable, "-m", "pytest", "tests/test_nav_contract.py", "-q"], ROOT),
     ("test", [sys.executable, "-m", "pytest", "tests/", "-q"], ROOT),
     ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),

@@ -1277,3 +1277,21 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 - Gg11 remaining items applied: `design_data.SBC_NET` imports project_basis; binder_B footing M20→M25 (slab M20 kept); `/api/struds/sections` fixed to return JSON-safe lists + dims; STRUDS pipeline — Range-first (0x95F) w/ ALL fallback + range-prompt cancel, `handle_assertions` raises ProcessGone on death, `attach_columns_below_node` fallback wired into phase2_repair, `sections_already_ok`+`ensure_std_export` snapshot gate short-circuits phase 2.
 - Verified live: `--phase 2 --execute` → fresh .std export → snapshot gate → **Phase 2: PASS in ~34s, zero GUI attach**.
 - Tests: std_sections/nav/runtime/release all green. CODE-JUNCTION emptied.
+
+- 2026-12-16 (STRUDWIN — Attach Section dialog hardened)
+
+## STRUDWIN afxwin2.inl hardening + /lift route collision fix — 2026-12-16
+
+- Root cause of the recurring MFC `Debug Assertion Failed` (`afxwin2.inl`, `ASSERT(::IsWindow(m_hWnd))`): a generic `dismiss()` could still click the WORKING 'Attach Section ' dialog's Close (id 2388) while STRUDS was mid-attach. The `exclude={dlg}` guard only protected the first hwnd; STRUDS re-shows the dialog under a NEW hwnd, which matched the KNOWN_DIALOGS 'attach section' entry and was Closed mid-attach — touching a torn-down CWnd and firing the assert. The 09:56 run surfaced it as `UnknownDialog("unrecognised dialog 'Attach Section '")`.
+- Fix: `run_struds_pipeline.py` — removed the `('attach section', (2388,), 'custom')` KNOWN_DIALOGS entry; `dismiss()` now skips any dialog whose title contains 'attach section' (title-keyed, so a re-shown dialog on a new hwnd is protected too). Only `attach_section()` closes it, after the post-attach settle + assertion check.
+- Separate pre-existing failure: uncommitted WIP in `app_server.py` added a second `/lift` route (`lift_page`) registered first, shadowing the committed generated-sketch route; `tests/test_components.py::test_lift_route_serves_generated_sketch` failed (200 != 404). No `lift.html` exists, so `lift_page` could only re-serve the landing page — removed it, restoring `/lift` → generated sketch (404 when absent).
+- Verified: `python run_struds_pipeline.py --phase 2` preflight exit 10; `python -m pytest tests/ -q -p no:warnings` → exit 0 (green; `test_layer_parity` still parked as non-strict xfail).
+
+- 2026-12-16 (phase-4 dialog tests aligned to contract)
+
+## test_workflow phase-4 mocks updated to the current dialog contract — 2026-12-16
+
+- `tests/test_workflow.py::test_struds_only_acknowledges_the_known_excel_driver_warning`: the mock `win32gui` had no `IsWindow`, but `acknowledge_excel_driver_warning()` calls it first and again to confirm the dialog closed → `AttributeError`. Added a stateful `IsWindow`/`PostMessage` pair so clicking the OK button actually closes the dialog, and replaced the `126`→`127` mutation (which never altered the matched phrases) with a genuinely different DB error so the phrase gate is exercised.
+- `tests/test_workflow.py::test_footing_dialog_is_not_a_completed_native_design`: `find_rcc_window()` reads every dialog's PID, but the mock's `GetWindowThreadProcessId` map omitted handle 8 → `KeyError`; the test also leaned on real `design_exe_pids()` (WMI) and an unmocked `EnumWindows`. Re-seamed it onto `phase5_footing`'s own dependency (`rcc_window`) with a complete PID map so it drives the Footing-dialog logic directly.
+- Both were already red at HEAD (test file + the relevant production code are byte-identical to HEAD), so the uncommitted phase-4 `answer_design_dialog` WIP was not the cause.
+- Verified: `python -m pytest tests/test_workflow.py -q` → 18 passed; `python -m pytest tests/ -q -p no:warnings` → exit 0.
