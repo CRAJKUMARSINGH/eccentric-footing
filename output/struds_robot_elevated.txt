@@ -1,194 +1,25 @@
 ======================================================================
 STRUDS ROBOTIC PIPELINE TEST
-Started: 2026-12-16 13:10:29
+Started: 2026-12-16 20:03:10
 ======================================================================
-
---- PREFLIGHT ---
-Selected phases: [0, 1, 2, 3, 4, 5, 6]
-Model: E:\Rajkumar\eccentric-footing\RAJAT VILLA\RAJAT.bld (65399 bytes)
-Construction issue hold: released
-Reference grid: 10 supports in RAJAT_FIXED.std.
-Construction issue hold: False
-Preflight passed. No live phases executed.
-Exit 10: nothing was executed.
-Preflight: PASS
-
-============================================================
-PHASE 0
-============================================================
-  Selected phases: [0]
-  Model: E:\Rajkumar\eccentric-footing\RAJAT VILLA\RAJAT.bld (65399 bytes)
-  Construction issue hold: released
-  [13:10:31] ==================================================================
-  [13:10:31] PHASE 0  RECOVER .bld
-  [13:10:31] ==================================================================
-  [13:10:31] current RAJAT.bld = 65399 bytes
-  [13:10:31] current RAJAT.bld is above the recovery threshold
-  [13:10:31] Phase 0: OK
-  [13:10:31] ==================================================================
-  [13:10:31] SUMMARY
-  [13:10:31] ==================================================================
-  [13:10:31] phases executed OK: [0]
-  [13:10:31] result: PASS
-
-  >>> Phase 0: PASS  (0.3s)  RAJAT.bld = 65399 bytes
-
-============================================================
-PHASE 1
-============================================================
-  [13:10:34] STRUDS hwnd=3083928 title='STRUDS 2009 (Advanced Version)(Mode-Prepro)'
-  [13:10:35] STARTUP: queue Open Existing Building
-  [13:10:36]   --- dialog controls FileOpen (hwnd=9899650 title='Building File Open') ---
-  [13:10:36]     Static         id=1091   rect=(484,253,525,266) 'Look &in:'
-  [13:10:36]     ComboBox       id=1137   rect=(527,248,749,270) ''
-  [13:10:36]     ToolbarWindow32 id=1088   rect=(752,248,884,274) ''
-  [13:10:36]     SHELLDLL_DefView id=1121   rect=(479,276,887,414) ''
-  [13:10:36]     SysListView32  id=1      rect=(479,276,887,414) 'FolderView'
-  [13:10:36]     SysHeader32    id=0      rect=(479,276,887,300) ''
-  [13:10:36]     Static         id=1090   rect=(481,425,553,438) 'File &name:'
-  [13:10:36]     Edit           id=1152   rect=(554,423,787,443) ''
-  [13:10:36]     Static         id=1089   rect=(481,456,553,469) 'Files of &type:'
-  [13:10:36]     ComboBox       id=1136   rect=(554,453,787,474) ''
-  [13:10:36]     Button         id=1040   rect=(554,484,665,500) 'Open as &read-only'
-  [13:10:36]     Button         id=1      rect=(806,422,881,445) '&Open'
-  [13:10:36]     Button         id=2      rect=(806,451,881,474) 'Cancel'
-  [13:10:36]     ScrollBar      id=-1     rect=(876,491,893,508) ''
-  [13:10:36]     #32770         id=0      rect=(473,243,473,508) ''
-  [13:10:37] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK
-  [13:10:37] Phase 1: OK
-  [13:10:37] ==================================================================
-  [13:10:37] SUMMARY
-  [13:10:37] ==================================================================
-  [13:10:37] phases executed OK: [1]
-  [13:10:37] result: PASS
-
-  >>> Phase 1: PASS  (6.0s)  STRUDS launched + RAJAT doc open
-
-============================================================
-PHASE 2
-============================================================
-  Selected phases: [2]
-  Model: E:\Rajkumar\eccentric-footing\RAJAT VILLA\RAJAT.bld (65399 bytes)
-  Construction issue hold: released
-  [13:10:38] ==================================================================
-  [13:10:38] PHASE 2  REPAIR SECTIONS
-  [13:10:38] ==================================================================
-  [13:10:38]   .std section check vs RAJAT.std: missing=none — GUI attach can be skipped
-  [13:10:38] phase 2 short-circuit: required sections already in .std
-  [13:10:38] Phase 2: OK
-  [13:10:38] ==================================================================
-  [13:10:38] SUMMARY
-  [13:10:38] ==================================================================
-  [13:10:38] phases executed OK: [2]
-  [13:10:38] result: PASS
-
-  >>> Phase 2: PASS  (1.6s)  8/4 floors confirmed; sections missing: []
-
-============================================================
-PHASE 3
-============================================================
-  Selected phases: [3]
-  Model: E:\Rajkumar\eccentric-footing\RAJAT VILLA\RAJAT.bld (65399 bytes)
-  Construction issue hold: released
-  [13:10:40] ==================================================================
-  [13:10:40] PHASE 3  ANALYSE
-  [13:10:40] ==================================================================
-  [13:10:40] ESR before: 80536 bytes @ Wed Dec  9 18:23:05 2026
-  [13:10:41] SpaceFrame > Generate ...
-  [13:10:53] Analysis options ...
-  [13:10:55] Perform Analysis ...
-  [13:10:56] Confirming the options requested by Perform Analysis
-  [13:10:58] ESR after:  80536 bytes @ Wed Dec 16 13:10:58 2026  -> UPDATED
-  [13:10:58] Phase 3: OK
-  [13:10:58] ==================================================================
-  [13:10:58] SUMMARY
-  [13:10:58] ==================================================================
-  [13:10:58] phases executed OK: [3]
-  [13:10:58] result: PASS
-
-  >>> Phase 3: PASS  (20.0s)  ESR = 80536 bytes
-
-============================================================
-PHASE 4
-============================================================
-  Selected phases: [4]
-  Model: E:\Rajkumar\eccentric-footing\RAJAT VILLA\RAJAT.bld (65399 bytes)
-  Construction issue hold: released
-  [13:11:00] ==================================================================
-  [13:11:00] PHASE 4  RCC DESIGN
-  [13:11:00] ==================================================================
-  [13:11:01] Excel ODBC warning dialog 0x140a98 would not dismiss
-  [13:11:01] mode title now: 'Struds 2009(Advanced Version)(Mode-RCC design)'
-  [13:11:01] Design Parameters ...
-  [13:11:05] Design All ...
-  [13:11:05] Phase 4 exception: error(1400, 'PostMessage', 'Invalid window handle.')
-  [13:11:05] Phase 4: FAIL/INCOMPLETE
-
-  >>> Phase 4: FAIL  (6.5s)  RAJATD.fds = 36812 bytes
-
-============================================================
-PHASE 5
-============================================================
-  Selected phases: [5]
-  Model: E:\Rajkumar\eccentric-footing\RAJAT VILLA\RAJAT.bld (65399 bytes)
-  Construction issue hold: released
-  [13:11:06] ==================================================================
-  [13:11:06] PHASE 5  FOOTING
-  [13:11:06] ==================================================================
-  [13:11:06]   footing state: idle -> opened
-  [13:11:11]   footing state: opened -> populated
-  [13:11:11]   --- dialog controls FootingNew (hwnd=724394 title='') ---
-  [13:11:11]     Static         id=1015   rect=(570,328,842,341) 'Reading Floors'
-  [13:11:11]     Static         id=65535  rect=(531,318,563,350) ''
-  [13:11:11] Native footing dialog '' opened but carries no result
-  [13:11:11] Phase 5: FAIL/INCOMPLETE
-
-  >>> Phase 5: FAIL  (6.5s)  footing phase failed
-
-============================================================
-PHASE 6
-============================================================
-  [13:11:17]     Static         id=1091   rect=(484,253,525,266) 'Look &in:'
-  [13:11:17]     ComboBox       id=1137   rect=(527,248,749,270) ''
-  [13:11:17]     ToolbarWindow32 id=1088   rect=(752,248,884,274) ''
-  [13:11:17]     SHELLDLL_DefView id=1121   rect=(479,276,887,414) ''
-  [13:11:17]     SysListView32  id=1      rect=(479,276,887,414) 'FolderView'
-  [13:11:17]     SysHeader32    id=0      rect=(479,276,887,300) ''
-  [13:11:17]     Static         id=1090   rect=(481,425,553,438) 'File &name:'
-  [13:11:17]     Edit           id=1152   rect=(554,423,787,443) ''
-  [13:11:17]     Static         id=1089   rect=(481,456,553,469) 'Files of &type:'
-  [13:11:17]     ComboBox       id=1136   rect=(554,453,787,474) ''
-  [13:11:17]     Button         id=1040   rect=(554,484,665,500) 'Open as &read-only'
-  [13:11:17]     Button         id=1      rect=(806,422,881,445) '&Open'
-  [13:11:17]     Button         id=2      rect=(806,451,881,474) 'Cancel'
-  [13:11:17]     ScrollBar      id=-1     rect=(876,491,893,508) ''
-  [13:11:17]     #32770         id=0      rect=(473,243,473,508) ''
-  [13:11:18] after open: 'STRUDS 2009 (Advanced Version)(Mode-Prepro) - [RAJAT]' -> OK
-  [13:11:18] ==================================================================
-  [13:11:18] PHASE 6  SAVE + EXPORT
-  [13:11:18] ==================================================================
-  [13:11:21]   --- dialog controls Unknown (hwnd=3084516 title='Struds 2009 (Advanced Version)') ---
-  [13:11:21]     Button         id=2      rect=(798,404,873,427) 'OK'
-  [13:11:21]     Static         id=20     rect=(499,339,531,371) ''
-  [13:11:21]     Static         id=65535  rect=(540,349,860,364) 'A sharing violation occurred while accessi'
-  [13:11:21] Phase 6 BLOCKED: unrecognised dialog 'Struds 2009 (Advanced Version)'
-  [13:11:21] Phase 6: BLOCKED
-
-  >>> Phase 6: FAIL  (9.8s)  RAJAT.std = 29221 bytes; sections {'JOINT COORDINATES': True, 'MEMBER INCIDENCES': True, 'SUPPORTS': True}
-
-D-03 evidence written: E:\Rajkumar\eccentric-footing\docs\tutorial_16_test\native_export_evidence.txt
-
-======================================================================
-SUMMARY
-======================================================================
-  Phase 0: PASS     0.3s  RAJAT.bld = 65399 bytes
-  Phase 1: PASS     6.0s  STRUDS launched + RAJAT doc open
-  Phase 2: PASS     1.6s  8/4 floors confirmed; sections missing: []
-  Phase 3: PASS    20.0s  ESR = 80536 bytes
-  Phase 4: FAIL     6.5s  RAJATD.fds = 36812 bytes
-  Phase 5: FAIL     6.5s  footing phase failed
-  Phase 6: FAIL     9.8s  RAJAT.std = 29221 bytes; sections {'JOINT COORDINATES': True, 'MEMBER INCIDENCES': True, 'SUPPORTS': True}
-
-Result: SOME PHASES FAILED
-Report: E:\Rajkumar\eccentric-footing\output\struds_robot_report.json
-Evidence: E:\Rajkumar\eccentric-footing\docs\tutorial_16_test\native_export_evidence.txt
+Traceback (most recent call last):
+  File "E:\Rajkumar\eccentric-footing\scripts\run_struds_robot.py", line 372, in <module>
+    main()
+    ~~~~^^
+  File "E:\Rajkumar\eccentric-footing\scripts\run_struds_robot.py", line 368, in main
+    sys.exit(run(phases, dry_run=args.dry_run))
+             ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Rajkumar\eccentric-footing\scripts\run_struds_robot.py", line 241, in run
+    problems = _check_env()
+  File "E:\Rajkumar\eccentric-footing\scripts\run_struds_robot.py", line 76, in _check_env
+    r = subprocess.run([sys.executable, "-c", f"import {mod}"],
+                       capture_output=True, timeout=10)
+  File "C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1223, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\subprocess.py", line 1666, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['C:\\Users\\Rajkumar\\AppData\\Local\\Programs\\Python\\Python313\\python.exe', '-c', 'import win32gui']' timed out after 10 seconds

@@ -1370,8 +1370,11 @@ def phase4_design():
         return False
     log('Design All ...')
     # Re-query the design window immediately before posting — the hwnd can
-    # become stale while dismissing the Excel ODBC warning dialog.
-    design = wait_for_rcc_window(parent_pid, timeout=5) or design
+    # become stale while dismissing the Excel ODBC warning dialog, and
+    # strudwin.exe hands the session to design.exe on Mode>RCC, so the
+    # window is located by design.exe PID (find_rcc_window does not require
+    # the window to be enabled, so a modal prompt disabling it is fine).
+    design = find_rcc_window(timeout=5) or design
     if not win32gui.IsWindow(design):
         log("Design window handle is invalid before Design All — aborting")
         return False
