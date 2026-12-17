@@ -5,44 +5,137 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>STRUDS Design Automation | Eccentric Footing</title>
 <style>
-:root{color-scheme:light;--paper:#fff9e6;--white:#fffdf7;--ink:#172033;--muted:#55483d;--line:#ead9bf;--navy:#0f172a;--rust:#98420b;--orange:#e67e22;--gold:#ffe1a9}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Segoe UI","Nirmala UI",Mangal,system-ui,sans-serif}
-a{color:#7b2d00;text-underline-offset:.25em}button,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:wait;opacity:.65}
-.wrap{width:min(1160px,calc(100% - 48px));margin:auto}header{background:linear-gradient(110deg,var(--navy) 25%,#352021 68%,#7b2d00);color:#fff}header a{color:#fff2df;text-decoration:none}header a:hover{text-decoration:underline}
-.bar{padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff35}.brand{font-weight:750}
-nav{display:flex;flex-wrap:wrap;gap:18px;font-size:.88rem}.hero{padding:48px 0 58px;display:grid;grid-template-columns:1.35fr .85fr;gap:44px;align-items:end}
-.kicker{color:var(--gold);font-weight:650;letter-spacing:.12em;text-transform:uppercase;font-size:.74rem}
-h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(2.5rem,5.5vw,4.8rem);font-weight:400;line-height:1.03;letter-spacing:-.055em;margin:9px 0 14px}
-.hero p{color:#fff2df;max-width:56ch}.hero .callout{padding:18px 20px;border:1px solid #ffe1a970;border-left:4px solid var(--orange);background:#0f172a55;border-radius:12px}
-.callout strong{display:block;color:#fff2df;margin-bottom:6px}.callout p{font-size:.9rem}
-main{padding:26px 0 52px}.workflow{margin-bottom:20px}.workflow ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;margin:15px 0 0;list-style:none;gap:16px}.workflow li{border-top:2px solid #e9b988;padding-top:10px}.workflow p{margin-top:4px}.workflow code{overflow-wrap:anywhere}@media(max-width:780px){.workflow ol{grid-template-columns:repeat(2,minmax(0,1fr))}}.basis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 28px}.basis div,.card{background:var(--white);border:1px solid var(--line);border-radius:12px}
-.basis div{padding:15px 18px}.basis dt{color:var(--muted);font-size:.81rem}.basis dd{margin:2px 0;font-size:clamp(1.05rem,3vw,1.52rem);font-weight:750;font-variant-numeric:tabular-nums}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}.card{padding:23px;min-width:0;box-shadow:0 5px 18px #552b0810}
-.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.zone{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.zone h3{margin-bottom:6px}.zone textarea{min-height:96px;margin:8px 0}.zone .controls{margin-top:8px}.zone output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff0d7;border-radius:7px;padding:8px;margin-top:8px;font-size:.78rem}
-@media(max-width:980px){.zones{grid-template-columns:1fr}}
-.sketch-card{padding:24px;border-left:5px solid var(--orange);background:linear-gradient(110deg,#fffdf7,#ffedce)}
-.sketch-card .controls{margin-top:14px}.sketch-card h2{color:#7b2d00}
-h2{font-family:Georgia,serif;font-size:1.82rem;font-weight:500;line-height:1.16;margin-bottom:9px}h3{font-size:1rem}
-.muted{color:var(--muted);font-size:.91rem}.drawing{width:100%;height:auto;display:block;background:#e3f2fd;border:1px solid var(--line);border-radius:8px;margin:15px 0 10px;aspect-ratio:1.32}
-.legend{font-size:.85rem;color:var(--muted)}.flag{border-left:3px solid #9c6926;padding:8px 12px;margin:12px 0;background:#fff7e7;font-size:.88rem}
-table{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:10px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #f0e5d2}th{color:var(--muted)}
-.log[hidden]{display:none}.log{display:block;background:#fff0d7;border-radius:7px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--navy);margin-top:10px}
-textarea{display:block;resize:vertical;min-height:120px;width:100%;padding:10px;margin:10px 0;border:1px solid #c9ad89;border-radius:7px;color:var(--ink);background:#fffdf7;font: .85rem/1.5 Consolas,monospace}
-.controls{display:flex;flex-wrap:wrap;gap:8px}.btn{display:inline-block;background:var(--rust);color:#fff;border:1px solid var(--rust);border-radius:8px;padding:8px 14px;font-size:.88rem;font-weight:700;text-decoration:none}.btn:hover{background:#7b2d00}.secondary{background:#fffdf7;color:#7b2d00}.secondary:hover{background:#fff0d7}
-:focus-visible{outline:3px solid #b37b39;outline-offset:3px}.archives{list-style:none;margin:8px 0 0;padding:0}.archives li{display:flex;align-items:start;gap:8px;justify-content:space-between;border-bottom:1px solid #f0e5d2;padding:8px 0;font-size:.88rem}.archives a{overflow-wrap:anywhere}.archives span{white-space:nowrap;color:var(--muted)}
-footer .wrap{border-top:1px solid var(--line);padding:15px 0 24px;color:var(--muted);font-size:.85rem}
-@media(max-width:780px){.basis{grid-template-columns:repeat(2,minmax(0,1fr))}.hero,.grid{grid-template-columns:1fr}.hero{gap:20px;padding:30px 0}.wrap{width:calc(100% - 32px)}}
-@media(max-width:460px){.bar{align-items:flex-start;flex-direction:column;gap:6px}.basis{grid-template-columns:1fr}.basis div{padding:9px 14px}.card{padding:16px}}
+/* ── PlanetScale design tokens (DESIGN.md) ───────────────────────────────── */
+:root{
+  --primary:#f35815;--on-primary:#ffffff;--canvas:#fafafa;--ink:#414141;--ink-contrast:#000000;
+  --ink-muted:#737373;--hairline:#c1c1c1;--rule:#414141;--field-line:#818181;
+  --surface-white:#ffffff;--surface-soft:#ebebeb;--link:#0b6ec5;--link-soft:#ddf2ff;
+  --note-soft:#f3fbff;--announcement:#fbca00;--success:#13862e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+h1,h2,h3,p{margin:0}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+button,textarea,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:wait;opacity:.65}
+/* ── Announcement bar ────────────────────────────────────────────────────── */
+.announce{background:var(--announcement);color:#111111;font-weight:500;text-align:center;padding:0 24px;height:40px;display:flex;align-items:center;justify-content:center;gap:8px}
+.announce a{color:#111111;font-weight:600;background:#111111;color:#fff;padding:0 4px}
+/* ── Top nav ─────────────────────────────────────────────────────────────── */
+.wrap{width:min(1088px,calc(100% - 48px));margin:auto}
+header{background:var(--canvas);border-bottom:1px solid var(--hairline)}
+.bar{padding:0;height:96px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:700;color:var(--ink-contrast);border-left:2px solid var(--primary);padding-left:16px}
+nav{display:flex;flex-wrap:wrap;gap:0;font-weight:600}
+nav a{color:var(--ink);padding:0 12px;border-right:1px solid var(--hairline)}
+nav a:first-child{border-left:1px solid var(--hairline)}
+nav a:hover{color:var(--link);text-decoration:none}
+/* ── Page title / hero ───────────────────────────────────────────────────── */
+.hero{padding:48px 0 48px;border-bottom:1px dotted var(--rule)}
+.hero h1{font-size:16px;font-weight:700;line-height:1.5;color:var(--ink-contrast);border-left:2px solid var(--primary);padding-left:16px;margin-bottom:24px}
+.hero p{color:var(--ink);max-width:72ch}
+.hero .callout{padding:24px;border:1px solid var(--rule);background:var(--note-soft);margin-top:24px;max-width:640px}
+.callout strong{display:block;font-weight:700;color:var(--ink-contrast);margin-bottom:6px}
+.callout p{color:var(--ink)}
+/* ── Layout sections ─────────────────────────────────────────────────────── */
+main{padding:48px 0 96px}
+.workflow{margin-bottom:0;padding:24px 0;border-bottom:1px dotted var(--rule)}
+.workflow ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;margin:16px 0 0;list-style:none;gap:0}
+.workflow li{border-top:1px solid var(--rule);padding:16px 16px 16px 0}
+.workflow li h3{font-weight:700;margin-bottom:4px}
+.workflow p{margin-top:4px;color:var(--ink-muted)}
+.workflow code{font-family:inherit;overflow-wrap:anywhere}
+@media(max-width:780px){.workflow ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ── Design basis KPIs ───────────────────────────────────────────────────── */
+.basis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:48px 0 0;border:1px solid var(--rule)}
+.basis div{padding:16px 24px;border-right:1px solid var(--rule)}
+.basis div:last-child{border-right:0}
+.basis dt{color:var(--ink-muted);font-weight:400}
+.basis dd{margin:4px 0 0;font-weight:700;color:var(--ink-contrast);font-variant-numeric:tabular-nums}
+/* ── Grid of two cards ───────────────────────────────────────────────────── */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:0;border:1px solid var(--rule)}
+.card{padding:24px;min-width:0;border-right:1px solid var(--rule);background:var(--canvas)}
+.card:last-child{border-right:0}
+.card+.card{border-top:0}
+/* make single .card outside .grid self-contained */
+section.card{border:1px solid var(--rule);margin-top:-1px}
+/* ── Zone grid (project intake) ──────────────────────────────────────────── */
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:16px;border:1px solid var(--rule)}
+.zone{padding:24px;border-right:1px solid var(--rule);background:var(--canvas)}
+.zone:last-child{border-right:0}
+.zone h3{font-weight:700;margin-bottom:8px}
+.zone textarea{min-height:96px;margin:8px 0}
+.zone .controls{margin-top:8px}
+.zone output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-soft);padding:8px;margin-top:8px;font-size:14px}
+@media(max-width:980px){.zones{grid-template-columns:1fr}.zones .zone{border-right:0;border-bottom:1px solid var(--rule)}.zones .zone:last-child{border-bottom:0}}
+/* ── Sketch card ─────────────────────────────────────────────────────────── */
+.sketch-card{padding:24px;border:1px solid var(--rule);margin-top:-1px;background:var(--canvas)}
+.sketch-card .controls{margin-top:14px}
+.sketch-card h2{font-weight:700}
+/* ── Typography ──────────────────────────────────────────────────────────── */
+h2{font-size:16px;font-weight:700;line-height:1.5;color:var(--ink-contrast);margin-bottom:16px}
+h3{font-size:16px;font-weight:600}
+.muted{color:var(--ink-muted)}
+/* ── Drawing canvas ──────────────────────────────────────────────────────── */
+.drawing{width:100%;height:auto;display:block;background:var(--surface-soft);border:1px solid var(--rule);margin:16px 0 8px;aspect-ratio:1.32}
+.legend{color:var(--ink-muted)}
+/* ── Flag / note ─────────────────────────────────────────────────────────── */
+.flag{border-left:2px solid var(--rule);padding:8px 12px;margin:12px 0;background:var(--note-soft)}
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--hairline)}
+th{font-weight:700;color:var(--ink-muted)}
+/* ── Log / output ────────────────────────────────────────────────────────── */
+.log[hidden]{display:none}
+.log{display:block;background:var(--surface-soft);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-contrast);margin-top:12px}
+/* ── Forms ───────────────────────────────────────────────────────────────── */
+textarea{display:block;resize:vertical;min-height:120px;width:100%;padding:8px 12px;margin:10px 0;border:1px solid var(--field-line);color:var(--ink);background:var(--surface-white)}
+textarea:focus{outline:1px solid var(--link);border-color:var(--link)}
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-block;background:var(--primary);color:var(--on-primary);border:0;padding:0 16px;height:40px;line-height:40px;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:#d14a10;text-decoration:none;color:var(--on-primary)}
+.secondary{background:var(--canvas);color:var(--link);border:1px solid var(--hairline)}
+.secondary:hover{background:var(--link-soft);color:var(--link);text-decoration:none}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+/* ── Archives ────────────────────────────────────────────────────────────── */
+.archives{list-style:none;margin:8px 0 0;padding:0}
+.archives li{display:flex;align-items:start;gap:8px;justify-content:space-between;border-bottom:1px solid var(--hairline);padding:8px 0}
+.archives a{overflow-wrap:anywhere;color:var(--link)}
+.archives span{white-space:nowrap;color:var(--ink-muted)}
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+footer .wrap{border-top:1px dashed var(--rule);padding:24px 0;color:var(--ink-muted)}
+/* ── Dotted section rules ────────────────────────────────────────────────── */
+.section-rule{display:block;width:100%;margin:48px 0;border:0;border-top:1px dotted var(--rule)}
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media(max-width:780px){
+  .basis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .basis div{border-bottom:1px solid var(--rule)}
+  .hero,.grid{grid-template-columns:1fr}
+  .grid .card{border-right:0;border-bottom:1px solid var(--rule)}
+  .wrap{width:calc(100% - 32px)}
+  .bar{height:auto;padding:16px 0;flex-direction:column;align-items:flex-start}
+  nav{font-size:14px}
+}
+@media(max-width:460px){
+  .basis{grid-template-columns:1fr}
+  .basis div{padding:12px 16px}
+  .card{padding:16px}
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="bar wrap"><a class="brand" href="/">STRUDS Design Automation</a><nav aria-label="Sections"><a href="/new-project">New Project</a><a href="#workflow">Workflow</a><a href="#struds-progress">STRUDS Progress</a><a href="#layout">Rajat Villa grid</a><a href="/calculator/">Pressure calculator</a><a href="/calculator/#brief-import">Import footing brief</a><a href="/design/">Component designer</a><a href="/lift">Lift design</a><a href="#instructions">Instructions</a><a href="/drafting">Drawing intake</a><a href="#archive">Binder archive</a><a href="/deploy-pack">Deploy pack</a></nav></div>
-  <div class="hero wrap">
-    <div><div class="kicker">Eccentric footing cases</div><h1>STRUDS Design Automation</h1><p>Check STRUDS inputs, review STAAD exports, and connect the analysis model to eccentric footing layouts, calculations, and drawings.</p></div>
-    <aside class="callout"><strong>Rajat Villa · Case study</strong><p id="dimensions">Loading project dimensions…</p></aside>
-  </div>
+  <div class="bar wrap"><span class="brand">STRUDS Design Automation</span><nav aria-label="Sections"><a href="/new-project">New Project</a><a href="#workflow">Workflow</a><a href="#struds-progress">STRUDS Progress</a><a href="#layout">Rajat Villa grid</a><a href="/calculator/">Pressure calculator</a><a href="/calculator/#brief-import">Import footing brief</a><a href="/design/">Component designer</a><a href="/lift">Lift design</a><a href="#instructions">Instructions</a><a href="/drafting">Drawing intake</a><a href="#archive">Binder archive</a><a href="/deploy-pack">Deploy pack</a></nav></div>
 </header>
+<div class="hero wrap">
+  <h1>STRUDS Design Automation</h1>
+  <p>Check STRUDS inputs, review STAAD exports, and connect the analysis model to eccentric footing layouts, calculations, and drawings.</p>
+  <div class="callout"><strong>Rajat Villa · Case study</strong><p id="dimensions">Loading project dimensions…</p></div>
+</div>
 <main class="wrap">
   <section class="card workflow" id="project-intake">
     <h2>Project intake zones</h2>

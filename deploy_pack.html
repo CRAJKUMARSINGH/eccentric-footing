@@ -5,33 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy pack | STRUDS Design Automation</title>
 <style>
-:root{color-scheme:light;--paper:#fff9e6;--white:#fffdf7;--ink:#172033;--muted:#55483d;--line:#ead9bf;--navy:#0f172a;--rust:#98420b;--orange:#e67e22;--gold:#ffe1a9}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Segoe UI","Nirmala UI",Mangal,system-ui,sans-serif}
-a{color:#7b2d00;text-underline-offset:.25em}button{font:inherit;cursor:pointer}button:disabled{cursor:wait;opacity:.65}
-.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
-header{background:linear-gradient(110deg,var(--navy) 25%,#352021 68%,#7b2d00);color:#fff}
-header a{color:#fff2df;text-decoration:none}header a:hover{text-decoration:underline}
-.bar{padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ffffff35}.brand{font-weight:750}
-.hero{padding:38px 0 42px}.kicker{color:var(--gold);font-weight:650;letter-spacing:.12em;text-transform:uppercase;font-size:.74rem}
-h1{font-family:Georgia,serif;font-size:clamp(2rem,4.5vw,3.4rem);font-weight:400;line-height:1.05;letter-spacing:-.045em;margin:9px 0 12px}
-h1+p{color:#fff2df;max-width:70ch;margin:0}
-main{padding:26px 0 52px}
-.note{background:var(--white);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:12px;padding:15px 18px;margin-bottom:18px;font-size:.92rem}
-.note b{color:var(--rust)}
-code{font: .86rem/1.5 Consolas,monospace;background:#fff0d7;border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
-#summary{color:var(--muted);font-size:.9rem;margin:0 0 12px}
-.row{background:var(--white);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;box-shadow:0 4px 14px #552b0810}
-.row.first{border-left:5px solid var(--rust)}
+/* ── PlanetScale design tokens (DESIGN.md) ───────────────────────────────── */
+:root{
+  --primary:#f35815;--on-primary:#ffffff;--canvas:#fafafa;--ink:#414141;--ink-contrast:#000000;
+  --ink-muted:#737373;--hairline:#c1c1c1;--rule:#414141;--field-line:#818181;
+  --surface-white:#ffffff;--surface-soft:#ebebeb;--link:#0b6ec5;--link-soft:#ddf2ff;
+  --note-soft:#f3fbff;--announcement:#fbca00;--success:#13862e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+h1,h2,h3,p{margin:0}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:wait;opacity:.65}
+/* ── Top nav ─────────────────────────────────────────────────────────────── */
+.wrap{width:min(1088px,calc(100% - 48px));margin:auto}
+header{background:var(--canvas);border-bottom:1px solid var(--hairline)}
+.bar{padding:0;height:96px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:700;color:var(--ink-contrast);border-left:2px solid var(--primary);padding-left:16px}
+nav{display:flex;flex-wrap:wrap;gap:0;font-weight:600}
+nav a{color:var(--ink);padding:0 12px;border-right:1px solid var(--hairline)}
+nav a:first-child{border-left:1px solid var(--hairline)}
+nav a:hover{color:var(--link);text-decoration:none}
+/* ── Page title ──────────────────────────────────────────────────────────── */
+.hero{padding:48px 0 48px;border-bottom:1px dotted var(--rule)}
+.kicker{color:var(--ink-muted);font-weight:500}
+h1{font-size:16px;font-weight:700;line-height:1.5;color:var(--ink-contrast);border-left:2px solid var(--primary);padding-left:16px;margin:8px 0 12px}
+h1+p{color:var(--ink);max-width:72ch}
+main{padding:48px 0 96px}
+/* ── Note callout ────────────────────────────────────────────────────────── */
+.note{background:var(--note-soft);border:1px solid var(--rule);padding:16px 24px;margin:24px 0}
+.note b{color:var(--ink-contrast)}
+code{font-family:inherit;background:var(--surface-soft);padding:1px 4px}
+#summary{color:var(--ink-muted);margin:0 0 12px}
+/* ── File rows ───────────────────────────────────────────────────────────── */
+.row{border:1px solid var(--rule);border-bottom:0;margin-bottom:0;overflow:hidden}
+.row:last-child{border-bottom:1px solid var(--rule)}
+.row.first{border-left:2px solid var(--primary)}
 .row-head{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
 .toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left;color:var(--ink)}
-.toggle .name{font-weight:700;font-size:.98rem;overflow-wrap:anywhere}
-.toggle .tag{font-size:.72rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--rust);border-radius:999px;padding:2px 9px}
-.toggle .chev{color:var(--muted);font-size:.8rem;transition:transform .12s ease}
+.toggle .name{font-weight:700;overflow-wrap:anywhere}
+.toggle .tag{font-size:14px;font-weight:600;color:var(--on-primary);background:var(--primary);padding:0 4px}
+.toggle .chev{color:var(--ink-muted)}
 .row.open .toggle .chev{transform:rotate(90deg)}
-.size{color:var(--muted);font-size:.82rem;white-space:nowrap;font-variant-numeric:tabular-nums}
-.copy{background:var(--rust);color:#fff;border:1px solid var(--rust);border-radius:8px;padding:6px 12px;font-size:.82rem;font-weight:700}
-.copy:hover{background:#7b2d00}.copy.done{background:#20574a;border-color:#20574a}
-pre{margin:0;padding:14px 16px;background:#fff0d7;border-top:1px solid var(--line);max-height:52vh;overflow:auto;white-space:pre;font: .8rem/1.5 Consolas,monospace}
+.toggle .chev{display:inline-block;transition:transform .12s ease}
+.size{color:var(--ink-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.copy{background:var(--primary);color:var(--on-primary);border:0;padding:0 16px;height:32px;line-height:32px;font-weight:600}
+.copy:hover{background:#d14a10}
+.copy.done{background:var(--success)}
+pre{margin:0;padding:16px;background:var(--surface-soft);border-top:1px solid var(--rule);max-height:52vh;overflow:auto;white-space:pre;font-size:13px;line-height:1.5}
 pre[hidden]{display:none}
 </style>
 </head>

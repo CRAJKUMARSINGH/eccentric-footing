@@ -1,8 +1,26 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-17 — CODE-JUNCTION sweep: PlanetScale `DESIGN.md` applied to repo root + `AGENTS.md` design-system section; `creat.md`/`readme.md` mirrors re-synced.
+**Last updated:** 2026-12-17 — PlanetScale design-system rollout completed across all served UIs (Flask pages, React `/app/`, `site/` Netlify, STRUDS console :8000, lift sketch generator).
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
+
+---
+
+## Latest session (2026-12-17) — PlanetScale design-system rollout (UI)
+
+### Action taken
+- Continued the CODE-JUNCTION design patch: restyled every remaining old-theme UI to the `DESIGN.md` PlanetScale tokens (16 px mono, `#fafafa` canvas, 1 px hairline/`#414141` rules, orange `#f35815` actions only, blue `#0b6ec5` links, square corners, no shadows/gradients).
+- Flask pages: `new_project.html`, `pdf_drafting.html`, `deploy_pack.html` — full `<style>` replacement + shared `.bar/.brand/nav` header; markup/JS untouched.
+- `site/` Netlify deploy: `index.html` (footing calculator — token remap keeping legacy var names for the SVG renderer, dark-mode block removed, `#bf4b2a`→`#f35815`) and `landing.html` rewritten.
+- React `/app/`: `src/style.css` rewritten to tokens; `src/main.jsx` canvas palette updated; `pnpm build` → `dist/` rebuilt (gitignored, served locally).
+- STRUDS console (`struds-design-automation/src/struds/web/static/index.html`): token swap, square corners, orange primary buttons.
+- `lift_design.py`: embedded sketch-page CSS + SVG font switched to tokens; regenerated `RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html` (dxf/pdf regen diffs were timestamp/GUID noise — reverted).
+- Verified: all routes 200 on :5000; HTML parser clean on all edited pages; `/app/` serves new CSS bundle.
+
+### Notes
+- Co-agent restyle of `components.html` / `footing_calculator.html` / `structcalc_landing.html` left untouched (their staged/WIP state preserved).
+- `jinly0.bld` observed at 0 bytes mid-import by a co-agent — not touched.
+- Generated engineering reports (`FOOTING DESIGN/*.html`, STRUDS HTML) intentionally not restyled — they are calculation deliverables, not app chrome.
 
 ---
 

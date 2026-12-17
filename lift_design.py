@@ -212,7 +212,7 @@ def _svgs(record: dict) -> tuple[str, str]:
     w = outer + 2 * pad
     h = outer + 2 * pad
     plan = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img"
-     aria-label="Lift shaft plan" font-family="Inter, Segoe UI, sans-serif">
+     aria-label="Lift shaft plan" font-family="ui-monospace, Consolas, monospace">
   <rect x="0" y="0" width="{w:.0f}" height="{h:.0f}" fill="#eef2f6"/>
   <rect x="{pad:.0f}" y="{pad:.0f}" width="{outer:.0f}" height="{outer:.0f}" fill="#ffffff" stroke="#122a3a" stroke-width="10"/>
   <rect x="{pad+wall:.0f}" y="{pad+wall:.0f}" width="{clear:.0f}" height="{clear:.0f}" fill="#f4f8f9" stroke="#0f766e" stroke-width="8"/>
@@ -244,7 +244,7 @@ def _svgs(record: dict) -> tuple[str, str]:
         for i in range(b["levels"])
     )
     section = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {sec_w:.0f} {sec_h:.0f}" role="img"
-     aria-label="Lift shaft section" font-family="Inter, Segoe UI, sans-serif">
+     aria-label="Lift shaft section" font-family="ui-monospace, Consolas, monospace">
   <rect x="0" y="0" width="{sec_w:.0f}" height="{sec_h:.0f}" fill="#eef2f6"/>
   <rect x="{wall_x0:.0f}" y="{top:.0f}" width="{wall:.0f}" height="{height:.0f}" fill="#d9f0ec" stroke="#122a3a" stroke-width="7"/>
   <rect x="{wall_x0+wall+clear:.0f}" y="{top:.0f}" width="{wall:.0f}" height="{height:.0f}" fill="#d9f0ec" stroke="#122a3a" stroke-width="7"/>
@@ -269,20 +269,22 @@ def write_sketch_html(record: dict, path: Path) -> None:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RAJAT VILLA — Lift sketch &amp; schedule</title>
 <style>
-body{{margin:0;background:#eef2f6;color:#122a3a;font:16px/1.55 Inter,'Segoe UI',sans-serif}}
-header{{background:#fff;border-bottom:3px solid #0f766e;padding:16px 26px}}
-header small{{color:#546b79}}
-main{{max-width:1100px;margin:0 auto;padding:22px 26px 60px}}
-h1{{font-size:26px;margin:0}}h2{{font-size:19px;margin:26px 0 8px}}
-svg{{width:100%;height:auto;border:1px solid #cfdde4;border-radius:12px;background:#fff;margin-top:8px}}
-table{{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cfdde4;border-radius:12px;overflow:hidden}}
-th,td{{text-align:left;padding:9px 12px;border-bottom:1px solid #e4edf1}}
-th{{width:42%;color:#546b79;font-weight:600}}td{{font-variant-numeric:tabular-nums}}
-.feas{{display:inline-block;background:#dff3e9;color:#1c7a51;border-radius:999px;padding:4px 12px;font-weight:700}}
-.warn{{background:#fbe9cf;color:#9a5b12;border-radius:8px;padding:10px 14px;margin-top:10px}}
+body{{margin:0;background:#fafafa;color:#414141;font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}}
+header{{background:#fafafa;border-bottom:1px solid #c1c1c1;padding:0}}
+header .bar{{max-width:1088px;margin:auto;height:96px;display:flex;align-items:center;gap:16px;padding:0 24px}}
+header h1{{font-size:16px;font-weight:700;color:#000;border-left:2px solid #f35815;padding-left:16px;margin:0}}
+header small{{color:#737373}}
+main{{max-width:1088px;margin:0 auto;padding:48px 24px 96px}}
+h2{{font-size:16px;font-weight:700;color:#000;margin:48px 0 16px}}
+svg{{width:100%;height:auto;border:1px solid #414141;background:#fafafa;margin-top:8px}}
+table{{width:100%;border-collapse:collapse;margin-top:16px}}
+th,td{{text-align:left;padding:8px 4px;border-bottom:1px solid #c1c1c1}}
+th{{width:42%;color:#737373;font-weight:700}}td{{font-variant-numeric:tabular-nums}}
+.feas{{display:inline-block;background:#f3fbff;color:#13862e;border:1px solid #c1c1c1;padding:0 8px;font-weight:600}}
+.warn{{background:#f3fbff;border:1px solid #414141;padding:16px 24px;margin-top:24px}}
 </style></head><body>
-<header><h1>RAJAT VILLA — {s['mark']}</h1>
-<small>Lift shaft from {record['source']['drawing']} &middot; IS 456:2000</small></header>
+<header><div class="bar"><h1>RAJAT VILLA — {s['mark']}</h1>
+<small>Lift shaft from {record['source']['drawing']} &middot; IS 456:2000</small></div></header>
 <main>
 <p><span class="feas">{s['design_summary']}</span></p>
 <div class="warn"><strong>Assumptions to confirm:</strong> {'; '.join(record['basis']['assumed'])}.</div>

@@ -28,19 +28,19 @@ function Plan({length,width,result,unit}) {
     };
     const rect=[[-1,-1],[1,-1],[1,1],[-1,1]];
     path(rect);
-    ctx.fillStyle='#e2e8ec';
+    ctx.fillStyle='#ebebeb';
     ctx.fill();
     if(result?.contact){
       path(result.contact);
-      ctx.fillStyle='#afd9d5';
+      ctx.fillStyle='#ddf2ff';
       ctx.fill();
     }
     path(rect);
-    ctx.strokeStyle='#18374b';ctx.lineWidth=2;ctx.stroke();
-    ctx.strokeStyle='#3b6874';ctx.setLineDash([6,5]);
+    ctx.strokeStyle='#000000';ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle='#c1c1c1';ctx.setLineDash([6,5]);
     ctx.beginPath();ctx.moveTo(px(-1),py(0));ctx.lineTo(px(1),py(0));ctx.moveTo(px(0),py(-1));ctx.lineTo(px(0),py(1));ctx.stroke();
     path([[-1/3,0],[0,1/3],[1/3,0],[0,-1/3]]);ctx.stroke();ctx.setLineDash([]);
-    ctx.font='17px system-ui';ctx.fillStyle='#244a59';
+    ctx.font='16px ui-monospace,Consolas,monospace';ctx.fillStyle='#414141';
     ctx.fillText('+X',px(1)+9,py(0)-6);ctx.fillText('+Y',px(0)+9,py(1)-12);
     ctx.textAlign='center';
     ctx.fillText(fmt(length)+' '+unit,px(0),py(-1)+30);
@@ -50,7 +50,7 @@ function Plan({length,width,result,unit}) {
       const x=2*result.ex/length,y=2*result.ey/width;
       const cx=px(x),cy=py(y);
       if(cx>10&&cx<w-10&&cy>10&&cy<h-10){
-        ctx.beginPath();ctx.arc(cx,cy,7,0,2*Math.PI);ctx.fillStyle='#bf4b2a';ctx.fill();
+        ctx.beginPath();ctx.arc(cx,cy,7,0,2*Math.PI);ctx.fillStyle='#f35815';ctx.fill();
         ctx.strokeStyle='white';ctx.stroke();
       }
     }
