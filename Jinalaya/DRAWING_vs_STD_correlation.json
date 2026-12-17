@@ -1,0 +1,281 @@
+{
+  "source_drawings": [
+    "DESIGN REPORT 01.pdf",
+    "PADAMPRABHU JINALAY ROOF BEAM 1.pdf",
+    "PADAMPRABHU JINALAY column 11.pdf",
+    "PADAMPRABHU JINALAY strong room.pdf",
+    "PADMAPRABHU JAIN MANDEER NEW.pdf",
+    "PDJ ST-DRAFT 01.pdf",
+    "PDJ ST-DRAFT 03.pdf",
+    "PDJ ST-DRAFT 04.pdf",
+    "PDJ ST-DRAFT 06.pdf",
+    "PDS ST-DRAFT 02 .pdf",
+    "PDS ST-DRAFT 05.pdf"
+  ],
+  "drawing_grid": {
+    "vertical_1_to_7_m": [
+      0.229,
+      4.496,
+      7.493,
+      10.693,
+      13.716,
+      17.983,
+      21.692
+    ],
+    "horizontal_A_to_D_m": [
+      0.0,
+      13.411,
+      21.895,
+      26.822
+    ]
+  },
+  "std_grid": {
+    "X": [
+      0.0,
+      4.275,
+      7.275,
+      10.475,
+      13.675,
+      17.325,
+      20.625
+    ],
+    "Z": [
+      0.0,
+      4.575,
+      8.125,
+      12.7
+    ],
+    "Y": [
+      0.0,
+      3.0,
+      7.45,
+      10.804,
+      14.929
+    ]
+  },
+  "bay_correlation_V_vs_X": [
+    {
+      "grid": "1-2",
+      "drawing_m": 4.267,
+      "std_m": 4.275,
+      "delta_m": 0.008,
+      "ok": true
+    },
+    {
+      "grid": "2-3",
+      "drawing_m": 2.997,
+      "std_m": 3.0,
+      "delta_m": 0.003,
+      "ok": true
+    },
+    {
+      "grid": "3-4",
+      "drawing_m": 3.2,
+      "std_m": 3.2,
+      "delta_m": 0.0,
+      "ok": true
+    },
+    {
+      "grid": "4-5",
+      "drawing_m": 3.023,
+      "std_m": 3.2,
+      "delta_m": 0.177,
+      "ok": false
+    },
+    {
+      "grid": "5-6",
+      "drawing_m": 4.267,
+      "std_m": 3.65,
+      "delta_m": -0.617,
+      "ok": false
+    },
+    {
+      "grid": "6-7",
+      "drawing_m": 3.709,
+      "std_m": 3.3,
+      "delta_m": -0.409,
+      "ok": false
+    }
+  ],
+  "storey_correlation": [
+    {
+      "pair": "RL1->RL2",
+      "drawing_in": "11'-0\"",
+      "drawing_m": 3.353,
+      "std_m": 3.354,
+      "delta": 0.001
+    },
+    {
+      "pair": "RL2->RL4",
+      "drawing_in": "13'-6\"",
+      "drawing_m": 4.115,
+      "std_m": 4.125,
+      "delta": 0.01
+    }
+  ],
+  "column_schedule": [
+    {
+      "type": "C1",
+      "size_in": "9\"x9\"",
+      "a_mm": 229.0,
+      "b_mm": 229.0,
+      "std_section_mm": "229.0x229.0"
+    },
+    {
+      "type": "C2",
+      "size_in": "9\"x18\"",
+      "a_mm": 229.0,
+      "b_mm": 457.0,
+      "std_section_mm": "229.0x457.0"
+    },
+    {
+      "type": "C3",
+      "size_in": "14\"x14\"",
+      "a_mm": 356.0,
+      "b_mm": 356.0,
+      "std_section_mm": "356.0x356.0"
+    },
+    {
+      "type": "C4",
+      "size_in": "18\"x18\"",
+      "a_mm": 457.0,
+      "b_mm": 457.0,
+      "std_section_mm": "457.0x457.0"
+    },
+    {
+      "type": "C5",
+      "size_in": "24\"x24\"",
+      "a_mm": 610.0,
+      "b_mm": 610.0,
+      "std_section_mm": "610.0x610.0"
+    },
+    {
+      "type": "C6",
+      "size_in": "18\"x33\"",
+      "a_mm": 457.0,
+      "b_mm": 838.0,
+      "std_section_mm": "457.0x838.0"
+    },
+    {
+      "type": "C7",
+      "size_in": "18\"x33\"",
+      "a_mm": 457.0,
+      "b_mm": 838.0,
+      "std_section_mm": "457.0x838.0"
+    },
+    {
+      "type": "C8",
+      "size_in": "18\"x33\"",
+      "a_mm": 457.0,
+      "b_mm": 838.0,
+      "std_section_mm": "457.0x838.0"
+    },
+    {
+      "type": "C9",
+      "size_in": "18\"x33\"",
+      "a_mm": 457.0,
+      "b_mm": 838.0,
+      "std_section_mm": "457.0x838.0"
+    }
+  ],
+  "footing_schedule": [
+    {
+      "type": "F1",
+      "L_in": "2-6\"",
+      "B_in": "2-6\"",
+      "D_in": 8,
+      "L_mm": 762.0,
+      "B_mm": 762.0,
+      "D_mm": 203.0,
+      "mesh": "10mm @ 6mm c/c both ways"
+    },
+    {
+      "type": "F2",
+      "L_in": "5-9\"",
+      "B_in": "6-6\"",
+      "D_in": 20,
+      "L_mm": 1753.0,
+      "B_mm": 1981.0,
+      "D_mm": 508.0,
+      "mesh": "10mm @ 5mm c/c both ways"
+    },
+    {
+      "type": "F3",
+      "L_in": "4-10\"",
+      "B_in": "4-10\"",
+      "D_in": 16,
+      "L_mm": 1473.0,
+      "B_mm": 1473.0,
+      "D_mm": 406.0,
+      "mesh": "10mm @ 6mm c/c both ways"
+    },
+    {
+      "type": "F4",
+      "L_in": "6-10\"",
+      "B_in": "6-10\"",
+      "D_in": 20,
+      "L_mm": 2083.0,
+      "B_mm": 2083.0,
+      "D_mm": 508.0,
+      "mesh": "10mm @ 4mm c/c both ways"
+    },
+    {
+      "type": "F5",
+      "L_in": "9-6\"",
+      "B_in": "9-6\"",
+      "D_in": 28,
+      "L_mm": 2896.0,
+      "B_mm": 2896.0,
+      "D_mm": 711.0,
+      "mesh": "12mm @ 4mm c/c both ways"
+    },
+    {
+      "type": "F6",
+      "L_in": "6-6\"",
+      "B_in": "7-9\"",
+      "D_in": 20,
+      "L_mm": 1981.0,
+      "B_mm": 2362.0,
+      "D_mm": 508.0,
+      "mesh": "10mm @ 5mm c/c both ways"
+    },
+    {
+      "type": "F7",
+      "L_in": "9-0\"",
+      "B_in": "10-3\"",
+      "D_in": 28,
+      "L_mm": 2743.0,
+      "B_mm": 3124.0,
+      "D_mm": 711.0,
+      "mesh": "12mm @ 4mm c/c both ways"
+    },
+    {
+      "type": "F8",
+      "L_in": "8-0\"",
+      "B_in": "9-3\"",
+      "D_in": 24,
+      "L_mm": 2438.0,
+      "B_mm": 2819.0,
+      "D_mm": 610.0,
+      "mesh": "12mm @ 5mm c/c both ways"
+    }
+  ],
+  "std_column_sections_m": {
+    "0.45x0.825": 48,
+    "0.35x0.35": 14,
+    "0.6x0.6": 8,
+    "0.225x0.45": 8,
+    "0.45x0.45": 8,
+    "0.225x0.225": 4
+  },
+  "std_beam_sections_m": {
+    "0.4x0.225": 149,
+    "0.6x0.3": 18,
+    "0.4x0.3": 16,
+    "0.9x0.4": 9,
+    "0.6x0.45": 8,
+    "0.8x0.45": 8,
+    "0.9x0.5": 6,
+    "0.3x0.3": 4
+  }
+}

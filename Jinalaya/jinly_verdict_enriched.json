@@ -1,0 +1,1210 @@
+{
+  "generated": "2026-12-17T12:36:51",
+  "status": "NOT OK",
+  "reason": "9 member(s) exceed the IS 456 interaction limit (IR > 1.0); the submitted sections are under-strength.",
+  "blocking_members": [
+    38,
+    44,
+    53,
+    58,
+    59,
+    63,
+    65,
+    164,
+    165
+  ],
+  "counts": {
+    "fail": 9,
+    "warn": 284,
+    "columns_below_min_steel": 66,
+    "beams_below_cover": 218
+  },
+  "corrections": {
+    "columns": [
+      {
+        "member": 1,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 2,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 3,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 4,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 5,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 6,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 7,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 8,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 9,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 10,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 11,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 12,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 19,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 20,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 21,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 22,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 23,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 24,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 25,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 26,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 27,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 28,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 29,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 30,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 37,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 39,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 40,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 41,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 42,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 43,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 44,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 45,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 46,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 47,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 48,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 55,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 60,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 61,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 66,
+        "section_mm": "825x450",
+        "steel_pct": 0.37,
+        "provided_mm2": 1357,
+        "required_mm2": 2970,
+        "deficit_mm2": 1613,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 15,
+        "bar_options": [
+          "15 x 12\u00f8",
+          "9 x 16\u00f8",
+          "6 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 31,
+        "section_mm": "600x600",
+        "steel_pct": 0.38,
+        "provided_mm2": 1357,
+        "required_mm2": 2880,
+        "deficit_mm2": 1523,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 14,
+        "bar_options": [
+          "14 x 12\u00f8",
+          "8 x 16\u00f8",
+          "5 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 33,
+        "section_mm": "600x600",
+        "steel_pct": 0.38,
+        "provided_mm2": 1357,
+        "required_mm2": 2880,
+        "deficit_mm2": 1523,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 14,
+        "bar_options": [
+          "14 x 12\u00f8",
+          "8 x 16\u00f8",
+          "5 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 49,
+        "section_mm": "600x600",
+        "steel_pct": 0.38,
+        "provided_mm2": 1357,
+        "required_mm2": 2880,
+        "deficit_mm2": 1523,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 14,
+        "bar_options": [
+          "14 x 12\u00f8",
+          "8 x 16\u00f8",
+          "5 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 51,
+        "section_mm": "600x600",
+        "steel_pct": 0.38,
+        "provided_mm2": 1357,
+        "required_mm2": 2880,
+        "deficit_mm2": 1523,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 14,
+        "bar_options": [
+          "14 x 12\u00f8",
+          "8 x 16\u00f8",
+          "5 x 20\u00f8",
+          "4 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 13,
+        "section_mm": "600x600",
+        "steel_pct": 0.45,
+        "provided_mm2": 1608,
+        "required_mm2": 2880,
+        "deficit_mm2": 1272,
+        "add_bars_dia_mm": 16.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 16\u00f8",
+          "7 x 16\u00f8",
+          "5 x 20\u00f8",
+          "3 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 15,
+        "section_mm": "600x600",
+        "steel_pct": 0.45,
+        "provided_mm2": 1608,
+        "required_mm2": 2880,
+        "deficit_mm2": 1272,
+        "add_bars_dia_mm": 16.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 16\u00f8",
+          "7 x 16\u00f8",
+          "5 x 20\u00f8",
+          "3 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 98,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 102,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 106,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 110,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 165,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 168,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 169,
+        "section_mm": "450x450",
+        "steel_pct": 0.45,
+        "provided_mm2": 905,
+        "required_mm2": 1620,
+        "deficit_mm2": 715,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 38,
+        "section_mm": "825x450",
+        "steel_pct": 0.61,
+        "provided_mm2": 2262,
+        "required_mm2": 2970,
+        "deficit_mm2": 708,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 7,
+        "bar_options": [
+          "7 x 12\u00f8",
+          "4 x 16\u00f8",
+          "3 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 17,
+        "section_mm": "350x350",
+        "steel_pct": 0.37,
+        "provided_mm2": 452,
+        "required_mm2": 980,
+        "deficit_mm2": 528,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 5,
+        "bar_options": [
+          "5 x 12\u00f8",
+          "3 x 16\u00f8",
+          "2 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 18,
+        "section_mm": "350x350",
+        "steel_pct": 0.37,
+        "provided_mm2": 452,
+        "required_mm2": 980,
+        "deficit_mm2": 528,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 5,
+        "bar_options": [
+          "5 x 12\u00f8",
+          "3 x 16\u00f8",
+          "2 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 35,
+        "section_mm": "350x350",
+        "steel_pct": 0.37,
+        "provided_mm2": 452,
+        "required_mm2": 980,
+        "deficit_mm2": 528,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 5,
+        "bar_options": [
+          "5 x 12\u00f8",
+          "3 x 16\u00f8",
+          "2 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 36,
+        "section_mm": "350x350",
+        "steel_pct": 0.37,
+        "provided_mm2": 452,
+        "required_mm2": 980,
+        "deficit_mm2": 528,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 5,
+        "bar_options": [
+          "5 x 12\u00f8",
+          "3 x 16\u00f8",
+          "2 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 53,
+        "section_mm": "350x350",
+        "steel_pct": 0.37,
+        "provided_mm2": 452,
+        "required_mm2": 980,
+        "deficit_mm2": 528,
+        "add_bars_dia_mm": 12.0,
+        "add_bars_count": 5,
+        "bar_options": [
+          "5 x 12\u00f8",
+          "3 x 16\u00f8",
+          "2 x 20\u00f8",
+          "2 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 54,
+        "section_mm": "350x350",
+        "steel_pct": 0.66,
+        "provided_mm2": 804,
+        "required_mm2": 980,
+        "deficit_mm2": 176,
+        "add_bars_dia_mm": 16.0,
+        "add_bars_count": 1,
+        "bar_options": [
+          "1 x 16\u00f8",
+          "1 x 16\u00f8",
+          "1 x 20\u00f8",
+          "1 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 164,
+        "section_mm": "450x450",
+        "steel_pct": 0.79,
+        "provided_mm2": 1608,
+        "required_mm2": 1620,
+        "deficit_mm2": 12,
+        "add_bars_dia_mm": 16.0,
+        "add_bars_count": 1,
+        "bar_options": [
+          "1 x 16\u00f8",
+          "1 x 16\u00f8",
+          "1 x 20\u00f8",
+          "1 x 25\u00f8"
+        ],
+        "note": null
+      },
+      {
+        "member": 212,
+        "section_mm": null,
+        "steel_pct": 0.71,
+        "provided_mm2": null,
+        "required_mm2": null,
+        "deficit_mm2": null,
+        "add_bars_dia_mm": null,
+        "add_bars_count": null,
+        "bar_options": [],
+        "note": "column section not parsed from the report \u2014 re-check this column against the drawing schedule"
+      },
+      {
+        "member": 213,
+        "section_mm": null,
+        "steel_pct": 0.71,
+        "provided_mm2": null,
+        "required_mm2": null,
+        "deficit_mm2": null,
+        "add_bars_dia_mm": null,
+        "add_bars_count": null,
+        "bar_options": [],
+        "note": "column section not parsed from the report \u2014 re-check this column against the drawing schedule"
+      },
+      {
+        "member": 214,
+        "section_mm": null,
+        "steel_pct": 0.71,
+        "provided_mm2": null,
+        "required_mm2": null,
+        "deficit_mm2": null,
+        "add_bars_dia_mm": null,
+        "add_bars_count": null,
+        "bar_options": [],
+        "note": "column section not parsed from the report \u2014 re-check this column against the drawing schedule"
+      },
+      {
+        "member": 215,
+        "section_mm": null,
+        "steel_pct": 0.71,
+        "provided_mm2": null,
+        "required_mm2": null,
+        "deficit_mm2": null,
+        "add_bars_dia_mm": null,
+        "add_bars_count": null,
+        "bar_options": [],
+        "note": "column section not parsed from the report \u2014 re-check this column against the drawing schedule"
+      },
+      {
+        "member": 216,
+        "section_mm": null,
+        "steel_pct": 0.71,
+        "provided_mm2": null,
+        "required_mm2": null,
+        "deficit_mm2": null,
+        "add_bars_dia_mm": null,
+        "add_bars_count": null,
+        "bar_options": [],
+        "note": "column section not parsed from the report \u2014 re-check this column against the drawing schedule"
+      },
+      {
+        "member": 217,
+        "section_mm": null,
+        "steel_pct": 0.71,
+        "provided_mm2": null,
+        "required_mm2": null,
+        "deficit_mm2": null,
+        "add_bars_dia_mm": null,
+        "add_bars_count": null,
+        "bar_options": [],
+        "note": "column section not parsed from the report \u2014 re-check this column against the drawing schedule"
+      }
+    ],
+    "beam_cover": {
+      "members": 218,
+      "cover_mm": 25.0,
+      "required_mm": 30.0,
+      "mean_d_mm": 471.1,
+      "capacity_effect": "5 mm extra cover lowers effective depth ~1.1 % moment capacity if not re-checked"
+    }
+  },
+  "footing_screen": {
+    "available": true,
+    "worst_service_reaction_kN": 1336.5,
+    "assumptions": [
+      "service reaction = parsed load-case-3 (1.1 DL+LL) reaction / 1.1",
+      "pad self-weight 25 kN/m\u00b3 x depth; soil overburden above the pad NOT included (founding depth unconfirmed) \u2014 required SBC is a lower bound",
+      "support -> footing-type mapping unknown: every type is screened against the worst reaction, so per-type values are bounds, not assignments",
+      "soil report / allowable SBC for THIS project unconfirmed \u2014 compare the required values with the geotechnical report"
+    ],
+    "rows": [
+      {
+        "type": "F7",
+        "size_mm": "2743x3124x711",
+        "area_m2": 8.57,
+        "required_sbc_kpa_under_worst_reaction": 174
+      },
+      {
+        "type": "F5",
+        "size_mm": "2896x2896x711",
+        "area_m2": 8.39,
+        "required_sbc_kpa_under_worst_reaction": 177
+      },
+      {
+        "type": "F8",
+        "size_mm": "2438x2819x610",
+        "area_m2": 6.87,
+        "required_sbc_kpa_under_worst_reaction": 210
+      },
+      {
+        "type": "F6",
+        "size_mm": "1981x2362x508",
+        "area_m2": 4.68,
+        "required_sbc_kpa_under_worst_reaction": 298
+      },
+      {
+        "type": "F4",
+        "size_mm": "2083x2083x508",
+        "area_m2": 4.34,
+        "required_sbc_kpa_under_worst_reaction": 321
+      },
+      {
+        "type": "F2",
+        "size_mm": "1753x1981x508",
+        "area_m2": 3.47,
+        "required_sbc_kpa_under_worst_reaction": 398
+      },
+      {
+        "type": "F3",
+        "size_mm": "1473x1473x406",
+        "area_m2": 2.17,
+        "required_sbc_kpa_under_worst_reaction": 626
+      },
+      {
+        "type": "F1",
+        "size_mm": "762x762x203",
+        "area_m2": 0.58,
+        "required_sbc_kpa_under_worst_reaction": 2307
+      }
+    ],
+    "min_required_sbc_kpa": 174
+  },
+  "grid_drift": [
+    "drawing bay 4-5: drawing 3.023 m vs deck 3.2 m (delta 0.177 m)",
+    "drawing bay 5-6: drawing 4.267 m vs deck 3.65 m (delta -0.617 m)",
+    "drawing bay 6-7: drawing 3.709 m vs deck 3.3 m (delta -0.409 m)"
+  ],
+  "struds_import": {
+    "ignored_statements": 25,
+    "beam_ids_unresolved": 59,
+    "members_losing_sections": 113,
+    "cod_codes_used": 0,
+    "reading": "The STRUDS STAAD translator could not resolve any beam id in the MEMBER PROPERTY statements \u2014 every statement was IGNORED, so the imported building would carry zero sections; .cod reports codes used=0, analysis used=0 (nothing transferred). The first E=> line names MEMBER INCIDENCES as an invalid command: without the mandatory 'STAAD SPACE <name>' analysis-type header the importer never enters the structural context, so it creates no members and every subsequent group/section statement collapses to 'Beam # N is not found'. Fix the header (jinalaya.ensure_staad_header) and reimport."
+  },
+  "required_actions": [
+    "Upsize the 9 FAIL column(s) (38, 44, 53, 58, 59, 63, 65, 164, 165) or raise the concrete grade / add compression steel.",
+    "Review 218x beam: cover 25 mm below 30 mm moderate-exposure minimum",
+    "Review 66x column: steel 0.37% below min 0.8%",
+    "Adopt jinly2.std practical sizes for the FAIL columns (25 mm-rounded jinly1 growth) pending STRUDWIN re-analysis; jinly1's raw sizes (0.531x0.974 m etc.) are not buildable as-is.",
+    "Provide the column minimum-steel deficits in the schedule (66 columns below 0.8 % \u2014 see jinly_verdict_enriched.json corrections.columns for the exact bar counts).",
+    "Revise beam cover 25 -> 30 mm on 218 designed beams (moderate exposure) and re-check moment capacity (5 mm extra cover lowers effective depth ~1.1 % moment capacity if not re-checked).",
+    "Confirm the geotechnical allowable SBC against the footing screen: the smallest pad still needs ~174 kPa net under the worst service reaction (lower bound, overburden excluded).",
+    "Reconcile the deck grid with the drawing grid \u2014 the deck runs ~0.84 m short overall and three bays drift (see correlation report); confirm with the designer which grid governs.",
+    "Confirm lateral-load applicability (no seismic/wind case exists in the submitted analysis).",
+    "Re-import through jinly2.std only: the deck canonicalizes the import blockers seen in jinly0.err (MEMBER INCIDENCE header, FLOOR GROUP syntax, LOAD COMBINATION keyword) in addition to the 'STAAD SPACE' header repair \u2014 jinly0's translator run lost every member and section."
+  ]
+}

@@ -48,7 +48,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 47
+        "total": 49
       },
       "status": "PASS"
     },
@@ -59,7 +59,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 47
+        "total": 49
       },
       "status": "PASS"
     },
@@ -92,7 +92,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 53
+        "total": 51
       },
       "status": "PASS"
     },
@@ -103,7 +103,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 52
+        "total": 51
       },
       "status": "PASS"
     },
@@ -114,7 +114,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 46
+        "total": 44
       },
       "status": "PASS"
     },
@@ -125,7 +125,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 50
+        "total": 47
       },
       "status": "PASS"
     },
@@ -136,7 +136,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 46
+        "total": 44
       },
       "status": "PASS"
     },
@@ -147,7 +147,7 @@
         "parse": "ok"
       },
       "entities": {
-        "total": 54
+        "total": 51
       },
       "status": "PASS"
     }

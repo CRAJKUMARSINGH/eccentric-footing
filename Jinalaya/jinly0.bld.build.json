@@ -1,0 +1,18 @@
+{
+  "version": 0,
+  "deck": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly0.std",
+  "target_bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly0.bld",
+  "bld_exists": false,
+  "bld_bytes": 0,
+  "y_shift_applied": 0.0,
+  "generated": "2026-12-17T07:17:19",
+  "note": ".bld is STRUDWIN's binary native project; it is built by importing the .std, not authored by hand.",
+  "strudwin_steps": [
+    "open strudwin.exe",
+    "File > Import > STAAD.Pro (*.std) File  ->  E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly0.std",
+    "verify model (Inquire > Count), attach B230x450 / C230x450",
+    "File > Save As  ->  E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly0.bld",
+    "Analysis > Perform Analysis  ->  Mode > RCC Design  ->  Design All"
+  ],
+  "automated_path": "python run_struds_pipeline.py --project \"E:\\Rajkumar\\eccentric-footing\\Jinalaya\" --building jinly --version 0"
+}

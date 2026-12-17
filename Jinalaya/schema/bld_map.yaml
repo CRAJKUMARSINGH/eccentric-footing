@@ -1,0 +1,63 @@
+# schema/bld_map.yaml — DRAFT field map for the STAAD .std dialect (VEN.txt Part C.3)
+#
+# Produced by `src/jinly/analyse/fingerprint.py` against 01_source_frozen/JINLY0.STD.
+# Status: DRAFT — unconfirmed. `JINLY0.REV.json` may be computed from it but the
+# writer refuses to certify a deck while the map is DRAFT (VEN.txt Part A.2, G.4).
+map_version: 1
+status: DRAFT            # DRAFT -> CONFIRMED (human) -> frozen in agents/freeze/bld_map_v1
+dialect: staad-pro-v8i
+encoding: latin-1
+newline: CRLF
+line_continuation: "trailing '-' joins the next line"
+
+# Record kinds in emission order. `template` in io/writer.py follows this order.
+records:
+  - kind: header
+    match: "^STAAD\\s+(SPACE|PLANE)\\b"
+    fields: [{key: job_name, token: 2, type: ALPHA}]
+  - kind: input_width
+    match: "^INPUT\\s+WIDTH"
+    fields: [{key: width, token: 2, type: INT}]
+  - kind: units
+    match: "^UNIT\\s+METER"
+    fields: [{key: force, token: 2, type: KEY}]
+  - kind: nodes
+    begin: "JOINT COORDINATES"
+    sep: ";"
+    fields:
+      - {key: id, type: INT}
+      - {key: x, type: FLOAT}
+      - {key: y, type: FLOAT}
+      - {key: z, type: FLOAT}
+  - kind: members
+    begin: "MEMBER INCIDENCES"
+    sep: ";"
+    fields:
+      - {key: id, type: INT}
+      - {key: i, type: INT}
+      - {key: j, type: INT}
+  - kind: groups
+    begin: "START GROUP DEFINITION"
+    end: "END GROUP DEFINITION"
+    fields:
+      - {key: name, type: ALPHA}
+      - {key: members, type: "INT list (TO ranges)"}
+  - kind: sections
+    begin: "MEMBER PROPERTY"
+    pattern: "(members) PRIS YD (f) [ZD (f)]"
+    fields: [{key: yd, type: FLOAT}, {key: zd, type: FLOAT, default: yd}]
+  - kind: supports
+    begin: "SUPPORTS"
+    fields: [{key: joints, type: "INT list"}, {key: fixity, type: KEY, expect: FIXED}]
+  - kind: load_cases
+    pattern: "^LOAD (int) LOADTYPE (alpha..) TITLE (title)$"
+  - kind: combinations
+    pattern: "^LOAD COMB (int) (expr)$"
+    terms_field: "next line: 'case factor case factor'"
+
+# Fields present in the sample but NOT round-tripped (flagged in provenance):
+unbound:
+  - member load assignments (MEMBER LOAD ... UNI GY)
+  - floor load assignments (FLOOR LOAD ... FLOAD)
+  - member releases (MEMBER RELEASE ... MZ/MP)
+  - DEFINE MATERIAL block

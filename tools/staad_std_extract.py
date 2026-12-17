@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.staad_report import find_staad_report, pdf_text  # noqa: E402
 
 _NUMBERED = re.compile(r"^\s*(\d+)\.\s+(.*)$")
+_HEADER = re.compile(r"^STAAD\s+(SPACE|PLANE)\b", re.I)
 
 
 def extract_std(text: str) -> str:
@@ -34,7 +35,11 @@ def extract_std(text: str) -> str:
         if not body:
             continue
         if not started:
-            if "JOINT COORDINATES" in body or "START JOB" in body:
+            # Capture from the analysis-type command too, so the mandatory
+            # 'STAAD SPACE <name>' header is not lost (STRUDS' importer
+            # rejects a deck without it — see Jinalaya/jinly0.err).
+            if _HEADER.match(body) or "JOINT COORDINATES" in body \
+                    or "START JOB" in body:
                 started = True
             else:
                 continue
@@ -49,6 +54,14 @@ def extract_std(text: str) -> str:
         if ln in drop or head in ("ENGINEER", "DATE"):
             continue
         out.append(ln)
+    # STAAD grammar requires the analysis-type command as the first line; hoist
+    # it if the report echoed it later, else prepend a default header.
+    for i, ln in enumerate(out):
+        if _HEADER.match(ln):
+            out.insert(0, out.pop(i))
+            break
+    else:
+        out.insert(0, "STAAD SPACE")
     return "\n".join(out) + "\n"
 
 

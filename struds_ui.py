@@ -23,12 +23,20 @@ def _strudwin_pids() -> set[int]:
     The check is exe-name based: a browser tab whose *title* contains "STRUDS"
     is not strudwin.exe and must not match.
     """
+    import os
     import psutil  # lightweight; already in pywinauto's deps
-    return {
+    only = os.environ.get('STRUDS_PID')
+    pids = {
         p.pid
         for p in psutil.process_iter(["name", "pid"])
         if (p.info.get("name") or "").lower() == _STRUDS_EXE
     }
+    if only:
+        try:
+            pids &= {int(x) for x in only.split(',') if x.strip()}
+        except ValueError:
+            pass
+    return pids
 
 
 def _is_struds_hwnd(h: int) -> bool:

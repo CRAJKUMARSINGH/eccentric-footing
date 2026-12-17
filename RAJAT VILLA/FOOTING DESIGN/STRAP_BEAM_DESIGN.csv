@@ -1,12 +1,12 @@
 # 100mm void required below strap soffit — must NOT bear on soil
 name,axis,e_mm,Mu,Vu,b_mm,D_mm,d_mm,Ast_req,Ast_prov,flex_ok,shear_ok,sv_max_mm,Ld_mm,anch_near_ok,anch_far_ok,ld_ratio,ld_perm,sd_ok,torsion_review,void_warning,ok_all
-FG1 → FG4,y,535,378.742,133.158,400,600,532,2345.0,2513.3,True,True,300.0,1080.7,True,True,7.640,32.970,True,False,True,True
-FG3 → FG5,y,535,378.742,133.158,400,600,532,2345.0,2513.3,True,True,300.0,1080.7,True,True,7.640,32.970,True,False,True,True
-FG4 → FG2,x,662,864.002,323.960,480,800,732,3891.7,4084.1,True,True,300.0,1080.7,True,True,5.200,33.180,True,False,True,True
-FG5 → FG2,x,662,864.002,323.960,480,800,732,3891.7,4084.1,True,True,300.0,1080.7,True,True,5.200,33.180,True,False,True,True
-FG6 → FG2,x,675,903.154,338.640,480,850,782,3735.8,3769.9,True,True,300.0,1080.7,True,True,4.870,34.950,True,False,True,True
-FG7 → FG2,x,638,855.008,320.588,405,900,832,3318.2,3455.8,True,True,300.0,1080.7,True,True,4.580,34.710,True,False,True,True
-FG8 → FG6,y,372,155.950,54.829,400,450,382,1287.4,1570.8,True,True,286.5,1080.7,True,True,10.640,34.690,True,False,True,True
-FG8 → FG9,x,337,143.678,53.873,330,450,382,1209.3,1256.6,True,True,286.5,1080.7,True,True,9.970,35.040,True,False,True,True
-FG10 → FG7,y,372,155.950,54.829,400,450,382,1287.4,1570.8,True,True,286.5,1080.7,True,True,10.640,34.690,True,False,True,True
-FG10 → FG9,x,337,143.678,53.873,330,450,382,1209.3,1256.6,True,True,286.5,1080.7,True,True,9.970,35.040,True,False,True,True
+FG1 → FG4,y,635,448.165,157.565,400,650,582,2529.8,2827.4,True,True,300.0,1080.7,True,True,6.980,32.600,True,False,True,True
+FG3 → FG5,y,635,448.165,157.565,400,650,582,2529.8,2827.4,True,True,300.0,1080.7,True,True,6.980,32.600,True,False,True,True
+FG4 → FG2,x,550,723.314,271.209,480,750,682,3468.1,3769.9,True,True,300.0,1080.7,True,True,5.590,33.300,True,False,True,True
+FG5 → FG2,x,550,723.314,271.209,480,750,682,3468.1,3769.9,True,True,300.0,1080.7,True,True,5.590,33.300,True,False,True,True
+FG6 → FG2,x,500,678.475,254.396,480,750,682,3210.0,3455.8,True,True,300.0,1080.7,True,True,5.590,34.380,True,False,True,True
+FG7 → FG2,x,462,630.329,236.344,405,750,682,3044.5,3141.6,True,True,300.0,1080.7,True,True,5.590,33.460,True,False,True,True
+FG8 → FG6,y,522,217.367,76.422,400,500,432,1610.3,1885.0,True,True,300.0,1080.7,True,True,9.410,33.980,True,False,True,True
+FG8 → FG9,x,238,102.734,38.520,330,450,382,822.3,942.5,True,True,286.5,1080.7,True,True,9.970,38.020,True,False,True,True
+FG10 → FG7,y,522,217.367,76.422,400,500,432,1610.3,1885.0,True,True,300.0,1080.7,True,True,9.410,33.980,True,False,True,True
+FG10 → FG9,x,238,102.734,38.520,330,450,382,822.3,942.5,True,True,286.5,1080.7,True,True,9.970,38.020,True,False,True,True

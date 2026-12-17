@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eccentric-footing.local/jinly/ir.schema.json",
+  "title": "JINLY canonical IR (VEN.txt Part C.1)",
+  "type": "object",
+  "required": ["job", "codes", "geometry", "loads", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "revision": {"type": "integer", "minimum": 0},
+        "parent_revision": {"type": ["integer", "null"]}
+      }
+    },
+    "codes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["design_code"],
+      "properties": {
+        "design_code": {"type": "string"},
+        "concrete": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "grade": {"type": ["string", "null"]},
+            "fck_kpa": {"type": ["number", "null"]}
+          }
+        },
+        "steel": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "fy_kpa": {"type": ["number", "null"]}
+          }
+        },
+        "seismic": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "zone": {"type": ["number", "string", "null"]},
+            "z": {"type": ["number", "null"]},
+            "r": {"type": ["number", "null"]},
+            "i": {"type": ["number", "null"]}
+          }
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["units", "nodes", "members", "supports"],
+      "properties": {
+        "units": {"type": "string"},
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "x", "y", "z"],
+            "properties": {
+              "id": {"type": "integer"},
+              "x": {"type": "number"},
+              "y": {"type": "number"},
+              "z": {"type": "number"}
+            }
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "i", "j"],
+            "properties": {
+              "id": {"type": "integer"},
+              "i": {"type": "integer"},
+              "j": {"type": "integer"}
+            }
+          }
+        },
+        "supports": {"type": "array", "items": {"type": "integer"}},
+        "groups": {
+          "type": "object",
+          "additionalProperties": {"type": "array", "items": {"type": "integer"}}
+        },
+        "sections": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2
+          }
+        }
+      }
+    },
+    "loads": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cases", "combinations"],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "type"],
+            "properties": {
+              "id": {"type": "integer"},
+              "type": {"type": "string"},
+              "title": {"type": "string"}
+            }
+          }
+        },
+        "combinations": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "expr", "terms"],
+            "properties": {
+              "id": {"type": "integer"},
+              "expr": {"type": "string"},
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "array", "minItems": 2, "maxItems": 2,
+                  "items": {"type": "number"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {"type": ["string", "null"]},
+        "fc_members": {"type": "array", "items": {"type": "integer"}},
+        "fymain_members": {"type": "array", "items": {"type": "integer"}},
+        "design_beams": {"type": "array", "items": {"type": "integer"}},
+        "design_columns": {"type": "array", "items": {"type": "integer"}}
+      }
+    },
+    "checks": {"type": "object"},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_file", "parser_version", "confidence"],
+      "properties": {
+        "source_file": {"type": "string"},
+        "source_hash": {"type": ["string", "null"]},
+        "parser_version": {"type": "string"},
+        "confidence": {
+          "type": "object",
+          "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "unbound_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

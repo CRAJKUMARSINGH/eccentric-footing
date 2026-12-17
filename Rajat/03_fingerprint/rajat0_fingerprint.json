@@ -1,0 +1,401 @@
+{
+  "generated": "2026-12-17T13:23:04",
+  "std": {
+    "non_blank_lines": 840,
+    "record_kinds": 38,
+    "templates": [
+      {
+        "signature": "INT|0|ALPHA|3|KEY|3|FLOAT|2|FLOAT|3|FLOAT|3|FLOAT|3",
+        "count": 364,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|INT|3",
+        "count": 128,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|ALPHA|3|FLOAT|3",
+        "count": 110,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|ALPHA|3|FLOAT|3|FLOAT|3|FLOAT|3",
+        "count": 90,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|FLOAT|3|FLOAT|3|FLOAT|3",
+        "count": 61,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|2|KEY|3|FLOAT|2|FLOAT|3|FLOAT|3|FLOAT|3",
+        "count": 20,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|2|ALPHA|3|FLOAT|3",
+        "count": 10,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|FLOAT|2|FLOAT|3|FLOAT|3",
+        "count": 9,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|ALPHA|3|ALPHA|3",
+        "count": 6,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|2|ALPHA|3|FLOAT|3|FLOAT|3|FLOAT|3",
+        "count": 6,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|ALPHA|3",
+        "count": 3,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0",
+        "count": 3,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|FLOAT|3|ALPHA|3",
+        "count": 2,
+        "keyword_hits": []
+      },
+      {
+        "signature": "KEY|0|INT|3|ALPHA|2",
+        "count": 2,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|KEY|3",
+        "count": 2,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|KEY|3|SEP|3",
+        "count": 2,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|ALPHA|3|INT|3",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|2|INT|3|INT|2|INT|2|ALPHA|2|INT|3|INT|2|INT|2|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|ALPHA|3|AL",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|ALPH",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|ALPH",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|INT|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|ALPHA|3|ALPHA|3|FL",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|ALPHA|3|ALPHA|3|FLOAT|3|ALPHA|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|2|INT|2|INT|2|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|ALPHA|3|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|ALPHA|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|INT|3|INT|3|INT|3|ALPHA|3|ALPHA|3|FLOAT|3|ALPHA|3|FLOAT|3",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "ALPHA|0|FLOAT|2|ALPHA|3",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|2|INT|3|ALPHA|3",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "KEY|0|ALPHA|3|INT|3",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|FLOAT|2|INT|3|FLOAT|2",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|2|INT|2|INT|2|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|IN",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|INT|3|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|INT|3|INT|3|INT|3|INT|3|INT|3",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|2|INT|3|INT|2|INT|2|ALPHA|2|INT|3|INT|2|INT|2|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|INT|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|",
+        "count": 1,
+        "keyword_hits": []
+      },
+      {
+        "signature": "INT|0|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPHA|3|INT|3|INT|3|ALPH",
+        "count": 1,
+        "keyword_hits": []
+      }
+    ],
+    "text_parsable": true
+  },
+  "fds": {
+    "bytes": 26364,
+    "printable_ratio_64k": 0.215,
+    "ascii_signature_probe": {
+      "non_blank_lines": 443,
+      "record_kinds": 11,
+      "templates": [
+        {
+          "signature": "SEP|0",
+          "count": 353,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3",
+          "count": 36,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3",
+          "count": 24,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3",
+          "count": 13,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|2",
+          "count": 9,
+          "keyword_hits": []
+        },
+        {
+          "signature": "BLANK",
+          "count": 3,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|2|SEP|3",
+          "count": 2,
+          "keyword_hits": []
+        },
+        {
+          "signature": "ALPHA|0",
+          "count": 2,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|ALPHA|3",
+          "count": 2,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|ALPHA|3|SEP|3|FLOAT|2|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        }
+      ],
+      "text_parsable": true
+    },
+    "text_parsable": false,
+    "note": "vendor binary; class names CIndvFootInfoData / CFootGroup / CColGroup observed but not decoded \u2014 parsed_fields = 0"
+  },
+  "cds": {
+    "bytes": 85504,
+    "printable_ratio_64k": 0.14,
+    "ascii_signature_probe": {
+      "non_blank_lines": 663,
+      "record_kinds": 24,
+      "templates": [
+        {
+          "signature": "SEP|0",
+          "count": 416,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3",
+          "count": 109,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3",
+          "count": 71,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3|SEP|3",
+          "count": 14,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3",
+          "count": 11,
+          "keyword_hits": []
+        },
+        {
+          "signature": "ALPHA|0",
+          "count": 7,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|ALPHA|3",
+          "count": 6,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|2",
+          "count": 6,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|2",
+          "count": 4,
+          "keyword_hits": []
+        },
+        {
+          "signature": "ALPHA|0|SEP|3",
+          "count": 3,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|2",
+          "count": 2,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3|SEP|2|SEP|3",
+          "count": 2,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|2|SEP|3",
+          "count": 2,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|ALPHA|3|SEP|3|FLOAT|2|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "BLANK",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "ALPHA|0|SEP|3|SEP|3|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|2|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|2|SEP|2|ALPHA|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|2|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|2|SEP|3|SEP|2|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3|SEP|2",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|ALPHA|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|2|SEP|3|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        },
+        {
+          "signature": "SEP|0|SEP|3|SEP|3|SEP|3|SEP|3|SEP|3",
+          "count": 1,
+          "keyword_hits": []
+        }
+      ],
+      "text_parsable": true
+    },
+    "text_parsable": false,
+    "note": "vendor binary; class names CIndvFootInfoData / CFootGroup / CColGroup observed but not decoded \u2014 parsed_fields = 0"
+  }
+}

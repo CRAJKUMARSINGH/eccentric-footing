@@ -1,0 +1,12 @@
+# 100mm void required below strap soffit — must NOT bear on soil
+name,axis,e_mm,Mu,Vu,b_mm,D_mm,d_mm,Ast_req,Ast_prov,flex_ok,shear_ok,sv_max_mm,Ld_mm,anch_near_ok,anch_far_ok,ld_ratio,ld_perm,sd_ok,torsion_review,void_warning,ok_all
+FG1 → FG4,y,635,448.165,157.565,400,650,582,2529.8,2827.4,True,True,300.0,1080.7,True,True,6.980,32.600,True,False,True,True
+FG3 → FG5,y,635,448.165,157.565,400,650,582,2529.8,2827.4,True,True,300.0,1080.7,True,True,6.980,32.600,True,False,True,True
+FG4 → FG2,x,550,723.314,271.209,480,750,682,3468.1,3769.9,True,True,300.0,1080.7,True,True,5.590,33.300,True,False,True,True
+FG5 → FG2,x,550,723.314,271.209,480,750,682,3468.1,3769.9,True,True,300.0,1080.7,True,True,5.590,33.300,True,False,True,True
+FG6 → FG2,x,500,678.475,254.396,480,750,682,3210.0,3455.8,True,True,300.0,1080.7,True,True,5.590,34.380,True,False,True,True
+FG7 → FG2,x,462,630.329,236.344,405,750,682,3044.5,3141.6,True,True,300.0,1080.7,True,True,5.590,33.460,True,False,True,True
+FG8 → FG6,y,522,217.367,76.422,400,500,432,1610.3,1885.0,True,True,300.0,1080.7,True,True,9.410,33.980,True,False,True,True
+FG8 → FG9,x,238,102.734,38.520,330,450,382,822.3,942.5,True,True,286.5,1080.7,True,True,9.970,38.020,True,False,True,True
+FG10 → FG7,y,522,217.367,76.422,400,500,432,1610.3,1885.0,True,True,300.0,1080.7,True,True,9.410,33.980,True,False,True,True
+FG10 → FG9,x,238,102.734,38.520,330,450,382,822.3,942.5,True,True,286.5,1080.7,True,True,9.970,38.020,True,False,True,True

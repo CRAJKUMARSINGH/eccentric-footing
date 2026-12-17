@@ -1,0 +1,148 @@
+{
+  "job": "RAJAT VILLA",
+  "rev": 0,
+  "stem": "RAJT0",
+  "generated": "2026-12-17T14:01:29",
+  "config": {
+    "fg_count": 10,
+    "strap_rows": 10,
+    "aspect_max": 2.0,
+    "min_contact": 0.6666666666666666,
+    "assumed_front_setback_mm": 1300,
+    "gross_sbc_kpa": 282.4
+  },
+  "verdict": "REJECT",
+  "score": 0.0,
+  "gates_tripped": [
+    "R-GEO-002"
+  ],
+  "blocking_rules": [
+    "R-COL-001",
+    "R-GEO-002",
+    "R-LOD-001",
+    "R-SRC-002"
+  ],
+  "confidence_floor": 0.9,
+  "findings": [
+    {
+      "rule_id": "R-COL-001",
+      "severity": "MAJOR",
+      "clause": "column-to-footing interface",
+      "location": "FG4\u2013FG7 columns",
+      "observed": "biaxial column check outstanding under the reported WMx/WMy pairs",
+      "required": "strain-compatibility biaxial check on record",
+      "remedy": "run the dedicated P\u22480/py_UmomBiax validation before issue",
+      "confidence": 0.85
+    },
+    {
+      "rule_id": "R-FND-004",
+      "severity": "MINOR",
+      "clause": "plot boundary",
+      "location": "FG2",
+      "observed": "projects 1260 mm; limit 1300 mm on an assumed front/rear split",
+      "required": "front/rear set-back split confirmed on site",
+      "remedy": "survey the front/rear split before issue",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-FND-004",
+      "severity": "MINOR",
+      "clause": "plot boundary",
+      "location": "FG9",
+      "observed": "projects 1135 mm; limit 1520 mm on an assumed front/rear split",
+      "required": "front/rear set-back split confirmed on site",
+      "remedy": "survey the front/rear split before issue",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-GEO-002",
+      "severity": "CRITICAL",
+      "clause": "IS 456:2000 Cl 22.2 / standard strap-footing practice",
+      "location": "strap FG4->FG2",
+      "observed": "axis x but columns are 5568 mm apart centre-to-centre (dx 3810, dy 4060)",
+      "required": "strap axis collinear with both column centres, span = c/c distance",
+      "remedy": "redesign the tie as an aligned strap, a combined footing or a two-span strap; the designed axial span is not the beam length",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-GEO-002",
+      "severity": "CRITICAL",
+      "clause": "IS 456:2000 Cl 22.2 / standard strap-footing practice",
+      "location": "strap FG5->FG2",
+      "observed": "axis x but columns are 5568 mm apart centre-to-centre (dx 3810, dy 4060)",
+      "required": "strap axis collinear with both column centres, span = c/c distance",
+      "remedy": "redesign the tie as an aligned strap, a combined footing or a two-span strap; the designed axial span is not the beam length",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-GEO-002",
+      "severity": "CRITICAL",
+      "clause": "IS 456:2000 Cl 22.2 / standard strap-footing practice",
+      "location": "strap FG6->FG2",
+      "observed": "axis x but columns are 8969 mm apart centre-to-centre (dx 3810, dy 8120)",
+      "required": "strap axis collinear with both column centres, span = c/c distance",
+      "remedy": "redesign the tie as an aligned strap, a combined footing or a two-span strap; the designed axial span is not the beam length",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-GEO-002",
+      "severity": "CRITICAL",
+      "clause": "IS 456:2000 Cl 22.2 / standard strap-footing practice",
+      "location": "strap FG7->FG2",
+      "observed": "axis x but columns are 8969 mm apart centre-to-centre (dx 3810, dy 8120)",
+      "required": "strap axis collinear with both column centres, span = c/c distance",
+      "remedy": "redesign the tie as an aligned strap, a combined footing or a two-span strap; the designed axial span is not the beam length",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-LOD-001",
+      "severity": "MAJOR",
+      "clause": "IS 456:2000 Cl 36.4 / IS 875",
+      "location": "design basis",
+      "observed": "controlling load combinations unconfirmed",
+      "required": "signed combination set (DL+LL, \u00b1EQ where applicable)",
+      "remedy": "obtain the engineer's combination register",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-RCC-002",
+      "severity": "INFO",
+      "clause": "IS 456:2000 Cl 31.6.2",
+      "location": "edge/corner pads",
+      "observed": "boxed perimeter per side overhang",
+      "required": "reduced perimeter at d/2, sides on the pad edge excluded",
+      "remedy": "none \u2014 recorded as satisfied by the generator",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-RCC-003",
+      "severity": "MINOR",
+      "clause": "strap detailing",
+      "location": "10 straps",
+      "observed": "100 mm compressible void below soffit unconfirmed",
+      "required": "void formed and inspected",
+      "remedy": "site confirmation before concreting",
+      "confidence": 0.7
+    },
+    {
+      "rule_id": "R-SRC-001",
+      "severity": "INFO",
+      "clause": "STRUDS schedule",
+      "location": "loads",
+      "observed": "RAJATFDR.html / DETAILED FOOTING DESIGN.html (STRUDS schedule)",
+      "required": "service loads with the 1.5 factor stated",
+      "remedy": "keep the working/factored reconciliation in the binder",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-SRC-002",
+      "severity": "MAJOR",
+      "clause": "audit trail",
+      "location": "RAJATD.fds / RAJATD.cds",
+      "observed": "26364 / 85504 bytes of vendor design data with zero decoded fields",
+      "required": "either decode the design cache or cite the HTML report as the sole design record",
+      "remedy": "fingerprint-only today; decode before sign-off",
+      "confidence": 0.9
+    }
+  ]
+}

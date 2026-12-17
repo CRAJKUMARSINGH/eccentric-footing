@@ -37,16 +37,56 @@ from tools.std_sections import (advanced, dims_in_std, digest, discover,
 
 
 # ---- paths ------------------------------------------------------------------
-BASE   = os.path.dirname(os.path.abspath(__file__))
-PROJ   = str(project_root())
-BLD    = os.path.join(PROJ, 'RAJAT.bld')
-STD    = os.path.join(PROJ, 'RAJAT.std')
-ESR    = os.path.join(PROJ, 'RAJAT.ESR')
-FDS    = os.path.join(PROJ, 'RAJATD.fds')
+# The project folder is resolved by tools.project_paths (--project > STRUDS_PROJECT
+# env > "RAJAT VILLA"). The file stem is a building name plus an optional STRUDS
+# revision suffix (jinly0, jinly1, ...), so the same pipeline drives any project.
+# The values below are the RAJAT default kept for importers and tests; override at
+# run time with --building/--version.
+DEFAULT_BUILDING = 'RAJAT'
+BASE     = os.path.dirname(os.path.abspath(__file__))
+PROJ     = str(project_root())
+BUILDING = DEFAULT_BUILDING
+DOC_KEY  = 'RAJAT'          # substring that identifies the open model's window title
+BLD    = os.path.join(PROJ, BUILDING + '.bld')
+STD    = os.path.join(PROJ, BUILDING + '.std')
+ESR    = os.path.join(PROJ, BUILDING + '.ESR')
+FDS    = os.path.join(PROJ, BUILDING + 'D.fds')
 LOG    = os.path.join(BASE, 'struds_pipeline_log.txt')
 STRUDS = r'C:\STRUDWIN\strudwin.exe'
-BACKUP_NAMES = ('RAJAT.bld.before_attach', 'RAJAT.bak', 'RAJAT_before_patch.bak')
+BACKUP_NAMES = (BUILDING + '.bld.before_attach',
+                BUILDING + '.bak', BUILDING + '_before_patch.bak')
 MIN_MODEL_SIZE = 5000
+
+
+def configure(project=None, building=None, version=None):
+    """Point the pipeline at another STRUDWIN building/version.
+
+    Only the overrides actually supplied are applied, so a bare call leaves the
+    RAJAT defaults — and any test monkeypatching of the globals — untouched.
+    ``building`` names the STRUDS file stem and ``version`` is appended
+    (``jinly`` + ``0`` -> ``jinly0``), matching STRUDS's short-name + revision
+    convention.
+    """
+    global PROJ, BUILDING, DOC_KEY, BLD, STD, ESR, FDS, BACKUP_NAMES
+    global ATTACH_REPORT, VERIFY_STD, PHASE6_STATE
+    if project is not None:
+        PROJ = str(project_root(project))
+        ATTACH_REPORT = os.path.join(PROJ, 'attach_report.json')
+        VERIFY_STD = os.path.join(PROJ, 'attach_verify.std')
+        PHASE6_STATE = os.path.join(PROJ, 'phase6_export.json')
+    if building is None and version is None:
+        return
+    stem = building or DEFAULT_BUILDING
+    if version not in (None, ''):
+        stem = '%s%s' % (stem, version)
+    BUILDING = stem
+    DOC_KEY = re.sub(r'\d+$', '', stem).upper() or stem.upper()
+    BLD = os.path.join(PROJ, stem + '.bld')
+    STD = os.path.join(PROJ, stem + '.std')
+    ESR = os.path.join(PROJ, stem + '.ESR')
+    FDS = os.path.join(PROJ, stem + 'D.fds')
+    BACKUP_NAMES = (stem + '.bld.before_attach', stem + '.bak',
+                    stem + '_before_patch.bak')
 
 # ---- exit codes -------------------------------------------------------------
 EXIT_PASS = 0
@@ -462,9 +502,9 @@ def size(p):
 def phase0_recover():
     sep('PHASE 0  RECOVER .bld')
     cur = size(BLD)
-    log('current RAJAT.bld = %s bytes' % cur)
+    log('current %s = %s bytes' % (os.path.basename(BLD), cur))
     if cur >= MIN_MODEL_SIZE:
-        log('current RAJAT.bld is above the recovery threshold')
+        log('current %s is above the recovery threshold' % os.path.basename(BLD))
         return True
     cands = []
     for name in BACKUP_NAMES:
@@ -481,7 +521,7 @@ def phase0_recover():
         shutil.copy2(BLD, arch)
         log('archived truncated .bld -> %s' % os.path.basename(arch))
     shutil.copy2(best[2], BLD)
-    log('restored %s (%s bytes) -> RAJAT.bld' % (best[1], best[0]))
+    log('restored %s (%s bytes) -> %s' % (best[1], best[0], os.path.basename(BLD)))
     return True
 
 # ---- phase 1 : launch + open ------------------------------------------------
@@ -525,18 +565,18 @@ def alive():
         return False
 
 def ensure_open():
-    """Guarantee STRUDS is running with a RAJAT doc open.  Returns True on success."""
-    if alive() and 'RAJAT' in doc_title().upper():
+    """Guarantee STRUDS is running with the target doc open.  Returns True on success."""
+    if alive() and DOC_KEY in doc_title().upper():
         return True
     if not alive():
         log('STRUDS not running -> relaunch + open')
     else:
-        log('STRUDS alive but no RAJAT doc -> open')
+        log('STRUDS alive but no %s doc -> open' % BUILDING)
     try:
         phase1_launch()
     except Exception as e:
         log('ensure_open: %r' % e)
-    return alive() and 'RAJAT' in doc_title().upper()
+    return alive() and DOC_KEY in doc_title().upper()
 
 def find_dialog(sub, timeout=45.0):
     t0 = time.time()
@@ -585,8 +625,8 @@ def phase1_launch():
     if not ensure_struds():
         log('FAIL launch: no STRUDS hwnd'); return False
     log('STRUDS hwnd=%s title=%r' % (hwnd(), doc_title()))
-    if 'RAJAT' in doc_title().upper():
-        log('RAJAT already open: %r' % doc_title()); return True
+    if DOC_KEY in doc_title().upper():
+        log('%s already open: %r' % (BUILDING, doc_title())); return True
 
     # A retry can find the file dialog already open after a previous launch.
     if not find_dialog('Building File Open', 1):
@@ -602,11 +642,11 @@ def phase1_launch():
             log('no STARTUP dialog -> posting File>Open')
             post(ID_FILE_OPEN, 1.5)
 
-    # resolve any follow-up dialogs until a RAJAT doc is present
+    # resolve any follow-up dialogs until the target doc is present
     t0 = time.time(); handled = set()
     while time.time() - t0 < 45:
         title = doc_title()
-        if 'RAJAT' in title.upper():
+        if DOC_KEY in title.upper():
             log(f'after open: {title!r} -> OK')
             return True
         try:
@@ -631,7 +671,7 @@ def phase1_launch():
                 handled.add(dh)
             else:
                 time.sleep(0.4)
-    log(f'after open: {doc_title()!r} -> NO RAJAT DOC')
+    log(f'after open: {doc_title()!r} -> NO {BUILDING} DOC')
     return False
 
 # ---- phase 2 : repair sections ---------------------------------------------
@@ -1027,7 +1067,7 @@ def phase2_repair(dump=False, sections=('B230x450', 'C230x450')):
     except OSError:
         pass
     post(ID_FILE_SAVE, 2.5); dismiss(6)
-    log('RAJAT.bld = %s bytes after save' % size(BLD))
+    log('%s = %s bytes after save' % (os.path.basename(BLD), size(BLD)))
     return verdict['ok']
 
 # ---- phase 3 : analyse ------------------------------------------------------
@@ -1428,12 +1468,62 @@ def read_footing_bond_failure(dialog):
 
 
 PHASE5_STATE = 'idle'
+PHASE5_REVISIONS = 0          # native revise-bar-size/legs rounds spent
 
 
 def _foot_state(new):
     global PHASE5_STATE
     log(f'  footing state: {PHASE5_STATE} -> {new}')
     PHASE5_STATE = new
+
+
+def _dialog_buttons(dlg):
+    """(hwnd, ctrl_id, caption) for every visible Button child of ``dlg``."""
+    buttons = []
+
+    def _cb(ch, _):
+        try:
+            if win32gui.IsWindowVisible(ch) and win32gui.GetClassName(ch) == 'Button':
+                buttons.append((ch, win32gui.GetDlgCtrlID(ch),
+                               win32gui.GetWindowText(ch)))
+        except Exception:
+            pass
+
+    win32gui.EnumChildWindows(dlg, _cb, None)
+    return buttons
+
+
+# Preference order for STRUDWIN's revise option: fixing BOTH the bar size and
+# the leg count in one pass keeps the native loop from re-tripping on the
+# other half of the pair.
+_REVISION_CAPTION_PREFS = ('both', 'bar size & legs', 'bar size and legs',
+                            'bar size', 'bar dia', 'barsize', 'bar',
+                            'legs', 'leg nos', 'numbers of legs',
+                            'revise', 'increase', 'change')
+
+
+def attempt_native_revision(dlg):
+    """Click STRUDWIN's revise option (bar size / legs / both) on a failed
+    bond or shear dialog.  Returns the caption clicked, or None.
+    """
+    buttons = _dialog_buttons(dlg)
+    if not buttons:
+        return None
+    for pref in _REVISION_CAPTION_PREFS:
+        for hwnd_btn, _cid, caption in buttons:
+            text = (caption or '').strip().lower()
+            if text and pref in text:
+                log(f'  native revision: clicking {caption.strip()!r}')
+                click_btn(hwnd_btn, delay=1.0)
+                return caption.strip()
+    # No revise-style caption: fall back to the dialog's OK so the native
+    # loop can advance to its own revision prompt if it has one.
+    for hwnd_btn, cid, caption in buttons:
+        if (caption or '').strip().lower() in ('ok', '&ok'):
+            log('  native revision: no revise caption found, clicking OK')
+            click_btn(hwnd_btn, delay=0.8)
+            return 'OK'
+    return None
 
 
 def phase5_footing():
@@ -1483,6 +1573,20 @@ def phase5_footing():
             _foot_state('result-parsed')
             log(f"{group} native tension bond check failed: {required} mm required, "
                 f"{available} mm available, {required - available} mm short.")
+            # STRUDWIN offers a revision on failure: bar size, legs, or both.
+            # Drive it instead of stopping at the shortfall — the same policy
+            # the strap engine applies to its own stirrup search.
+            global PHASE5_REVISIONS
+            if PHASE5_REVISIONS < 2:
+                PHASE5_REVISIONS += 1
+                chosen = attempt_native_revision(handle)
+                _foot_state('revision-sent')
+                if chosen:
+                    log(f'  native revision round {PHASE5_REVISIONS}: '
+                        f'{chosen!r} applied — waiting for the re-run result')
+                    existing.add(handle)
+                    deadline = max(deadline, time.monotonic() + 30)
+                    continue
             _foot_state('complete')
             log("footing phase complete: native result parsed; dialog left open for revision")
             return True
@@ -1798,11 +1902,11 @@ def phase6_save(sections=('B230x450', 'C230x450')):
             log('  phase 6: could not return to Prepro mode; .std export unavailable')
             return False
         if not ensure_open():
-            log('  phase 6: Prepro returned without the RAJAT model')
+            log('  phase 6: Prepro returned without the %s model' % BUILDING)
             return False
         dismiss(8)
     post(ID_FILE_SAVE, 3.0); dismiss(8)
-    log('RAJAT.bld = %s bytes @ %s' % (size(BLD), time.ctime(mtime(BLD))))
+    log('%s = %s bytes @ %s' % (os.path.basename(BLD), size(BLD), time.ctime(mtime(BLD))))
     previous = {}
     try:
         with open(VERIFY_STATE, encoding='utf-8') as fh:
@@ -1881,8 +1985,15 @@ def main(argv=None):
     parser.add_argument("--dump", action="store_true", help="log section dialog controls")
     parser.add_argument("--force", action="store_true",
                         help="analyse even though the last attach did not verify")
+    parser.add_argument("--project", metavar="DIR",
+                        help="project root (default: STRUDS_PROJECT env or RAJAT VILLA)")
+    parser.add_argument("--building", metavar="NAME",
+                        help="STRUDWIN building file stem (default RAJAT, e.g. jinly)")
+    parser.add_argument("--version", dest="building_version", metavar="N",
+                        help="STRUDS revision suffix appended to --building (0, 1, 2 ...)")
     parser.add_argument("--execute", action="store_true", help="run the selected phases live")
     args = parser.parse_args(argv)
+    configure(args.project, args.building, args.building_version)
     if args.execute and args.phase is None and args.instructions is None:
         parser.error("--execute requires --phase or --instructions")
     if args.instructions and (args.skip or args.no_recover):
@@ -1977,7 +2088,7 @@ def main(argv=None):
     for phase in phases:
         try:
             if phase > 1 and not ensure_open():
-                raise RuntimeError("RAJAT could not be opened")
+                raise RuntimeError("%s could not be opened" % BUILDING)
             ok = phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
         except (ProcessGone, UnknownDialog) as exc:
             log(f'Phase {phase} BLOCKED: {exc}')

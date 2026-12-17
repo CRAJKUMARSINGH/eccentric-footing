@@ -1,0 +1,10 @@
+{
+  "attempts": 0,
+  "floors": [],
+  "note": "sections imported via MEMBER PROPERTIES INDIAN in jinly0s.std; no GUI attach needed",
+  "verify": {
+    "ok": true,
+    "how": "std-import",
+    "missing": []
+  }
+}

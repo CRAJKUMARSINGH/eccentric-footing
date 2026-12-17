@@ -9,8 +9,12 @@ generator, binder, landing card and doc note can do::
 instead of hard-coding SBC / Df / setback / FG roles.  Nothing numeric is
 duplicated here — change the JSON, and everything follows.
 
-FG position roles (resolved 2026-12-11, matches the FOOTINGS table in
-``scripts/generate_edge_footing_designs.py`` and AGENTS.md):
+FG position roles and the FG→STAAD-node/plan/boundary map (resolved
+2026-12-11 for roles, 2026-12-17 for the node map) live in
+``project_basis.json`` keys ``fg_nodes`` / ``strap_map`` / ``grid`` and are
+exposed below. ``scripts/generate_edge_footing_designs.py`` validates its own
+FOOTINGS/STRAPS tables against this map at import time, so the two can never
+drift silently:
 
     corner   = two constrained sides (plot corner column)
     edge_x   = left/right plot boundary
@@ -45,8 +49,49 @@ GAMMA_SOIL = 18.0                                   # kN/m³, backfill
 _plot = BASIS.get("plot_mm", [7620, 15000])
 PLOT_WIDTH_MM, PLOT_LENGTH_MM = int(_plot[0]), int(_plot[1])
 
-# ── FG → position role (canonical; matches engine FOOTINGS table) ──────────
-FG_POSITION: dict[str, str] = {
+# ── FG → STAAD node / plan coordinates / boundary sides (canonical) ────────
+# Extracted from RAJAT_FIXED.std via rajat_project.project_review() and frozen
+# here so generators, drafting and reports share one FG→node/edge map.
+FG_NODES: list[dict] = list(BASIS.get("fg_nodes", []))
+FG_NODE: dict[str, dict] = {rec["fg"]: rec for rec in FG_NODES}
+STRAP_MAP: dict[str, list[dict]] = {
+    fg: [dict(link) for link in links]
+    for fg, links in BASIS.get("strap_map", {}).items()
+}
+_GRID = BASIS.get("grid", {})
+GRID_X_MM = int(_GRID.get("spacing_x_mm", 3810))
+GRID_Y_MM = int(_GRID.get("spacing_y_mm", 4060))
+GRID_MM = [int(v) for v in _GRID.get("grid_mm", [7620, 12180])]
+
+_X_SIDES = {"left", "right"}
+_Y_SIDES = {"front", "rear"}
+
+
+def _roles_from_nodes() -> dict[str, str]:
+    roles = {}
+    for rec in FG_NODES:
+        sides = set(rec.get("boundaries", []))
+        role = rec.get("role")
+        if role == "interior":
+            if sides:
+                raise ValueError(f"{rec['fg']}: interior role with boundary sides {sorted(sides)}")
+        elif role == "corner":
+            if not (sides & _X_SIDES) or not (sides & _Y_SIDES):
+                raise ValueError(f"{rec['fg']}: corner needs one X and one Y boundary side")
+        elif role == "edge_x":
+            if not sides <= _X_SIDES or not sides:
+                raise ValueError(f"{rec['fg']}: edge_x must sit on a left/right boundary only")
+        elif role == "edge_y":
+            if not sides <= _Y_SIDES or not sides:
+                raise ValueError(f"{rec['fg']}: edge_y must sit on a front/rear boundary only")
+        else:
+            raise ValueError(f"{rec['fg']}: unknown role {role!r}")
+        roles[rec["fg"]] = role
+    return roles
+
+
+# FG → position role (canonical; single source is fg_nodes in the JSON).
+FG_POSITION: dict[str, str] = _roles_from_nodes() or {
     "FG1": "corner",
     "FG2": "interior",
     "FG3": "corner",
@@ -58,6 +103,27 @@ FG_POSITION: dict[str, str] = {
     "FG9": "interior",
     "FG10": "corner",
 }
+
+
+def fg_boundary_sides(fg: str) -> tuple[str, ...]:
+    """Boundary sides (left/right/front/rear) a footing's column sits on."""
+    return tuple(FG_NODE.get(fg, {}).get("boundaries", []))
+
+
+def fg_plan_mm(fg: str) -> tuple[int, int]:
+    """(x_mm from the left plot/grid line, from_front_mm) of the FG column."""
+    rec = FG_NODE.get(fg)
+    if rec is None:
+        raise KeyError(f"no fg_nodes record for {fg}")
+    return int(rec["x_mm"]), int(rec["from_front_mm"])
+
+
+def fg_span_mm(fg_a: str, fg_b: str) -> int:
+    """Centre-to-centre plan distance between two footings' columns, mm."""
+    ax, ay = fg_plan_mm(fg_a)
+    bx, by = fg_plan_mm(fg_b)
+    return int(round(((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5))
+
 
 FG_LABEL: dict[str, str] = {
     "corner": "Corner (two constrained sides)",
@@ -90,6 +156,11 @@ def basis_dict() -> dict:
         "plot_width_mm": PLOT_WIDTH_MM,
         "plot_length_mm": PLOT_LENGTH_MM,
         "fg_position": dict(FG_POSITION),
+        "fg_nodes": FG_NODES,
+        "strap_map": STRAP_MAP,
+        "grid": {"grid_mm": GRID_MM,
+                 "spacing_x_mm": GRID_X_MM,
+                 "spacing_y_mm": GRID_Y_MM},
     }
 
 

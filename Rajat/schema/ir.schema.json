@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RAJT footing IR",
+  "type": "object",
+  "required": ["job", "codes", "basis", "geometry", "loads", "pads", "straps",
+               "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "job": {"type": "object", "additionalProperties": false,
+            "required": ["name", "rev", "stem", "sources"],
+            "properties": {"name": {"type": "string"}, "rev": {"type": "integer"},
+                           "stem": {"type": "string"}, "sources": {"type": "object"}}},
+    "codes": {"type": "object"},
+    "basis": {"type": "object", "required": ["net_sbc_kpa", "founding_depth_mm",
+                                              "confidence"]},
+    "geometry": {"type": "object", "required": ["fg_nodes", "roles", "strap_map",
+                                                "topology", "confidence"]},
+    "loads": {"type": "object", "required": ["confidence"]},
+    "pads": {"type": "array"},
+    "straps": {"type": "array"},
+    "strap_flags": {"type": "object"},
+    "interior_projections": {"type": "object"},
+    "binary_sources": {"type": "object"},
+    "provenance": {"type": "object",
+                   "required": ["parsed_vendor_binary_fields", "unbound_fields"]}
+  }
+}

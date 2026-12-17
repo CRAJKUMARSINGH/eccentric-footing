@@ -1,0 +1,145 @@
+{
+  "applied": {
+    "38": {
+      "was": [
+        0.531,
+        0.974
+      ],
+      "now": [
+        0.55,
+        0.975
+      ]
+    },
+    "44": {
+      "was": [
+        0.522,
+        0.957
+      ],
+      "now": [
+        0.525,
+        0.975
+      ]
+    },
+    "53": {
+      "was": [
+        0.392,
+        0.392
+      ],
+      "now": [
+        0.4,
+        0.4
+      ]
+    },
+    "58": {
+      "was": [
+        0.513,
+        0.941
+      ],
+      "now": [
+        0.525,
+        0.95
+      ]
+    },
+    "59": {
+      "was": [
+        0.504,
+        0.924
+      ],
+      "now": [
+        0.525,
+        0.925
+      ]
+    },
+    "63": {
+      "was": [
+        0.504,
+        0.924
+      ],
+      "now": [
+        0.525,
+        0.925
+      ]
+    },
+    "65": {
+      "was": [
+        0.504,
+        0.924
+      ],
+      "now": [
+        0.525,
+        0.925
+      ]
+    },
+    "164": {
+      "was": [
+        0.522,
+        0.522
+      ],
+      "now": [
+        0.525,
+        0.525
+      ]
+    },
+    "165": {
+      "was": [
+        0.531,
+        0.531
+      ],
+      "now": [
+        0.55,
+        0.55
+      ]
+    }
+  },
+  "missing": [],
+  "note": "practical 25 mm-rounded FAIL-column sizes",
+  "version": 2,
+  "src": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly1.std",
+  "dst": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2.std",
+  "rounded": {
+    "38": [
+      0.55,
+      0.975
+    ],
+    "44": [
+      0.525,
+      0.975
+    ],
+    "53": [
+      0.4,
+      0.4
+    ],
+    "58": [
+      0.525,
+      0.95
+    ],
+    "59": [
+      0.525,
+      0.925
+    ],
+    "63": [
+      0.525,
+      0.925
+    ],
+    "65": [
+      0.525,
+      0.925
+    ],
+    "164": [
+      0.525,
+      0.525
+    ],
+    "165": [
+      0.55,
+      0.55
+    ]
+  },
+  "hardening_notes": [
+    "'MEMBER INCIDENCES' -> 'MEMBER INCIDENCE' (1 header(s)): the STRUDS STAAD translator IGNORES the plural header (jinly0.err line 53), which leaves the model with zero members and cascades into every 'Beam # not found' failure",
+    "group header 'FLOOR' -> 'FLOOR GROUP' (1x): canonical STAAD floor-group syntax; the bare 'FLOOR' form left all six group definitions ignored",
+    "'LOAD COMB' -> 'LOAD COMBINATION' (2x): canonical combination keyword for the importer",
+    "FC/FYMAIN design lists extended 245 TO 332 -> 245 TO 335 (2 statements): members 333-335 now carry concrete/steel parameters",
+    "unfactored LOAD LIST 1 2 support-reaction print added before the combination prints (service reactions for footing sizing)"
+  ],
+  "generated": "2026-12-17T10:18:44"
+}

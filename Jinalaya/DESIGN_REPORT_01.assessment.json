@@ -1,0 +1,2071 @@
+{
+  "source": "F:\\PADAMPRABHU JINALAY\\DESIGN REPORT 01.pdf",
+  "generated": "2026-12-16T13:43:14",
+  "summary": {
+    "members": 308,
+    "joints": 171,
+    "beams_designed": 218,
+    "columns_designed": 90,
+    "reactions": 28,
+    "concrete_fc_kNm2": 25000.0,
+    "fy_main": 500000.0,
+    "findings": {
+      "FAIL": 9,
+      "WARN": 284,
+      "INFO": 0
+    }
+  },
+  "findings": [
+    {
+      "severity": "FAIL",
+      "member": 38,
+      "kind": "column",
+      "issue": "interaction ratio 1.04 > 1.0 (reqd 1.0, provided IR [1.04])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 44,
+      "kind": "column",
+      "issue": "interaction ratio 1.03 > 1.0 (reqd 0.99, provided IR [1.03])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 53,
+      "kind": "column",
+      "issue": "interaction ratio 1.01 > 1.0 (reqd 1.0, provided IR [1.01])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 58,
+      "kind": "column",
+      "issue": "interaction ratio 1.02 > 1.0 (reqd 1.0, provided IR [1.02])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 59,
+      "kind": "column",
+      "issue": "interaction ratio 1.01 > 1.0 (reqd 1.0, provided IR [1.01])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 63,
+      "kind": "column",
+      "issue": "interaction ratio 1.01 > 1.0 (reqd 1.0, provided IR [1.01])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 65,
+      "kind": "column",
+      "issue": "interaction ratio 1.01 > 1.0 (reqd 1.0, provided IR [1.01])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 164,
+      "kind": "column",
+      "issue": "interaction ratio 1.03 > 1.0 (reqd 0.99, provided IR [1.03])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "FAIL",
+      "member": 165,
+      "kind": "column",
+      "issue": "interaction ratio 1.04 > 1.0 (reqd 0.99, provided IR [1.04])",
+      "correction": "increase section, raise concrete grade, or add compression steel"
+    },
+    {
+      "severity": "WARN",
+      "member": 73,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 74,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 75,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 76,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 77,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 78,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 79,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 80,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 81,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 82,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 83,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 84,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 85,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 86,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 87,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 88,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 89,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 90,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 91,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 92,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 93,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 94,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 95,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 97,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 99,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 101,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 103,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 105,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 107,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 109,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 111,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 112,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 113,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 114,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 115,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 116,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 117,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 118,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 119,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 120,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 121,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 122,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 123,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 124,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 125,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 126,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 127,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 128,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 129,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 130,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 131,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 132,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 133,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 134,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 135,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 136,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 137,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 138,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 139,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 140,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 141,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 142,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 143,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 144,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 145,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 146,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 147,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 148,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 149,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 150,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 151,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 152,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 153,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 154,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 155,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 156,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 157,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 158,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 159,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 160,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 161,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 162,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 171,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 172,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 173,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 174,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 175,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 176,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 177,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 178,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 179,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 180,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 181,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 182,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 183,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 184,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 185,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 186,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 187,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 188,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 189,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 190,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 191,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 192,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 201,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 202,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 207,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 219,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 220,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 221,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 222,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 223,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 224,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 225,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 226,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 227,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 228,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 229,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 230,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 231,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 232,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 233,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 234,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 239,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 240,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 241,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 242,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 245,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 246,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 247,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 248,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 249,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 250,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 251,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 252,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 253,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 254,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 255,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 256,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 257,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 258,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 259,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 260,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 261,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 262,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 263,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 264,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 265,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 266,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 267,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 268,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 269,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 270,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 271,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 272,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 273,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 274,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 275,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 276,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 277,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 278,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 279,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 280,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 281,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 282,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 283,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 284,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 285,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 286,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 287,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 288,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 289,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 290,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 291,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 292,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 293,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 294,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 295,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 296,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 297,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 298,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 299,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 300,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 301,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 302,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 303,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 304,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 305,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 306,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 307,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 308,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 309,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 310,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 311,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 312,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 313,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 314,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 315,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 316,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 317,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 318,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 319,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 320,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 321,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 322,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 323,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 324,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 325,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 326,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 327,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 328,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 329,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 330,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 331,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 332,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 333,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 334,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 335,
+      "kind": "beam",
+      "issue": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "correction": "increase cover or verify exposure class"
+    },
+    {
+      "severity": "WARN",
+      "member": 1,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 2,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 3,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 4,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 5,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 6,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 7,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 8,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 9,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 10,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 11,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 12,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 13,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 15,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 17,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 18,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 19,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 20,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 21,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 22,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 23,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 24,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 25,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 26,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 27,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 28,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 29,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 30,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 31,
+      "kind": "column",
+      "issue": "steel 0.38% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 33,
+      "kind": "column",
+      "issue": "steel 0.38% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 35,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 36,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 37,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 38,
+      "kind": "column",
+      "issue": "steel 0.61% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 39,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 40,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 41,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 42,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 43,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 44,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 45,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 46,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 47,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 48,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 49,
+      "kind": "column",
+      "issue": "steel 0.38% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 51,
+      "kind": "column",
+      "issue": "steel 0.38% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 53,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 54,
+      "kind": "column",
+      "issue": "steel 0.66% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 55,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 60,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 61,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 66,
+      "kind": "column",
+      "issue": "steel 0.37% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 98,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 102,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 106,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 110,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 164,
+      "kind": "column",
+      "issue": "steel 0.79% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 165,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 168,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 169,
+      "kind": "column",
+      "issue": "steel 0.45% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 212,
+      "kind": "column",
+      "issue": "steel 0.71% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 213,
+      "kind": "column",
+      "issue": "steel 0.71% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 214,
+      "kind": "column",
+      "issue": "steel 0.71% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 215,
+      "kind": "column",
+      "issue": "steel 0.71% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 216,
+      "kind": "column",
+      "issue": "steel 0.71% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    },
+    {
+      "severity": "WARN",
+      "member": 217,
+      "kind": "column",
+      "issue": "steel 0.71% below min 0.8%",
+      "correction": "provide minimum reinforcement per IS 456"
+    }
+  ]
+}

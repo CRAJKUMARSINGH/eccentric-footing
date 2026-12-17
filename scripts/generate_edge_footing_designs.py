@@ -163,6 +163,83 @@ STRAPS = {
     'FG10': [('FG7', 'y', 4.0633), ('FG9', 'x', 3.8100)],
 }
 
+# ---- FG→node/boundary map guard (single source: project_basis.json) --------
+#: Strap links whose table span is not the real column-to-column length.
+#: Populated by validate_topology(); consumed by the strap schedule, the pad
+#: reports and the RAJT review verdict.
+TOPOLOGY_FINDINGS: list[dict] = []
+
+
+def validate_topology():
+    """Fail loudly if FOOTINGS/STRAPS drift from the canonical basis map.
+
+    ``RAJAT VILLA/project_basis.json`` carries the FG→STAAD node, plan
+    coordinates, boundary sides and strap topology extracted from
+    ``RAJAT_FIXED.std``. The literal tables above stay (tests import them),
+    but they are re-derived, not trusted: a role, strap link or span that no
+    longer matches the basis raises instead of generating a report on a
+    footing whose column sits somewhere else.
+    """
+    from project_basis import FG_POSITION, FG_NODE, STRAP_MAP, fg_span_mm
+
+    def _norm(pos: str) -> str:
+        # the generator's tables call the interior role 'center'
+        return "center" if pos == "interior" else pos
+
+    table = {row[0]: row[6] for row in FOOTINGS}
+    table[FG2[0]] = FG2[6]
+    if set(table) != set(FG_POSITION):
+        raise ValueError(f"FG sets differ between generator and basis: "
+                         f"{sorted(set(table) ^ set(FG_POSITION))}")
+    for fg, pos in table.items():
+        if _norm(pos) != _norm(FG_POSITION[fg]):
+            raise ValueError(f"{fg}: generator position {pos!r} != basis "
+                             f"{FG_POSITION[fg]!r}")
+
+    basis_links = {fg: [(l["target"], l["axis"]) for l in links]
+                   for fg, links in STRAP_MAP.items()}
+    gen_links = {fg: [(t, d) for t, d, _ in links] for fg, links in STRAPS.items()}
+    for fg in set(basis_links) | set(gen_links):
+        if basis_links.get(fg) != gen_links.get(fg):
+            raise ValueError(f"{fg}: strap topology differs — generator "
+                             f"{gen_links.get(fg)} vs basis {basis_links.get(fg)}")
+    for fg, links in STRAPS.items():
+        for target, axis, span in links:
+            if fg not in FG_NODE or target not in FG_NODE:
+                raise ValueError(f"strap {fg}->{target}: missing fg_nodes record")
+            dist_mm = fg_span_mm(fg, target)
+            ax, ay = FG_NODE[fg]["x_mm"], FG_NODE[fg]["from_front_mm"]
+            bx, by = FG_NODE[target]["x_mm"], FG_NODE[target]["from_front_mm"]
+            aligned_x = abs(ay - by) <= 10 and axis == "x"
+            aligned_y = abs(ax - bx) <= 10 and axis == "y"
+            if aligned_x or aligned_y:
+                drift = abs(span * 1000.0 - dist_mm)
+                if drift > 10.0:
+                    raise ValueError(f"strap {fg}->{target}: span {span:.4f} m differs "
+                                     f"from node distance {dist_mm} mm "
+                                     f"by {drift:.1f} mm")
+            else:
+                # Diagonal grid link: the strap leaves the source column on the
+                # stated axis but the target column is off that axis, so the
+                # table span is NOT the centre-to-centre beam length. Kept as a
+                # REVIEW finding (structure + reports), never silently accepted.
+                TOPOLOGY_FINDINGS.append({
+                    "strap": f"{fg}->{target}",
+                    "axis": axis,
+                    "span_table_m": round(span, 4),
+                    "span_nodes_m": round(dist_mm / 1000.0, 4),
+                    "aligned": False,
+                    "note": ("diagonal grid link: target column is off the strap "
+                             "axis; centre-to-centre length is the node distance, "
+                             "not the table span. Redesign as an aligned tie, a "
+                             "combined footing, or a two-span strap before issue."),
+                })
+    return True
+
+
+validate_topology()
+
+
 # ---- strap triage row (Eccentric1 0027/0032) --------------------------------
 #: Setback a strap falls back to when the plain pad was derived, not stated.
 STRAP_DEFAULT_SETBACK_MM = 300.0
@@ -506,6 +583,9 @@ def _pad_converge(l, b, P1, WMx, WMy, pos, L, B, D, eccentric):
 # ================= ULS checks ===============================================
 def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
     """Full design: choose single-pad or strap, run all ULS checks, return dict."""
+    from project_basis import FG_NODE, fg_boundary_sides
+    node_rec = FG_NODE.get(name, {})
+    sides = fg_boundary_sides(name)
     Pu = LF * P1
     # --- try single eccentric pad first -------------------------------------
     single = size_single_pad(l, b, P1, WMx, WMy, pos)
@@ -669,13 +749,18 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
     strap_res = []
     if arrangement == 'strap':
         for (tgt, sdir, span) in straps:
+            link = next((f for f in TOPOLOGY_FINDINGS
+                         if f["strap"] == f"{name}->{tgt}"), None)
             e = abs(xp if sdir=='x' else yp)
             Mc = WMy if sdir=='x' else WMx
             Mu_s = LF*(P1*e + Mc)
             # strap width = column dimension perpendicular to strap axis + 2 covers
             col_perp = b if sdir=='x' else l
             sw = max(0.300, col_perp + 2*STRAP_COV)
-            strap_res.append(strap_design(Mu_s, span, sw) | {'target':tgt,'dir':sdir,'span':span,'e':e,'bw':sw})
+            strap_res.append(strap_design(Mu_s, span, sw) | {
+                'target':tgt,'dir':sdir,'span':span,'e':e,'bw':sw,
+                'diag': bool(link),
+                'span_nodes_m': (link or {}).get('span_nodes_m')})
 
     aspect = max(L,B)/min(L,B)
     all_ok = (bp['fraction']>=2/3-1e-6 and qmax_svc<=SBC_GROSS+1e-6
@@ -686,7 +771,10 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
         all_ok = all_ok and all(not s.get('over',False) and not s.get('long_span',False) for s in strap_res)
 
     ov = outer_overhang(P1, pos, l, b, D)
-    return {'name':name,'l':l,'b':b,'P1':P1,'Pu':Pu,'WMx':WMx,'WMy':WMy,'pos':pos,
+    return {'name':name,'node':node_rec.get('node'),'column':node_rec.get('column'),
+            'x_mm':node_rec.get('x_mm'),'from_front_mm':node_rec.get('from_front_mm'),
+            'sides':list(sides),
+            'l':l,'b':b,'P1':P1,'Pu':Pu,'WMx':WMx,'WMy':WMy,'pos':pos,
             'arrangement':arrangement,'outer_mm':round(ov * 1000.0),
             'L':L,'B':B,'D':D,'d':d,'xp':xp,'yp':yp,'proj':(xl,xr,yb,yt),
             'Sw':Sw,'rc':rc,'pcc':pcc,'soil':soil,'Ptot':Ptot,
@@ -963,10 +1051,13 @@ def rep(r):
     status = '<span class="ok">ALL CHECKS PASS</span>' if r['ok_all'] else '<span class="fail">REVIEW REQUIRED</span>'
     srows=''
     for s in r['straps']:
+        diag = (' <span class="fail">DIAGONAL GRID LINK — real centre-to-centre '
+                f"{s.get('span_nodes_m') or '?'} m, not the {s['span']:.2f} m "
+                'axial span designed; REVIEW before issue</span>') if s.get('diag') else ''
         srows += (f"<tr><td>{r['name']} → {s['target']} ({s['dir']})</td>"
-                  f"<td>M<sub>u</sub> {s['Mu']:.0f} kN·m (e={s['e']*1000:.0f} mm, span {s['span']:.2f} m)"
+                  f"<td>M<sub>u</sub> {s['Mu']:.0f} kN·m (e={s['e']*1000:.0f} mm, span {s['span']:.2f} m) "
                   f" → {s['bw']*1000:.0f}×{s['D']*1000:.0f} mm, {s['nt']}–T20 top, 2–T20 bottom, "
-                  f"T8 @ {s['sv']} c/c → {yn(not s['over'] and not s['long_span'])}</td></tr>")
+                  f"T8 @ {s['sv']} c/c → {yn(not s['over'] and not s['long_span'])}{diag}</td></tr>")
     strap_blk = ''
     if r['straps']:
         strap_blk = (f"<h2>Strap / Grade Beam <span class='clause'>IS 456 Cl 22, 26.5; fieldReady methodology</span></h2>"
@@ -1015,6 +1106,10 @@ Bearing used / allowed: <b>{r['qmax_svc']:.1f} / {SBC_GROSS:.1f} kN/m²</b> | {s
 <table>
 <tr><td>Pad L × B × D</td><td><b>{r['L']*1000:.0f} × {r['B']*1000:.0f} × {r['D']*1000:.0f} mm</b> (aspect {r['aspect']:.2f})</td></tr>
 <tr><td>Column size</td><td>{r['l']*1000:.0f} (X) × {r['b']*1000:.0f} (Y) mm</td></tr>
+<tr><td>STAAD node / column mark</td><td>{r.get('node') or '—'} / {r.get('column') or '—'}</td></tr>
+<tr><td>Column plan position (from left grid / from front grid)</td>
+    <td>{(r.get('x_mm') if r.get('x_mm') is not None else '—')} / {(r.get('from_front_mm') if r.get('from_front_mm') is not None else '—')} mm</td></tr>
+<tr><td>Boundary sides (column sits on)</td><td>{(', '.join(r.get('sides') or [])) or 'none — interior'}</td></tr>
 <tr><td>Column centre offset from pad centre (xp, yp)</td><td>{r['xp']*1000:.0f} mm, {r['yp']*1000:.0f} mm</td></tr>
 <tr><td>Projections: inward (−X) / boundary (+X)</td><td>{xl*1000:.0f} / {xr*1000:.0f} mm</td></tr>
 <tr><td>Projections: inward (−Y) / boundary (+Y)</td><td>{yb*1000:.0f} / {yt*1000:.0f} mm</td></tr>
@@ -1284,6 +1379,18 @@ def write_strap_html(strap_results: list, path) -> "Path":
             f'<li>{note}</li>' for note in incomplete
         ) + '</ul>'
 
+    diag = [escape(s.get("name", "?")) for s in strap_results if s.get("diag_review")]
+    if diag:
+        banner += (
+            '<div style="background:#fff4dd;border:2px solid #996600;padding:8px 12px;'
+            'border-radius:4px;margin-bottom:12px;color:#996600">'
+            f'{len(diag)} strap(s) are DIAGONAL grid links (FG4–FG7 → FG2): the '
+            'designed axial span is not the real column-to-column length '
+            '(5.57–8.97 m centre-to-centre). Redesign as an aligned tie, a '
+            'combined footing or a two-span strap before construction issue: '
+            f'{", ".join(diag)}</div>'
+        )
+
     # --- table rows -----------------------------------------------------------
     rows = []
     for s in strap_results:
@@ -1496,7 +1603,9 @@ def checked_strap_rows(pads):
         for strap in pad.get("straps", []):
             target = strap["target"]
             row = {**strap, "source": pad["name"], "name": f"{pad['name']} → {target}",
-                   "axis": strap["dir"], "e_mm": strap["e"] * 1000}
+                   "axis": strap["dir"], "e_mm": strap["e"] * 1000,
+                   "diag_review": bool(strap.get("diag")),
+                   "span_nodes_m": strap.get("span_nodes_m")}
             try:
                 near = pad.get("D")
                 far = by_name.get(target, {}).get("D")
@@ -1537,6 +1646,11 @@ def _generate_reports():
     strap_results = checked_strap_rows(res)
     write_strap_html(strap_results, Path(OUT_DIR) / "STRAP_BEAM_DESIGN.html")
     write_strap_csv(strap_results, Path(OUT_DIR) / "STRAP_BEAM_DESIGN.csv")
+
+    for f in TOPOLOGY_FINDINGS:
+        print(f"TOPOLOGY REVIEW {f['strap']}: axis {f['axis']}, table span "
+              f"{f['span_table_m']} m vs node distance {f['span_nodes_m']} m — "
+              f"{f['note']}")
 
     # Strap junction (CODE-JUNCTION 0027): consume the strap-candidate flag on
     # a plain setback-pad result per boundary footing and write the strap
@@ -1600,6 +1714,10 @@ def _generate_reports():
     <b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
     Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
     <p>FG1,FG3,FG8,FG10 = corner | FG2,FG9 = interior (concentric flat pad) | FG4,FG5,FG6,FG7 = edge X boundary.</p>
+    {''.join(f'<p style="color:#996600;font-weight:bold">TOPOLOGY REVIEW — strap {f["strap"]}: '
+             f'axis {f["axis"]}, designed span {f["span_table_m"]} m but the columns are '
+             f'{f["span_nodes_m"]} m apart centre-to-centre. {f["note"]}</p>'
+             for f in TOPOLOGY_FINDINGS)}
     <p class="note">FG2 is concentric (interior), so its pad projects ~1300 mm past the front grid
     line — valid provided the front plot line is at least 1300 mm beyond the grid line (the plot is
     2820 mm longer than the grid). Confirm the front set-back before construction.</p>

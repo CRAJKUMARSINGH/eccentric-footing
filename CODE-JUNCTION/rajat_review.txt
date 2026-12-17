@@ -1,0 +1,250 @@
+# RAJAT VILLA — FOOTING REVIEW, REVISION & FRESH-DERIVATION SYSTEM
+## Full technical instruction set (v1.0) for the eccentric-footing job
+
+Companion to `CODE-JUNCTION/ven.txt` (the JINALAYA system), applied to this
+workspace's own job: the RAJAT VILLA ten-footing eccentric package. Same law,
+footing domain. Implementation lives in `Rajat/` (folder law below) with the
+CLI `python Rajat/rjly_cli.py …`.
+
+---
+
+# PART A — SCOPE, BOUNDARIES, OPEN INPUTS
+
+## A.1 Two workstreams
+
+**WS-1 — REVIEW & REVISE (assess, don't trust).** Ingest the existing footing
+package (STRUDS schedule HTML, `RAJAT.std`, `RAJAT.bld`, `RAJATD.fds/.cds`,
+generated pad/strap schedules), reconstruct it into a footing IR, run the
+rule battery, emit a fail-closed verdict `OK` / `OK-WITH-NOTES` / `REVISE` /
+`REJECT` with clause-cited findings and a machine-readable correction list.
+
+**WS-2 — DERIVE AFRESH.** From the canonical basis (`project_basis.json`),
+independently size and check every footing and emit schedules/drawings that can
+be diffed against the submitted package.
+
+Sealed from each other until both publish: WS-2 must not read
+`Rajat/04_review/RAJT0.REV.json` before `Rajat/agents/freeze/ws2_geometry`
+exists (it does — pad geometry basis frozen 2026-12-17).
+
+## A.2 Hard boundaries
+
+- `RAJAT VILLA/` is read-only for the review package. Generated design output
+  goes to `RAJAT VILLA/FOOTING DESIGN/` via the repo generators only.
+- Review/derivation artefacts live under `Rajat/`.
+- Sources are copied once, hashed, renamed to the `RAJT0` stem, then frozen
+  read-only (`manifest.sha256` + per-file `.sha256` sidecars).
+
+## A.3 Open inputs
+
+1. Front/rear set-back split of the 2 820 mm longitudinal plot margin
+   (FG2's pad needs 1 260 mm of it on the front side; the release assumes
+   ≥ 1 300 mm front).
+2. Controlling load combinations (register of DL+LL ± EQ/WL applicability).
+3. Biaxial column check at the FG4–FG7 bases under the reported WMx/WMy pairs.
+4. Site confirmation of the 100 mm compressible void below every strap soffit.
+5. Decode — or formally de-scope — `RAJATD.fds` / `RAJATD.cds` (classes
+   `CIndvFootInfoData`, `CFootGroup`, `CColGroup`; zero fields parsed today).
+
+---
+
+# PART B — FOLDER LAW AND NAMING LAW
+
+```
+Rajat\
+├─ 00_inbox\               drop zone: surveys, geotech, correspondence
+├─ 01_source_frozen\       RAJT0.STD/.BLD/.FDS/.CDS/.FDR.htm/.RPT.htm/.PB.json/.PAD.csv/.STR.csv (+ .sha256)
+├─ 02_ir\                  RAJT0.json — footing IR, never hand-edited
+├─ 03_fingerprint\         rajat0_fingerprint.json — std/fds/cds signature probes
+├─ 04_review\              RAJT0.REV.json / RAJT0.REV.md — verdict + findings
+├─ 05_design\              RAJT1.CBR.md — correction brief (revision 1)
+├─ 06_diff\                submitted-vs-derived pad/strap deltas
+├─ 07_runs\                generator/solver run captures
+├─ 08_release\             human-approved packages only
+├─ agents\                  board.md, claims/, freeze/, handoffs/
+├─ schema\                 ir.schema.json (footing IR), rule catalog
+├─ src\rjly\               version.py, io/reader.py, review/rules.py, review/decide.py, analyse/fingerprint.py
+├─ tests\                  (acceptance suite lives at repo tests/test_rajat_review.py)
+├─ rjly_cli.py              init | freeze | fingerprint | review | derive | status
+├─ OWNERS.md  CONVENTIONS.md  manifest.sha256
+```
+
+Naming: STRUDS/8.3-safe stems. `RAJT0` = submitted package (frozen);
+`RAJT1`, `RAJT2`… strictly monotonic revisions through `src/rjly/version.py`
+— hand renaming is a defect, rev 0 is never overwritten. Extension set is
+provisional until confirmed against the installed STRUDS build; corrections
+are recorded in `CONVENTIONS.md`.
+
+---
+
+# PART C — DATA CONTRACT
+
+IR spine (`Rajat/src/rjly/io/reader.py`): basis (SBC net, Df, plot, grid),
+geometry (fg_nodes map, roles, strap topology with alignment), loads
+(provenance: `RAJATFDR.html` / `DETAILED FOOTING DESIGN.html`, working =
+factored/1.5 verified on FG1), pads (10 rows), straps (10 rows), strap flags,
+interior projections, binary-source status, provenance with
+`parsed_vendor_binary_fields = 0`. Every block carries `confidence` 0..1;
+below 0.85 on basis/geometry/loads is binding-blocking (`PARSE_CONF` gate).
+
+Fingerprint (`analyse/fingerprint.py`): typed-token signatures per line;
+`RAJT0.STD` yields 38 record kinds (text-parsable). `RAJT0.FDS` (26 364 B) and
+`RAJT0.CDS` (85 504 B) are signature-only probes — `text_parsable: false`,
+zero decoded fields, so the vendor design cache cannot corroborate the HTML
+report yet.
+
+---
+
+# PART D — RULE BATTERY (footing domain)
+
+Registry in `Rajat/src/rjly/review/rules.py`; rules are pure functions of
+(IR, cfg) and never throw.
+
+- R-GEO-001 fg_nodes map complete (10 FGs ↔ 10 nodes ↔ roles)
+- R-GEO-002 strap axes collinear with both column centres, span = c/c distance
+- R-GEO-003 pad aspect ≤ 2.0
+- R-FND-001 q_max ≤ gross SBC (net + γ_s·Df; IS 1904:2021 Cl 18)
+- R-FND-002 contact fraction ≥ 2/3 (IS 1904:2021 Cl 15)
+- R-FND-003 reference pad depths ≤ founding depth
+- R-FND-004 FG2/FG9 pad projection past the front/rear grid line fits the plot
+  margin split (1 300 mm assumed front; residual rear = margin − front)
+- R-RCC-001 every pad check row `OK` (flexure, one-way shear, punching,
+  bearing, development, Mu,lim — IS 456 Cl 26/31/34/40)
+- R-RCC-002 reduced punching perimeter for edge/corner columns (Cl 31.6.2)
+- R-RCC-003 strap ULS schedule: flexure, shear, anchorage (Cl 26.2.1/26.2.2),
+  span-depth (Cl 23.2), torsion review (Cl 41), void below soffit
+- R-SRC-001 load provenance stated (schedule source + 1.5 factor)
+- R-SRC-002 vendor binary design cache decoded or formally de-scoped
+- R-LOD-001 controlling load combinations confirmed
+- R-COL-001 biaxial column check at the footing interface on record
+- R-REP-001 schedule completeness (10 pads, 10 straps)
+
+Scoring and hard gates per `review/decide.py`: any CRITICAL, `PARSE_CONF`
+(confidence < 0.85), or incomplete schedule ⇒ `REJECT`; otherwise
+S = 100 − 6·MAJOR − 2·MINOR − 0.5·INFO mapped to OK / OK-WITH-NOTES / REVISE /
+REJECT at 92 / 80 / 65. Fail-closed: unknown is MAJOR, never a pass.
+
+---
+
+# PART E — INPUT REGISTER
+
+| # | Input | Status |
+|---|---|---|
+| 1 | `RAJATFDR.html` footing schedule (P1/Pu1/WMx/WMy per FG) | Parsed; working = factored/1.5 verified on FG1 |
+| 2 | `DETAILED FOOTING DESIGN.html` (cp1252) STRUDS report | Parsed (`parse_footings.py`) |
+| 3 | `RAJAT.std` / `RAJAT_FIXED.std` grid + supports | Verified; 10 supports on a 7 620 × 12 180 grid |
+| 4 | `RAJATD.fds` / `RAJATD.cds` design cache | Fingerprinted only; zero fields decoded |
+| 5 | `project_basis.json` (net SBC 250 kPa, Df 1 800 mm, plot 7 620 × 15 000, fg_nodes/strap_map/grid) | Canonical |
+| 6 | RV-SD-01-R1 reference (300 kPa gross, 1 800 mm, pad depths 725–1 400) | Reconciled; all reference depths ≤ founding depth |
+| 7 | Front/rear set-back split, combination register, biaxial column check, strap void | **Open** |
+
+---
+
+# RAJT0 — DIGEST (regenerated 2026-12-17)
+
+Basis: net SBC 250 kPa → gross 282.4 kPa at Df = 1 800 mm; M25/Fe415; T12
+footing mesh; T20 strap steel; boundary-side projection pinned to cover only.
+
+| FG | Position | Arrangement | Pad L×B×D (mm) | q_max (kN/m²) | Strap → target | Status |
+|---|---|---|---|---|---|---|
+| FG1/FG3 | corner | strap | 1225×1600×1025 | 279.3 | FG4/FG5 (y) | OK |
+| FG4/FG5 | edge_x | strap | 1650×2125×950 | 280.1 | FG2 (x) | OK |
+| FG6/FG7 | edge_x | strap | 1550×2325×950 | 279.8 | FG2 (x) | OK |
+| FG8/FG10 | corner | strap | 875×1375×800 | 268.8 | FG6/FG7 (y) + FG9 (x) | OK |
+| FG9 | interior | concentric | 1475×2500×800 | 251.9 | — | OK |
+| FG2 | interior | concentric | 1600×2900×850 | 280.5 | — | OK |
+
+Strap schedule: 10 beams, all flexure/shear/anchorage/span-depth PASS,
+torsion_review false everywhere, void_warning true on all ten (site input).
+Bearing utilisation sits at 95–99 % of gross SBC on FG1–FG7 and FG2 — tight
+but inside. FG2 projects 1 260 mm past the front grid line (limit 1 300 mm on
+the released assumption); FG9 projects 1 135 mm past the rear grid line
+(limit 1 520 mm residual margin).
+
+---
+
+# FINDINGS
+
+## CRITICAL
+
+**F-01 — Four straps are diagonal grid links, designed as axial spans.**
+`R-GEO-002`. FG4, FG5, FG6 and FG7 are strapped to FG2, but their columns are
+not collinear with FG2 on any axis: FG4/FG5→FG2 is 5 568 mm centre-to-centre
+(dx 3 810, dy 4 060); FG6/FG7→FG2 is 8 969 mm (dx 3 810, dy 8 120). The strap
+schedule nevertheless designs them as 3.810 m axial beams — shear is computed
+as Mu/(0.7·span) with the wrong length and span/depth is checked against the
+same wrong length, so the unconservative side is exactly the check that gates
+the beam. The load path itself is unsound: a strap must tie two footings whose
+columns share the strap axis. Redesign as an aligned tie (e.g. FG4–FG7 tied
+along the grid to FG2 via a two-span strap on the front/rear lines, or paired
+combined footings), then regenerate the schedule. Everything downstream of
+those four straps is provisional.
+
+## MAJOR
+
+| ID | Finding | Clause |
+|---|---|---|
+| F-02 | Vendor design cache `RAJATD.fds`/`.cds` (26 364 / 85 504 bytes) has zero decoded fields; the HTML report is the only design record the review can audit. | audit trail |
+| F-03 | Controlling load combinations unconfirmed; the LF 1.5 service→ULS path is stated but no signed combination register backs it. | IS 456 Cl 36.4 / IS 875 |
+| F-04 | Biaxial column check outstanding at the FG4–FG7 bases (WMx/WMy pairs up to 24.4 kN·m with 833–856 kN axial). The py_UmomBiax solver needs its dedicated P≈0 footing-section model before it can close this. | column–footing interface |
+
+## MINOR
+
+F-05 front/rear set-back split of the 2 820 mm margin unconfirmed (FG2 1 260
+mm used vs 1 300 mm assumed front; only 40 mm of headroom) · F-06 strap void
+below soffit unconfirmed on site for all ten straps · F-07 pad/strap status
+labels are inconsistent for interior footings ('single' vs 'center') in the
+summary CSV — cosmetic, but diffing reads it.
+
+---
+
+# VERDICT — **REJECT**
+
+Gates tripped: **F-01 (R-GEO-002, four CRITICAL findings)**. Score is moot
+once the gate holds (four CRITICALs clamp S to 0). Fail-closed, as specified.
+
+The pads themselves are sound: every pad row passes its full IS 456 battery
+with the cover-only boundary pin, boxed punching perimeters and self-weight in
+the pressure equilibrium, and bearing sits inside gross SBC everywhere. The
+defect is in the strap topology for the four side-edge footings — the exact
+mechanism those pads rely on to bear uniformly. It cannot be issued as-is.
+
+---
+
+# RAJT1 — CORRECTION BRIEF (order of work; each block gates the next)
+
+1. **Strap topology.** Replace FG4/FG5/FG6/FG7→FG2 with an aligned solution:
+   two-span straps along the front/rear grid lines through FG2/FG9, or
+   combined footings pairing each side-edge column with FG2/FG9 load. Recompute
+   e, Mu, Vu, D, Ast and span/depth from the real centre-to-centre lengths;
+   re-run the anchorage floor (0.67·Ld hook credit) at both endpoints.
+2. **Set-back survey.** Confirm the front/rear split of the 2 820 mm margin.
+   FG2 has 40 mm of headroom on the assumed 1 300 mm front; a survey that
+   moves the front line inboard trips R-FND-004 to CRITICAL.
+3. **Combination register.** Signed DL+LL ± EQ/WL applicability for a villa on
+   this soil; LF reconciliation against the STRUDS factored schedule.
+4. **Biaxial column check.** Build the P≈0 footing-section model against
+   py_UmomBiax (rectangular section, bottom mesh both ways), benchmark against
+   py_RC/spColumn, then check FG4–FG7 bases.
+5. **Vendor cache.** Decode `RAJATD.fds`/`.cds` or record their formal
+   de-scoping so the audit trail cites one design record.
+6. **Regenerate + self-review.** `python scripts/generate_edge_footing_designs.py`,
+   then `python Rajat/rjly_cli.py review` — RAJT1 upgrades only when the
+   battery returns `OK-WITH-NOTES` or better with the diagonal gate empty.
+
+---
+
+# COORDINATION
+
+Claims: `Rajat/agents/claims/`. Board: `Rajat/agents/board.md` — F-01 is
+published there because it changes the work of every agent touching the strap
+schedule. Prefix ownership per `Rajat/OWNERS.md`; `RAJAT VILLA/project_basis.json`
+and `src/rjly/review/rules.py` are integrator-only.
+
+Acceptance suite: `tests/test_rajat_review.py` — node-map completeness,
+diagonal detection with exact distances, aligned spans ∈ {3 810, 4 060} mm,
+interior projections inside their limits, the four CRITICALs, the REJECT
+verdict with the R-GEO-002 gate, the PARSE_CONF gate at low confidence,
+rev-0 freeze refusal, and CLI artefact emission.
+
+**Blocking, from you:** items 2–5 of the correction brief — set-back split,
+combination register, biaxial column check, vendor-cache decision.

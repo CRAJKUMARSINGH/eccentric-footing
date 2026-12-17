@@ -14,16 +14,16 @@ th{background:#e8e0f0;text-align:left;font-size:10px}
 .kw{font-weight:bold}
 </style></head><body>
 <h1>FG8 — Eccentric Footing Design (IS 456:2000 | fieldReady methodology)</h1>
-<p>RAJAT VILLA | SBC 250 kN/m² net (gross = 263.5) | M25 / Fe415 | Df = 750 mm |
+<p>RAJAT VILLA | SBC 250 kN/m² net (gross = 282.4) | M25 / Fe415 | Df = 1800 mm |
 CORNER (two boundary sides) | <b>Arrangement:</b> Strap / grade beam | <b>Status:</b> <span class="ok">ALL CHECKS PASS</span></p>
 <p class="note">Code references: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
 IS 1904:2021 Cl 15 and 18.  Strap footing theory per standard Indian foundation texts.</p>
 
 <div class="res">
-<b>RESULT:</b> Pad <b>1075 × 1075 × 800 mm</b> |
-Steel inward (along L): <b>T12 — 10 nos @ 108 mm c/c</b> |
-Steel across (along B): <b>T12 — 10 nos @ 108 mm c/c</b> |
-Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECKS PASS</span>
+<b>RESULT:</b> Pad <b>875 × 1375 × 800 mm</b> |
+Steel inward (along L): <b>T12 — 12 nos @ 116 mm c/c</b> |
+Steel across (along B): <b>T12 — 8 nos @ 111 mm c/c</b> |
+Bearing used / allowed: <b>268.8 / 282.4 kN/m²</b> | <span class="ok">ALL CHECKS PASS</span>
 </div>
 
 <h2>1 · Design Inputs <span class="clause">fieldReady — Section 1</span></h2>
@@ -33,8 +33,8 @@ Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECK
 <tr><td>Service load P₁</td><td>273.0</td><td>kN</td><td>column service load (STRUDS schedule)</td></tr>
 <tr><td>Column size b₁ (along pad) × d₁ (across)</td><td>300 × 230</td><td>mm</td><td></td></tr>
 <tr><td>Working moment Mx / My</td><td>2.29 / 3.66</td><td>kN·m</td><td>at column base</td></tr>
-<tr><td>SBC</td><td>250 kN/m² net (gross = 263.5)</td><td></td><td class="clause">IS 1904:2021 Cl 18 — gross = net + γ_s × Df</td></tr>
-<tr><td>Founding depth Df</td><td>750</td><td>mm</td><td class="clause">IS 1904:2021 Cl 15</td></tr>
+<tr><td>SBC</td><td>250 kN/m² net (gross = 282.4)</td><td></td><td class="clause">IS 1904:2021 Cl 18 — gross = net + γ_s × Df</td></tr>
+<tr><td>Founding depth Df</td><td>1800</td><td>mm</td><td class="clause">IS 1904:2021 Cl 15</td></tr>
 <tr><td>Concrete grade / Steel grade</td><td>M25 / Fe415</td><td>N/mm²</td><td></td></tr>
 <tr><td>Clear cover (bottom) / Footing bar dia</td><td>50 / 12 (T12)</td><td>mm</td><td class="clause">IS 456 Cl 26.4.2</td></tr>
 <tr><td>PCC blinding thickness</td><td>100 (+150 mm wider all round)</td><td>mm</td><td class="clause">fieldReady: 150 mm wider all round</td></tr>
@@ -43,13 +43,17 @@ Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECK
 </table>
 
 <h2>Plan &amp; Position</h2>
-<svg width="300" height="300" style="background:#fff"><rect x="40" y="40" width="220.0" height="220.0" fill="#eef6ff" stroke="#1a1a8c" stroke-width="2"/><rect x="188.4" y="50.2" width="61.4" height="47.1" fill="#d9d9d9" stroke="#000"/><line x1="40" y1="150.0" x2="260.0" y2="150.0" stroke="#bbb" stroke-dasharray="4 3"/><line x1="150.0" y1="40" x2="150.0" y2="260.0" stroke="#bbb" stroke-dasharray="4 3"/><text x="219.1" y="76.8" font-size="9" text-anchor="middle">COL</text><text x="150.0" y="34" font-size="9" text-anchor="middle">L=1075</text><text x="34" y="150.0" font-size="9" text-anchor="end">B=1075</text></svg>
+<svg width="220" height="300" style="background:#fff"><rect x="40" y="40" width="140.0" height="220.0" fill="#eef6ff" stroke="#1a1a8c" stroke-width="2"/><rect x="124.0" y="48.0" width="48.0" height="36.8" fill="#d9d9d9" stroke="#000"/><line x1="40" y1="150.0" x2="180.0" y2="150.0" stroke="#bbb" stroke-dasharray="4 3"/><line x1="110.0" y1="40" x2="110.0" y2="260.0" stroke="#bbb" stroke-dasharray="4 3"/><text x="148.0" y="69.4" font-size="9" text-anchor="middle">COL</text><text x="110.0" y="34" font-size="9" text-anchor="middle">L=875</text><text x="34" y="150.0" font-size="9" text-anchor="end">B=1375</text></svg>
 <table>
-<tr><td>Pad L × B × D</td><td><b>1075 × 1075 × 800 mm</b> (aspect 1.00)</td></tr>
+<tr><td>Pad L × B × D</td><td><b>875 × 1375 × 800 mm</b> (aspect 1.57)</td></tr>
 <tr><td>Column size</td><td>300 (X) × 230 (Y) mm</td></tr>
-<tr><td>Column centre offset from pad centre (xp, yp)</td><td>337 mm, 372 mm</td></tr>
-<tr><td>Projections: inward (−X) / boundary (+X)</td><td>50 / 725 mm</td></tr>
-<tr><td>Projections: inward (−Y) / boundary (+Y)</td><td>50 / 795 mm</td></tr>
+<tr><td>STAAD node / column mark</td><td>8 / C8</td></tr>
+<tr><td>Column plan position (from left grid / from front grid)</td>
+    <td>0 / 12180 mm</td></tr>
+<tr><td>Boundary sides (column sits on)</td><td>left, rear</td></tr>
+<tr><td>Column centre offset from pad centre (xp, yp)</td><td>238 mm, 522 mm</td></tr>
+<tr><td>Projections: inward (−X) / boundary (+X)</td><td>525 / 50 mm</td></tr>
+<tr><td>Projections: inward (−Y) / boundary (+Y)</td><td>1095 / 50 mm</td></tr>
 </table>
 
 <h2>2 · The Eccentricity, and What Carries It <span class="clause">IS 456, Cl 34.2 — eccentric bearing</span></h2>
@@ -59,13 +63,13 @@ Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECK
     <td>200 / 165</td>
     <td>mm</td><td>Overhang past the line + half the column</td><td>—</td><td>—</td></tr>
 <tr><td>Pad centre from property line (X / Y)</td>
-    <td>538 / 538</td>
+    <td>438 / 688</td>
     <td>mm</td><td>Pad grows inward; its centre moves away from the column</td><td>—</td><td>—</td></tr>
 <tr><td>Eccentricity e (along L / along B)</td>
     <td><b>0 / 0</b></td>
     <td>mm</td><td>Geometric offset xp + M/P (how far the load resultant sits from the centre of the bearing area)</td><td>—</td><td>—</td></tr>
 <tr><td>Middle third — L/6 / B/6</td>
-    <td>179 / 179</td>
+    <td>146 / 229</td>
     <td>mm</td><td>While e stays inside this, the whole pad bears and the pressure is trapezoidal</td><td>—</td><td>—</td></tr>
 <tr><td>e / (middle third) — along L / along B</td>
     <td>0.00 / 0.00</td>
@@ -83,48 +87,48 @@ Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECK
 <h2>3 · Bearing on the Soil <span class="clause">IS 1904:2021, Cl 15 and 18</span></h2>
 <table>
 <tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit / allowable</th><th>Status</th></tr>
-<tr><td>Plan area A</td><td>1.156</td><td>m²</td><td>A = L × B</td><td>—</td><td>—</td></tr>
-<tr><td>Self weight: RC pad</td><td>23.1</td><td>kN</td><td>Reinforced concrete at 25 kN/m³; the strap is counted in the strapped case</td><td>—</td><td>—</td></tr>
-<tr><td>Self weight: PCC blinding + soil above pad</td><td>4.5</td><td>kN</td><td>Blinding 150 mm wider all round (100 mm thick), plus backfill above the pad</td><td>—</td><td>—</td></tr>
-<tr><td>Vertical load on soil (Ptot)</td><td><b>300.6</b></td><td>kN</td><td>A strapped pad carries its own column only — the strap moves the moment, not the load</td><td>—</td><td>—</td></tr>
-<tr><td>Gross pressure, if it were central</td><td>260.1</td><td>kN/m²</td><td>N / A, before eccentricity</td><td>—</td><td>—</td></tr>
-<tr><td>Contact length (when e > L/6) — X / Y</td><td>1075 / 1075</td><td>mm</td><td>3·(L/2 − e) on the governing axis; soil cannot pull</td><td>—</td><td>—</td></tr>
-<tr><td>Maximum pressure under pad</td><td><b>260.1</b></td><td>kN/m²</td><td>Trapezoidal inside the middle third, triangular outside; uniform when a strap carries the moment</td><td>—</td><td>—</td></tr>
-<tr><td>Minimum pressure under pad</td><td>260.1</td><td>kN/m²</td><td>Zero once contact is lost over part of the pad</td><td>—</td><td>—</td></tr>
+<tr><td>Plan area A</td><td>1.203</td><td>m²</td><td>A = L × B</td><td>—</td><td>—</td></tr>
+<tr><td>Self weight: RC pad</td><td>24.1</td><td>kN</td><td>Reinforced concrete at 25 kN/m³; the strap is counted in the strapped case</td><td>—</td><td>—</td></tr>
+<tr><td>Self weight: PCC blinding + soil above pad</td><td>26.4</td><td>kN</td><td>Blinding 150 mm wider all round (100 mm thick), plus backfill above the pad</td><td>—</td><td>—</td></tr>
+<tr><td>Vertical load on soil (Ptot)</td><td><b>323.4</b></td><td>kN</td><td>A strapped pad carries its own column only — the strap moves the moment, not the load</td><td>—</td><td>—</td></tr>
+<tr><td>Gross pressure, if it were central</td><td>268.8</td><td>kN/m²</td><td>N / A, before eccentricity</td><td>—</td><td>—</td></tr>
+<tr><td>Contact length (when e > L/6) — X / Y</td><td>875 / 1375</td><td>mm</td><td>3·(L/2 − e) on the governing axis; soil cannot pull</td><td>—</td><td>—</td></tr>
+<tr><td>Maximum pressure under pad</td><td><b>268.8</b></td><td>kN/m²</td><td>Trapezoidal inside the middle third, triangular outside; uniform when a strap carries the moment</td><td>—</td><td>—</td></tr>
+<tr><td>Minimum pressure under pad</td><td>268.8</td><td>kN/m²</td><td>Zero once contact is lost over part of the pad</td><td>—</td><td>—</td></tr>
 <tr><td>Pad still in contact with soil</td>
     <td>100%</td><td>—</td>
     <td>Soil cannot pull. Keeping at least two-thirds of a single pad bearing is the usual practical limit; a strapped pad bears over all of itself</td>
     <td>≥ 67% (IS 1904:2021 Cl 15)</td><td><span class="ok">PASS</span></td></tr>
 <tr><td>Pressure compared with SBC (gross)</td>
-    <td>260.1</td><td>kN/m²</td>
-    <td>Gross SBC = net 250 + γ_s×Df = 263.5 kN/m² (IS 1904:2021 Cl 18)</td>
-    <td>≤ 263.5</td><td><span class="ok">PASS</span></td></tr>
+    <td>268.8</td><td>kN/m²</td>
+    <td>Gross SBC = net 250 + γ_s×Df = 282.4 kN/m² (IS 1904:2021 Cl 18)</td>
+    <td>≤ 282.4</td><td><span class="ok">PASS</span></td></tr>
 </table>
 
 <h2>4 · The Pad as a Cantilever <span class="clause">IS 456, Cl 34.2.3 and Annex G-1.1</span></h2>
 <table>
 <tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit</th><th>Status</th></tr>
-<tr><td>Factored pressure, peak (qu)</td><td>390.1928</td><td>N/mm²</td><td>1.5 × service peak, in units that work with millimetres</td><td>—</td><td>—</td></tr>
-<tr><td>Cantilever inward from column face (along L)</td><td>725</td><td>mm</td><td>Inner column face to far edge of pad — conservative, because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
-<tr><td>Cantilever across (along B)</td><td>795</td><td>mm</td><td>Column face to side edge of pad</td><td>—</td><td>—</td></tr>
-<tr><td>Design cantilever (longer governs depth)</td><td>795</td><td>mm</td><td>The longer of the two governs the depth requirement</td><td>—</td><td>—</td></tr>
+<tr><td>Factored pressure, peak (qu)</td><td>403.2041</td><td>N/mm²</td><td>1.5 × service peak, in units that work with millimetres</td><td>—</td><td>—</td></tr>
+<tr><td>Cantilever inward from column face (along L)</td><td>525</td><td>mm</td><td>Inner column face to far edge of pad — conservative, because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
+<tr><td>Cantilever across (along B)</td><td>1095</td><td>mm</td><td>Column face to side edge of pad</td><td>—</td><td>—</td></tr>
+<tr><td>Design cantilever (longer governs depth)</td><td>1095</td><td>mm</td><td>The longer of the two governs the depth requirement</td><td>—</td><td>—</td></tr>
 <tr><td>Effective depth d</td><td>744</td><td>mm</td><td>d = D − cover − φ/2 (T12)</td><td>—</td><td>—</td></tr>
-<tr><td>Moment inward, Mu (kN·m)</td><td>110.24</td><td>kN·m</td><td>qu × c²/2 — conservative because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
-<tr><td>Moment across, Mu (kN·m)</td><td>132.55</td><td>kN·m</td><td>qu × c²/2 — the cantilever across the width</td><td>—</td><td>—</td></tr>
+<tr><td>Moment inward, Mu (kN·m)</td><td>76.40</td><td>kN·m</td><td>qu × c²/2 — conservative because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
+<tr><td>Moment across, Mu (kN·m)</td><td>211.51</td><td>kN·m</td><td>qu × c²/2 — the cantilever across the width</td><td>—</td><td>—</td></tr>
 <tr><td>Balanced moment capacity Mu,lim — inward / across</td>
-    <td>2049.2 / 2049.2</td><td>kN·m</td>
+    <td>2621.1 / 1667.9</td><td>kN·m</td>
     <td>R·b·d²; beyond it the section needs compression steel (Annex G)</td>
     <td>Mu,lim ≥ Mu</td><td><span class="ok">PASS</span></td></tr>
-<tr><td>Steel inward required (Ast)</td><td>1032</td><td>mm²</td><td>Annex G-1.1 solved for Ast</td><td>—</td><td>—</td></tr>
-<tr><td>Steel across required (Ast)</td><td>1032</td><td>mm²</td><td>Annex G-1.1 solved for Ast</td><td>—</td><td>—</td></tr>
-<tr><td>Minimum steel inward (0.12% gross B×D)</td><td>1032</td><td>mm²</td><td>0.12% of gross section (IS 456 Cl 34.5.1)</td><td>—</td><td>—</td></tr>
-<tr><td>Minimum steel across (0.12% gross L×D)</td><td>1032</td><td>mm²</td><td>0.12% of gross section</td><td>—</td><td>—</td></tr>
+<tr><td>Steel inward required (Ast)</td><td>1320</td><td>mm²</td><td>Annex G-1.1 solved for Ast</td><td>—</td><td>—</td></tr>
+<tr><td>Steel across required (Ast)</td><td>840</td><td>mm²</td><td>Annex G-1.1 solved for Ast</td><td>—</td><td>—</td></tr>
+<tr><td>Minimum steel inward (0.12% gross B×D)</td><td>1320</td><td>mm²</td><td>0.12% of gross section (IS 456 Cl 34.5.1)</td><td>—</td><td>—</td></tr>
+<tr><td>Minimum steel across (0.12% gross L×D)</td><td>840</td><td>mm²</td><td>0.12% of gross section</td><td>—</td><td>—</td></tr>
 <tr><td><b>Provide — inward (along L, over width B)</b></td>
-    <td><b>T12 — 10 nos @ 108 mm c/c</b></td>
-    <td>(1131 mm²)</td><td>T12 bars, spacing ≤ 200 mm c/c (IS 456 Cl 26.3.3)</td><td>—</td><td>—</td></tr>
+    <td><b>T12 — 12 nos @ 116 mm c/c</b></td>
+    <td>(1357 mm²)</td><td>T12 bars, spacing ≤ 200 mm c/c (IS 456 Cl 26.3.3)</td><td>—</td><td>—</td></tr>
 <tr><td><b>Provide — across (along B, over length L)</b></td>
-    <td><b>T12 — 10 nos @ 108 mm c/c</b></td>
-    <td>(1131 mm²)</td><td>T12 bars, spacing ≤ 200 mm c/c</td><td>—</td><td>—</td></tr>
+    <td><b>T12 — 8 nos @ 111 mm c/c</b></td>
+    <td>(905 mm²)</td><td>T12 bars, spacing ≤ 200 mm c/c</td><td>—</td><td>—</td></tr>
 </table>
 
 <h2>5 · Shear <span class="clause">IS 456, Cl 31.6 (punching) and Cl 33.2.4 (one-way)</span></h2>
@@ -134,15 +138,15 @@ Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECK
     <td>0.0 / 0 / 280</td><td>kN / kN/m²</td>
     <td>Critical section at d from column face; τc from IS 456 Table 19</td><td>τv ≤ τc</td><td><span class="ok">PASS</span></td></tr>
 <tr><td>One-way shear — across: V / τv / τc</td>
-    <td>21.4 / 27 / 280</td><td>kN / kN/m²</td>
+    <td>123.8 / 190 / 280</td><td>kN / kN/m²</td>
     <td>At distance d from column face</td><td>τv ≤ τc</td><td><span class="ok">PASS</span></td></tr>
-<tr><td>Punching shear Vp</td><td>54.1</td><td>kN</td>
+<tr><td>Punching shear Vp</td><td>141.5</td><td>kN</td>
     <td>Load outside the critical perimeter at d/2 from column face (IS 456 Cl 31.6.1)</td><td>—</td><td>—</td></tr>
-<tr><td>Punching perimeter b₀</td><td>2.02</td><td>m</td>
+<tr><td>Punching perimeter b₀</td><td>1.37</td><td>m</td>
     <td>2-sided: two faces on property lines (corner column)</td>
     <td>—</td><td>—</td></tr>
 <tr><td>Punching τv / τc,allow</td>
-    <td>36 / 360</td><td>kN/m²</td>
+    <td>289 / 360</td><td>kN/m²</td>
     <td>τc,allow = ks × 0.25 × √fck × 1000 kN/m²; ks = 0.5 + βc ≤ 1.0 (IS 456 Cl 31.6.3)</td>
     <td>τv ≤ τc</td><td><span class="ok">PASS</span></td></tr>
 </table>
@@ -163,18 +167,18 @@ Bearing used / allowed: <b>260.1 / 263.5 kN/m²</b> | <span class="ok">ALL CHECK
 <tr><td>Development length Ld (T12 bar, tension)</td><td>451</td><td>mm</td>
     <td>(φ × 0.87 × fy) / (4 × τbd,t) — Cl 26.2.1; τbd,t = 2.40 N/mm² for M25</td><td>—</td><td>—</td></tr>
 <tr><td>Available anchorage — inward / across</td>
-    <td>675 / 745</td><td>mm</td>
+    <td>475 / 1045</td><td>mm</td>
     <td>Cantilever − cover; bend and upturn credited (IS 456 Cl 26.2.2)</td>
     <td>≥ Ld</td><td><span class="ok">PASS</span></td></tr>
 </table>
 
-<h2>Strap / Grade Beam <span class='clause'>IS 456 Cl 22, 26.5; fieldReady methodology</span></h2><table><tr><th>Strap</th><th>Design</th></tr><tr><td>FG8 → FG6 (y)</td><td>M<sub>u</sub> 156 kN·m (e=372 mm, span 4.06 m) → 400×450 mm, 5–T20 top, 2–T20 bottom, T8 @ 275 c/c → <span class="ok">PASS</span></td></tr><tr><td>FG8 → FG9 (x)</td><td>M<sub>u</sub> 144 kN·m (e=337 mm, span 3.81 m) → 330×450 mm, 4–T20 top, 2–T20 bottom, T8 @ 275 c/c → <span class="ok">PASS</span></td></tr><tr><td class='note' colspan=2>Strap must NOT bear on soil — 100 mm void below the soffit (fieldReady). Reaction delivered to the target footing. Hogging moment → main steel at TOP (IS 456 Cl 26.5.1).</td></tr></table>
+<h2>Strap / Grade Beam <span class='clause'>IS 456 Cl 22, 26.5; fieldReady methodology</span></h2><table><tr><th>Strap</th><th>Design</th></tr><tr><td>FG8 → FG6 (y)</td><td>M<sub>u</sub> 217 kN·m (e=522 mm, span 4.06 m)  → 400×500 mm, 6–T20 top, 2–T20 bottom, T8 @ 300 c/c → <span class="ok">PASS</span></td></tr><tr><td>FG8 → FG9 (x)</td><td>M<sub>u</sub> 103 kN·m (e=238 mm, span 3.81 m)  → 330×450 mm, 3–T20 top, 2–T20 bottom, T8 @ 275 c/c → <span class="ok">PASS</span></td></tr><tr><td class='note' colspan=2>Strap must NOT bear on soil — 100 mm void below the soffit (fieldReady). Reaction delivered to the target footing. Hogging moment → main steel at TOP (IS 456 Cl 26.5.1).</td></tr></table>
 
 <div class="res">
 <h2 style="background:transparent;padding:0;margin:0">Summary — FG8</h2>
-<p><b>1075 × 1075 × 800 mm</b> |
-Bearing 260.1 / 263.5 kN/m² |
-T12 — 10 nos @ 108 mm c/c (inward) / T12 — 10 nos @ 108 mm c/c (across) |
+<p><b>875 × 1375 × 800 mm</b> |
+Bearing 268.8 / 282.4 kN/m² |
+T12 — 12 nos @ 116 mm c/c (inward) / T12 — 8 nos @ 111 mm c/c (across) |
 <span class="ok">ALL CHECKS PASS</span></p>
 <p class="note">Working loads from STRUDS schedule (RAJATFDR.html). Boundary projection = 50 mm (column face on property line). Self weight = RC pad + PCC blinding + backfill. Strap carries P·e + column base moment to the adjacent footing; strap must not bear on soil (100 mm void below).</p>
 <p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G; IS 1904:2021 Cl 15 and 18. Strap footing theory per standard Indian foundation texts (fieldReady methodology). NOT a construction document — qualified engineer sign-off required.</p>

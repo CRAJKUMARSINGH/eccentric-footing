@@ -1,0 +1,64 @@
+Best fit for your repo: Together AI (or close alternatives like PlanetScale / Retool / Linear).
+Your eccentric-footing repo is a technical civil/structural engineering tool focused on:
+	•	RCC eccentric footing design (IS 456)
+	•	STRUDS automation + pipeline
+	•	Calculation binders (PDF A/B), schedules, drawings, DXF
+	•	Web UI for uploading instruction files, running checks, generating binders
+	•	Dense tables, reports, precise numbers, and engineering deliverables
+It is not a consumer SaaS, marketing site, or playful product. The UI needs to feel precise, trustworthy, readable for dense technical content, and “engineering/manual-like.”
+Top recommendation: Together AI
+From the awesome-design-md collection (also on getdesign.md):
+Technical, blueprint-style design
+This matches your domain extremely well (structural drawings, footing plans, schedules, calculation sheets). It gives a clean technical aesthetic that AI agents can apply consistently to:
+	•	Landing / tool pages
+	•	Calculator UIs
+	•	Report previews
+	•	Documentation-style pages
+How to adopt it
+	1.	Go to getdesign.md/together.ai/design-md (or the corresponding file in the GitHub repo under design-md).
+	2.	Copy the full DESIGN.md into the root of your repo.
+	3.	Tell your coding agent (in AGENTS.md or the prompt): Always read DESIGN.md before any UI work. Match its tokens, typography, spacing, components, and overall technical/blueprint aesthetic. 
+Strong runner-ups (pick based on preference)
+Design	Why it fits	Best if you want…
+PlanetScale	Plain-text manual look, monospace, ASCII diagrams	Extremely technical / “engineering manual” feel
+Retool	Internal-tools aesthetic, hairline grids, structured layouts	Dashboard + tool UI feel
+Linear	Ultra-minimal + precise	Clean, modern engineering tool
+Vercel	Black/white precision, Geist	Developer-grade minimalism
+Mintlify or GitBook	Documentation-first, high readability	Heavy docs + report viewing
+HashiCorp	Enterprise-clean black & white	Serious infrastructure / enterprise tone
+Quick advice for your specific project
+	•	Prefer light/neutral backgrounds with strong hierarchy and good contrast for tables, schedules, and calculation sheets.
+	•	Avoid heavy gradients, playful illustrations, or neon accents — they clash with professional structural engineering deliverables.
+	•	Keep the design system simple so generated PDFs, HTML summaries, and the web UI stay consistent.
+Start with Together AI. Drop its DESIGN.md in the root, point your agents at it, and the UI you generate next (calculator pages, binder previews, landing page, etc.) will stay visually coherent and appropriately technical.
+If you want, I can help you adapt one of these DESIGN.md files more specifically to eccentric footing / structural calculation UIs.
+
+I’ll recommend PlanetScale as the strongest fit for your eccentric-footing repo (instead of the Together AI suggestion in the attached guide) and package a ready-to-drop patch.Recommendation: adopt PlanetScale (from VoltAgent/awesome-design-md)
+Why PlanetScale over the attached guide’s Together AI pick
+Your repo is a technical civil/structural engineering tool (IS 456 eccentric footing design, STRUDS automation, dense calculation tables, PDF binders A/B, schedules, DXF, instruction-file validators). It needs:
+	•	High readability for precise numbers and dense tables
+	•	A manual / calculation-sheet feel
+	•	Light neutral backgrounds that stay consistent when the same content becomes PDF or HTML report
+	•	Almost no marketing chrome
+Design	Fit for eccentric-footing
+PlanetScale (recommended)	Plain-text manual look, single 16 px monospace, 1 px boxes, dotted rules, ASCII diagrams. Best match for engineering calculation sheets and schedules.
+Together AI	Strong “blueprint / technical” aesthetic, but more marketing bands + gradient chrome. Still good, just less pure-manual.
+Linear	Ultra-precise, but near-black canvas → poorer for printable binders and long tables.
+Retool	Excellent internal-tool / dashboard grids, slightly more product-UI than pure engineering manual.
+PlanetScale’s design language is literally built around the same constraints you have: one monospace size, hairline rules, off-white paper, orange only for primary actions, blue for links.
+Complete patch (ready to drop in)
+I prepared a zip with everything you need:
+
+Contents:
+File	Purpose
+DESIGN.md	Full PlanetScale design system (tokens, components, do/don’t)
+AGENTS.md	Tailored instructions for coding agents that reference your domain (IS 456, binders, STRUDS, tables)
+README-DESIGN.md	Short install + rationale note
+How to apply (3 steps)
+	1.	Unzip and copy DESIGN.md + AGENTS.md into the root of https://github.com/CRAJKUMARSINGH/eccentric-footing
+	2.	Tell every agent (Cursor / Claude Code / Codex / etc.): Always read DESIGN.md before any UI work. Match its tokens, typography, spacing, components, and overall technical / plain-text-manual aesthetic. 
+	3.	(Optional) npx getdesign@latest add planetscale if you prefer the getdesign.md CLI.
+After that, any new calculator page, binder preview, landing page, or table UI the agents generate will stay visually coherent with an engineering-manual aesthetic.
+
+
+

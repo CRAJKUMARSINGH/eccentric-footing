@@ -1,0 +1,140 @@
+{
+  "source": "F:\\PADAMPRABHU JINALAY\\DESIGN REPORT 01.pdf",
+  "assessed": "2026-12-16T13:43:14",
+  "generated": "2026-12-17T07:17:33",
+  "status": "NOT OK",
+  "reason": "9 member(s) exceed the IS 456 interaction limit (IR > 1.0); the submitted sections are under-strength.",
+  "counts": {
+    "FAIL": 9,
+    "WARN": 284
+  },
+  "model": {
+    "members": 308,
+    "beams_designed": 218,
+    "columns_designed": 90
+  },
+  "blocking_members": [
+    38,
+    44,
+    53,
+    58,
+    59,
+    63,
+    65,
+    164,
+    165
+  ],
+  "warn_clusters": [
+    {
+      "kind": "beam",
+      "issue": "cover # mm below # mm moderate-exposure minimum",
+      "example": "cover 25 mm below 30 mm moderate-exposure minimum",
+      "count": 218
+    },
+    {
+      "kind": "column",
+      "issue": "steel #% below min #%",
+      "example": "steel 0.37% below min 0.8%",
+      "count": 66
+    }
+  ],
+  "corrections_applied": {
+    "jinly1_revision.json": {
+      "38": {
+        "was": [
+          0.45,
+          0.825
+        ],
+        "now": [
+          0.531,
+          0.974
+        ]
+      },
+      "44": {
+        "was": [
+          0.45,
+          0.825
+        ],
+        "now": [
+          0.522,
+          0.957
+        ]
+      },
+      "53": {
+        "was": [
+          0.35,
+          0.35
+        ],
+        "now": [
+          0.392,
+          0.392
+        ]
+      },
+      "58": {
+        "was": [
+          0.45,
+          0.825
+        ],
+        "now": [
+          0.513,
+          0.941
+        ]
+      },
+      "59": {
+        "was": [
+          0.45,
+          0.825
+        ],
+        "now": [
+          0.504,
+          0.924
+        ]
+      },
+      "63": {
+        "was": [
+          0.45,
+          0.825
+        ],
+        "now": [
+          0.504,
+          0.924
+        ]
+      },
+      "65": {
+        "was": [
+          0.45,
+          0.825
+        ],
+        "now": [
+          0.504,
+          0.924
+        ]
+      },
+      "164": {
+        "was": [
+          0.45,
+          0.45
+        ],
+        "now": [
+          0.522,
+          0.522
+        ]
+      },
+      "165": {
+        "was": [
+          0.45,
+          0.45
+        ],
+        "now": [
+          0.531,
+          0.531
+        ]
+      }
+    }
+  },
+  "required_actions": [
+    "Upsize the 9 FAIL column(s) (38, 44, 53, 58, 59, 63, 65, 164, 165) or raise the concrete grade / add compression steel.",
+    "Review 218x beam: cover 25 mm below 30 mm moderate-exposure minimum",
+    "Review 66x column: steel 0.37% below min 0.8%"
+  ]
+}

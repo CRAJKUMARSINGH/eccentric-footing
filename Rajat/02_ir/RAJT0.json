@@ -1,0 +1,831 @@
+{
+  "job": {
+    "name": "RAJAT VILLA",
+    "rev": 0,
+    "stem": "RAJT0",
+    "sources": {
+      "basis": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\project_basis.json",
+      "pads": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\edge_corner_summary.csv",
+      "straps": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\STRAP_BEAM_DESIGN.csv",
+      "schedule": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATFDR.html",
+      "report": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\DETAILED FOOTING DESIGN.html",
+      "std": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.std",
+      "bld": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.bld",
+      "fds": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATD.fds",
+      "cds": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATD.cds"
+    }
+  },
+  "codes": {
+    "design": "IS 456:2000",
+    "foundation": "IS 1904:2021",
+    "loads": "IS 875",
+    "materials": "M25/Fe415"
+  },
+  "basis": {
+    "net_sbc_kpa": 250,
+    "founding_depth_mm": 1800,
+    "plot_mm": [
+      7620,
+      15000
+    ],
+    "grid": {
+      "grid_mm": [
+        7620,
+        12180
+      ],
+      "spacing_x_mm": 3810,
+      "spacing_y_mm": 4060,
+      "source": "RAJAT_FIXED.std support grid verified by rajat_project.project_review()"
+    },
+    "grid_minus_plot_mm": [
+      0,
+      -2820
+    ],
+    "reference": {
+      "drawing": "RV-SD-01-R1",
+      "gross_sbc_kpa": 300,
+      "founding_depth_mm": 1800,
+      "pad_depths_mm": [
+        950,
+        1400,
+        950,
+        1175,
+        1175,
+        1150,
+        1150,
+        725,
+        1125,
+        725
+      ]
+    },
+    "confidence": 0.95
+  },
+  "geometry": {
+    "fg_nodes": [
+      {
+        "fg": "FG1",
+        "node": 1,
+        "column": "C1",
+        "x_mm": 0,
+        "from_front_mm": 0,
+        "role": "corner",
+        "boundaries": [
+          "left",
+          "front"
+        ]
+      },
+      {
+        "fg": "FG2",
+        "node": 2,
+        "column": "C2",
+        "x_mm": 3810,
+        "from_front_mm": 0,
+        "role": "interior",
+        "boundaries": [],
+        "note": "front grid line; concentric pad projects into the front plot set-back"
+      },
+      {
+        "fg": "FG3",
+        "node": 3,
+        "column": "C3",
+        "x_mm": 7620,
+        "from_front_mm": 0,
+        "role": "corner",
+        "boundaries": [
+          "right",
+          "front"
+        ]
+      },
+      {
+        "fg": "FG4",
+        "node": 4,
+        "column": "C4",
+        "x_mm": 0,
+        "from_front_mm": 4060,
+        "role": "edge_x",
+        "boundaries": [
+          "left"
+        ]
+      },
+      {
+        "fg": "FG5",
+        "node": 5,
+        "column": "C5",
+        "x_mm": 7620,
+        "from_front_mm": 4060,
+        "role": "edge_x",
+        "boundaries": [
+          "right"
+        ]
+      },
+      {
+        "fg": "FG6",
+        "node": 6,
+        "column": "C6",
+        "x_mm": 0,
+        "from_front_mm": 8120,
+        "role": "edge_x",
+        "boundaries": [
+          "left"
+        ]
+      },
+      {
+        "fg": "FG7",
+        "node": 7,
+        "column": "C7",
+        "x_mm": 7620,
+        "from_front_mm": 8120,
+        "role": "edge_x",
+        "boundaries": [
+          "right"
+        ]
+      },
+      {
+        "fg": "FG8",
+        "node": 8,
+        "column": "C8",
+        "x_mm": 0,
+        "from_front_mm": 12180,
+        "role": "corner",
+        "boundaries": [
+          "left",
+          "rear"
+        ]
+      },
+      {
+        "fg": "FG9",
+        "node": 9,
+        "column": "C9",
+        "x_mm": 3810,
+        "from_front_mm": 12180,
+        "role": "interior",
+        "boundaries": [],
+        "note": "rear grid line; concentric pad projects into the rear plot set-back"
+      },
+      {
+        "fg": "FG10",
+        "node": 10,
+        "column": "C10",
+        "x_mm": 7620,
+        "from_front_mm": 12180,
+        "role": "corner",
+        "boundaries": [
+          "right",
+          "rear"
+        ]
+      }
+    ],
+    "roles": {
+      "FG1": "corner",
+      "FG2": "interior",
+      "FG3": "corner",
+      "FG4": "edge_x",
+      "FG5": "edge_x",
+      "FG6": "edge_x",
+      "FG7": "edge_x",
+      "FG8": "corner",
+      "FG9": "interior",
+      "FG10": "corner"
+    },
+    "strap_map": {
+      "FG1": [
+        {
+          "target": "FG4",
+          "axis": "y"
+        }
+      ],
+      "FG3": [
+        {
+          "target": "FG5",
+          "axis": "y"
+        }
+      ],
+      "FG4": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG5": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG6": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG7": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG8": [
+        {
+          "target": "FG6",
+          "axis": "y"
+        },
+        {
+          "target": "FG9",
+          "axis": "x"
+        }
+      ],
+      "FG10": [
+        {
+          "target": "FG7",
+          "axis": "y"
+        },
+        {
+          "target": "FG9",
+          "axis": "x"
+        }
+      ]
+    },
+    "topology": [
+      {
+        "strap": "FG1->FG4",
+        "axis": "y",
+        "aligned": true,
+        "dx_mm": 0,
+        "dy_mm": 4060,
+        "dist_mm": 4060
+      },
+      {
+        "strap": "FG3->FG5",
+        "axis": "y",
+        "aligned": true,
+        "dx_mm": 0,
+        "dy_mm": 4060,
+        "dist_mm": 4060
+      },
+      {
+        "strap": "FG4->FG2",
+        "axis": "x",
+        "aligned": false,
+        "dx_mm": 3810,
+        "dy_mm": 4060,
+        "dist_mm": 5568
+      },
+      {
+        "strap": "FG5->FG2",
+        "axis": "x",
+        "aligned": false,
+        "dx_mm": 3810,
+        "dy_mm": 4060,
+        "dist_mm": 5568
+      },
+      {
+        "strap": "FG6->FG2",
+        "axis": "x",
+        "aligned": false,
+        "dx_mm": 3810,
+        "dy_mm": 8120,
+        "dist_mm": 8969
+      },
+      {
+        "strap": "FG7->FG2",
+        "axis": "x",
+        "aligned": false,
+        "dx_mm": 3810,
+        "dy_mm": 8120,
+        "dist_mm": 8969
+      },
+      {
+        "strap": "FG8->FG6",
+        "axis": "y",
+        "aligned": true,
+        "dx_mm": 0,
+        "dy_mm": 4060,
+        "dist_mm": 4060
+      },
+      {
+        "strap": "FG8->FG9",
+        "axis": "x",
+        "aligned": true,
+        "dx_mm": 3810,
+        "dy_mm": 0,
+        "dist_mm": 3810
+      },
+      {
+        "strap": "FG10->FG7",
+        "axis": "y",
+        "aligned": true,
+        "dx_mm": 0,
+        "dy_mm": 4060,
+        "dist_mm": 4060
+      },
+      {
+        "strap": "FG10->FG9",
+        "axis": "x",
+        "aligned": true,
+        "dx_mm": 3810,
+        "dy_mm": 0,
+        "dist_mm": 3810
+      }
+    ],
+    "boundary_count": 8,
+    "interior": [
+      "FG2",
+      "FG9"
+    ],
+    "confidence": 0.95
+  },
+  "loads": {
+    "source": "RAJATFDR.html / DETAILED FOOTING DESIGN.html (STRUDS schedule)",
+    "service_from_factored": "working = factored / 1.5 (verified on FG1)",
+    "lf": 1.5,
+    "confidence": 0.9
+  },
+  "pads": [
+    {
+      "Footing": "FG1",
+      "Position": "corner",
+      "Arrangement": "strap",
+      "LxBxD_mm": "1.225x1.600x1.025",
+      "q_service_kNm2": "279.3",
+      "ContactFrac": "1.00",
+      "Inward": "T12-18@88",
+      "Across": "T12-14@87",
+      "Strap_to": "FG4:y",
+      "Strap_D_mm": "650",
+      "Status": "OK",
+      "L_m": 1.225,
+      "B_m": 1.6,
+      "D_m": 1.025,
+      "q_kNm2": 279.3,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG3",
+      "Position": "corner",
+      "Arrangement": "strap",
+      "LxBxD_mm": "1.225x1.600x1.025",
+      "q_service_kNm2": "279.3",
+      "ContactFrac": "1.00",
+      "Inward": "T12-18@88",
+      "Across": "T12-14@87",
+      "Strap_to": "FG5:y",
+      "Strap_D_mm": "650",
+      "Status": "OK",
+      "L_m": 1.225,
+      "B_m": 1.6,
+      "D_m": 1.025,
+      "q_kNm2": 279.3,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG4",
+      "Position": "edge_x",
+      "Arrangement": "strap",
+      "LxBxD_mm": "1.650x2.125x0.950",
+      "q_service_kNm2": "280.1",
+      "ContactFrac": "1.00",
+      "Inward": "T12-22@96",
+      "Across": "T12-17@97",
+      "Strap_to": "FG2:x",
+      "Strap_D_mm": "750",
+      "Status": "OK",
+      "L_m": 1.65,
+      "B_m": 2.125,
+      "D_m": 0.95,
+      "q_kNm2": 280.1,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG5",
+      "Position": "edge_x",
+      "Arrangement": "strap",
+      "LxBxD_mm": "1.650x2.125x0.950",
+      "q_service_kNm2": "280.1",
+      "ContactFrac": "1.00",
+      "Inward": "T12-22@96",
+      "Across": "T12-17@97",
+      "Strap_to": "FG2:x",
+      "Strap_D_mm": "750",
+      "Status": "OK",
+      "L_m": 1.65,
+      "B_m": 2.125,
+      "D_m": 0.95,
+      "q_kNm2": 280.1,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG6",
+      "Position": "edge_x",
+      "Arrangement": "strap",
+      "LxBxD_mm": "1.550x2.325x0.950",
+      "q_service_kNm2": "279.8",
+      "ContactFrac": "1.00",
+      "Inward": "T12-24@97",
+      "Across": "T12-16@97",
+      "Strap_to": "FG2:x",
+      "Strap_D_mm": "750",
+      "Status": "OK",
+      "L_m": 1.55,
+      "B_m": 2.325,
+      "D_m": 0.95,
+      "q_kNm2": 279.8,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG7",
+      "Position": "edge_x",
+      "Arrangement": "strap",
+      "LxBxD_mm": "1.550x2.325x0.950",
+      "q_service_kNm2": "279.8",
+      "ContactFrac": "1.00",
+      "Inward": "T12-24@97",
+      "Across": "T12-16@97",
+      "Strap_to": "FG2:x",
+      "Strap_D_mm": "750",
+      "Status": "OK",
+      "L_m": 1.55,
+      "B_m": 2.325,
+      "D_m": 0.95,
+      "q_kNm2": 279.8,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG8",
+      "Position": "corner",
+      "Arrangement": "strap",
+      "LxBxD_mm": "0.875x1.375x0.800",
+      "q_service_kNm2": "268.8",
+      "ContactFrac": "1.00",
+      "Inward": "T12-12@116",
+      "Across": "T12-8@111",
+      "Strap_to": "FG6:y;FG9:x",
+      "Strap_D_mm": "500",
+      "Status": "OK",
+      "L_m": 0.875,
+      "B_m": 1.375,
+      "D_m": 0.8,
+      "q_kNm2": 268.8,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG9",
+      "Position": "center",
+      "Arrangement": "single",
+      "LxBxD_mm": "1.475x2.500x0.800",
+      "q_service_kNm2": "251.9",
+      "ContactFrac": "1.00",
+      "Inward": "T12-22@114",
+      "Across": "T12-13@115",
+      "Strap_to": "",
+      "Strap_D_mm": "0",
+      "Status": "OK",
+      "L_m": 1.475,
+      "B_m": 2.5,
+      "D_m": 0.8,
+      "q_kNm2": 251.9,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG10",
+      "Position": "corner",
+      "Arrangement": "strap",
+      "LxBxD_mm": "0.875x1.375x0.800",
+      "q_service_kNm2": "268.8",
+      "ContactFrac": "1.00",
+      "Inward": "T12-12@116",
+      "Across": "T12-8@111",
+      "Strap_to": "FG7:y;FG9:x",
+      "Strap_D_mm": "500",
+      "Status": "OK",
+      "L_m": 0.875,
+      "B_m": 1.375,
+      "D_m": 0.8,
+      "q_kNm2": 268.8,
+      "contact_fraction": 1.0
+    },
+    {
+      "Footing": "FG2",
+      "Position": "center",
+      "Arrangement": "single",
+      "LxBxD_mm": "1.600x2.900x0.850",
+      "q_service_kNm2": "280.5",
+      "ContactFrac": "1.00",
+      "Inward": "T12-27@108",
+      "Across": "T12-17@94",
+      "Strap_to": "",
+      "Strap_D_mm": "0",
+      "Status": "OK",
+      "L_m": 1.6,
+      "B_m": 2.9,
+      "D_m": 0.85,
+      "q_kNm2": 280.5,
+      "contact_fraction": 1.0
+    }
+  ],
+  "straps": [
+    {
+      "name": "FG1 \u2192 FG4",
+      "axis": "y",
+      "e_mm": "635",
+      "Mu": "448.165",
+      "Vu": "157.565",
+      "b_mm": "400",
+      "D_mm": "650",
+      "d_mm": "582",
+      "Ast_req": "2529.8",
+      "Ast_prov": "2827.4",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "6.980",
+      "ld_perm": "32.600",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG3 \u2192 FG5",
+      "axis": "y",
+      "e_mm": "635",
+      "Mu": "448.165",
+      "Vu": "157.565",
+      "b_mm": "400",
+      "D_mm": "650",
+      "d_mm": "582",
+      "Ast_req": "2529.8",
+      "Ast_prov": "2827.4",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "6.980",
+      "ld_perm": "32.600",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG4 \u2192 FG2",
+      "axis": "x",
+      "e_mm": "550",
+      "Mu": "723.314",
+      "Vu": "271.209",
+      "b_mm": "480",
+      "D_mm": "750",
+      "d_mm": "682",
+      "Ast_req": "3468.1",
+      "Ast_prov": "3769.9",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "5.590",
+      "ld_perm": "33.300",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG5 \u2192 FG2",
+      "axis": "x",
+      "e_mm": "550",
+      "Mu": "723.314",
+      "Vu": "271.209",
+      "b_mm": "480",
+      "D_mm": "750",
+      "d_mm": "682",
+      "Ast_req": "3468.1",
+      "Ast_prov": "3769.9",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "5.590",
+      "ld_perm": "33.300",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG6 \u2192 FG2",
+      "axis": "x",
+      "e_mm": "500",
+      "Mu": "678.475",
+      "Vu": "254.396",
+      "b_mm": "480",
+      "D_mm": "750",
+      "d_mm": "682",
+      "Ast_req": "3210.0",
+      "Ast_prov": "3455.8",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "5.590",
+      "ld_perm": "34.380",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG7 \u2192 FG2",
+      "axis": "x",
+      "e_mm": "462",
+      "Mu": "630.329",
+      "Vu": "236.344",
+      "b_mm": "405",
+      "D_mm": "750",
+      "d_mm": "682",
+      "Ast_req": "3044.5",
+      "Ast_prov": "3141.6",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "5.590",
+      "ld_perm": "33.460",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG8 \u2192 FG6",
+      "axis": "y",
+      "e_mm": "522",
+      "Mu": "217.367",
+      "Vu": "76.422",
+      "b_mm": "400",
+      "D_mm": "500",
+      "d_mm": "432",
+      "Ast_req": "1610.3",
+      "Ast_prov": "1885.0",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "9.410",
+      "ld_perm": "33.980",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG8 \u2192 FG9",
+      "axis": "x",
+      "e_mm": "238",
+      "Mu": "102.734",
+      "Vu": "38.520",
+      "b_mm": "330",
+      "D_mm": "450",
+      "d_mm": "382",
+      "Ast_req": "822.3",
+      "Ast_prov": "942.5",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "286.5",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "9.970",
+      "ld_perm": "38.020",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG10 \u2192 FG7",
+      "axis": "y",
+      "e_mm": "522",
+      "Mu": "217.367",
+      "Vu": "76.422",
+      "b_mm": "400",
+      "D_mm": "500",
+      "d_mm": "432",
+      "Ast_req": "1610.3",
+      "Ast_prov": "1885.0",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "300.0",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "9.410",
+      "ld_perm": "33.980",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    },
+    {
+      "name": "FG10 \u2192 FG9",
+      "axis": "x",
+      "e_mm": "238",
+      "Mu": "102.734",
+      "Vu": "38.520",
+      "b_mm": "330",
+      "D_mm": "450",
+      "d_mm": "382",
+      "Ast_req": "822.3",
+      "Ast_prov": "942.5",
+      "flex_ok": "True",
+      "shear_ok": "True",
+      "sv_max_mm": "286.5",
+      "Ld_mm": "1080.7",
+      "anch_near_ok": "True",
+      "anch_far_ok": "True",
+      "ld_ratio": "9.970",
+      "ld_perm": "38.020",
+      "sd_ok": "True",
+      "torsion_review": "False",
+      "void_warning": "True",
+      "ok_all": "True"
+    }
+  ],
+  "strap_flags": {
+    "ok_all_false": [],
+    "torsion_review": [],
+    "void_warning": [
+      "FG1 \u2192 FG4",
+      "FG3 \u2192 FG5",
+      "FG4 \u2192 FG2",
+      "FG5 \u2192 FG2",
+      "FG6 \u2192 FG2",
+      "FG7 \u2192 FG2",
+      "FG8 \u2192 FG6",
+      "FG8 \u2192 FG9",
+      "FG10 \u2192 FG7",
+      "FG10 \u2192 FG9"
+    ],
+    "anch_fail": []
+  },
+  "interior_projections": {
+    "FG2": {
+      "node": 2,
+      "pad_mm": [
+        1600,
+        2900
+      ],
+      "projection_x_mm": 575.0,
+      "projection_past_grid_mm": 1260.0,
+      "available_plot_margin_mm": 2820
+    },
+    "FG9": {
+      "node": 9,
+      "pad_mm": [
+        1475,
+        2500
+      ],
+      "projection_x_mm": 512.5,
+      "projection_past_grid_mm": 1135.0,
+      "available_plot_margin_mm": 2820
+    }
+  },
+  "binary_sources": {
+    "bld": {
+      "exists": true,
+      "bytes": 65399
+    },
+    "fds": {
+      "exists": true,
+      "bytes": 26364
+    },
+    "cds": {
+      "exists": true,
+      "bytes": 85504
+    }
+  },
+  "provenance": {
+    "reader": "rjly.io.reader",
+    "parsed_vendor_binary_fields": 0,
+    "unbound_fields": [
+      "fds/cds design cache",
+      "front/rear set-back split",
+      "controlling load combinations",
+      "biaxial column check",
+      "strap void confirmation"
+    ]
+  }
+}

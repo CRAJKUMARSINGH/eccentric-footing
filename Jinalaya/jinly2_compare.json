@@ -1,0 +1,96 @@
+{
+  "baseline": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly0.std",
+  "deck": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2.std",
+  "version": 2,
+  "generated": "2026-12-17T10:18:46",
+  "counts": {
+    "submitted_members": 308,
+    "deck_members": 308,
+    "changed": 9
+  },
+  "changed": [
+    {
+      "member": 38,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.825,
+      "revised_y_m": 0.55,
+      "revised_z_m": 0.975,
+      "delta_y_mm": 100.0,
+      "delta_z_mm": 150.0
+    },
+    {
+      "member": 44,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.825,
+      "revised_y_m": 0.525,
+      "revised_z_m": 0.975,
+      "delta_y_mm": 75.0,
+      "delta_z_mm": 150.0
+    },
+    {
+      "member": 53,
+      "submitted_y_m": 0.35,
+      "submitted_z_m": 0.35,
+      "revised_y_m": 0.4,
+      "revised_z_m": 0.4,
+      "delta_y_mm": 50.0,
+      "delta_z_mm": 50.0
+    },
+    {
+      "member": 58,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.825,
+      "revised_y_m": 0.525,
+      "revised_z_m": 0.95,
+      "delta_y_mm": 75.0,
+      "delta_z_mm": 125.0
+    },
+    {
+      "member": 59,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.825,
+      "revised_y_m": 0.525,
+      "revised_z_m": 0.925,
+      "delta_y_mm": 75.0,
+      "delta_z_mm": 100.0
+    },
+    {
+      "member": 63,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.825,
+      "revised_y_m": 0.525,
+      "revised_z_m": 0.925,
+      "delta_y_mm": 75.0,
+      "delta_z_mm": 100.0
+    },
+    {
+      "member": 65,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.825,
+      "revised_y_m": 0.525,
+      "revised_z_m": 0.925,
+      "delta_y_mm": 75.0,
+      "delta_z_mm": 100.0
+    },
+    {
+      "member": 164,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.45,
+      "revised_y_m": 0.525,
+      "revised_z_m": 0.525,
+      "delta_y_mm": 75.0,
+      "delta_z_mm": 75.0
+    },
+    {
+      "member": 165,
+      "submitted_y_m": 0.45,
+      "submitted_z_m": 0.45,
+      "revised_y_m": 0.55,
+      "revised_z_m": 0.55,
+      "delta_y_mm": 100.0,
+      "delta_z_mm": 100.0
+    }
+  ],
+  "only_in_submitted": [],
+  "only_in_deck": []
+}
