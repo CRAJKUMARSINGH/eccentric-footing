@@ -1,7 +1,7 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-17 — PlanetScale design-system rollout completed across all served UIs (Flask pages, React `/app/`, `site/` Netlify, STRUDS console :8000, lift sketch generator).
+**Last updated:** 2026-12-17 23:35 — RAJATD.fds/.cds decoded (STRUDWIN TLV, gravity-only confirmed); IS 1893 seismic screen completed (EQ governs by ~15× for Zone III–V); RAJT0 verdict updated (R-SRC-002 downgraded to MINOR, R-LOD-001 elevated); RAJT1 correction brief refreshed.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
