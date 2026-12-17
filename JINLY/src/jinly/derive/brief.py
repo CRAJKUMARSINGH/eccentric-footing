@@ -18,7 +18,7 @@ class BriefError(ValueError):
 
 
 def load_brief(path) -> dict:
-    """Load a JINLY*.BLD yaml basis file and validate required fields."""
+    """Load a JINLY*.BASIS.yaml basis file (.BLD reserved for Strudwin binaries) and validate required fields."""
     path = pathlib.Path(path)
     if yaml is not None:
         b = yaml.safe_load(path.read_text(encoding="utf-8"))

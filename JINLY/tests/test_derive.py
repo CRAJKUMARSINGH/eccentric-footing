@@ -6,7 +6,7 @@ from src.jinly.derive.loadgen import generate_loads
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def test_brief_loads():
-    b = load_brief(ROOT / "05_design/JINLY1.BLD")
+    b = load_brief(ROOT / "05_design/JINLY1.BASIS.yaml")
     assert b["seismic"]["z"] == 0.16 and b["seismic"]["i"] == 1.5
     assert b["materials"]["fck"] == 30
 
@@ -21,7 +21,7 @@ def test_brief_refuses_missing(tmp_path):
 
 def test_loadgen_structure():
     ir = json.loads((ROOT / "02_ir/JINLY1F.IR.json").read_text())
-    b = load_brief(ROOT / "05_design/JINLY1.BLD")
+    b = load_brief(ROOT / "05_design/JINLY1.BASIS.yaml")
     out = generate_loads(b, ir)
     titles = [c["title"] for c in out["cases"]]
     assert "EQ X" in titles and "EQ Z" in titles and "WL X" in titles
