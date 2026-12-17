@@ -1,8 +1,25 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-17 — Jinalaya: read the PDF drawings (vector-only, 0 text layer) and correlated them with `jinly0.std`; produced `DRAWING_vs_STD_correlation.md` / `.json`.
+**Last updated:** 2026-12-17 — CODE-JUNCTION sweep: PlanetScale `DESIGN.md` applied to repo root + `AGENTS.md` design-system section; `creat.md`/`readme.md` mirrors re-synced.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
+
+---
+
+## Latest session (2026-12-17) — CODE-JUNCTION enhancements applied
+
+### Action taken
+- Swept `CODE-JUNCTION/` for unapplied enhancements. Status of each item:
+  - `ENHANCE PROMPT .txt` + `VEN.txt` (JINALAYA review/revise/derive) — already implemented under `Jinalaya/` (`src/jinly` spine, verdicts, jinly0–2 decks, `.bld` imports in progress by co-agents).
+  - `rajat_review.txt` (RAJAT review/derive port) — already implemented under `Rajat/` (`rjly_cli.py`; `RAJT0` verdict **REJECT** — 4× R-GEO-002 strap-axis criticals, biaxial column + combination register majors).
+  - `eccentric-footing-design-patch/` (PlanetScale design system) — **was unapplied; now applied**.
+- Copied `CODE-JUNCTION/eccentric-footing-design-patch/DESIGN.md` → repo-root `DESIGN.md` (per patch README step 1).
+- Merged the patch `AGENTS.md` design rules into root `AGENTS.md` as a new "Design system (mandatory for all UI work)" section — root `AGENTS.md` kept (it is the footing-workflow doc; patch file was merged, not overwritten, per README "copy (or merge)").
+- Re-synced `creat.md`/`readme.md` — they had drifted (condensed vs detailed tail entries); `creat.md`'s fuller version is now canonical in both.
+
+### Notes
+- `Jinalaya/jinly0.bak` (86 865 B, STRUDWIN magic) is a co-agent's `.bld` backup — left untouched.
+- jinly2 `.bld` import still queued on a free STRUDS session (see `Jinalaya/IMPORT_RUNBOOK.md`); RAJT WS-2 derivation continues under `Rajat/`.
 
 ---
 
@@ -1339,13 +1356,16 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 - Caveat: proven importable artifact is still the converted STRUDS-dialect jinlyNs.std (jinly0s.bld exists). Fresh GUI import not run — 3 strudwin.exe already active (other agents). Remaining lint gaps: DESIGN BEAM 333–335 not in FC/FYMAIN; no LOAD LIST 1 2 reaction print.
 
 ## Jinalaya session (2026-12-17 ~10:2x) — review closure + jinly2 practical revision
-- Enriched verdict (`Jinalaya/jinly_verdict_enriched.md`): submitted design **NOT OK** — 9 FAIL columns (38, 44, 53, 58, 59, 63, 65, 164, 165); added quantified corrections: 60 columns below 0.8 % steel (deficit bar counts), 218 beams cover 25→30 mm; footing screen of drawing F1–F8 schedule under the worst service reaction (min required net SBC ≈ 174 kPa, lower bound); drawing-vs-deck grid drift flagged (deck ~0.84 m short, 3 bays).
-- **jinly2.std** written (workstream 2): FAIL-column sizes rounded to 25 mm practical dimensions + FC/FYMAIN coverage extended to members 333–335 + unfactored service-reaction print + STRUDS-canonical keywords (`MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`), complementing the co-agent's `STAAD SPACE` header repair.
-- Import-loss analysis: `jinly0.err` ignores the `MEMBER INCIDENCES` header (line 53) → zero members → every group/PRIS statement unresolved (59 beam ids, .cod codes used = 0); re-import through jinly2. Deck lint flags absent seismic/wind cases — IS 1893 applicability open. Tests: `tests/test_jinalaya_review.py`.
+- Workstream 1 closed further: new `Jinalaya/review_enrich.py` folds every artefact into `jinly_verdict_enriched.{json,md}` — verdict stays **NOT OK** (9 FAIL columns), plus: 60 columns quantified below 0.8 % steel with exact deficit bar counts (218 beams cover 25→30 mm cluster quantified), footing screen of the drawing's F1–F8 schedule under the worst service reaction (min required net SBC ≈ 174 kPa, lower bound, mapping + geotech report still open), drawing-vs-deck grid drift (3 bays, deck ~0.84 m short) and the STRUDS import-loss status as required actions.
+- Workstream 2: `Jinalaya/revise2.py` writes **jinly2.std** from jinly1 — the 9 FAIL-column upsize rounded to practical 25 mm sizes (0.55×0.975, 0.525×0.975, 0.4×0.4, 0.525×0.95/0.925, 0.525×0.525, 0.55×0.55) + deck hardening: FC/FYMAIN lists extended `245 TO 332 → 245 TO 335` (members 333–335 previously went to DESIGN BEAM with no concrete parameters — lint ERROR on jinly0, PASS on jinly2), unfactored `LOAD LIST 1 2` service reaction print added, deck canonicalized for the STRUDS translator (`MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`).
+- Import root cause (shared with the import agent): `jinly0.err` ignores the `MEMBER INCIDENCES` header statement itself (input line 53) → zero members → all six floor-group definitions and every PRIS statement collapse to "Beam # … not found" and are IGNORED; `.cod` shows codes/analysis used = 0. STAAD-side parse is clean (App.log reaches 'End loading STAAD model'). jinly0 lint also flags no lateral load case (DL/LL only) — IS 1893 applicability is an open input.
+- `jinly2_compare`, `jinly2.bld.build.*` regenerated via design_review compare/stage; `Jinalaya/jinly_lint.py` now lints decks (section/support/group/FC coverage, service reactions, width, pin-pin releases) and analyses `jinlyN.err` (19 unique ignored statements, 59 unresolved beam ids, root cause recorded). Tests: `tests/test_jinalaya_review.py`.
+- Coordination: left `run_struds_pipeline.py`, `import_jinly.py`, `design_review.py` and the live `.err` probes to the import/pipeline agents; my layer only adds new modules/artifacts plus the shared jinly2 deck.
 
 ## Jinalaya continuation (2026-12-17 ~12:4x)
-- Version-2 deck pair complete: `jinly2.std` (canonical + practical revision) and `jinly2s.std` (STRUDS dialect via `jinalaya_struds.py`); `.bld` verified present for versions 0/1 (STRUDWIN magic, 86 865 / 87 320 bytes), version-2 import queued in `IMPORT_RUNBOOK.md`.
-- Corrections schedule now matches the verdict count: 66 columns below 0.8 % steel — 60 quantified (deficit mm² with 12/16/20/25ø escalation options), 6 flagged for drawing re-check; enriched verdict regenerated; `tests/test_jinalaya_review.py` extended accordingly.
+- `jinly2s.std` emitted via `jinalaya_struds.py` from jinly2 — version-2 twin of the jinly0s/jinly1s STRUDS-dialect decks that already imported to `.bld`; version-2 import queue appended to `IMPORT_RUNBOOK.md` (GUI left to the import agents; three strudwin instances were live).
+- Steel-correction schedule reconciled with the screening verdict: all 66 columns below 0.8 % now appear (60 quantified with deficit mm² + bar-diameter escalation options 12/16/20/25ø; 6 flagged `section not parsed — re-check against the drawing schedule`). Enriched verdict regenerated.
+- `.bld` status verified: jinly0.bld 86 865 / jinly1.bld 87 320 bytes with STRUDWIN magic `85 EB D1 3F`; jinly2.bld staged (`jinly2.bld.build.md`) pending the next free STRUDS session.
 
 ## Rajat footing review system (2026-12-17 — ven.txt imitation applied)
 - FG→STAAD-node / plan / boundary-side map frozen into `RAJAT VILLA/project_basis.json`

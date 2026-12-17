@@ -105,3 +105,17 @@ Not yet applied (later weeks): scipy MILP optimiser, ezdxf drafting, PDF/A-2b bi
 Interactive UI decision: the app stays **Flask + plain HTML/CSS/JS** (no React/Astro build step). The Astro + Tailwind landing scaffold from 1.txt was built then archived to `struds-design-automation/_archive/web/` — see `_archive/README.md`. Do not revive it.
 
 The struds console (FastAPI, port 8000) has its own static `index.html`. The StructCalc landing page (Flask, port 5000) is plain HTML — intentional for offline single-command start. React 19.1 + Vite 8 runs the footing pressure calculator at `/app/` (built into `dist/`, served by Flask). Three layers, three ports, no cross-dependency.
+
+## Design system (mandatory for all UI work — applied 2026-12-17)
+
+**Always read `DESIGN.md` (repo root) before any UI, HTML, CSS, report-preview, calculator page, binder viewer, or landing-page work.** It is the PlanetScale design system adopted from `CODE-JUNCTION/eccentric-footing-design-patch/` (source: VoltAgent/awesome-design-md).
+
+Domain rules for this repo (technical civil/structural tool — IS 456 footing design, STRUDS pipeline, dense calculation tables, PDF binders):
+
+1. Light neutral canvas `#fafafa`, strong hierarchy, high contrast for tables/schedules/calculation sheets.
+2. Single 16 px monospace voice for body, labels, numbers, table cells — intentional engineering-manual feel.
+3. Hairline 1 px borders, square corners, dotted rules, ASCII-style diagrams where useful.
+4. Orange `#f35815` reserved for primary actions only ("Generate binder", "Run check", "Submit").
+5. Blue `#0b6ec5` for navigational/secondary links and selected states; yellow `#fbca00` for announcements.
+6. No gradients, playful illustrations, neon accents, or marketing-style hero imagery.
+7. Keep it simple so generated PDFs, HTML summaries, and web UI stay visually consistent; compose new components only from existing DESIGN.md tokens.

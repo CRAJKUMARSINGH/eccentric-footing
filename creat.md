@@ -1,8 +1,25 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-17 — Jinalaya: read the PDF drawings (vector-only, 0 text layer) and correlated them with `jinly0.std`; produced `DRAWING_vs_STD_correlation.md` / `.json`.
+**Last updated:** 2026-12-17 — CODE-JUNCTION sweep: PlanetScale `DESIGN.md` applied to repo root + `AGENTS.md` design-system section; `creat.md`/`readme.md` mirrors re-synced.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
+
+---
+
+## Latest session (2026-12-17) — CODE-JUNCTION enhancements applied
+
+### Action taken
+- Swept `CODE-JUNCTION/` for unapplied enhancements. Status of each item:
+  - `ENHANCE PROMPT .txt` + `VEN.txt` (JINALAYA review/revise/derive) — already implemented under `Jinalaya/` (`src/jinly` spine, verdicts, jinly0–2 decks, `.bld` imports in progress by co-agents).
+  - `rajat_review.txt` (RAJAT review/derive port) — already implemented under `Rajat/` (`rjly_cli.py`; `RAJT0` verdict **REJECT** — 4× R-GEO-002 strap-axis criticals, biaxial column + combination register majors).
+  - `eccentric-footing-design-patch/` (PlanetScale design system) — **was unapplied; now applied**.
+- Copied `CODE-JUNCTION/eccentric-footing-design-patch/DESIGN.md` → repo-root `DESIGN.md` (per patch README step 1).
+- Merged the patch `AGENTS.md` design rules into root `AGENTS.md` as a new "Design system (mandatory for all UI work)" section — root `AGENTS.md` kept (it is the footing-workflow doc; patch file was merged, not overwritten, per README "copy (or merge)").
+- Re-synced `creat.md`/`readme.md` — they had drifted (condensed vs detailed tail entries); `creat.md`'s fuller version is now canonical in both.
+
+### Notes
+- `Jinalaya/jinly0.bak` (86 865 B, STRUDWIN magic) is a co-agent's `.bld` backup — left untouched.
+- jinly2 `.bld` import still queued on a free STRUDS session (see `Jinalaya/IMPORT_RUNBOOK.md`); RAJT WS-2 derivation continues under `Rajat/`.
 
 ---
 
