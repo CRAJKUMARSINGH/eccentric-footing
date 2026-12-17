@@ -1,0 +1,315 @@
+{
+  "verdict": "REJECT",
+  "score": 0,
+  "gates_tripped": [
+    "R-COL-001",
+    "R-LOD-001",
+    "R-LOD-001",
+    "R-EQ-008",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001",
+    "R-RCC-001"
+  ],
+  "blocking_rules": [
+    "R-COL-001",
+    "R-EQ-001",
+    "R-EQ-002",
+    "R-EQ-003",
+    "R-EQ-008",
+    "R-FND-001",
+    "R-LOD-001",
+    "R-LOD-002",
+    "R-LOD-004",
+    "R-RCC-001"
+  ],
+  "confidence_floor": 1.0,
+  "findings": [
+    {
+      "rule_id": "R-EQ-001",
+      "severity": "MAJOR",
+      "clause": "IS 1893:2016 cl.6.2",
+      "location": "codes.seismic.z",
+      "observed": "absent",
+      "required": "Z=0.16",
+      "remedy": "state the zone and set Z",
+      "confidence": 0.6
+    },
+    {
+      "rule_id": "R-COL-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "design.columns",
+      "observed": "no DESIGN COLUMN command",
+      "required": "all vertical members",
+      "remedy": "add DESIGN COLUMN for the full vertical set",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-LOD-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1893 cl.6.3",
+      "location": "loads.cases",
+      "observed": "no seismic load case",
+      "required": "EQ case per IS 1893",
+      "remedy": "add DEFINE 1893 load",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-LOD-001",
+      "severity": "CRITICAL",
+      "clause": "IS 875 Pt.3",
+      "location": "loads.cases",
+      "observed": "no wind load case",
+      "required": "WL case per IS 875-3",
+      "remedy": "add wind load case",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-LOD-002",
+      "severity": "MAJOR",
+      "clause": "IS 875 Pt.2 Table 1",
+      "location": "group _1ST-FLOOR",
+      "observed": "LL 4.0 kN/m2",
+      "required": ">= 5.0 congregation",
+      "remedy": "raise LL or justify",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-EQ-008",
+      "severity": "CRITICAL",
+      "clause": "IS 1893 cl.7.1",
+      "location": "shikhar",
+      "observed": "area load only",
+      "required": "geometry with mass and stiffness",
+      "remedy": "model the drum",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-GEO-003",
+      "severity": "MINOR",
+      "clause": "IS 456 cl.23",
+      "location": "members [145, 147, 149, 151]",
+      "observed": "4 members L/d>12",
+      "required": "<= 12",
+      "remedy": "deepen or verify deflection",
+      "confidence": 0.85
+    },
+    {
+      "rule_id": "R-LOD-004",
+      "severity": "MAJOR",
+      "clause": "IS 1893 Table 8",
+      "location": "codes.seismic.i",
+      "observed": "absent",
+      "required": "I=1.5 assembly",
+      "remedy": "set importance factor or justify",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-EQ-002",
+      "severity": "MAJOR",
+      "clause": "IS 1893 Table 3.1",
+      "location": "codes.seismic.r",
+      "observed": "absent",
+      "required": "R=5.0 SMRF",
+      "remedy": "state R and detailing class",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-EQ-003",
+      "severity": "MAJOR",
+      "clause": "IS 1893 Table 5",
+      "location": "geometry.plan",
+      "observed": "re-entrant/irregular plan",
+      "required": "torsional analysis or 5% eccentricity",
+      "remedy": "run 3D torsion or apply accidental eccentricity",
+      "confidence": 0.7
+    },
+    {
+      "rule_id": "R-DTL-001",
+      "severity": "MINOR",
+      "clause": "IS 13920 cl.6.1",
+      "location": "members [73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88]",
+      "observed": "173 beams d<span/4",
+      "required": "d >= span/4",
+      "remedy": "deepen or verify",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.34",
+      "location": "codes.foundation.sbc",
+      "observed": "absent",
+      "required": "safe bearing capacity",
+      "remedy": "supply geotech/SBC",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 38",
+      "observed": "IR=1.040",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 44",
+      "observed": "IR=1.030",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 53",
+      "observed": "IR=1.010",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.39",
+      "location": "member 56",
+      "observed": "IR=0.980",
+      "required": "< 0.95 preferred",
+      "remedy": "review section",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.39",
+      "location": "member 57",
+      "observed": "IR=0.980",
+      "required": "< 0.95 preferred",
+      "remedy": "review section",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 58",
+      "observed": "IR=1.020",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 59",
+      "observed": "IR=1.010",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 62",
+      "observed": "IR=1.000",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 63",
+      "observed": "IR=1.010",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 65",
+      "observed": "IR=1.010",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.39",
+      "location": "member 67",
+      "observed": "IR=0.960",
+      "required": "< 0.95 preferred",
+      "remedy": "review section",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.39",
+      "location": "member 69",
+      "observed": "IR=0.990",
+      "required": "< 0.95 preferred",
+      "remedy": "review section",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 164",
+      "observed": "IR=1.030",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "CRITICAL",
+      "clause": "IS 456 cl.39",
+      "location": "member 165",
+      "observed": "IR=1.040",
+      "required": "< 1.0",
+      "remedy": "upsizing section/grade/rebar",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.39",
+      "location": "member 168",
+      "observed": "IR=0.970",
+      "required": "< 0.95 preferred",
+      "remedy": "review section",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-RCC-004",
+      "severity": "MINOR",
+      "clause": "IS 456 cl.26",
+      "location": "beams [73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87]",
+      "observed": "218 cover<30mm",
+      "required": ">= 30mm",
+      "remedy": "verify exposure class",
+      "confidence": 0.7
+    }
+  ]
+}

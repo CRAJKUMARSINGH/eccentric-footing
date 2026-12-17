@@ -1,0 +1,52 @@
+{
+  "verdict": "REVISE",
+  "score": 84,
+  "gates_tripped": [],
+  "blocking_rules": [
+    "R-EQ-003",
+    "R-FND-001"
+  ],
+  "confidence_floor": 1.0,
+  "findings": [
+    {
+      "rule_id": "R-GEO-003",
+      "severity": "MINOR",
+      "clause": "IS 456 cl.23",
+      "location": "members [145, 147, 149, 151]",
+      "observed": "4 members L/d>12",
+      "required": "<= 12",
+      "remedy": "deepen or verify deflection",
+      "confidence": 0.85
+    },
+    {
+      "rule_id": "R-EQ-003",
+      "severity": "MAJOR",
+      "clause": "IS 1893 Table 5",
+      "location": "geometry.plan",
+      "observed": "re-entrant/irregular plan",
+      "required": "torsional analysis or 5% eccentricity",
+      "remedy": "run 3D torsion or apply accidental eccentricity",
+      "confidence": 0.7
+    },
+    {
+      "rule_id": "R-DTL-001",
+      "severity": "MINOR",
+      "clause": "IS 13920 cl.6.1",
+      "location": "members [73, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 85, 86, 87, 88]",
+      "observed": "189 beams d<span/4",
+      "required": "d >= span/4",
+      "remedy": "deepen or verify",
+      "confidence": 0.8
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.34",
+      "location": "codes.foundation.sbc",
+      "observed": "absent",
+      "required": "safe bearing capacity",
+      "remedy": "supply geotech/SBC",
+      "confidence": 0.9
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JINLY IR",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job",
+    "codes",
+    "geometry",
+    "loads",
+    "provenance"
+  ],
+  "properties": {
+    "job": {
+      "type": "object",
+      "required": [
+        "id",
+        "rev",
+        "temple",
+        "jurisdiction"
+      ]
+    },
+    "codes": {
+      "type": "object",
+      "required": [
+        "concrete",
+        "steel",
+        "design_code",
+        "seismic_code",
+        "detailing_code"
+      ]
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "units",
+        "nodes",
+        "members",
+        "supports"
+      ],
+      "properties": {
+        "units": {},
+        "nodes": {
+          "type": "array"
+        },
+        "members": {
+          "type": "array"
+        },
+        "supports": {
+          "type": "array"
+        },
+        "slabs": {
+          "type": "array"
+        },
+        "openings": {
+          "type": "array"
+        },
+        "walls": {
+          "type": "array"
+        },
+        "groups": {
+          "type": "array"
+        },
+        "roof_rl": {
+          "type": "number"
+        }
+      }
+    },
+    "loads": {
+      "type": "object",
+      "required": [
+        "cases",
+        "combinations"
+      ],
+      "properties": {
+        "cases": {
+          "type": "array"
+        },
+        "combinations": {
+          "type": "array"
+        },
+        "assignments": {
+          "type": "array"
+        }
+      }
+    },
+    "sections": {
+      "type": "object"
+    },
+    "checks": {
+      "type": "object"
+    },
+    "design": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array"
+        },
+        "beams": {
+          "type": "array"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_file",
+        "source_hash",
+        "parser_version"
+      ],
+      "properties": {
+        "confidence": {
+          "type": "object"
+        },
+        "unbound_fields": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

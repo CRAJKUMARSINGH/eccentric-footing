@@ -1,0 +1,17 @@
+# rev 1 — generated against review JINLY0.REV.json
+F-01 +DEFINE 1893 ZONE 0.16 RF 5.0 I 1.5 SS 1.0 ST 1.0 DM 0.05 — cases 3,4
+F-02 +combos 8..34 ; 1.1 factor replaced by 1.2
+F-03 m232 225x400 -> 300x500 ; m79,m128 same ; m220-224,228,233 -> 250x450
+F-04 +DEFINE WIND 39m/s terrain2 ; cases 5,6
+F-05 +DESIGN COLUMN 1 TO 72 336 TO 343
+F-06 +DESIGN BEAM 73 TO 335 ; 18 members now covered
+F-07 LL 4.0 -> 5.0 mandeer/garbhgrah/vedee ; roof 1.5 ; REDUCIBLE removed
+F-08 shikhar -90kPa -> drum joints 183-187 + 336-343 ; mass 1350 kN ; wind-exposed
+F-09 cols 450x825->600x900 ; 600x600->750x750 ; 225x450->350x600 ; 350x350->450x450 ; M25->M30
+F-11 FC/FYMAIN/ENSH -> ALL (163,166,167,170,333-335 included)
+F-15 +PDELTA 10 ; +PRINT MAXFORCE ENVELOPE ; +PRINT JOINT DISPLACEMENT
+F-25 hoop spacing 135 -> 90 in 2d of every face
+OPEN F-10 no plates — slab design by separate package, diaphragm tie by detail
+OPEN F-13/F-14 torsion and vertical irregularity — manual, see review
+OPEN F-17 SIGMA-Mc >= 1.4 SIGMA-Mb at every joint — manual
+OPEN F-19 footings deferred, SBC missing

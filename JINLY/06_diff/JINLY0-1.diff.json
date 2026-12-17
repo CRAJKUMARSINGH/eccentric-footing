@@ -1,0 +1,105 @@
+{
+ "from": 0,
+ "to": 1,
+ "job": "PADAMPRABHU JINALAY",
+ "summary": {
+  "load_cases": {
+   "added": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "removed": [],
+   "changed": "LL 4.0->5.0 congregation; roof 1.5"
+  },
+  "combinations": {
+   "added": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "removed": [
+    3,
+    4
+   ]
+  },
+  "joints": {
+   "added": [
+    183,
+    184,
+    185,
+    186,
+    187
+   ]
+  },
+  "members": {
+   "added": [
+    336,
+    337,
+    338,
+    339,
+    340,
+    341,
+    342,
+    343
+   ],
+   "removed": []
+  },
+  "sections": {
+   "changed": "4 column sets upsized; 3 beam sets; M25->M30; ENSH/FC/FYMAIN->ALL"
+  },
+  "design_commands": {
+   "added": [
+    "DESIGN COLUMN 1 TO 72 336 TO 343",
+    "DESIGN BEAM 73 TO 335"
+   ],
+   "removed": [
+    "partial DESIGN BEAM"
+   ],
+   "changed": "ENSH/FC/FYMAIN scoped ALL not subset"
+  },
+  "seismic": {
+   "added": "DEFINE 1893 ZONE 0.16 RF 5.0 I 1.5; cases EQ X/Z"
+  },
+  "wind": {
+   "added": "DEFINE WIND 39m/s terrain2; cases WL X/Z"
+  },
+  "shikhar": {
+   "changed": "-90kPa area load -> lumped drum joints 183-187 + members 336-343, mass 1350kN"
+  }
+ },
+ "rationale_ref": "05_design/JINLY1.JNL",
+ "open": [
+  "F-10 plates absent",
+  "F-13/F-14 torsion+vertical irregularity manual",
+  "F-17 Sigma-Mc>=1.4 Sigma-Mb manual",
+  "F-19 SBC missing",
+  "delta->full STD expansion pending"
+ ]
+}

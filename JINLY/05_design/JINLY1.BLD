@@ -1,0 +1,13 @@
+job: PADAMPRABHU JINALAY
+rev: 1
+parent: 0
+jurisdiction: Banswara, Rajasthan
+codes: { concrete: IS456:2000, seismic: IS1893:2016, detailing: IS13920:2016, loads: IS875 }
+seismic: { zone: 3, z: 0.16, r: 5.0, r_basis: SMRF, i: 1.5, i_basis: assembly-congregation, soil: TBD }
+wind: { v_b: 39, terrain: 2, k1: 1.0, k3: 1.0 }
+materials: { fck: 30, fy_main: 500, fy_sec: 500, exposure: moderate, cover_beam: 30, cover_col: 40 }
+ll: { mandeer: 5.0, garbhgrah: 5.0, roof_accessible: 1.5, vedee: 5.0 }
+foundation: { sbc: TBD, type: isolated+raft_tie, uplift_check: required }
+drift_limit: 0.004
+shikhar: { representation: lumped-drum, mass_kN: 1350, top_RL_m: 17.07, masonry_check: TBD }
+flags: [F-10_plates_absent, F-13_torsion_manual, F-14_vertical_irregularity, F-17_capacity_ratio_manual, F-19_sbc_missing]

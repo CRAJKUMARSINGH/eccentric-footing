@@ -1,0 +1,6 @@
+# rev 2 - generated against review of rev 1
+R-COL-001 DESIGN COLUMN +100 plinth/stub verticals (e.g. [73, 74, 75, 76, 77, 78]) -> full vertical set
+OPEN F-19 SBC missing - footings cannot be designed (R-FND-001)
+OPEN F-13/F-14 torsional + vertical irregularity - manual check (R-EQ-003)
+OPEN F-17 Sigma-Mc >= 1.4 Sigma-Mb at joints - manual (IS 13920)
+OPEN R-DTL-001/R-GEO-003 MINORs - section deepen review, serviceability

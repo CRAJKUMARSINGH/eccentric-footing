@@ -1,0 +1,106 @@
+{
+  "job": "PADAMPRABHU JINALAY",
+  "rev": 0,
+  "verdict": "REJECT",
+  "score": null,
+  "gates_tripped": [
+    "R-EQ-001",
+    "R-EQ-002",
+    "R-RCC-001",
+    "R-LOD-001",
+    "R-COL-001",
+    "R-RCC-002",
+    "R-EQ-008",
+    "R-RCC-003"
+  ],
+  "confidence_floor": 0.94,
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "CRITICAL",
+      "rule": "R-EQ-001",
+      "clause": "IS 1893 cl.6.2",
+      "location": "codes.loads",
+      "observed": "no seismic load case",
+      "required": "add DEFINE 1893 ZONE 0.16 RF 5.0 I 1.5"
+    },
+    {
+      "id": "F-02",
+      "severity": "CRITICAL",
+      "rule": "R-EQ-002",
+      "clause": "IS 1893 cl.6.3.1.2",
+      "location": "loads.combinations",
+      "observed": "only 1.1/1.5(DL+LL)",
+      "required": "add 1.5(DL\u00b1EQ),1.2(DL+LL\u00b1EQ),0.9DL\u00b11.5EQ"
+    },
+    {
+      "id": "F-03",
+      "severity": "CRITICAL",
+      "rule": "R-RCC-001",
+      "clause": "IS 456 cl.40.2.3.1",
+      "location": "member 232",
+      "observed": "VY=146.75kN tau>tau_c,max",
+      "required": "upsizing 300x500, verify shear"
+    },
+    {
+      "id": "F-04",
+      "severity": "CRITICAL",
+      "rule": "R-LOD-001",
+      "clause": "IS 875 Pt3",
+      "location": "loads.cases",
+      "observed": "no wind case",
+      "required": "add DEFINE WIND 39m/s"
+    },
+    {
+      "id": "F-05",
+      "severity": "CRITICAL",
+      "rule": "R-COL-001",
+      "clause": "IS 456 cl.39",
+      "location": "design.columns",
+      "observed": "no DESIGN COLUMN command",
+      "required": "add DESIGN COLUMN for all vertical members"
+    },
+    {
+      "id": "F-06",
+      "severity": "CRITICAL",
+      "rule": "R-RCC-002",
+      "clause": "IS 456",
+      "location": "design.beam",
+      "observed": "18 members excluded",
+      "required": "extend DESIGN BEAM to 73-335"
+    },
+    {
+      "id": "F-07",
+      "severity": "MAJOR",
+      "rule": "R-LOD-002",
+      "clause": "IS 875 Pt2 T1",
+      "location": "loads.assignments",
+      "observed": "LL 4.0 < 5.0 congregation",
+      "required": "LL 5.0 mandeer/garbhgrah/vedee, roof 1.5"
+    },
+    {
+      "id": "F-08",
+      "severity": "CRITICAL",
+      "rule": "R-EQ-008",
+      "clause": "IS 1893 cl.7.1",
+      "location": "geometry.shikhar",
+      "observed": "area load only, no stiffness",
+      "required": "model drum joints 183-187,336-343"
+    },
+    {
+      "id": "F-09",
+      "severity": "CRITICAL",
+      "rule": "R-RCC-003",
+      "clause": "IS 456 cl.39.3",
+      "location": "columns J31/J33/J20",
+      "observed": "0.223fck axial > 0.16fck",
+      "required": "upsizing columns, M25->M30"
+    }
+  ],
+  "open_items": [
+    "F-10 plates absent",
+    "F-13/F-14 torsion+vertical irregularity",
+    "F-17 capacity ratio",
+    "F-19 SBC missing"
+  ]
+}

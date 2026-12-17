@@ -1,0 +1,104 @@
+{
+  "verdict": "REJECT",
+  "score": 0,
+  "gates_tripped": [
+    "R-EQ-008",
+    "R-GEO-001",
+    "R-GEO-001",
+    "R-GEO-001",
+    "R-GEO-001",
+    "R-GEO-002",
+    "R-LOD-003",
+    "PARSE_CONF"
+  ],
+  "blocking_rules": [
+    "R-EQ-008",
+    "R-FND-001",
+    "R-GEO-001",
+    "R-GEO-002",
+    "R-LOD-003"
+  ],
+  "confidence_floor": 0.4,
+  "findings": [
+    {
+      "rule_id": "R-EQ-008",
+      "severity": "CRITICAL",
+      "clause": "IS 1893 cl.7.1",
+      "location": "shikhar",
+      "observed": "area load only",
+      "required": "geometry with mass and stiffness",
+      "remedy": "model the drum",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-GEO-001",
+      "severity": "CRITICAL",
+      "clause": "integrity",
+      "location": "member 336",
+      "observed": "dangling incidence",
+      "required": "both joints exist",
+      "remedy": "fix incidence",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-GEO-001",
+      "severity": "CRITICAL",
+      "clause": "integrity",
+      "location": "member 337",
+      "observed": "dangling incidence",
+      "required": "both joints exist",
+      "remedy": "fix incidence",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-GEO-001",
+      "severity": "CRITICAL",
+      "clause": "integrity",
+      "location": "member 338",
+      "observed": "dangling incidence",
+      "required": "both joints exist",
+      "remedy": "fix incidence",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-GEO-001",
+      "severity": "CRITICAL",
+      "clause": "integrity",
+      "location": "member 339",
+      "observed": "dangling incidence",
+      "required": "both joints exist",
+      "remedy": "fix incidence",
+      "confidence": 0.95
+    },
+    {
+      "rule_id": "R-GEO-002",
+      "severity": "CRITICAL",
+      "clause": "load path",
+      "location": "members [336, 337, 338, 339, 340, 341, 342, 343]",
+      "observed": "no support path",
+      "required": "all members grounded",
+      "remedy": "add supports or connect",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-LOD-003",
+      "severity": "CRITICAL",
+      "clause": "IS 1893 cl.6.3.1.2",
+      "location": "loads.combinations",
+      "observed": "no combo with EQ case",
+      "required": "DL\u00b1EQ, DL+LL\u00b1EQ combos",
+      "remedy": "add seismic combos",
+      "confidence": 0.9
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "MAJOR",
+      "clause": "IS 456 cl.34",
+      "location": "codes.foundation.sbc",
+      "observed": "absent",
+      "required": "safe bearing capacity",
+      "remedy": "supply geotech/SBC",
+      "confidence": 0.9
+    }
+  ]
+}
