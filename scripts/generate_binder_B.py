@@ -30,11 +30,17 @@ sys.path.insert(0, os.path.dirname(__file__))
 from design_data import (
     DESIGN_DATA, GROUPS, FOOTINGS, FOOTING_CHECKS, BEAMS, SLAB, PROJECT, SBC_NET
 )
+try:
+    from project_basis import DF_MM as _DF_MM
+except ImportError:
+    _DF_MM = 1800  # canonical founding depth fallback — matches RAJAT VILLA/project_basis.json
 
 # ---------------------------------------------------------------------------
 # Output path
 # ---------------------------------------------------------------------------
-OUT_DIR = os.path.join(os.path.dirname(__file__), "RAJAT VILLA", "FOOTING DESIGN")
+from tools.project_paths import project_root as _project_root  # canonical RAJAT VILLA root
+_ROOT = _project_root()
+OUT_DIR = os.path.join(str(_ROOT), "FOOTING DESIGN")  # canonical: RAJAT VILLA/FOOTING DESIGN (server alias target)
 os.makedirs(OUT_DIR, exist_ok=True)
 import datetime as _dt
 _stamp  = _dt.datetime.now().strftime("%Y%m%d_%H%M")
@@ -310,7 +316,7 @@ def _p1_cover():
         ["Concrete (Col)", PROJECT["concrete_col"]],
         ["Concrete (Fdn)", PROJECT["concrete_fdn"]],
         ["Steel",          PROJECT["steel"]],
-        ["SBC (open item)",PROJECT["SBC_note"]],
+        ["SBC / Df", PROJECT["SBC_note"] + f" — founding depth Df = {_DF_MM} mm"],
     ]
     story.append(_mktbl(info, [45*mm, 110*mm], n_hdr=0))
     story.append(_sp(5))
@@ -336,8 +342,9 @@ def _p1_cover():
 def _p2_footing():
     story = [_h1("Footing Schedule"), _sp(2)]
     story.append(_para(
-        "M25 / Fe415.  SBC = {} kN/m2 (net -- OPEN ITEM).  "
-        "Cover = 50 mm.  Loads from STRUDS.".format(SBC_NET), "small"))
+        "M25 / Fe415.  SBC = {} kN/m2 (net -- canonical via project_basis.json; "
+        "founding depth Df = {} mm).  "
+        "Cover = 50 mm.  Loads from STRUDS.".format(SBC_NET, _DF_MM), "small"))
     story.append(_sp(2))
 
     hdr = ["FG", "Group", "L (m)", "B (m)", "D (m)",
@@ -370,8 +377,8 @@ def _p2_footing():
     story.append(_mktbl(rows, cw))
     story.append(_sp(2))
     story.append(_para(
-        "NOTE: Edge/corner footings (FG1,FG3,FG4,FG5,FG6,FG7,FG9) -- "
-        "boundary-safe design pending OPEN ITEMS. FG2 excluded.", "small"))
+        "NOTE: Edge/corner footings follow scripts/generate_edge_footing_designs.py "
+        "(cover-only boundary overhang, strap schedule). FG2/FG9 interior concentric pads.", "small"))
     story.append(PageBreak())
     return story
 
@@ -459,7 +466,7 @@ def _p5_slab():
     story = [_h1("Slab Schedule"), _sp(2)]
     story.append(_para(
         "M20 / Fe415.  IS 456 Table 26, two-way, simply supported.  "
-        "Thickness 125 mm all panels.", "small"))
+        "Thickness {} mm all panels.".format(s["thickness_mm"]), "small"))
     story.append(_sp(2))
 
     params = [
@@ -952,7 +959,7 @@ def _draw_slab(c, ox, oy, w, h):
     c.setLineWidth(0.5)
     c.rect(sx_, sy_, sw, sdep, stroke=1, fill=0)
 
-    cov  = 20 / 125 * sdep
+    cov  = 20 / SLAB["thickness_mm"] * sdep
     # Cover line
     c.setLineWidth(0.3)
     c.setDash(2, 2)
@@ -1061,6 +1068,10 @@ def _build():
 
 
 if __name__ == "__main__":
-    raise SystemExit(
-        "RAJAT VILLA binder generation is on hold pending the footing inputs in AGENTS.md."
-    )
+    # Canonical hold gate (rajat_project): released 2026-12-11 per AGENTS.md;
+    # re-imposes automatically if project_basis.json sets "issue_hold".
+    from rajat_project import hold_reason
+    _reason = hold_reason()
+    if _reason:
+        raise SystemExit(_reason)
+    _build()

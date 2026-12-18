@@ -16,7 +16,7 @@ from pathlib import Path
 try:
     from project_basis import SBC_NET_KNM2 as SBC_NET
 except ImportError:
-    SBC_NET = 250.0  # fallback — canonical value is RAJAT VILLA/project_basis.json
+    SBC_NET = 250.0  # fallback — keep numerically identical to RAJAT VILLA/project_basis.json net_sbc_kpa
 
 # ---------------------------------------------------------------------------
 # 1.txt Fix 3 — validate the DSL fixture at import time
@@ -414,7 +414,7 @@ BEAMS = {
 # Slab data  (IS 456 Table 26, two-way, simply-supported)
 # ---------------------------------------------------------------------------
 SLAB = {
-    "thickness_mm": 125,
+    "thickness_mm": 140,
     "fck": 20,
     "fy": 415,
     "cover_mm": 20,
@@ -426,8 +426,8 @@ SLAB = {
     "w_kNm2": 7.875,       # 1.5 × (3.75 FF + 1.5 LL)
     "Mx_kNm_m": 8.23,
     "My_kNm_m": 6.40,
-    "Ast_req_x_mm2m": round(8.23e6 / (0.87 * 415 * (125 - 20 - 5)), 0),  # rough
-    "Ast_req_y_mm2m": round(6.40e6 / (0.87 * 415 * (125 - 20 - 15)), 0),
+    "Ast_req_x_mm2m": round(8.23e6 / (0.87 * 415 * (140 - 20 - 5)), 0),  # rough
+    "Ast_req_y_mm2m": round(6.40e6 / (0.87 * 415 * (140 - 20 - 15)), 0),
     "main_bars_x": "T10@150",
     "Ast_prov_x_mm2m": round(math.pi * 10**2 / 4 * (1000 / 150), 0),
     "dist_bars_y": "T8@200",
@@ -448,7 +448,7 @@ PROJECT = {
     "date": __import__('datetime').date.today().strftime("%d/%m/%Y"),
     "codes": ["IS 456:2000", "IS 13920:2016", "IS 875 Part 1&2", "IS 1904:2021"],
     "engineer": "[Structural Engineer — sign & stamp]",
-    "SBC_note": "SBC = 250 kN/m² net (canonical — RAJAT VILLA/project_basis.json)",
+    "SBC_note": f"SBC = {SBC_NET:g} kN/m² net (canonical — RAJAT VILLA/project_basis.json)",
     "concrete_col": "M25",
     "concrete_fdn": "M25",
     "steel": "Fe415",

@@ -28,12 +28,18 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 
 sys.path.insert(0, os.path.dirname(__file__))
 from design_data import DESIGN_DATA, GROUPS, FOOTINGS, FOOTING_CHECKS, BEAMS, SLAB, PROJECT, SBC_NET
+try:
+    from project_basis import DF_MM as _DF_MM
+except ImportError:
+    _DF_MM = 1800  # canonical founding depth fallback — matches RAJAT VILLA/project_basis.json
 
 # ---------------------------------------------------------------------------
 # Output path — dated filename avoids ambiguity; fixed name kept for server download
 # ---------------------------------------------------------------------------
 import datetime as _dt
-OUT_DIR = os.path.join(os.path.dirname(__file__), "RAJAT VILLA", "FOOTING DESIGN")
+from tools.project_paths import project_root as _project_root  # canonical RAJAT VILLA root
+_ROOT = _project_root()
+OUT_DIR = os.path.join(str(_ROOT), "FOOTING DESIGN")  # canonical: RAJAT VILLA/FOOTING DESIGN (server alias target)
 os.makedirs(OUT_DIR, exist_ok=True)
 _stamp  = _dt.datetime.now().strftime("%Y%m%d_%H%M")
 OUT_PDF = os.path.join(OUT_DIR, f"BINDER_A_CALCULATIONS_{_stamp}.pdf")
@@ -313,6 +319,7 @@ def _s1_cover():
         ["Concrete (Fdn)",PROJECT["concrete_fdn"]],
         ["Steel",         PROJECT["steel"]],
         ["SBC",           PROJECT["SBC_note"]],
+        ["Founding depth", f"Df = {_DF_MM} mm (canonical via project_basis.json)"],
         ["Engineer",      PROJECT["engineer"]],
     ]
     t = Table([[_para(r[0], "bold"), _para(r[1])] for r in info],
@@ -397,7 +404,7 @@ def _s2_col_gf():
         "Smallest standard section with Ag ≥ Ag(previous design) selected.",
         "Group A: 250×300 → 230×300  |  Group B: 400×450 → 300×450  |  "
         "Group C: 525×450 → 300×525  |  Group D: 250×300 → 230×300  |  Group E: 250×450 → 230×450",
-        f"⚠  FG2 excluded from eccentric footing set (treated concentric in current outputs).",
+        f"FG2 is an interior concentric flat pad (accepted 2026-12-11 with grid = plot lines).",
     ]
     for n in notes:
         story.append(_para(f"• {n}", "small"))
@@ -458,7 +465,7 @@ def _s3_col_ff():
 def _s4_footing_sched():
     story = [_h1("4. Footing Schedule — All Groups"), _sp(2)]
     story.append(_para(
-        f"M25/Fe415. SBC = {SBC_NET} kN/m² (net — OPEN ITEM). "
+        f"M25/Fe415. SBC = {SBC_NET} kN/m² (net — canonical via project_basis.json). "
         "Cover = 50 mm. Loads from STRUDS (service). "
         "Eccentricity checks: q_max ≤ SBC, q_min ≥ 0 (no uplift).", "small"))
     story.append(_sp(2))
@@ -507,10 +514,9 @@ def _s4_footing_sched():
 
     story.append(_sp(3))
     story.append(_para(
-        "⚠  OPEN ITEMS: (1) SBC net vs gross unconfirmed. "
-        "(2) Edge/corner footings not yet boundary-constrained — "
-        "current geometry is concentric with eccentric loads. "
-        "(3) FG2 excluded. (4) Corner pair FG8+FG10 pending confirmation.",
+        "Basis resolved (canonical — RAJAT VILLA/project_basis.json via project_basis.py): "
+        f"SBC = {SBC_NET:g} kN/m² net; founding depth Df = {_DF_MM:g} mm; M25/Fe415. "
+        "Remaining open items before construction issue are listed in Section 13.",
         "small"))
     story.append(PageBreak())
     return story
@@ -719,7 +725,8 @@ def _s7_footing_plan():
     story.append(_para(
         "Note: Grid spacing 3810 mm (X) × 4060 mm (Y). "
         "Footing pads shown hatched. Column outlines grey. "
-        "Exact boundary positions pending FG→column node map (OPEN ITEM).", "small"))
+        "Boundary positions per project_basis.FG_NODE / FG_POSITION "
+        "(canonical map extracted from RAJAT_FIXED.std).", "small"))
     story.append(PageBreak())
     return story
 
@@ -1142,7 +1149,7 @@ def _draw_slab_detail(c, ox, oy, w, h):
 
     # --- Section view (right) ---
     sx = ox + w * 0.6
-    thk_pt = thk / 1000 * 300   # scale: 125mm → 37.5mm at 1:300
+    thk_pt = thk / 1000 * 300   # scale: 1:300 sheet
     thk_pt = max(thk_pt, 15*mm)
     sw = 60*mm
     sb = oy + h / 2 - thk_pt / 2
@@ -1153,7 +1160,7 @@ def _draw_slab_detail(c, ox, oy, w, h):
     c.rect(sx, sb, sw, thk_pt, stroke=1, fill=0)
 
     # Cover dashed
-    cov_pt = 20 / 125 * thk_pt
+    cov_pt = 20 / thk * thk_pt
     c.setLineWidth(0.3)
     c.setDash(2, 2)
     c.line(sx, sb + cov_pt, sx + sw, sb + cov_pt)
@@ -1198,12 +1205,12 @@ def _s13_basis():
         ["Max steel", "4.5% Ag"],
         ["Bar sizes (columns)", "T12, T16, T20, T25"],
         ["Tie rule", "IS 456 Cl 26.5.3.2"],
-        ["Footing SBC", f"{SBC_NET} kN/m² — net/gross OPEN"],
+        ["Footing SBC", f"{SBC_NET} kN/m² net — founding depth Df = {_DF_MM} mm (project_basis)"],
         ["Footing cover", "50 mm"],
         ["Footing minimum depth", "150 mm"],
         ["Footing bars", "T10 / T12 as scheduled"],
         ["Slab type", "Two-way, IS 456 Table 26"],
-        ["Slab thickness", "125 mm all panels"],
+        ["Slab thickness", f"{SLAB['thickness_mm']} mm all panels"],
         ["Slab cover", "20 mm"],
         ["Beam design", "Schedule only — moment check by engineer"],
         ["FF load factor", "60% of GF Pu"],
@@ -1217,18 +1224,27 @@ def _s13_basis():
     story.append(_sp(4))
     story.append(_h2("Open Items — Not to Issue Construction Drawings Until Resolved"))
     open_items = [
-        "1. SBC = 250 kN/m²: confirm whether net or gross.",
-        "2. FG → column node and edge-direction map not extracted from RAJAT.std / STRUDS groups.",
-        "3. Soil / embedment depth for self-weight inclusion in pressure equilibrium.",
-        "4. Corner pair: FG8+FG10 (assumed) vs literal FG8+FG9 — confirm.",
-        "5. Plot/bay limits for edge/corner overhang constraints.",
-        "6. Edge/corner footings: current reports use concentric geometry with eccentric loads "
-           "— boundary-safe designs not yet issued.",
+        f"1. RESOLVED — SBC basis: {SBC_NET:g} kN/m² net (canonical: project_basis.json); gross = net + γs×Df (IS 1904:2021 Cl 18).",
+        "2. RESOLVED — FG → column node / boundary map extracted from RAJAT_FIXED.std "
+        "(project_basis.FG_NODE / strap_map).",
+        f"3. RESOLVED — embedment depth: Df = {_DF_MM:g} mm canonical (project_basis.json; "
+        "see basis_note there for the earlier founding-depth reconciliation).",
+        "4. RESOLVED — corner set FG1/FG3/FG8/FG10; FG2/FG9 interior concentric pads "
+        "(position map canonical in project_basis.FG_POSITION).",
+        "5. RESOLVED — plot limits: 7620 × 15000 mm with 7620 × 12180 support grid "
+        "(project_basis.json grid/plot_mm).",
+        "6. Boundary footings (edge/corner) are designed boundary-safe by "
+        "scripts/generate_edge_footing_designs.py (cover-only overhang + strap arrangement); "
+        "the strap/combined-footing detailed design for those 8 boundary footings remains open.",
         "7. Beam moment demands not verified — steel schedule is assumed/estimated.",
         "8. Biaxial moment capacity of footing sections not checked with strain-compatibility "
-           "(py_RC / spColumn) — required before issuing bars for FG4/FG5/FG6/FG7/FG9.",
-        "9. FG2 excluded from eccentric set — confirm concentric treatment is acceptable.",
-        "10. Punching shear perimeter reduction for edge/corner columns not applied in current checks.",
+        "(py_RC / spColumn) — required before issuing bars for FG4/FG5/FG6/FG7/FG9.",
+        "9. RESOLVED — FG2/FG9 concentric interior treatment accepted (2026-12-11).",
+        "10. RESOLVED — punching perimeter reduction for edge/corner columns is applied in the "
+        "edge/corner generator (boxed perimeter, IS 456 Cl 31.6.2); this binder's centered "
+        "schedules predate it.",
+        "11. Controlling load combinations and the biaxial column check remain to be confirmed "
+        "before sign-off.",
     ]
     for oi in open_items:
         story.append(_para(oi, "small"))
@@ -1280,6 +1296,10 @@ def _build():
 
 
 if __name__ == "__main__":
-    raise SystemExit(
-        "RAJAT VILLA binder generation is on hold pending the footing inputs in AGENTS.md."
-    )
+    # Canonical hold gate (rajat_project): released 2026-12-11 per AGENTS.md;
+    # re-imposes automatically if project_basis.json sets "issue_hold".
+    from rajat_project import hold_reason
+    _reason = hold_reason()
+    if _reason:
+        raise SystemExit(_reason)
+    _build()

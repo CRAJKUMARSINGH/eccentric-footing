@@ -35,6 +35,26 @@ from . import is456
 
 _CORNERS = ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0))
 
+
+def _qty_to_float(val, unit: str):
+    """Coerce a ``Qty`` into the parameter's working unit, or pass through.
+
+    ``design()`` and ``check()`` accept bare floats (the CLI path) and also
+    ``Qty`` values (the IR/typed path — W1 fix). A ``Qty`` is converted to the
+    unit the parameter is named for (``P_kN`` works in kN, ``length_mm`` in
+    mm), so ``kN(500)`` yields 500.0 and ``m(2.2)`` handed to a ``*_mm``
+    parameter yields 2200.0; dimension clashes raise the ``Qty`` unit error.
+    Anything that is neither a number nor a ``Qty`` falls through for
+    ``_validate`` to reject with its normal message.
+    """
+    try:
+        from ..units.qty import Qty
+    except ImportError:
+        return val
+    if isinstance(val, Qty):
+        return val.value if val.unit == unit else val.to(unit).value
+    return val
+
 _CONTACT_OK = ("full_contact", "partial_contact")
 CONTACT_MIN = 2.0 / 3.0   # IS 1904:2021 Cl 15, partial contact
 _GOVERNING_ORDER = ("bearing_ok", "contact_ok",
@@ -724,6 +744,33 @@ def _prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm,
     The single path both entry points take, so `check` and `design` cannot drift
     apart in what they accept. Caps are `design`-only and stay there.
     """
+    # W1 fix: coerce Qty values into each parameter's working unit so
+    # design() and check() accept bare floats (CLI path) or typed Qty
+    # values (IR/typed path) interchangeably.
+    P_kN          = _qty_to_float(P_kN, "kN")
+    Mx_kNm        = _qty_to_float(Mx_kNm, "kNm")
+    My_kNm        = _qty_to_float(My_kNm, "kNm")
+    col_x_mm      = _qty_to_float(col_x_mm, "mm")
+    col_y_mm      = _qty_to_float(col_y_mm, "mm")
+    length_mm     = _qty_to_float(length_mm, "mm")
+    width_mm      = _qty_to_float(width_mm, "mm")
+    depth_mm      = _qty_to_float(depth_mm, "mm")
+    if net_sbc_kpa is not None:
+        net_sbc_kpa = _qty_to_float(net_sbc_kpa, "kPa")
+    if sbc_gross_kpa is not None:
+        sbc_gross_kpa = _qty_to_float(sbc_gross_kpa, "kPa")
+    df_mm         = _qty_to_float(df_mm, "mm")
+    if outer_overhang_mm is not None:
+        outer_overhang_mm = _qty_to_float(outer_overhang_mm, "mm")
+    if patch_x_mm is not None:
+        patch_x_mm = _qty_to_float(patch_x_mm, "mm")
+    if patch_y_mm is not None:
+        patch_y_mm = _qty_to_float(patch_y_mm, "mm")
+    if patch_off_x_mm is not None:
+        patch_off_x_mm = _qty_to_float(patch_off_x_mm, "mm")
+    if patch_off_y_mm is not None:
+        patch_off_y_mm = _qty_to_float(patch_off_y_mm, "mm")
+
     if not isinstance(held, bool):
         raise InputError(f"held must be a bool, got {held!r}", field="held")
     _validate(P_kN, length_mm, width_mm, depth_mm, col_x_mm, col_y_mm, cover_mm,
@@ -802,6 +849,24 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
     ``max_dimension_mm`` / ``max_depth_mm`` cap the search; depth also stops at
     ``df_mm``, because a pad cannot be founded below the founding level.
     """
+    # W1 fix: coerce Qty inputs into the working units before any arithmetic.
+    P_kN      = _qty_to_float(P_kN, "kN")
+    Mx_kNm    = _qty_to_float(Mx_kNm, "kNm")
+    My_kNm    = _qty_to_float(My_kNm, "kNm")
+    col_x_mm  = _qty_to_float(col_x_mm, "mm")
+    col_y_mm  = _qty_to_float(col_y_mm, "mm")
+    length_mm = _qty_to_float(length_mm, "mm")
+    width_mm  = _qty_to_float(width_mm, "mm")
+    depth_mm  = _qty_to_float(depth_mm, "mm")
+    if net_sbc_kpa is not None:
+        net_sbc_kpa = _qty_to_float(net_sbc_kpa, "kPa")
+    if sbc_gross_kpa is not None:
+        sbc_gross_kpa = _qty_to_float(sbc_gross_kpa, "kPa")
+    df_mm             = _qty_to_float(df_mm, "mm")
+    max_dimension_mm  = _qty_to_float(max_dimension_mm, "mm")
+    max_depth_mm      = _qty_to_float(max_depth_mm, "mm")
+    if outer_overhang_mm is not None:
+        outer_overhang_mm = _qty_to_float(outer_overhang_mm, "mm")
     _validate_caps(max_dimension_mm, max_depth_mm)
     if max_iterations is not None:
         if isinstance(max_iterations, bool) or not isinstance(max_iterations, numbers.Integral):

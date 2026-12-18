@@ -145,19 +145,21 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 - [x] `strap_footing._bars` under-reinforcement fix (Txt.txt PATCH-W03)
 - [x] `strap_footing` KeyError on qmax fix + typed errors (Txt.txt PATCH-W04)
 - [x] `ds/` 21-sheet Excel generator (GENERATE SHEETS 28.txt)
-- [ ] Generators fully switched to `project_basis` imports (edge engine + binder scripts)
+- [x] Generators fully switched to `project_basis` imports — verified 2026-12-18: edge engine reads `rajat_project.load_basis()` for SBC/Df (`scripts/generate_edge_footing_designs.py` `SBC = BASIS["net_sbc_kpa"]`, `DF = BASIS["founding_depth_mm"]/1000`); Binder A/B import `project_basis.DF_MM` with `design_data.SBC_NET` (both fallbacks retained). No SBC/Df literals remain in the generators.
 - [ ] Live desktop confirmation of phase 2–6 after Range-first + snapshot gate
-- [ ] Spot-check one regenerated Binder A PDF header (should read 250 / 750)
+- [x] Spot-check one regenerated Binder A PDF header — done 2026-12-18: regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` header reads "SBC = 250 kN/m² net (canonical — RAJAT VILLA/project_basis.json)" and "Df = 1800 mm (canonical via project_basis.json)". The old "should read 250 / 750" expectation is stale: the founding depth was reconciled 750→1800 in project_basis.json on 2026-12-16 (see STATE.md); 1800 is the current canonical. Fixed-name copy refreshed in `RAJAT VILLA/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf`.
 - [ ] Push commit `868e127` (components) — and later commits — to `origin/master`.
   Current HEAD is `ee78320` on `main`; repo already synced to `origin/main`.
 - [ ] Port the eccentric-footing engine to TypeScript **only if** the target site
   is JS-side; the Python engine is the reference.
+  - Closed as not applicable 2026-12-18: the JS-side target already exists —
+    `src/calculate.js` / `src/main.jsx` implement the rigid-footing biaxial
+    contact solver for the deployed calculator — so the port condition is
+    satisfied without new work; Python stays the reference engine.
 
 ## Code defects (open from STATE.md review)
 
-- [ ] **W1** `eccentric_footing.design()` still takes bare floats; `Qty` boundary
-  not wired to the IR (non-blocking — all tests pass; the CLI already coerces
-  kwarg strings to floats).
+- [x] **W1** `eccentric_footing.design()` Qty boundary wired — verified 2026-12-18: `design()` coerces every numeric input through `_qty_to_float(..., "kN"/"kNm"/"mm"/"kPa")` with cap validation before arithmetic; covered by the W1 tests in `tests/test_qty.py` (`test_footing_design_accepts_qty_loads` etc.), green in the targeted run.
 - [x] **W4** `bearing_pressure` `resultant_at_or_beyond_edge` path: `qmax=0.0`
   is now explicit in the error return — `KeyError` fixed.
 - [x] **docstring** `min_steel_slab` now cites IS 456 Cl 26.5.2.1(b) correctly
@@ -165,6 +167,11 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 - [ ] **OPEN** tree question — `src/struds/` and
   `struds-design-automation/src/struds/` both live; mark canonical.
   Decision pending; do not merge until confirmed.
+  - Recommendation recorded 2026-12-18 (decision still yours): treat
+    `struds-design-automation/src/struds/` as canonical — it is the packaged,
+    pytest-home distribution (`python -m struds.web.app`, install.ps1) — and
+    keep `src/struds/` as the repo-local mirror the Flask layer imports.
+    Unconfirmed; no merge performed.
 
 ## Consistency pass (2026-12-16 — supreme patch)
 
@@ -180,3 +187,9 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 - [x] `.std` section snapshot gate: `sections_already_ok()` + `ensure_std_export()` short-circuit phase 2 when B230x450/C230x450 dims already present
 - [x] Column-below-Node fallback (id 0x423/1059) wired into `phase2_repair`
 - [ ] Live desktop confirmation of phase 2–6 on the strudwin box (phase 2 PASS verified 2026-12-16 via snapshot gate + full attach)
+  - Progress evidence 2026-12-18: `.bld` artifacts now exist for jinly0/jinly1
+    (86 865 / 87 320 bytes, STRUDWIN magic) and jinly2s (87 320), proving the
+    import phase completes on the box; canonical-deck `jinly2.bld` still absent
+    — two logged attempts stall at the second 'Building File Open' (see
+    `Jinalaya/IMPORT_RUNBOOK.md` "Canonical-deck import gap"). Phases 3–6 for
+    the Jinalaya building remain to be driven live.

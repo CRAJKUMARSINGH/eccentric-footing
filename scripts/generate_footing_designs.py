@@ -10,13 +10,25 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
-OUT_DIR = r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING\RAJAT VILLA\FOOTING DESIGN"
+OUT_DIR = str(Path(__file__).resolve().parent.parent / "RAJAT VILLA" / "FOOTING DESIGN")
 os.makedirs(OUT_DIR, exist_ok=True)
 
+# ── design basis: read from project_basis (single source of truth) ───────────
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+try:
+    from project_basis import SBC_NET_KNM2 as SBC, DF_MM
+    SBC = float(SBC)   # kN/m², net allowable
+    DF  = DF_MM / 1000  # founding depth in m
+except ImportError:
+    SBC = 250.0          # canonical fallback if project_basis unavailable
+    DF  = 1.800          # canonical fallback — matches project_basis.json founding_depth_mm
+
 # ── material & soil constants ────────────────────────────────────────────────
-fck  = 20.0    # N/mm²
+# NOTE: This generator reproduces the original STRUDS M20 centered-footing
+# output for record.  Revised boundary designs use M25 (generate_edge_footing_designs.py).
+fck  = 20.0    # N/mm²  — M20 (STRUDS original basis; keep for record)
 fy   = 415.0   # N/mm²
-SBC  = 250.0   # kN/m²
 COV  = 0.050   # m  bottom cover
 BAR  = 0.010   # m  bar dia
 DMIN = 0.150   # m  min depth at toe

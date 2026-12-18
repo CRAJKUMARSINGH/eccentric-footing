@@ -1704,6 +1704,27 @@ def _generate_reports():
                 f"<td>{strap}{(' (' + str(int(smax*1000)) + ' mm)') if smax else ''}</td>"
                 f"<td style='color:{'#070' if r['ok_all'] else '#b00'};font-weight:bold'>{st}</td></tr>")
 
+    # Task 4.2 (strap-beam-uls spec): collect strap rows that raised exceptions
+    # during strap_check() — these are the "failed_ids" referenced in the spec.
+    # checked_strap_rows() stores them as rows with ok_all=False and check_error set.
+    failed_ids = [row for row in strap_results if row.get("check_error")]
+
+    _failed_block = ""
+    if failed_ids:
+        from html import escape as _esc
+        items = "".join(
+            f'<li><b>{_esc(row.get("name", "?"))}</b>: {_esc(row["check_error"])}</li>'
+            for row in failed_ids
+        )
+        _failed_block = (
+            f'<div style="background:#ffdddd;border:2px solid #cc0000;padding:8px 12px;'
+            f'margin:8px 0;border-radius:4px">'
+            f'<b style="color:#cc0000">Strap verification incomplete — '
+            f'{len(failed_ids)} strap(s) could not be fully checked:</b>'
+            f'<ul style="margin:4px 0 0 0">{items}</ul>'
+            f'Review STRAP_BEAM_DESIGN.html for per-check detail.</div>'
+        )
+
     summ = f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Eccentric Footing Summary — RAJAT VILLA</title>
     <style>{CSS}</style></head><body>
     <h1>RAJAT VILLA — Eccentric Footing Design Summary (IS 456:2000, fieldReady methodology)</h1>
@@ -1718,6 +1739,7 @@ def _generate_reports():
              f'axis {f["axis"]}, designed span {f["span_table_m"]} m but the columns are '
              f'{f["span_nodes_m"]} m apart centre-to-centre. {f["note"]}</p>'
              for f in TOPOLOGY_FINDINGS)}
+    {_failed_block}
     <p class="note">FG2 is concentric (interior), so its pad projects ~1300 mm past the front grid
     line — valid provided the front plot line is at least 1300 mm beyond the grid line (the plot is
     2820 mm longer than the grid). Confirm the front set-back before construction.</p>

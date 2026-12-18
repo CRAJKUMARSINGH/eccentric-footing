@@ -59,6 +59,48 @@ def test_scalar_multiply_both_sides():
     assert 2 * mm(100) == mm(200)
 
 
+# ---- W1: Qty boundary wired into eccentric_footing.design()/check() ---------
+
+def test_footing_design_accepts_qty_loads():
+    from struds.components import eccentric_footing as ef
+    r = ef.design(kN(500), Mx_kNm=kNm(10), My_kNm=kNm(5),
+                  net_sbc_kpa=250.0, df_mm=750.0)
+    assert r["feasible"] is True
+
+
+def test_footing_design_accepts_qty_geometry():
+    from struds.components import eccentric_footing as ef
+    r = ef.design(kN(500), col_x_mm=mm(300), col_y_mm=mm(230),
+                  length_mm=mm(2000), width_mm=mm(2000), depth_mm=mm(600),
+                  net_sbc_kpa=250.0, df_mm=750.0)
+    assert r["feasible"] is True
+
+
+def test_footing_design_converts_cross_unit_qty():
+    from struds.components import eccentric_footing as ef
+    # m(2.2) handed to a *_mm parameter must mean 2200 mm, not 2.2.
+    r_m = ef.design(kN(500), length_mm=m(2.2), width_mm=m(2.2),
+                    net_sbc_kpa=250.0, df_mm=750.0)
+    r_mm = ef.design(500.0, length_mm=2200.0, width_mm=2200.0,
+                     net_sbc_kpa=250.0, df_mm=750.0)
+    assert r_m["geometry"]["length_mm"] == r_mm["geometry"]["length_mm"]
+
+
+def test_footing_check_accepts_qty_and_mixed_args():
+    from struds.components import eccentric_footing as ef
+    c = ef.check(kN(500), Mx_kNm=10.0, col_x_mm=mm(300),
+                 net_sbc_kpa=kPa(250.0), df_mm=750.0)
+    assert isinstance(c["feasible"], bool)
+
+
+def test_footing_design_rejects_dimension_clash_qty():
+    from struds.components import eccentric_footing as ef
+    with pytest.raises(UnitError):
+        ef.design(kN(500), length_mm=kN(2),
+                  net_sbc_kpa=250.0, df_mm=750.0)
+
+
+
 def test_formatting_carries_the_unit():
     assert f"{mm(450):.0f}" == "450 mm"
 
