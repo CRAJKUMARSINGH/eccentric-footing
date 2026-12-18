@@ -1,8 +1,25 @@
 # Session Chat Log — RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-17 — PlanetScale design-system rollout completed across all served UIs (Flask pages, React `/app/`, `site/` Netlify, STRUDS console :8000, lift sketch generator).
+**Last updated:** 2026-12-17 — jinly2s.bld imported to STRUDS (version-2 deck → .bld, 87 320 B, valid magic); two converter defects fixed.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
+
+---
+
+## Latest session (2026-12-17) — jinly2 STRUDS import (WS-2 deck → .bld)
+
+### Action taken
+- User approved running the version-2 import; drove `Jinalaya/import_jinly.py` on `jinly2s.std` (strudwin.exe GUI automation, per `IMPORT_RUNBOOK.md`).
+- Attempt 1 failed at STAAD import: `Support node 19 should be at zero level` — `jinalaya_struds.py` applied `SHIFT_Y=+3` unconditionally, but `jinly2.std` is already normalized (minY=0). Fixed with `support_shift()` computed from support joints; regenerated `jinly2s.std`; verified jinly0s/jinly1s outputs byte-identical.
+- Attempts 2–3 crashed in a fatal VC++ assert after load-case correlation: root cause was the parser matching only plural `MEMBER INCIDENCES` while `jinly2.std` uses singular `MEMBER INCIDENCE` → emitted deck had zero member incidences. Fixed prefix match; deck now has 308 incidence lines.
+- Patched `import_jinly.py` assert handler to click the `&Ignore` button by label (id 5 was `&Abort` → killed the process).
+- Attempt 4: `file imported successfully` → `jinly2s.bld` 87 320 B + `.CTL`/`.STB`, magic `85 EB D1 3F` verified.
+- Restored `jinly0.bld` from `jinly0.bak` (was truncated to 0 bytes by an earlier dead import attempt).
+- Updated `Jinalaya/IMPORT_RUNBOOK.md` version-2 queue → DONE; next step `run_struds_pipeline.py` (sections → analyse → RCC design → `jinly2D.fds`).
+
+### Notes
+- STRUDS left running for the pipeline agents; import driver exited cleanly.
+- RAJT WS-2 remains gated on the engineer's strap-topology decision (R-GEO-002) per `Rajat/05_design/RAJT1.CBR.md`.
 
 ---
 
@@ -1420,3 +1437,40 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
   CLI artefact emission) — 11/11 green; strap-check / generator-strap / basis /
   foot-design / jinalaya suites re-run green after fixing two reader defects (strap
   CSV leading '#' comment line breaking DictReader; interior-projection axis mix-up).
+
+---
+
+## Session actions — 2026-12-17 23:35 — RAJATD binary decode + IS 1893 screen + RAJT0 update
+
+### RAJATD.fds / .cds binary decode (closes R-SRC-002 as MINOR)
+- scripts/probe_fds_cds.py and scripts/decode_fds_cds.py written and executed.
+- Format confirmed: **STRUDWIN TLV object-graph** (FF FF 00 00 NN 00 <class-name> markers).
+- FDS: 25 unique class types including CIndvFootInfoData, CSingleColDesignData, CFootGroup, CIndvTrapFootDesignData, CRCCSteelMaterial. All P1 service loads, SBC (250 kN/m—), Df (0.75 m), column dimensions, and WMy moments confirmed as 4-byte LE IEEE 754 floats.
+- CDS: 34 unique class types. Header record is CLoadCombination ? '1.50 DL + 1.50 LL'. **No seismic or wind combinations.** This directly confirms STRUDS was run on gravity loads only.
+- Footing record layout partially decoded: at P1 offset, next float = WMx, third = WMy (confirmed FG6: 1283.881 / 3.200 / 36.533 matches schedule).
+- Findings written to Rajat/04_review/fds_cds_probe.md and Rajat/04_review/fds_cds_decode.md.
+- **R-SRC-002 downgraded from MAJOR to MINOR.** DETAILED FOOTING DESIGN.html cited as sole design record; binary preserved read-only.
+
+### IS 1893 seismic applicability screen (R-LOD-001)
+- scripts/seismic_screen.py written and executed.
+- Seismic weight W = 9 049.8 kN (sum of footing P1 service loads). H = 9.75 m (G+2). Ta = 0.414 s.
+- Base shear VB: Zone II medium 496 kN, Zone III medium 793 kN, Zone IV medium 1 190 kN, Zone V medium 1 785 kN.
+- Estimated M_per_footing (Zone III): 541 kN—m vs existing WMy max 36 kN—m — **EQ governs by ~15—**.
+- CDS confirmation (gravity-only design) independently corroborates: EQ was never analysed.
+- **R-LOD-001 elevated** from "unconfirmed" to "confirmed absent from design cache". Cannot close without zone, soil type, R-factor, and combination register from the structural engineer.
+- Results written to Rajat/04_review/seismic_screen.md.
+
+### RAJT0 verdict and RAJT1 brief updated
+- Rajat/04_review/RAJT0.REV.json updated: R-LOD-001 observed text strengthened with binary confirmation + seismic numbers; R-SRC-002 downgraded to MINOR with decode summary.
+- Rajat/04_review/RAJT0.REV.md updated: finding table rows marked ?/?, supplementary artefact table added, change log added.
+- Rajat/05_design/RAJT1.CBR.md updated: R-LOD-001 section rewritten with Zone II—IV VB and moment numbers; R-SRC-002 downgraded with de-scope rationale; seismic screen reference added.
+
+### Still open (requires human input before any agent can proceed)
+- R-GEO-002 CRITICAL: strap topology decision (aligned / combined / two-span / raft).
+- R-LOD-001 MAJOR: seismic zone, soil classification, OMRF/SMRF choice, combination register.
+- R-COL-001 MAJOR: biaxial column check FG4—FG7 (wait for R-LOD-001 close first — moments will change).
+- R-FND-004 MINOR: front/rear set-back split confirmation.
+- R-RCC-003 MINOR: strap soffit void site confirmation.
+
+### Jinalaya — unchanged this session
+- jinly2.bld import still pending a free STRUDS session. No action taken.

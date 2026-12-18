@@ -82,12 +82,26 @@ Things to try if an import still fails:
 - Revision loop: new STAAD report → `jinalaya.revise_from_assessment()` →
   `jinlyN.std` → import → `jinlyN.bld`.
 
-## Version-2 import queue (coordination note, 2026-12-17 ~12:4x)
-- `jinly2.bld` is the next target: import `jinly2.std` (canonicalized:
-  `MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`, FC/FYMAIN extended
-  to members 333-335, practical 25 mm-rounded FAIL-column sizes) — or the
-  STRUDS-dialect twin `jinly2s.std` just emitted by `jinalaya_struds.py`,
-  matching the jinly0s/jinly1s pair that already imported to `.bld`.
-- jinly0/jinly1 `.bld` (86 865 / 87 320 bytes, magic `85 EB D1 3F`) confirm
-  the importer now completes; drive version 2 the same way when the STRUDS
-  session is free. `jinly2.bld.build.md` carries the step list.
+## Version-2 import — DONE (2026-12-17 ~23:49)
+
+`jinly2s.bld` (87 320 B, magic `85 EB D1 3F`) + `.CTL`/`.STB` produced by
+importing `jinly2s.std`. Two defects had to be fixed first:
+
+1. **Double Y-shift** — `jinalaya_struds.py` applied `SHIFT_Y = +3` to every
+   deck, but `jinly2.std` is already normalized (supports at y=0). Result:
+   `STAAD Import Error — Support node 19 should be at zero level`.
+   Fix: `support_shift()` now computes the shift from the support joints
+   (supports land at y=0); jinly0/jinly1 output verified byte-identical.
+2. **Missing MEMBER INCIDENCES** — `jinly2.std` uses the singular
+   `MEMBER INCIDENCE` keyword; the parser only matched the plural, so the
+   emitted deck had joints+properties but zero members and STRUDS hit a
+   fatal VC++ assert after load-case correlation. Fix: prefix match on
+   `MEMBER INCIDENCE`. Deck now carries 308 incidence lines.
+
+Also: `import_jinly.py` assert handler now prefers the button labelled
+Ignore (the VC++ dialog's `&Ignore`); previously it clicked id 5 first,
+which is `&Abort` and killed the process. And `jinly0.bld` was restored
+from `jinly0.bak` after a truncated 0-byte write.
+
+Next per runbook: attach sections → analyse → RCC design → `jinly2D.fds`
+via `run_struds_pipeline.py configure(project=…, building=…, version=…)`.

@@ -21,8 +21,15 @@ import sys
 from pathlib import Path
 
 # STRUDS requires all joints in the first quadrant and supports at y=0.
-# The STAAD source has the founding/support level at y=-3 -> shift +3.
-SHIFT_Y = 3.0
+# Legacy decks (jinly0/jinly1) have the founding/support level at y=-3 ->
+# shift +3. Revisions may already be normalized (supports at y=0), so the
+# shift is computed from the support joints: supports must land at y=0.
+SHIFT_Y = 3.0  # fallback when no support joints are found
+
+
+def support_shift(d: dict) -> float:
+    ys = [d["joints"][n][1] for n in d.get("supports", []) if n in d["joints"]]
+    return -min(ys) if ys else SHIFT_Y
 
 
 def logical_lines(text: str) -> list[str]:
@@ -79,7 +86,7 @@ def parse_staad(path: Path):
 
         if up.startswith("JOINT COORDINATES"):
             mode = "joints"; continue
-        if up.startswith("MEMBER INCIDENCES"):
+        if up.startswith("MEMBER INCIDENCE"):  # matches INCIDENCE + INCIDENCES
             mode = "members"; continue
         if up.startswith("START GROUP DEFINITION"):
             mode = "groups"; continue
@@ -254,11 +261,12 @@ def fmt_members(mems: list[int]) -> str:
 def convert(src: Path, dst: Path, keep_floors: bool = False):
     d = parse_staad(src)
     name = src.stem.upper().replace(".", " ")[:12]
+    shift_y = support_shift(d)
     out = ["STAAD SPACE JINLY", "INPUT WIDTH 79", "UNIT METER KNS",
            " JOINT COORDINATES "]
     for n in sorted(d["joints"]):
         x, y, z = d["joints"][n]
-        out.append(f"{n} {x:.6f} {y + SHIFT_Y:.6f} {z:.6f}")
+        out.append(f"{n} {x:.6f} {y + shift_y:.6f} {z:.6f}")
     out.append(" MEMBER INCIDENCES ")
     for m in sorted(d["members"]):
         a, b = d["members"][m]

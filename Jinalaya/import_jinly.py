@@ -165,12 +165,32 @@ def main():
                 seen.add((h, t))
                 print("WIN", hex(h), cl, repr(t), flush=True)
             if "Debug" in t or "Assertion" in t or "Visual C++" in t:
-                for cid in (5, 2, 1, 1000):
-                    b = find(h, cid)
-                    if b:
-                        win32gui.PostMessage(b, BM_CLICK, 0, 0)
-                        print("ASSERT->", cid, flush=True)
+                # Prefer the button labelled Ignore/Yes; id 5 aborted the
+                # process on the jinly2 import (VC++ assert dialog).
+                btns = [(c, i, cl2, t2) for c, i, cl2, t2 in kids(h)
+                        if cl2 == "Button"]
+                pick = None
+                for c, i, cl2, t2 in btns:
+                    if "ignore" in t2.lower():
+                        pick = c
                         break
+                if pick is None:
+                    for c, i, cl2, t2 in btns:
+                        if "yes" in t2.lower():
+                            pick = c
+                            break
+                if pick is not None:
+                    win32gui.PostMessage(pick, BM_CLICK, 0, 0)
+                    print("ASSERT-> ignore-by-text", flush=True)
+                else:
+                    for cid in (2, 1, 5, 1000):
+                        b = find(h, cid)
+                        if b:
+                            win32gui.PostMessage(b, BM_CLICK, 0, 0)
+                            print("ASSERT->", cid, flush=True)
+                            break
+                if btns:
+                    print("ASSERT-BTNS:", [t2 for _, _, _, t2 in btns], flush=True)
             kt = [x[3] for x in kids(h)]
             if any("Proceed" in x for x in kt):
                 b = find(h, 6)
