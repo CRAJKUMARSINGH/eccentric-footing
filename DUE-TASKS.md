@@ -148,8 +148,10 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 - [x] Generators fully switched to `project_basis` imports — verified 2026-12-18: edge engine reads `rajat_project.load_basis()` for SBC/Df (`scripts/generate_edge_footing_designs.py` `SBC = BASIS["net_sbc_kpa"]`, `DF = BASIS["founding_depth_mm"]/1000`); Binder A/B import `project_basis.DF_MM` with `design_data.SBC_NET` (both fallbacks retained). No SBC/Df literals remain in the generators.
 - [ ] Live desktop confirmation of phase 2–6 after Range-first + snapshot gate
 - [x] Spot-check one regenerated Binder A PDF header — done 2026-12-18: regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` header reads "SBC = 250 kN/m² net (canonical — RAJAT VILLA/project_basis.json)" and "Df = 1800 mm (canonical via project_basis.json)". The old "should read 250 / 750" expectation is stale: the founding depth was reconciled 750→1800 in project_basis.json on 2026-12-16 (see STATE.md); 1800 is the current canonical. Fixed-name copy refreshed in `RAJAT VILLA/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf`.
-- [ ] Push commit `868e127` (components) — and later commits — to `origin/master`.
-  Current HEAD is `ee78320` on `main`; repo already synced to `origin/main`.
+- [x] Push commits to remote — resolved 2026-12-19: `master` was retired
+  2026-12-14 and the repo now tracks the single branch `main`; the components
+  commit and every later commit are on `origin/main` (single branch confirmed,
+  repo synced). The old `origin/master` target no longer exists.
 - [ ] Port the eccentric-footing engine to TypeScript **only if** the target site
   is JS-side; the Python engine is the reference.
   - Closed as not applicable 2026-12-18: the JS-side target already exists —
@@ -164,14 +166,24 @@ an infeasible pad raises the strap banner with the pad pre-filled.
   is now explicit in the error return — `KeyError` fixed.
 - [x] **docstring** `min_steel_slab` now cites IS 456 Cl 26.5.2.1(b) correctly
   (was citing the shear clause; fixed 2026-12-16).
-- [ ] **OPEN** tree question — `src/struds/` and
-  `struds-design-automation/src/struds/` both live; mark canonical.
-  Decision pending; do not merge until confirmed.
-  - Recommendation recorded 2026-12-18 (decision still yours): treat
-    `struds-design-automation/src/struds/` as canonical — it is the packaged,
-    pytest-home distribution (`python -m struds.web.app`, install.ps1) — and
-    keep `src/struds/` as the repo-local mirror the Flask layer imports.
-    Unconfirmed; no merge performed.
+- [x] **RESOLVED** tree question — `src/struds/` and
+  `struds-design-automation/src/struds/` both live; **canonical = `src/struds/`**.
+  Decided 2026-12-19 from packaging evidence: the root `pyproject.toml` packages
+  `src/` as the distribution named **`struds`** (`struds = "struds.cli:main"`,
+  `packages.find where = ["src"]`), and every root consumer — Flask
+  `app_server.py`, `tools/`, `scripts/`, root modules, and `tests/` (via
+  `conftest.py` pythonpath `src`) — imports that tree.
+  - The nested `struds-design-automation/` builds a **separate** distribution
+    named **`struds-legacy`** (its own `pyproject.toml`, `install.ps1`, FastAPI
+    web app). It also claims the top-level `struds` package name, so the two
+    must never be installed into the same environment (import collision).
+  - They are **not** mirror duplicates: the legacy tree adds `binder/`, `draw/`,
+    `web/`, `opt/`, `pipeline.py`; the canonical tree owns `components/`
+    footing/strap design (`eccentric_footing.py`, `strap_footing.py`, …).
+  - No merge, rename, or move performed. The legacy tree is retained and unused
+    by the root suite, pending a separate decision to retire it.
+  - Supersedes the 2026-12-18 recommendation, which had canonical and legacy
+    reversed.
 
 ## Consistency pass (2026-12-16 — supreme patch)
 

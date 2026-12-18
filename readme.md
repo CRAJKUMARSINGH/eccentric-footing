@@ -1,7 +1,38 @@
-﻿# Session Chat Log â€” RAJAT VILLA Eccentric Footing + STRUDS Automation
+# Session action log — 2026-12-19 (Jinalaya A/B/C/D pass)
+
+**Last updated:** 2026-12-19
+
+### Actions taken
+- **B — import hardening**: `Jinalaya/import_jinly.py` now answers the canonical deck's second 'Building File Open' prompt via a time-debounced (3 s) counter — submit #1, re-submit #2, cancel #3+ — instead of a one-shot/HWND-keyed guard (MFC can reuse the dialog handle). Loop deadline raised to 420 s; a 20 s post-'Loading Building File' settle window precedes END. Removed the now-dead `stage` flag. Documented in `IMPORT_RUNBOOK.md`.
+- **A — phases 3–6 runbook**: added a "Phases 3–6 live run" staging section to `IMPORT_RUNBOOK.md` (preflight + `--execute`, phase map, artefacts, exit codes, verification). Execution still needs the live STRUDWIN desktop.
+- **C — canonical struds tree resolved**: `src/struds/` is canonical — the root `pyproject.toml` ships the distribution named `struds` and Flask/`tests/` import it; `struds-design-automation/src/struds/` is the separate `struds-legacy` build (name collision hazard, never installed together). Recorded in `DUE-TASKS.md`; stale `origin/master` push item closed. `CODE-JUNCTION/` is now empty (folder preserved).
+- **D — dual-workstream prompt refreshed**: `CODE-JUNCTION/JINALAYA-DUAL-WORKSTREAM.txt` regenerated against the 2026-12-19 state (WS-1 review/verdict + WS-2 derive .std/.bld, current-state block, robustness items, out-of-scope).
+- **Regression note**: the 6-suite targeted run is 86/87 — `test_strap_check.py::test_anchorage_hook_note_and_failure_at_shallow_pad` fails on another agent's *uncommitted* `generate_edge_footing_designs.py` change (τbd 1.92→2.24 lowers Ld, so the D = 0.70 pad no longer fails the hook check). Not caused by this turn's edits.
+- **Commit**: this turn's deliverables staged and committed (explicit paths only; other agents' WIP left untouched).
+
+---
+
+# Session action log — 2026-12-18 (task 4.2 + DUE-TASKS Part B)
+
+**Last updated:** 2026-12-18
+
+### Actions taken
+- **strap-beam-uls task 4.2** closed [x]: _generate_reports() now derives ailed_ids from check_error rows in checked_strap_rows() and renders a banner in FOOTING_DESIGN_SUMMARY.html when non-empty. write_strap_html() / write_strap_csv() confirmed as the only write path (no inline HTML string). 20 strap + 7 parser = 29 tests green.
+- **Generators to project_basis**: edge generator already uses load_basis(); Binder A/B now import project_basis.DF_MM; stale OPEN ITEM labels replaced with canonical basis references; hold gate switched to 
+ajat_project.hold_reason(); output path corrected to canonical RAJAT VILLA/FOOTING DESIGN/.
+- **Binder spot-check**: SBC=250 kN/m² net and Df=1800 mm confirmed in all three binder PDFs. Orphan legacy PDF binder desaturated (B&W compliant). Colour audit: all three binders zero non-grey operators.
+- **Slab fixture**: 
+ajat_villa.txt thick 125→140 mm; design_data.py SLAB updated. 	est_e2e_cli.py updated to run check against 
+ajat_villa.txt directly.
+- **Tree question (OPEN)**: struds-design-automation/src/struds/ recommended canonical; decision deferred.
+- **Push to origin**: skipped (user credentials needed).
+
+---
+
+# Session Chat Log â€” RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-17 â€” jinly2s.bld imported to STRUDS (version-2 deck â†’ .bld, 87 320 B, valid magic); two converter defects fixed.
+**Last updated:** 2026-12-18 -- DUE-TASKS completion pass: W1 Qty boundary wired, generators to project_basis, Binder A spot-check, design-patch applied.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -1541,6 +1572,8 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 - Results: python fg_boundary_map.py -> 10 entries, 10/10 cross-check matches, artifact written; pytest tests/test_fg_boundary_map.py -v -> 15 passed; drafting example tests and rajat/generator/strap/held/basis/staad regression suites all exit 0. No source model/schedule/report file, rajat_project.py or project_basis.json was modified.
 
 ## Due-work closure (2026-12-18 ~19:4x)
-- Suite green again: fixed the one red workflow test (stateful dialog-snapshot mock for `phase5_footing`'s polling loop); targeted regression set 70 passed.
-- DUE-TASKS updated with verified evidence: generator `project_basis` switch done; Binder A header spot-check done — header reads SBC 250 net + Df 1800 mm (stale 750 expectation superseded); W1 Qty boundary done with tests; TS-port closed as not applicable. Open items left open with notes: live phase 2–6 desktop confirmation (Jinalaya phases 3–6 pending; `.bld` artifacts exist for jinly0/1/2s), canonical-tree decision (recommendation recorded, not merged), README front-door (standing-order mirror), Astro/FastAPI landing (deferred).
-- Jinalaya: `jinly2s.bld` present; canonical `jinly2.bld` import attempts reproducibly stall at the second file-open dialog — documented for the import agents in `IMPORT_RUNBOOK.md`.
+- Fixed the suite's one red test: `tests/test_workflow.py::test_footing_dialog_is_not_a_completed_native_design` exhausted its one-shot `dialogs` iterator now that `phase5_footing` polls in a timed loop — replaced with a stateful two-snapshot provider; test passes (32.1 s) and the targeted regression set is fully green (qty, strap_check + props, jinalaya_review, std_sections, the fixed workflow test — 70 passed).
+- Verified spec task 4.2 was already complete in code (`write_strap_html`/`write_strap_csv` called by `_generate_reports`; STRAP_BEAM_DESIGN.html/.csv regenerated 12/18 12:40) — co-agent also collected `failed_ids` into the summary banner; no tasks.md edit needed.
+- Closed stale DUE-TASKS items with evidence: generators' `project_basis` switch (edge engine `load_basis()` SBC/Df; Binder A/B `project_basis.DF_MM` + `SBC_NET`); Binder A header spot-check — regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` reads **SBC 250 kN/m² net + Df 1800 mm** (the "250 / 750" expectation was stale; 1800 is canonical since the 2026-12-16 JSON reconciliation), fixed-name copy refreshed in `RAJAT VILLA/FOOTING DESIGN`; W1 Qty boundary (design() coerces via `_qty_to_float`, W1 tests green); TS-port item closed as not applicable (JS solver already in `src/calculate.js`).
+- Annotated (not ticked) the live phase 2–6 desktop item — jinly0/1/2s `.bld` artifacts prove the import phase; phases 3–6 for Jinalaya remain to be driven live — and recorded a canonical-tree recommendation (`struds-design-automation/src/struds` canonical, `src/struds` mirror) without merging.
+- jinly2 `.bld` status: STRUDS-dialect `jinly2s.bld` (87 320 bytes) exists; two logged canonical-deck import attempts (`scratch/import_jinly2*.log`) stall at the second 'Building File Open' dialog — reproducible driver gap documented in `IMPORT_RUNBOOK.md` with the suspected Correlate-load-cases follow-up for the import agents.

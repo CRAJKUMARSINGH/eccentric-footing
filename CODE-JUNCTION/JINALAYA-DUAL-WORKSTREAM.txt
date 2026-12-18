@@ -1,0 +1,110 @@
+JINALAYA DESIGN REVIEW + STRUDS AUTOMATION — DUAL WORKSTREAM PROMPT (refresh 2026-12-19)
+=========================================================================================
+Supersedes the earlier G.TXT dual-workstream prompt. Regenerated against the
+repo state on 2026-12-19. Root the job at the spec tree `Jinalaya/` (same folder
+law as `F:\Jinalaya`, drive letter differs — see Jinalaya/CONVENTIONS.md).
+
+Follow Jinalaya/OWNERS.md single-writer prefixes, Jinalaya/agents/board.md
+criticals, and the VEN.txt naming/determinism rules in Jinalaya/CONVENTIONS.md.
+Do not improvise around vendor behaviour; record deviations in CONVENTIONS.md.
+
+Exit criteria for this prompt: WS-1 and WS-2 both produce their acceptance
+artefacts, the board criticals are either closed or carried with evidence, and
+nothing outside the owned prefixes is rewritten.
+
+--------------------------------------------------------------------------------
+CURRENT STATE (already done — do NOT redo)
+--------------------------------------------------------------------------------
+- Submitted design root cause: STAAD report-echo deck dropped the analysis-type
+  header. Fix lives in `Jinalaya/jinalaya.ensure_staad_header` (applied at
+  generation and in `import_jinly.py`). jinly0/1/2.std now start `STAAD SPACE JINLY`.
+- jinly0 member drop: `MEMBER INCIDENCES` now prefix-matches the singular
+  `MEMBER INCIDENCE`; 308 incidence lines present (was 0).
+- Import driver defect: VC++ assert dialog is answered by button text
+  (Ignore/Yes), not hardcoded id 5. Live in `Jinalaya/import_jinly.py`.
+- Canonical-deck stall: fixed 2026-12-19 — the 'Building File Open' handler is
+  time-debounced (3 s) and counted (submit #1, re-submit #2, cancel #3+), the
+  loop deadline is 420 s, and a 20 s post-'Loading Building File' settle window
+  precedes END. See Jinalaya/IMPORT_RUNBOOK.md.
+- Built artefact: `Jinalaya/jinly2s.bld` (87 320 B, STRUDS magic 85 EB D1 3F)
+  plus `.CTL`/`.STB`. jinly0s/jinly1s .bld also present.
+- Verdict produced: `jinly_verdict.md` + `jinly_verdict_enriched.md` — NOT OK,
+  9 FAIL columns [38,44,53,58,59,63,65,164,165], 284 WARN. Deck lint PASS.
+- Review spine present: `Jinalaya/review_runner.py`, `design_review.py`,
+  `jinly_lint.py`, `review_enrich.py`, and `Jinalaya/src/jinly/` package.
+
+--------------------------------------------------------------------------------
+WS-1 — REVIEW / VERDICT  (owner prefix 04_review/, 07_runs/; reporter ws1-review)
+--------------------------------------------------------------------------------
+Goal: a reproducible NOT OK / CONDITIONAL / OK verdict for the submitted and the
+revised design, with every board critical either closed or explicitly carried.
+
+Do:
+1. Re-run the offline review spine and confirm it still reproduces:
+     python Jinalaya/review_runner.py --version 2
+   Consolidated output must be `Jinalaya/jinly_review.{json,md}` with the rolled
+   up status + action list. The 9 blocking members and the WARN clusters
+   (beam cover 25 < 30 mm; column steel 0.37 % < 0.8 %) must be reproduced, not
+   re-derived.
+2. Close or carry each published critical from Jinalaya/agents/board.md:
+   F-01 (no seismic case, note the Banswara Zone III / I=1.5 temple factor),
+   F-03 (beam 232 shear, "Nominal shear force exceeds tauc_max limit"),
+   F-05 (column coverage vs the full vertical set), F-08 (Shikhar is only
+   `_SHIKHAR FLOAD -90 GY`, no stiffness/overturning), F-09 (worst columns at
+   the axial limit, J31 ~ 2005 kN on 600x600 ~ 0.223 f_ck).
+   For each: state closed-with-evidence or carried-with-reason on the board.
+3. Respect the independence freeze: WS-1 may not publish findings until
+   `agents/freeze/ws2_geometry` exists.
+4. Update `Jinalaya/Jinalaya/...` verdict artefacts in place; keep the artefact
+   table in `jinly_review.md` pointing at the current json files.
+
+Acceptance: `jinly_review.{json,md}` regenerates byte-stably on two runs;
+board criticals annotated; no finding published ahead of the ws2_geometry freeze.
+
+--------------------------------------------------------------------------------
+WS-2 — DERIVE .STD / .BLD  (owner prefix 05_design/; writer ws2-derive)
+--------------------------------------------------------------------------------
+Goal: a buildable, re-importable revision of the Jinalaya deck, ending in a
+STRUDS `.bld`, on the STRUDS-dialect route that is already proven.
+
+Do:
+1. Keep derivations inside `Jinalaya/src/jinly/` and the `05_design/` prefix;
+   seeded per job (`seed = crc32(job_id + revision)`, VEN.txt Part H).
+2. Produce the next revision of the FAIL columns as buildable sizes. jinly1's
+   raw growth (0.531x0.974 m etc.) is not buildable; use the 25 mm-rounded
+   jinly2 practical sizes and re-check under re-analysis.
+3. Re-import via the driver (`Jinalaya/import_jinly.py`) and confirm a `.bld`
+   is written. Working route today: `jinly2s` (STRUDS dialect). Also confirm the
+   canonical `jinly2.std` route now completes (File Open #2 handling) and, if it
+   does, promote it to the primary route in IMPORT_RUNBOOK.md.
+4. Drive analysis → RCC → footing → export on the STRUDWIN box using
+   `run_struds_pipeline.py --project Jinalaya --building jinly2s --phase 3-6
+   --execute` (see IMPORT_RUNBOOK.md "Phases 3–6 live run"). Capture
+   `jinly2sD.fds`, `.ESR`, the exported `.std`, and the pipeline log.
+
+Acceptance: a `.bld` for the revision exists; the exported `.std` re-lints clean
+(`python Jinalaya/jinly_lint.py <deck>`); reviewer can ingest the run outputs
+from `07_runs/` without hand-editing.
+
+--------------------------------------------------------------------------------
+ROBUSTNESS ITEMS (carried from the prior prompt)
+--------------------------------------------------------------------------------
+- Import driver: answer every File Open prompt (done); keep asserts
+  ignored-by-text; keep the STAAD-header repair before submit.
+- Naming: keep the version matcher case-insensitive (`src/jinly/version.py`);
+  `0` stays read-only; new files lower-case to match STRUDS short-name reads.
+- No wall-clock in artefacts except an explicit `generated_at`.
+- Never write outside an owned prefix; shared prefixes (schema/, CONVENTIONS.md,
+  tests/, src/jinly/io/, src/jinly/analyse/) are integrator-only.
+
+--------------------------------------------------------------------------------
+EXPLICITLY OUT OF SCOPE
+--------------------------------------------------------------------------------
+- Do not merge or rename `src/struds/` vs `struds-design-automation/src/struds/`
+  (tree question resolved: canonical = `src/struds/`; legacy build is
+  `struds-legacy`). See DUE-TASKS.md.
+- Do not revive the archived Astro/FastAPI landing.
+- Do not touch `RAJAT VILLA/` or the eccentric-footing generators from this job.
+
+Evidence to return: the regenerated review json/md, the board annotations, the
+new `.bld`/`.fds`/exported `.std`, and the pipeline log — nothing else.

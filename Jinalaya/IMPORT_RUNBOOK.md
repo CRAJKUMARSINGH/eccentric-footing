@@ -105,3 +105,77 @@ from `jinly0.bak` after a truncated 0-byte write.
 
 Next per runbook: attach sections → analyse → RCC design → `jinly2D.fds`
 via `run_struds_pipeline.py configure(project=…, building=…, version=…)`.
+
+## Canonical-deck import gap (evidence, 2026-12-18 ~19:3x)
+- Two logged attempts (`scratch/import_jinly2*.log`) importing `jinly2.std`
+  (canonical STAAD deck) stall at the SECOND 'Building File Open' dialog and
+  the driver ends without a `.bld`/`.err`/`.cod` — reproducible, exit path
+  clean, no jinly2.* side files. The STRUDS-dialect route already produced
+  `jinly2s.bld` (87 320 bytes) + `.CTL`/`.STB`, so version 2 has its `.bld`.
+- Driver fix applied (`import_jinly.py`, 2026-12-19): the 'Building File Open'
+  handler is no longer one-shot / HWND-keyed. It is debounced by time (3 s) and
+  counted, so a canonical deck is answered on every prompt: submit on #1,
+  re-submit on #2, cancel on #3+ (so the loop still reaches the Correlate
+  dialog instead of looping on the file dialog). HWND-keying was dropped because
+  MFC may reuse the dialog handle for the re-prompt, which would have skipped
+  the second submit. The main loop deadline is raised to 420 s and, once
+  'Loading Building File' is seen, a 20 s settle window is allowed for the
+  `.bld`/`.CTL`/`.STB` flush before END is declared.
+- Still needs a live desktop run to confirm the canonical `jinly2.std` now ends
+  with a written `.bld` (the STRUDS-dialect `jinly2s.bld` remains the working
+  proof route until then).
+
+## Phases 3–6 live run — staging runbook (2026-12-19)
+
+Import and section-attach are proven for the built `.bld` set. The remaining
+live work is to drive STRUDS **analysis → RCC design → footing → save/export** on
+the STRUDWIN box. Execution needs the windowed desktop; `run_struds_pipeline.py`
+does the driving (phase map at its `PHASES` dict).
+
+Preconditions (all on the STRUDWIN machine):
+- `strudwin.exe` at `C:\STRUDWIN\strudwin.exe`; `win32gui`, `win32process`,
+  `pyautogui`, `pywinauto` importable.
+- The target `.bld` exists and is > 5 000 B. Use the STRUDS-dialect build
+  `Jinalaya/jinly2s.bld` (87 320 B) until the canonical `jinly2.std` import
+  clears (section above) — then use `jinly2.bld`.
+- Sections attached and verified (phase 2): phases 3–6 refuse to run unless
+  `last_verify_ok()` is true, or `--force` is passed.
+- Construction issue hold: RAJAT's hold is **RELEASED** (`ISSUE_HOLD = False`),
+  so phases 4/5 are runnable; if a hold were active the driver auto-blocks them.
+
+Preflight first (no desktop action; exit 10 = "preflight passed, nothing run"):
+```
+python run_struds_pipeline.py --project Jinalaya --building jinly2s --phase 3-6
+```
+
+Live run:
+```
+python run_struds_pipeline.py --project Jinalaya --building jinly2s \
+    --phase 3-6 --execute
+```
+Equivalent via a step file (`--instructions`) with `ANALYZE MODEL`,
+`DESIGN MEMBERS`, `DESIGN FOOTINGS`, `SAVE AND EXPORT STAAD` lines.
+
+Phase map:
+- **3 ANALYSE** — SpaceFrame generate → Analysis options → Perform Analysis.
+- **4 DESIGN**  — Mode > RCC Design → Design Parameters → Design All.
+- **5 FOOTING** — Footing > New inspection; native design/export still incomplete.
+- **6 SAVE**    — File > Save + File > Export > STAAD (`.std`).
+
+Expected artefacts after phase 6:
+- `Jinalaya/jinly2sD.fds` (footing design data), `.ESR`;
+- exported `.std` (path/how recorded in `phase6_export.json`);
+- `struds_pipeline_log.txt` at repo root (phase-by-phase log).
+
+Exit codes: `0` every selected phase OK · `1` a phase failed/incomplete ·
+`10`/`11` preflight only / preflight problems · `2` usage error.
+
+Verify after the run:
+```
+python Jinalaya/jinly_lint.py Jinalaya/jinly2s.std
+python Jinalaya/review_runner.py --version 2
+```
+
+Open until the live run closes them: the canonical `--building jinly --version 2`
+route (usable once the `jinly2.std` import writes `jinly2.bld`), and the phase-5
+native footing design/export, which is still incomplete in this driver.
