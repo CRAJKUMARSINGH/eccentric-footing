@@ -248,8 +248,11 @@ def test_anchorage_hook_note_and_failure_at_shallow_pad(rajat_rows, rajat_strap_
     assert "near pad" in res["anch_hook_note"]
     assert "hook OK" in res["anch_hook_note"]
     assert res["anch_near_ok"] is True   # hook re-evaluation per Req 3.3
-    # Deeper reduction: avail = 650 mm < 0.67*Ld (~724 mm) -> anchorage FAILS.
-    res2 = generator.strap_check(row, 0.70, df)
+    # Hook also short: avail = 0.67*Ld - 1 mm -> anchorage FAILS.  Derive the
+    # depth from Ld rather than hard-coding it, so the check tracks the basis
+    # (M25/Fe415: tau_bd = 2.24 -> Ld ~ 926 mm, not the old M20 1081 mm).
+    d_fail = (0.67 * Ld + 50.0 - 1.0) / 1000.0
+    res2 = generator.strap_check(row, d_fail, df)
     assert res2["anch_near_ok"] is False
     assert "hook also insufficient" in res2["anch_hook_note"]
     assert res2["ok_all"] is False
