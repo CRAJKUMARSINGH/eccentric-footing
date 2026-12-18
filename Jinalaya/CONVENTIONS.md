@@ -48,3 +48,28 @@ the STAAD round-trip deck, not the STRUDS `.bld`.
 `SEC / LOD / DEF / RES / LST / JNL` are the spec's set. Unverified against this
 STRUDS build; treated as `UNVERIFIED` until a specimen is produced. No writer may
 certify a record whose map is `UNVERIFIED` (VEN.txt Part A.2).
+
+## Revision history
+
+| Rev | File | Generator | Key change | Date |
+|-----|------|-----------|------------|------|
+| 0 | `jinly0.std` | `jinalaya.py` | Submitted design as-found | 2026-12-16 |
+| 0s | `jinly0s.std` | `jinalaya_struds.py` | STRUDS-dialect; proved import path | 2026-12-17 |
+| 1 | `jinly1.std` | `jinalaya.py` `revise_from_assessment()` | 9 FAIL columns upsized ~10-18 % (raw) | 2026-12-17 |
+| 1s | `jinly1s.std` | `jinalaya_struds.py` | STRUDS-dialect of rev 1 | 2026-12-17 |
+| 2 | `jinly2.std` | `revise2.py` | Practical 25 mm-rounded column sizes; MEMBER INCIDENCE, FLOOR GROUP, LOAD COMBINATION, service reaction print hardening | 2026-12-17 |
+| 2s | `jinly2s.std` | `revise2.py` + unit fix | STRUDS-dialect of rev 2 (KNS→KN fixed this session) | 2026-12-17/G.TXT |
+| 3 | `jinly3.std` | `revise3.py` | Foundation-complete: START FOUNDATION DESIGN block, 28 supports, M25/Fe500/BEARING 174 kPa, DESIGN FOOTING (G.TXT WS-1 step 4) | G.TXT session |
+| 3s | `jinly3s.std` | `revise3.py` | STRUDS-dialect of rev 3; y-shift 0.0 (supports already at y=0) | G.TXT session |
+
+## G.TXT session changes (applied this session)
+
+- `revise3.py` written: generates jinly3.std + jinly3s.std.
+- `jinly3.std`: foundation block added after `END CONCRETE DESIGN`.
+- `jinly3.lint.json/md`: PASS (0 errors).
+- `jinly3_compare.json/md`: 9 section deltas vs jinly0.
+- `jinly3.bld.build.json/md`: STRUDS import build plan.
+- `jinly3_revision.json`: provenance + open items.
+- `jinly2s.std`: corrected `UNIT METER KNS` → `UNIT METER KN`.
+- `IMPORT_RUNBOOK.md`: jinly3 section appended.
+- `agents/board.md`: F-10 (missing foundation) resolved; session update appended.

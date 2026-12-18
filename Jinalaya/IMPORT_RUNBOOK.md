@@ -179,3 +179,64 @@ python Jinalaya/review_runner.py --version 2
 Open until the live run closes them: the canonical `--building jinly --version 2`
 route (usable once the `jinly2.std` import writes `jinly2.bld`), and the phase-5
 native footing design/export, which is still incomplete in this driver.
+
+---
+
+## jinly3 — foundation-complete revision (G.TXT WS-1 step 4, applied this session)
+
+`jinly3.std` and `jinly3s.std` written by `Jinalaya/revise3.py` on this session.
+
+### What changed from jinly2
+
+- `START FOUNDATION DESIGN … END FOUNDATION DESIGN` block inserted after
+  `END CONCRETE DESIGN`.
+- Block covers all 28 support joints (19 TO 36, 92, 94, 96, 98, 100, 102, 104,
+  106, 124, 128).
+- M25 / Fe500 (IS 456:2000, STAAD CODE INDIAN).
+- `BEARING 174 kN/m²` — lower-bound from the enriched footing screen (self-weight
+  only, no overburden). **Replace with the geotechnical report allowable SBC
+  before construction issue.**
+- `DESIGN FOOTING` command for all 28 supports.
+- Provenance comments and F1-F8 schedule embedded as `$` comment lines.
+- All jinly2 hardening inherited: `MEMBER INCIDENCE`, `FLOOR GROUP`,
+  `LOAD COMBINATION`, service `LOAD LIST 1 2` print, 25 mm-rounded fail columns.
+- `jinly3s.std`: `struds_ready()` applied (y-shift 0.0 — supports already at y=0).
+- `jinly3.lint.json/md`: PASS, 0 errors (1 WARN: no seismic/wind case).
+- `jinly3_compare.json/md`: 9 section changes vs jinly0 (the same 9 fail columns).
+- `jinly3.bld.build.json/md`: build plan recorded.
+- `jinly3_revision.json`: provenance + open items recorded.
+
+### Lint status
+
+`python Jinalaya/jinly_lint.py 3`  → **PASS** (0 errors, 1 WARN: no seismic)
+
+### Full review status
+
+`python Jinalaya/review_runner.py --version 3`
+→ **NOT OK** — verdict NOT OK (9 FAIL columns from submitted design, unchanged
+until STRUDWIN re-analysis of jinly3), deck lint **PASS**.
+This is the expected state: the section failures are cleared by STRUDS analysis,
+not by deck patching.
+
+### Next steps for jinly3
+
+1. Import `jinly3s.std` into strudwin.exe via `import_jinly.py` → `jinly3s.bld`.
+2. Run phases 3-6 (`run_struds_pipeline.py --building jinly3s --phase 3-6 --execute`).
+3. After STRUDS analysis: check whether the 9 columns now pass under the revised
+   sections; if not, revise to jinly4.
+4. Footing design in STRUDS will read the `START FOUNDATION DESIGN` block and
+   produce footing pad geometry. Confirm F1-F8 type assignment against service
+   reactions from `LOAD LIST 1 2`.
+5. Replace `BEARING 174` with actual SBC from the geotechnical report.
+6. Add IS 1893 Zone III seismic load case (F-01 critical — `I = 1.5` for temple)
+   before construction issue.
+
+### Open items (also in jinly3_revision.json)
+
+| # | Item | Severity |
+|---|------|----------|
+| 1 | Replace BEARING 174 with geotech SBC | CRITICAL |
+| 2 | Assign F1-F8 footing types to each support after analysis | MAJOR |
+| 3 | Confirm founding depth reference level | MAJOR |
+| 4 | Add IS 1893 seismic load cases (F-01 critical) | CRITICAL |
+| 5 | Reduced punching perimeter for edge/corner footings | MAJOR |
