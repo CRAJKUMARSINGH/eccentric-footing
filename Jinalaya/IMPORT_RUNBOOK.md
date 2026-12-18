@@ -182,6 +182,23 @@ native footing design/export, which is still incomplete in this driver.
 
 ---
 
+## jinly3s.bld — IMPORT SUCCESS (this session)
+
+`jinly3s.bld` written: **87,320 bytes**, magic `85 EB D1 3F`.
+Load mapping: DL→DL, LL→LL. Driver: `import_jinly.py` (Correlate dialog, one pass).
+
+`PermissionError` on magic verification was benign — STRUDS still held the file
+open during the check. Fixed with a 10-retry / 3 s window in `import_jinly.py`.
+
+Artefacts: `jinly3s.bld` + `jinly3s.CTL` + `jinly3s.STB` + build records.
+
+**Next: phases 3–6**
+```
+python run_struds_pipeline.py --project Jinalaya --building jinly3s --phase 3-6 --execute
+```
+
+---
+
 ## jinly3 — foundation-complete revision (G.TXT WS-1 step 4, applied this session)
 
 `jinly3.std` and `jinly3s.std` written by `Jinalaya/revise3.py` on this session.
@@ -247,7 +264,8 @@ not by deck patching.
 The first import attempt of jinly3s.std failed:
   IMPORT-ERR: Support node no : 19 should be at zero level (y = 0.0f)
 
-**Root cause**: evise3.py had generated jinly3s.std via jinalaya.struds_ready()
+**Root cause**: 
+evise3.py had generated jinly3s.std via jinalaya.struds_ready()
 (the struds_ready path, not the jinalaya_struds.convert path). struds_ready
 emits semicolon-packed joint lines (1 0 3 0;2 4.275 3 0;...) — the same compact
 format as jinly2.std. STRUDS' importer may mis-read the Y coordinate from the
@@ -259,7 +277,8 @@ METER KN). This would have caused the same import error that blocked jinly0.
 
 **Fixes applied**:
 1. jinalaya_struds.py: UNIT METER KNS → UNIT METER KN (fixed at source).
-2. evise3.py: Ns variant now generated via jinalaya_struds.convert(), not
+2. 
+evise3.py: Ns variant now generated via jinalaya_struds.convert(), not
    struds_ready() — same proven route as jinly0s/jinly1s/jinly2s.bld.
 3. jinly3s.std and jinly2s.std regenerated — STRUDS dialect, one joint per
    line, UNIT METER KN, support joints Y=0.000000.

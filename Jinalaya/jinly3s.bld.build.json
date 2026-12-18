@@ -1,0 +1,18 @@
+﻿{
+    "bld_bytes":  87320,
+    "note":  "Imported via import_jinly.py. DL-\u003eDL LL-\u003eLL mapped. jinly3s.bld 87320 B magic 85 EB D1 3F. PermissionError in driver was benign (STRUDS still holding file); fixed with retry loop.",
+    "target_bld":  "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly3s.bld",
+    "version":  "3s",
+    "bld_exists":  true,
+    "next_steps":  [
+                       "run_struds_pipeline.py --project Jinalaya --building jinly3s --phase 3-6 --execute",
+                       "Attach sections B230x450 / C230x450 (Phase 2 verify)",
+                       "Analysis -\u003e RCC Design -\u003e Footing (Phases 3-5)",
+                       "Save/Export STAAD -\u003e jinly3sD.fds (Phase 6)"
+                   ],
+    "bld_magic":  "85 EB D1 3F",
+    "import_method":  "jinalaya_struds.convert() dialect + import_jinly.py",
+    "generated":  "2026-12-18T22:38:58",
+    "status":  "SUCCESS",
+    "deck":  "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly3s.std"
+}

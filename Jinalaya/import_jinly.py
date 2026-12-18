@@ -460,10 +460,18 @@ def main() -> None:
 
         # Check if .bld appeared on disk
         if _bld.exists() and _bld.stat().st_size > 0:
+            # STRUDS may still hold the file open briefly after writing.
+            # Retry the magic read up to 3 s before reporting.
+            magic_str = "unreadable"
+            for _t in range(10):
+                try:
+                    magic_str = " ".join(f"{b2:02X}" for b2 in
+                                         _bld.read_bytes()[:4])
+                    break
+                except PermissionError:
+                    time.sleep(0.3)
             _emit(f"BLD: {_bld.name} written — {_bld.stat().st_size} B  "
-                  f"magic check: "
-                  + " ".join(f"{b2:02X}" for b2 in
-                              _bld.read_bytes()[:4]))
+                  f"magic check: {magic_str}")
             _emit("SUCCESS")
             break
 
