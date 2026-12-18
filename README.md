@@ -1492,3 +1492,25 @@ Verified by SHA256: root DESIGN.md (8650BD2AE5CE) and README-DESIGN.md (EB2A4FD3
 
 ### 2026-12-18 — design-review-automation re-check (already applied)
 Re-verified: all 11 patch files present at root. tools/design_lint.py, tools/verify.py, Jinalaya/review_runner.py + jinly_review.{json,md}, tests/test_design_lint.py = SAME. tests/test_jinalaya_review.py and .github/workflows/verify.yml differ only by trailing blank line / line-ending. AGENTS.md merged; DESIGN-REVIEW.md + design_baseline.json intentionally regenerated (73 known). No changes needed.
+
+## 2026-12-18 — VEN.txt "next" items closed (F:\Jinalaya) + Rajat brief + git consolidation
+
+### VEN.txt (JINALAYA review spine) — Part H "Next" list
+- Wrote `05_design/JINLY0.PRM` + `JINLY1.PRM` (as-built basis) so the review judges the submitted design against the stated basis, not defaults.
+- Added rule `R-PRM-001` (a missing `.PRM` is itself a MINOR finding); updated `rules.py`.
+- Shikhar rule now reads `roof_rl` from config first (IR fallback) instead of sorting node levels; `decide.py` rewritten to the 4-arg spec (set-based gates, REVISE floor when `checks_present` is false, 9-key verdict schema).
+- `cli.py review` gained `--prm/--out`, uses `cfg.load()`, writes `<stem>.REV.cli.json` (distinct from the curated `{stem}.REV.json`).
+- Ran the full review on both revisions and wrote the verdict diff `06_diff/JINLY0-1F.REV.diff.json`:
+  - rev0 (JINLY0): REJECT; gates R-EQ-008, R-RCC-001; 28 findings; 10 blocking rules.
+  - rev1F (JINLY1F): REJECT; gates none; 5 findings; 3 blocking (R-COL-001, R-EQ-003, R-FND-001) — 23 findings + both gates cleared.
+  - rev2 (JINLY2): REVISE, score 84; R-COL-001 cleared; only R-EQ-003 (manual torsion) + R-FND-001 (SBC) remain blocking.
+- Baseline: 32 tests pass in F:\Jinalaya.
+
+### RAJAT correction brief
+- Items 3–5 artefacts present: `Rajat/05_design/RAJT1.COMB.{json,md}` (combination register), `Rajat/src/rjly/review/biaxial.py` + `Rajat/04_review/biaxial_fg4_fg7.md` (P≈0 biaxial footing model), vendor disposition. 11 Rajat review tests pass.
+
+### Git consolidation (e:\Rajkumar\eccentric-footing)
+- Single branch `main` (local + remote); `master` already retired — nothing to merge.
+- Committed 29 files (Rajat combo register + biaxial model, Jinalaya review_runner + review artefacts, tools/design_lint + baseline, DESIGN-REVIEW.md, session sync) → c2b672e; pushed `6ce6863..c2b672e`; `fetch --prune` / `remote prune` clean.
+- Co-agent backups `Jinalaya/jinly0.bak`, `Jinalaya/jinly1s.bak` left untracked by intent.
+- Note: the repo tracks both `README.md` and `readme.md` (case collision under `core.ignorecase=true`); both index entries were set to the same blob for this commit.
