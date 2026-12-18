@@ -262,7 +262,7 @@ def convert(src: Path, dst: Path, keep_floors: bool = False):
     d = parse_staad(src)
     name = src.stem.upper().replace(".", " ")[:12]
     shift_y = support_shift(d)
-    out = ["STAAD SPACE JINLY", "INPUT WIDTH 79", "UNIT METER KNS",
+    out = ["STAAD SPACE JINLY", "INPUT WIDTH 79", "UNIT METER KN",
            " JOINT COORDINATES "]
     for n in sorted(d["joints"]):
         x, y, z = d["joints"][n]

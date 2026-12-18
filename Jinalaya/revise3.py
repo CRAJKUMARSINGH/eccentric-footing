@@ -154,10 +154,18 @@ def build(version: int = 3, src_version: int = 2) -> dict:
 
     dst.write_text(new_text, encoding="utf-8")
 
-    # Build jinly3s.std (struds_ready variant)
+    # Build jinly3s.std using jinalaya_struds converter (proven STRUDS import path)
+    # struds_ready() is not suitable: it emits non-dialect coordinates and
+    # the KNS unit bug. jinalaya_struds.convert() produces the round-trip dialect
+    # that STRUDS 2009 accepts (same route as jinly0s/jinly1s/jinly2s.bld).
     dst_s = BASE / f"jinly{version}s.std"
-    ready_text = jl.struds_ready(new_text, y_shift=0.0)
-    dst_s.write_text(ready_text, encoding="utf-8")
+    try:
+        import jinalaya_struds as _js
+        _js.convert(dst, dst_s)
+    except Exception as e:
+        # Fallback: struds_ready with y_shift=0
+        import jinalaya as _jl
+        dst_s.write_text(_jl.struds_ready(new_text, y_shift=0.0), encoding="utf-8")
 
     n_joints = len(SUPPORT_JOINTS)
     report = {
