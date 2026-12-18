@@ -240,3 +240,32 @@ not by deck patching.
 | 3 | Confirm founding depth reference level | MAJOR |
 | 4 | Add IS 1893 seismic load cases (F-01 critical) | CRITICAL |
 | 5 | Reduced punching perimeter for edge/corner footings | MAJOR |
+
+
+## jinly3s import failure diagnosis and fix (this session)
+
+The first import attempt of jinly3s.std failed:
+  IMPORT-ERR: Support node no : 19 should be at zero level (y = 0.0f)
+
+**Root cause**: evise3.py had generated jinly3s.std via jinalaya.struds_ready()
+(the struds_ready path, not the jinalaya_struds.convert path). struds_ready
+emits semicolon-packed joint lines (1 0 3 0;2 4.275 3 0;...) — the same compact
+format as jinly2.std. STRUDS' importer may mis-read the Y coordinate from the
+packed format (treating the semicolon-delimited continuation as a fresh joint)
+when the deck also contains the new START FOUNDATION DESIGN block.
+
+**Additional bug**: jinalaya_struds.py hardcoded UNIT METER KNS (not UNIT
+METER KN). This would have caused the same import error that blocked jinly0.
+
+**Fixes applied**:
+1. jinalaya_struds.py: UNIT METER KNS → UNIT METER KN (fixed at source).
+2. evise3.py: Ns variant now generated via jinalaya_struds.convert(), not
+   struds_ready() — same proven route as jinly0s/jinly1s/jinly2s.bld.
+3. jinly3s.std and jinly2s.std regenerated — STRUDS dialect, one joint per
+   line, UNIT METER KN, support joints Y=0.000000.
+
+**To re-run the import**:
+`
+python Jinalaya/import_jinly.py E:\Rajkumar\eccentric-footing\Jinalaya\jinly3s.std
+`
+The import should now reach the Correlate Load Cases dialog (same as jinly2s).
