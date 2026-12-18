@@ -84,3 +84,5 @@ _*.txt
 
 # Agent/session scratch — never commit
 scratch/
+# STRUDS workspace backups
+*.bak
