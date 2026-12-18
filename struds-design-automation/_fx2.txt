@@ -1,3 +1,0 @@
-﻿demo.txt
-invalid.txt
-valid.txt

@@ -1514,3 +1514,21 @@ Re-verified: all 11 patch files present at root. tools/design_lint.py, tools/ver
 - Committed 29 files (Rajat combo register + biaxial model, Jinalaya review_runner + review artefacts, tools/design_lint + baseline, DESIGN-REVIEW.md, session sync) → c2b672e; pushed `6ce6863..c2b672e`; `fetch --prune` / `remote prune` clean.
 - Co-agent backups `Jinalaya/jinly0.bak`, `Jinalaya/jinly1s.bak` left untracked by intent.
 - Note: the repo tracks both `README.md` and `readme.md` (case collision under `core.ignorecase=true`); both index entries were set to the same blob for this commit.
+
+## 2026-12-18 — CLEAN redundant patch guides and instruction files (all folders)
+
+Removed 33 redundant, git-tracked files (folders kept; every project folder preserved):
+- Applied design-patch guides: `CODE-JUNCTION/eccentric-footing-design-patch/{AGENTS.md,DESIGN.md,Design.txt,PATCH INSTRUCTIONS.txt,README-DESIGN.md}` (superseded by live, extended root `AGENTS.md`/`DESIGN.md`; folder kept).
+- `docs/` mirror guides (root copies are canonical and read by `make_pack.py`/`tools/site.py` and asserted by `tests/test_deploy_pack.py`): `docs/{5-WEEK-PLAN,BINDER-SPEC,COMPONENT-ADDITION,DEPLOY-NETLIFY,STATEMENTS-GRAMMAR,STRUDS-INPUT-BRIDGE,TUTORIAL-16}.md`.
+- Vendored duplicate tests: `JINLY/tests/*` (byte-identical to the external `F:\Jinalaya` tree; not referenced by any code/CI).
+- Scratch logs/tails/probes in `struds-design-automation/`: `_creat_tail.txt,_demo.txt,_fx.txt,_fx2.txt,_probe.py,_readme_tail.txt,_runtests.py`.
+- Stale backups: `RAJAT VILLA/RAJAT.bak`, `RAJAT VILLA/RAJAT_before_patch.bak`, `RAJAT VILLA/RAJAT.std.forcetest_bak`, `Jinalaya/~jinly0.sbk`, `Jinalaya/skel_pid.txt`, and the 3 `RAJAT.bak` copies under `examples/Tutorial Example 16/`.
+
+Deliberately kept (would break the build/CI or lose provenance):
+- `struds-design-automation/tests/` — **not** redundant scratch: it is the packaged test suite run by `.github/workflows/packaged.yml` and `make test-packaged`/`make verify --all`, and is protected by the G2/G3 parity gates in `tests/test_layer_parity.py` pending the ordered retirement in `docs/programming/DELETE-COPIES.md` (commit 3).
+- `attach_verify.std` — actively written/read by `run_struds_pipeline.py` (`VERIFY_STD`).
+- `CODE-JUNCTION/VEN.txt` (governing review spec), `ENHANCE PROMPT .txt` + `rajat_review.txt` (spec/provenance cited in `README.md`).
+- Live `RAJAT VILLA/RAJAT.std`, `RAJAT.bld`, `RAJAT_FIXED.std` and the `output/r16-*` / Tutorial-16 non-backup run evidence.
+
+Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/test_pack_sync.py tests/test_deploy_pack.py tests/test_docs.py tests/test_layer_parity.py` passes. `tools.gate_repo` R09 (`tools/project_paths.py` has no `__main__` guard) and the `README.md` mixed-ending prose finding are pre-existing and unrelated.
+`creat.md` / `readme.md` are the live session-log mirrors and are kept in sync.
