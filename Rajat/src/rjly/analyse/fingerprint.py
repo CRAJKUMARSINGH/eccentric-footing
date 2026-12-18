@@ -74,6 +74,7 @@ def fingerprint_binary(path) -> dict:
         "printable_ratio_64k": round(printable / max(1, min(len(data), 65536)), 3),
         "ascii_signature_probe": fp,
         "text_parsable": False,
-        "note": ("vendor binary; class names CIndvFootInfoData / CFootGroup / "
-                 "CColGroup observed but not decoded — parsed_fields = 0"),
+        "note": ("vendor binary; STRUDWIN TLV object graph — class names "
+                 "CIndvFootInfoData / CFootGroup / CColGroup; schedule fields "
+                 "decoded as LE floats (see 04_review/fds_cds_decode.md)"),
     }

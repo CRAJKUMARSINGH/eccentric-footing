@@ -1,0 +1,284 @@
+{
+  "generated": "2026-12-18T08:37:11",
+  "design": "DESIGN.md",
+  "note": "Known DESIGN.md drift captured as a ratchet baseline. design_lint --check fails only on drift NOT listed here; regenerate with --update-baseline as surfaces are migrated.",
+  "total": 73,
+  "violations": [
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #0f766e — not in DESIGN.md",
+      "count": 3
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #122a3a — not in DESIGN.md",
+      "count": 8
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #546b79 — not in DESIGN.md",
+      "count": 5
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #a5322a — not in DESIGN.md",
+      "count": 4
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #cfdde4 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #d9f0ec — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #eef2f6 — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+      "code": "D01",
+      "detail": "off-palette colour #f4f8f9 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "components.html",
+      "code": "D01",
+      "detail": "off-palette colour #9a5b12 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "components.html",
+      "code": "D01",
+      "detail": "off-palette colour #a5322a — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "components.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "components.html",
+      "code": "D01",
+      "detail": "off-palette colour #f7ddd9 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "components.html",
+      "code": "D01",
+      "detail": "off-palette colour #fbe9cf — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "deploy_pack.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "footing_calculator.html",
+      "code": "D01",
+      "detail": "off-palette colour #5a93a8 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "footing_calculator.html",
+      "code": "D01",
+      "detail": "off-palette colour #9a5b12 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "footing_calculator.html",
+      "code": "D01",
+      "detail": "off-palette colour #fbe9cf — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "footing_calculator.html",
+      "code": "D02",
+      "detail": "legacy colour #bf4b2a (old orange (rajat theme))",
+      "count": 3
+    },
+    {
+      "file": "new_project.html",
+      "code": "D01",
+      "detail": "off-palette colour #163a33 — not in DESIGN.md",
+      "count": 3
+    },
+    {
+      "file": "new_project.html",
+      "code": "D01",
+      "detail": "off-palette colour #21624f — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "new_project.html",
+      "code": "D01",
+      "detail": "off-palette colour #cae2d6 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "new_project.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #00718b — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #13824f — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #852798 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #8a2419 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #bf3325 — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #cc6400 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "pdf_drafting.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "site/index.html",
+      "code": "D01",
+      "detail": "off-palette colour #add — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "site/index.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "site/index.html",
+      "code": "D04",
+      "detail": "box-shadow 0 0 0 1px var(--link) — elevation is a 1px rule only",
+      "count": 1
+    },
+    {
+      "file": "site/landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "src/style.css",
+      "code": "D04",
+      "detail": "box-shadow 0 0 0 1px var(--link) — elevation is a 1px rule only",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #173a31 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #20574a — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #22463e — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #92a89a — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #996600 — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #a26724 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #cc0000 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "structcalc_landing.html",
+      "code": "D02",
+      "detail": "legacy colour #98420b (old dark-orange)",
+      "count": 1
+    },
+    {
+      "file": "struds-design-automation/src/struds/web/static/index.html",
+      "code": "D01",
+      "detail": "off-palette colour #b91c1c — not in DESIGN.md",
+      "count": 1
+    },
+    {
+      "file": "struds-design-automation/src/struds/web/static/index.html",
+      "code": "D01",
+      "detail": "off-palette colour #d14a10 — not in DESIGN.md",
+      "count": 2
+    },
+    {
+      "file": "struds-design-automation/src/struds/web/static/index.html",
+      "code": "D02",
+      "detail": "legacy colour #b45309 (old amber)",
+      "count": 1
+    }
+  ]
+}

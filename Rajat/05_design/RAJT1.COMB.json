@@ -1,0 +1,112 @@
+{
+  "job": "RAJAT VILLA",
+  "stem": "RAJT1",
+  "register": "controlling_load_combinations",
+  "closes": "R-LOD-001",
+  "basis": {
+    "loads": "IS 875 (Parts 1-3)",
+    "seismic": "IS 1893 (Part 1):2016 Cl 6.3.1.2",
+    "combinations": "IS 456:2000 Table 18 / Cl 36.4",
+    "site_parameters_unknown": ["seismic_zone_Z", "soil_type", "frame_class_R", "basic_wind_speed_Vb"]
+  },
+  "lf_reconciliation": {
+    "strunds_schedule_lf": 1.5,
+    "verified_on": "FG1",
+    "service_from_factored": "service = factored / 1.5",
+    "evidence": {
+      "FG1_P_factored_kN": 694.227,
+      "FG1_Pw_working_kN": 462.82,
+      "P_over_Pw": 1.5,
+      "FG1_WMy_factored_kNm": 5.814,
+      "FG1_WMy_working_kNm": 3.88,
+      "WMy_over_working": 1.4985
+    },
+    "source": "RAJAT VILLA/FOOTING DESIGN/FG1_DESIGN.html; RAJAT VILLA/RAJATFDR.html"
+  },
+  "combinations": [
+    {
+      "id": "C-G1",
+      "group": "gravity",
+      "code": "IS 456:2000 Table 18",
+      "expr": "1.5 DL + 1.5 LL",
+      "factors": {"DL": 1.5, "LL": 1.5, "EQ": 0.0, "WL": 0.0},
+      "signs": {"EQ": null, "WL": null},
+      "applicability": "APPLIED - the only combination present in the STRUDS design run",
+      "zone_parameter": false
+    },
+    {
+      "id": "C-E1",
+      "group": "seismic",
+      "code": "IS 1893-1:2016 Cl 6.3.1.2",
+      "expr": "1.5 (DL +/- EQ)",
+      "factors": {"DL": 1.5, "LL": 0.0, "EQ": 1.5, "WL": 0.0},
+      "signs": {"EQ": [1, -1], "WL": null},
+      "applicability": "REQUIRED where Z >= II; demand scales with Z (parametric)",
+      "zone_parameter": true
+    },
+    {
+      "id": "C-E2",
+      "group": "seismic",
+      "code": "IS 1893-1:2016 Cl 6.3.1.2",
+      "expr": "1.2 (DL + LL +/- EQ)",
+      "factors": {"DL": 1.2, "LL": 1.2, "EQ": 1.2, "WL": 0.0},
+      "signs": {"EQ": [1, -1], "WL": null},
+      "applicability": "REQUIRED where Z >= II; demand scales with Z (parametric)",
+      "zone_parameter": true
+    },
+    {
+      "id": "C-E3",
+      "group": "seismic",
+      "code": "IS 1893-1:2016 Cl 6.3.1.2",
+      "expr": "0.9 DL +/- 1.5 EQ",
+      "factors": {"DL": 0.9, "LL": 0.0, "EQ": 1.5, "WL": 0.0},
+      "signs": {"EQ": [1, -1], "WL": null},
+      "applicability": "REQUIRED where Z >= II; uplift/rocking check; demand scales with Z (parametric)",
+      "zone_parameter": true
+    },
+    {
+      "id": "C-W1",
+      "group": "wind",
+      "code": "IS 875 Part 3 / IS 456:2000 Table 18",
+      "expr": "1.5 (DL +/- WL)",
+      "factors": {"DL": 1.5, "LL": 0.0, "EQ": 0.0, "WL": 1.5},
+      "signs": {"EQ": null, "WL": [1, -1]},
+      "applicability": "REQUIRED where wind governs; demand scales with Vb (parametric)",
+      "wind_parameter": true
+    },
+    {
+      "id": "C-W2",
+      "group": "wind",
+      "code": "IS 875 Part 3 / IS 456:2000 Table 18",
+      "expr": "1.2 (DL + LL +/- WL)",
+      "factors": {"DL": 1.2, "LL": 1.2, "EQ": 0.0, "WL": 1.2},
+      "signs": {"EQ": null, "WL": [1, -1]},
+      "applicability": "REQUIRED where wind governs; demand scales with Vb (parametric)",
+      "wind_parameter": true
+    },
+    {
+      "id": "C-W3",
+      "group": "wind",
+      "code": "IS 875 Part 3 / IS 456:2000 Table 18",
+      "expr": "0.9 DL +/- 1.5 WL",
+      "factors": {"DL": 0.9, "LL": 0.0, "EQ": 0.0, "WL": 1.5},
+      "signs": {"EQ": null, "WL": [1, -1]},
+      "applicability": "REQUIRED where wind governs; uplift check; demand scales with Vb (parametric)",
+      "wind_parameter": true
+    }
+  ],
+  "seismic_reference_ranges": {
+    "source": "Rajat/04_review/seismic_screen.md",
+    "W_kN": 9049.8,
+    "H_m": 9.75,
+    "Ta_s": 0.414,
+    "I": 1.0,
+    "R": 3.0,
+    "cases": [
+      {"zone": "II", "Z": 0.10, "soil": "medium", "VB_kN": 495.7, "M_per_footing_kNm": 337},
+      {"zone": "III", "Z": 0.16, "soil": "medium", "VB_kN": 793.1, "M_per_footing_kNm": 541},
+      {"zone": "IV", "Z": 0.24, "soil": "medium", "VB_kN": 1189.7, "M_per_footing_kNm": 812}
+    ],
+    "note": "Z ranges are reference only; no site zone is asserted (not on record)"
+  }
+}

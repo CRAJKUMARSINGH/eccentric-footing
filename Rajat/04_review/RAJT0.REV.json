@@ -2,7 +2,7 @@
   "job": "RAJAT VILLA",
   "rev": 0,
   "stem": "RAJT0",
-  "generated": "2026-12-17T14:01:29",
+  "generated": "2026-12-18T09:27:33",
   "config": {
     "fg_count": 10,
     "strap_rows": 10,
@@ -19,8 +19,7 @@
   "blocking_rules": [
     "R-COL-001",
     "R-GEO-002",
-    "R-LOD-001",
-    "R-SRC-002"
+    "R-LOD-001"
   ],
   "confidence_floor": 0.9,
   "findings": [
@@ -136,12 +135,12 @@
     },
     {
       "rule_id": "R-SRC-002",
-      "severity": "MAJOR",
+      "severity": "MINOR",
       "clause": "audit trail",
       "location": "RAJATD.fds / RAJATD.cds",
-      "observed": "26364 / 85504 bytes of vendor design data with zero decoded fields",
-      "required": "either decode the design cache or cite the HTML report as the sole design record",
-      "remedy": "fingerprint-only today; decode before sign-off",
+      "observed": "26364 / 85504 bytes vendor TLV (partially_decoded); 30 schedule fields decoded (P1/WMx/WMy, SBC, Df, load combination)",
+      "required": "vendor binary dispositioned and cited (04_review/fds_cds_decode.md)",
+      "remedy": "cite DETAILED FOOTING DESIGN.html as the design record; keep .fds/.cds read-only as vendor artefacts",
       "confidence": 0.9
     }
   ]

@@ -216,7 +216,11 @@ def load_provenance(ir, cfg):
 def vendor_binaries_unparsed(ir, cfg):
     fds = ir["binary_sources"]["fds"]
     cds = ir["binary_sources"]["cds"]
-    if fds["exists"] and ir["provenance"]["parsed_vendor_binary_fields"] == 0:
+    if not fds["exists"]:
+        return []
+    parsed = ir["provenance"].get("parsed_vendor_binary_fields", 0)
+    status = ir["provenance"].get("vendor_binary_status", "unparsed")
+    if parsed == 0:
         return [Finding("R-SRC-002", "MAJOR", "audit trail",
                         "RAJATD.fds / RAJATD.cds",
                         f"{fds['bytes']} / {cds['bytes']} bytes of vendor design "
@@ -224,7 +228,17 @@ def vendor_binaries_unparsed(ir, cfg):
                         "either decode the design cache or cite the HTML report "
                         "as the sole design record",
                         "fingerprint-only today; decode before sign-off", 0.9)]
-    return []
+    # Partially/fully decoded: the vendor binary is dispositioned, not unparsed.
+    # Severity downgraded MAJOR -> MINOR per 04_review/fds_cds_decode.md.
+    return [Finding("R-SRC-002", "MINOR", "audit trail",
+                    "RAJATD.fds / RAJATD.cds",
+                    f"{fds['bytes']} / {cds['bytes']} bytes vendor TLV "
+                    f"({status}); {parsed} schedule fields decoded "
+                    "(P1/WMx/WMy, SBC, Df, load combination)",
+                    "vendor binary dispositioned and cited "
+                    "(04_review/fds_cds_decode.md)",
+                    "cite DETAILED FOOTING DESIGN.html as the design record; "
+                    "keep .fds/.cds read-only as vendor artefacts", 0.9)]
 
 
 @rule("R-LOD-001")

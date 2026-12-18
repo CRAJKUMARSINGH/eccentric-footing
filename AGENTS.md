@@ -156,3 +156,10 @@ Domain rules for this repo (technical civil/structural tool — IS 456 footing d
 5. Blue `#0b6ec5` for navigational/secondary links and selected states; yellow `#fbca00` for announcements.
 6. No gradients, playful illustrations, neon accents, or marketing-style hero imagery.
 7. Keep it simple so generated PDFs, HTML summaries, and web UI stay visually consistent; compose new components only from existing DESIGN.md tokens.
+
+### Automated design review
+
+Two one-command reviewers enforce the rules above:
+
+- **UI guardrail** — `python -m tools.design_lint --check` (the `design` phase of `tools/verify.py`, and a step in `.github/workflows/verify.yml`). It reads the palette out of `DESIGN.md`, scans the served HTML/CSS surfaces for drift (off-palette/legacy colours, rounded corners, shadows, gradients, non-monospace type) and fails only on **new** drift not listed in `tools/design_baseline.json` (ratchet). Re-capture the baseline with `--update-baseline` as surfaces are migrated; emit the per-branch report with `--report DESIGN-REVIEW.md`.
+- **Engineering review** — `python Jinalaya/review_runner.py [--version N]`. Runs the offline Jinalaya spine in order (submitted verdict → STRUDS import-loss → deck lint → section compare → enrich) and writes one consolidated `Jinalaya/jinly_review.{json,md}` with the rolled-up OK / CONDITIONAL / NOT OK status and action list.

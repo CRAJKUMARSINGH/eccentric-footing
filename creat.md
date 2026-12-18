@@ -1474,3 +1474,21 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 
 ### Jinalaya — unchanged this session
 - jinly2.bld import still pending a free STRUDS session. No action taken.
+
+## 2026-12-18 — Applied design-review-automation patch (CODE-JUNCTION/design-review-automation)
+
+Patch confirmed DUE and applied to repo root:
+- NEW `tools/design_lint.py` (DESIGN.md UI guardrail, ratchet) + `tools/design_baseline.json`.
+- NEW `Jinalaya/review_runner.py` + consolidated `Jinalaya/jinly_review.{json,md}` (rolled-up NOT OK: 9 FAIL columns, 284 WARN, 9 section changes; blocking 38,44,53,58,59,63,65,164,165).
+- NEW `tests/test_design_lint.py`; UPDATED `tests/test_jinalaya_review.py` (added review_runner tests).
+- `tools/verify.py` gained the `design` phase; `.github/workflows/verify.yml` gained the design-system step + DESIGN-REVIEW.md artefact.
+- `AGENTS.md` gained the "Automated design review" section.
+- `DESIGN-REVIEW.md` (root) regenerated: BASELINED, 73 known, 0 new.
+- Baseline re-captured 134 -> 73: root UI surfaces were already migrated past the patch snapshot (components.html 34->5, footing_calculator.html 38->6).
+Verification: `python -m tools.design_lint --check` exit 0; 22 tests pass (test_design_lint + test_jinalaya_review).
+
+### 2026-12-18 — eccentric-footing-design-patch check (NOT due)
+Verified by SHA256: root DESIGN.md (8650BD2AE5CE) and README-DESIGN.md (EB2A4FD337E3) are byte-identical to the patch; AGENTS.md differs only because root is the full footing-workflow doc with the design section merged (patch ships a design-only AGENTS.md). Patch already applied 2026-12-17 — no changes made. patch1/patch2 copies are identical to this one.
+
+### 2026-12-18 — design-review-automation re-check (already applied)
+Re-verified: all 11 patch files present at root. tools/design_lint.py, tools/verify.py, Jinalaya/review_runner.py + jinly_review.{json,md}, tests/test_design_lint.py = SAME. tests/test_jinalaya_review.py and .github/workflows/verify.yml differ only by trailing blank line / line-ending. AGENTS.md merged; DESIGN-REVIEW.md + design_baseline.json intentionally regenerated (73 known). No changes needed.

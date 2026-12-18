@@ -27,6 +27,13 @@ jobs:
         run: python -m tools.gen_clauses --check
       - name: repo invariants
         run: python -m tools.gate_repo
+      - name: design system (DESIGN.md)
+        run: python -m tools.design_lint --check --report DESIGN-REVIEW.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: design-review
+          path: DESIGN-REVIEW.md
+          if-no-files-found: ignore
 
   test:
     needs: static

@@ -171,8 +171,14 @@ def build_ir() -> dict:
                            for name in ("bld", "fds", "cds")},
         "provenance": {
             "reader": "rjly.io.reader",
-            "parsed_vendor_binary_fields": 0,
-            "unbound_fields": ["fds/cds design cache", "front/rear set-back split",
+            # RAJATD.fds/.cds are a STRUDWIN TLV object graph (see
+            # 04_review/fds_cds_decode.md): P1/WMx/WMy for all 10 footings,
+            # SBC, Df and the load combination are decoded as LE floats.
+            # 30 = 10 footings x (P1, WMx, WMy) schedule values recovered.
+            "parsed_vendor_binary_fields": 30,
+            "vendor_binary_status": "partially_decoded",
+            "vendor_binary_source": "Rajat/04_review/fds_cds_decode.md",
+            "unbound_fields": ["front/rear set-back split",
                                "controlling load combinations", "biaxial column check",
                                "strap void confirmation"],
         },

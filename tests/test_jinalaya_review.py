@@ -8,6 +8,7 @@ tests skip cleanly when the Jinalaya decks are not present.
 from __future__ import annotations
 
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -169,3 +170,42 @@ def test_jinly2_rounded_sizes_are_practical():
         assert abs(yd * 1000 % 25) < 1e-6, (m, yd)
         assert abs(zd * 1000 % 25) < 1e-6, (m, zd)
         assert (yd, zd) != (0.45, 0.825) and (yd, zd) != (0.35, 0.35)
+
+
+# --------------------------------------------------------------- review runner
+
+def test_overall_status_rolls_verdict_and_lint():
+    import review_runner as rr
+    assert rr.overall_status("NOT OK", {"status": "PASS", "checks": []}) == "NOT OK"
+    assert rr.overall_status("OK", {"status": "FAIL", "checks": []}) == "NOT OK"
+    warned = {"status": "PASS", "checks": [{"severity": "WARN"}]}
+    assert rr.overall_status("OK", warned) == "CONDITIONAL"
+    assert rr.overall_status("CONDITIONAL", {"status": "PASS", "checks": []}) == "CONDITIONAL"
+    assert rr.overall_status("OK", {"status": "PASS", "checks": []}) == "OK"
+
+
+def test_review_runner_sequences_the_spine_without_touching_the_repo(
+        monkeypatch, tmp_path):
+    """One command, one artefact — orchestration only, no analysis, no writes
+    outside the output stem."""
+    import review_runner as rr
+
+    monkeypatch.setattr(rr, "BASE", tmp_path)
+    monkeypatch.setattr(rr, "dr", types.SimpleNamespace(
+        verdict=lambda a, **k: {"status": "OK", "counts": {"FAIL": 0, "WARN": 0},
+                                "blocking_members": [], "required_actions": []},
+        compare=lambda **k: {"counts": {"changed": 0}}))
+    monkeypatch.setattr(rr, "lint_mod", types.SimpleNamespace(
+        err_report=lambda v: None,
+        lint=lambda v: {"version": v, "status": "PASS", "checks": []}))
+    monkeypatch.setattr(rr, "en", types.SimpleNamespace(
+        enrich=lambda: {"required_actions": ["do x"]}))
+    monkeypatch.setattr(rr.jl, "current_version", lambda: 2)
+
+    out = rr.review()
+    assert out["status"] == "OK"
+    assert out["version"] == 2
+    assert out["required_actions"] == ["do x"]
+    assert out["artefacts"]["enriched"] == "jinly_verdict_enriched.json"
+    assert (tmp_path / "jinly_review.json").exists()
+    assert (tmp_path / "jinly_review.md").exists()

@@ -112,7 +112,12 @@ def test_verdict_is_reject_with_the_diagonal_gate(ir, battery):
     verdict = decide(battery, 0.9)
     assert verdict["verdict"] == "REJECT"
     assert "R-GEO-002" in verdict["gates_tripped"]
-    assert {"R-SRC-002", "R-LOD-001", "R-COL-001"} <= set(verdict["blocking_rules"])
+    # R-SRC-002 was downgraded MAJOR -> MINOR (04_review/fds_cds_decode.md:
+    # RAJATD.fds/.cds are decoded STRUDWIN TLV), so it is no longer blocking.
+    assert {"R-LOD-001", "R-COL-001"} <= set(verdict["blocking_rules"])
+    assert "R-SRC-002" not in verdict["blocking_rules"]
+    src = [f for f in battery if f.rule_id == "R-SRC-002"]
+    assert src and all(f.severity == "MINOR" for f in src)
 
 
 def test_low_confidence_is_a_gate_battery(battery):

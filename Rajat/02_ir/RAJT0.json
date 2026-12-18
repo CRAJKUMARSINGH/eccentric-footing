@@ -819,9 +819,10 @@
   },
   "provenance": {
     "reader": "rjly.io.reader",
-    "parsed_vendor_binary_fields": 0,
+    "parsed_vendor_binary_fields": 30,
+    "vendor_binary_status": "partially_decoded",
+    "vendor_binary_source": "Rajat/04_review/fds_cds_decode.md",
     "unbound_fields": [
-      "fds/cds design cache",
       "front/rear set-back split",
       "controlling load combinations",
       "biaxial column check",

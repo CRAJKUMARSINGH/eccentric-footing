@@ -1,0 +1,49 @@
+{
+  "generated": "2026-12-18T02:42:18",
+  "building": "jinly",
+  "version": 2,
+  "status": "NOT OK",
+  "verdict": "NOT OK",
+  "deck_lint": "PASS",
+  "counts": {
+    "fail_members": 9,
+    "warn_findings": 284,
+    "changed_sections": 9,
+    "import_ignored_statements": 25
+  },
+  "blocking_members": [
+    38,
+    44,
+    53,
+    58,
+    59,
+    63,
+    65,
+    164,
+    165
+  ],
+  "required_actions": [
+    "Upsize the 9 FAIL column(s) (38, 44, 53, 58, 59, 63, 65, 164, 165) or raise the concrete grade / add compression steel.",
+    "Review 218x beam: cover 25 mm below 30 mm moderate-exposure minimum",
+    "Review 66x column: steel 0.37% below min 0.8%",
+    "Adopt jinly2.std practical sizes for the FAIL columns (25 mm-rounded jinly1 growth) pending STRUDWIN re-analysis; jinly1's raw sizes (0.531x0.974 m etc.) are not buildable as-is.",
+    "Provide the column minimum-steel deficits in the schedule (66 columns below 0.8 % \u2014 see jinly_verdict_enriched.json corrections.columns for the exact bar counts).",
+    "Revise beam cover 25 -> 30 mm on 218 designed beams (moderate exposure) and re-check moment capacity (5 mm extra cover lowers effective depth ~1.1 % moment capacity if not re-checked).",
+    "Confirm the geotechnical allowable SBC against the footing screen: the smallest pad still needs ~174 kPa net under the worst service reaction (lower bound, overburden excluded).",
+    "Reconcile the deck grid with the drawing grid \u2014 the deck runs ~0.84 m short overall and three bays drift (see correlation report); confirm with the designer which grid governs.",
+    "Confirm lateral-load applicability (no seismic/wind case exists in the submitted analysis).",
+    "Re-import through jinly2.std only: the deck canonicalizes the import blockers seen in jinly0.err (MEMBER INCIDENCE header, FLOOR GROUP syntax, LOAD COMBINATION keyword) in addition to the 'STAAD SPACE' header repair \u2014 jinly0's translator run lost every member and section."
+  ],
+  "struds_import": {
+    "ignored_statements": 25,
+    "beam_ids_unresolved": 59
+  },
+  "artefacts": {
+    "verdict": "jinly_verdict.json",
+    "deck_lint": "jinly2.lint.json",
+    "compare": "jinly2_compare.json",
+    "import_errors": "jinly0.err.report.json",
+    "enriched": "jinly_verdict_enriched.json"
+  },
+  "compare_note": null
+}
