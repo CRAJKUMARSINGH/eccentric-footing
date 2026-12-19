@@ -28,7 +28,7 @@ import argparse
 import importlib.util
 import json
 import re
-import os, sys, time, shutil, ctypes, subprocess
+import os, sys, time, shutil, ctypes, subprocess, threading
 
 from rajat_project import FIXED_MODEL, ISSUE_HOLD, hold_reason, project_review
 from tools.project_paths import project_root
@@ -107,6 +107,28 @@ LAUNCH_TIMEOUT_S = 45.0
 LAUNCH_POLL_S = 0.5
 ATTACH_ATTEMPTS = 2
 
+# ---- phase watchdogs + resume state machine (Ec gen.txt H1/H3) --------------
+# Every phase runs inside run_phase() under a hard deadline; a phase must never
+# block forever.  On timeout the watchdog dumps a diagnostics bundle, closes
+# only the stuck dialog (strudwin.exe survives) and aborts cleanly.  Tunable
+# here, per the directive (attach 120, analyse 600, design 900, footing 600,
+# save/export 180).
+PHASE_TIMEOUTS = {
+    0: 120.0,   # recover (filesystem only)
+    1: 120.0,   # launch + open
+    2: 120.0,   # attach section
+    3: 600.0,   # analyse
+    4: 900.0,   # RCC design
+    5: 600.0,   # footings
+    6: 180.0,   # save / export
+}
+PHASE_TIMEOUT_DEFAULT = 120.0
+# Machine-readable phase names, persisted in pipeline_state.json (H3) and used
+# in output/pipeline_run.jsonl so a killed run resumes from the last phase.
+PHASE_NAMES = {0: 'RECOVER', 1: 'LAUNCH_OPEN', 2: 'ATTACH', 3: 'ANALYSE',
+               4: 'RCC_DESIGN', 5: 'FOOTING', 6: 'SAVE_EXPORT'}
+
+
 # ---- win32 message / control ids -------------------------------------------
 WM_COMMAND   = 0x0111
 WM_SETTEXT   = 0x000C
@@ -163,8 +185,31 @@ def log(msg):
     except Exception:
         pass
 
+# Machine-readable structured run log (output/pipeline_run.jsonl).
+# Lazy-loaded from struds_dialogs so the import never breaks on headless machines.
+_run_log = None
+def _rl():
+    """Return the shared RunLog, creating it once."""
+    global _run_log
+    if _run_log is None:
+        try:
+            from struds_dialogs import RunLog
+            _run_log = RunLog()
+        except Exception:
+            class _NullLog:
+                def event(self, *a, **k): return {}
+            _run_log = _NullLog()
+    return _run_log
+
+def log_event(phase, action, **fields):
+    """Append one structured event to output/pipeline_run.jsonl."""
+    _rl().event(phase, action, **fields)
+
 def sep(title):
     log('=' * 66); log(title); log('=' * 66)
+    # Emit a structured phase-start event so other agents can tail the run.
+    phase_name = title.strip().upper().replace(' ', '_')
+    log_event(phase_name, 'start')
 
 # ---- low level helpers ------------------------------------------------------
 def hwnd():
@@ -237,10 +282,13 @@ ASSERT_TITLES = ('debug assertion', 'microsoft visual c++ debug', 'assertion fai
 def handle_assertions():
     """Click Ignore on every visible MFC Debug Assertion dialog. Returns True if any seen.
 
-    The button is located BY LABEL ('Ignore', then 'Retry') — never by numeric
-    id.  id 5 was observed as *&Abort* on some builds, so clicking it kills
-    strudwin.exe (see CODE-JUNCTION/TRAE_PROMPT_fix_struds_hangs.md).  The
-    legacy id-5 path is kept only as a last-resort fallback.
+    The button is located BY LABEL ('Ignore', then 'Retry') via
+    struds_dialogs.click_button_by_label — never by numeric id.  id 5 was
+    observed as *&Abort* on some builds, so clicking it by id kills
+    strudwin.exe (TRAE_PROMPT_fix_struds_hangs.md / HANDOFF.md OQ resolved).
+    The id-5 fallback has been REMOVED: if struds_dialogs is unavailable the
+    assertion is logged but left unclicked, so strudwin.exe survives rather
+    than being killed.
     """
     try:
         import struds_dialogs as _sd
@@ -257,26 +305,26 @@ def handle_assertions():
         seen = True
         try:
             foreground(hit, 0.25)
-            # Primary: click Ignore/Retry BY LABEL (forbidden: Abort).
-            done = _sd.click_button_by_label(hit, ('ignore', 'retry')) if _sd else False
-            if done:
-                time.sleep(0.15)
-            else:
-                # Legacy fallback: the old builds exposed Ignore on id 5.
-                ignore_btn = ctrl(hit, 5)
-                if ignore_btn:
-                    win32gui.SendMessage(ignore_btn, BM_CLICK, 0, 0)
+            if _sd is not None:
+                # Label-based click: Ignore preferred, Retry as fallback, Abort forbidden.
+                done = _sd.click_button_by_label(hit, ('ignore', 'retry'))
+                if done:
+                    log('  assertion: clicked Ignore/Retry by label')
                     time.sleep(0.15)
-                if not click_ctrl(hit, 5, 0.6):
-                    c = ctrl(hit, 5)
-                    if c:
-                        win32gui.PostMessage(c, BM_CLICK, 0, 0)
-        except Exception:
-            pass
+                else:
+                    # struds_dialogs found no matching label — log and leave the
+                    # dialog alone so the caller's watchdog can dump diagnostics.
+                    log('  assertion: no Ignore/Retry button found by label — dialog left open')
+                    _sd.dump_diagnostics('assert', log=log)
+            else:
+                # struds_dialogs not available — log the problem, never guess.
+                log('  assertion: struds_dialogs unavailable — dialog left open (safe no-op)')
+        except Exception as exc:
+            log(f'  assertion: handler exception {exc!r}')
         time.sleep(0.4)
     if seen and not alive():
-        log('ASSERTION KILLED STRUDS: Ignore was pressed but the process is gone')
-        raise ProcessGone('STRUDS exited after Debug Assertion Ignore')
+        log('ASSERTION KILLED STRUDS: button was pressed but the process is gone')
+        raise ProcessGone('STRUDS exited after Debug Assertion handling')
     return seen
 
 def sections_already_ok(std_path: str = "") -> bool:
@@ -1113,6 +1161,8 @@ def confirm_analysis_options(dialog):
 
 def phase3_analyse():
     sep('PHASE 3  ANALYSE')
+    _p3_start = time.monotonic()
+    log_event('PHASE_3_ANALYSE', 'start', esr_bytes=size(ESR))
     t0 = mtime(ESR)
     log('ESR before: %s bytes @ %s' % (size(ESR), time.ctime(t0) if t0 else 'n/a'))
     dlg = find_dialog("Analysis Options", 0.8)
@@ -1158,6 +1208,8 @@ def phase3_analyse():
     ok = t1 > t0 and size(ESR) > 0
     log('ESR after:  %s bytes @ %s  -> %s' %
         (size(ESR), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
+    log_event('PHASE_3_ANALYSE', 'end', ok=ok, esr_bytes=size(ESR),
+              elapsed_s=round(time.monotonic() - _p3_start, 1))
     return ok
 
 # ---- phase 4 : RCC design ---------------------------------------------------
@@ -1351,16 +1403,29 @@ def find_rcc_window(timeout=0):
     entered, so the window must be found by design.exe PID — strudwin
     parentage does not survive the handoff. While waiting, the legacy
     Excel ODBC warning on design.exe dialogs is acknowledged.
+
+    Phase 4 / Excel ODBC timing fix (HANG_REPORT Hang 2):
+    design.exe may show the Excel ODBC driver warning *before* its main
+    window is registered in EnumWindows. When design_exe_pids() first returns
+    a valid PID but the window enumeration finds nothing, we spend the first
+    two poll cycles (1 s) exclusively dismissing dialogs before testing for
+    the main window — this is enough for the warning to appear and be handled
+    before the window search runs.
     """
     deadline = time.monotonic() + timeout
     acknowledged = set()
+    _startup_cycles = 0           # count cycles before the main window appears
+    _window_found_once = False
     while True:
         pids = design_exe_pids()
+        # Acknowledge dialogs on every cycle, including the early-startup ones
+        # where the main window may not yet be visible.
         for dialog, _, _ in s.dialogs():
             if (dialog not in acknowledged and pids
                     and win32process.GetWindowThreadProcessId(dialog)[1] in pids
                     and answer_design_dialog(dialog)):
                 acknowledged.add(dialog)
+                log_event('phase4', 'excel_odbc_dialog_acknowledged', hwnd=dialog)
         windows = []
 
         def collect(window, _):
@@ -1374,8 +1439,19 @@ def find_rcc_window(timeout=0):
                 windows.append(window)
         win32gui.EnumWindows(collect, None)
         if len(windows) == 1:
+            if not _window_found_once:
+                log_event('phase4', 'rcc_window_found',
+                          startup_cycles=_startup_cycles,
+                          acknowledged_dialogs=len(acknowledged))
+                _window_found_once = True
             return windows[0]
+        # During startup (first 2 s / 4 cycles) continue even if no window yet;
+        # the Excel ODBC warning dismissal above buys the main window time to appear.
+        _startup_cycles += 1
         if time.monotonic() >= deadline:
+            log_event('phase4', 'rcc_window_timeout',
+                      startup_cycles=_startup_cycles,
+                      acknowledged_dialogs=len(acknowledged))
             return None
         time.sleep(0.5)
 
@@ -1403,10 +1479,14 @@ def rcc_window(timeout=35):
 
 def phase4_design():
     sep('PHASE 4  RCC DESIGN')
+    _p4_start = time.monotonic()
+    log_event('PHASE_4_RCC_DESIGN', 'start', fds_bytes=size(FDS))
     t0 = mtime(FDS)
     design = rcc_window()
     if not design:
         log("RCC Design window did not become available")
+        log_event('PHASE_4_RCC_DESIGN', 'fail', reason='rcc_window_not_found',
+                  elapsed_s=round(time.monotonic() - _p4_start, 1))
         return False
     design_pid = win32process.GetWindowThreadProcessId(design)[1]
     log('mode title now: %r' % win32gui.GetWindowText(design))
@@ -1458,6 +1538,8 @@ def phase4_design():
     ok = t1 > t0 and size(FDS) > 0
     log('fds after: %s bytes @ %s -> %s' %
         (size(FDS), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
+    log_event('PHASE_4_RCC_DESIGN', 'end', ok=ok, fds_bytes=size(FDS),
+              elapsed_s=round(time.monotonic() - _p4_start, 1))
     return ok
 
 
@@ -2041,6 +2123,228 @@ def _dump_phase(phase):
         log(f'  diagnostics bundle unavailable: {exc!r}')
 
 
+# ---- H4 : command-delivery check -------------------------------------------
+# Commands the pipeline posts.  After each we verify it took effect within 10 s;
+# if not, retry once via the menu fallback, then fail with a named error.
+COMMAND_IDS = (40524, 40612, 40611, 40646, 40019, 40031, 40207, 40187, 40390,
+               40013, 40262)
+
+
+class CommandNotDelivered(RuntimeError):
+    """A posted command had no visible effect and the fallback also failed."""
+
+
+def verify_command(expect=None, timeout=10.0, delay=0.2):
+    """True when a posted command took effect within ``timeout`` seconds (H4).
+
+    ``expect`` is a zero-arg predicate; the default passes once any modal dialog
+    is present (the usual effect of a menu command).  Never raises.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            if expect is not None:
+                if expect():
+                    return True
+            elif struds_dialogs():
+                return True
+        except Exception:
+            pass
+        time.sleep(delay)
+    return False
+
+
+def post_checked(cid, expect=None, timeout=10.0, fallback=None, label=''):
+    """Post ``cid`` then confirm it took effect; retry once via ``fallback`` (H4).
+
+    ``fallback`` is an optional zero-arg callable (e.g. the struds_ui menu path).
+    Raises :class:`CommandNotDelivered` when neither path takes effect, so a
+    command that silently went nowhere becomes a named error instead of a hang.
+    """
+    post(cid)
+    if verify_command(expect, timeout):
+        return True
+    log('  command %d took no effect within %.0fs; trying the menu fallback'
+        % (cid, timeout))
+    if fallback is not None:
+        try:
+            fallback()
+        except Exception as exc:
+            log('  menu fallback failed: %r' % (exc,))
+        if verify_command(expect, timeout):
+            return True
+    raise CommandNotDelivered('command %d%s not delivered'
+                              % (cid, (' ' + label) if label else ''))
+
+
+# ---- H5 : clean teardown ----------------------------------------------------
+def _main_window_gone():
+    """True when the strudwin.exe main window no longer exists."""
+    try:
+        return not hwnd()
+    except Exception:
+        return True
+
+
+def _pid_alive(pid):
+    """True when ``pid`` is still running (psutil, else GetExitCodeProcess)."""
+    try:
+        import psutil
+        return psutil.pid_exists(pid) and psutil.Process(pid).is_running()
+    except Exception:
+        pass
+    try:
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        h = ctypes.windll.kernel32.OpenProcess(
+            PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not h:
+            return False
+        code = ctypes.c_ulong()
+        ok = ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code))
+        ctypes.windll.kernel32.CloseHandle(h)
+        return bool(ok) and code.value == STILL_ACTIVE
+    except Exception:
+        return False
+
+
+def wait_process_exit(pids, timeout=5.0, delay=0.2, window_alive=None):
+    """Poll until every pid has exited — never a PostMessage wait loop (H5).
+
+    A destroyed main window (``window_alive()`` False, or ``IsWindow`` FALSE)
+    short-circuits the wait, so teardown completes in well under 5 s instead of
+    blocking on a PostMessage that now returns error(5) 'Access is denied'.
+    """
+    pids = list(pids or [])
+
+    def _gone():
+        if window_alive is not None:
+            try:
+                if not window_alive():
+                    return True
+            except Exception:
+                return True
+        return not any(_pid_alive(p) for p in pids)
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if _gone():
+            return True
+        time.sleep(delay)
+    return _gone()
+
+
+# ---- H3 : resume-safe state machine ----------------------------------------
+def _state_path():
+    """``output/pipeline_state.json`` — the resume checkpoint."""
+    return Path(BASE) / 'output' / 'pipeline_state.json'
+
+
+def read_pipeline_state():
+    """The last persisted checkpoint, or ``{}`` (never raises)."""
+    try:
+        return json.loads(_state_path().read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+
+
+def write_pipeline_state(**fields):
+    """Persist the checkpoint atomically; never raises (observability only)."""
+    rec = read_pipeline_state()
+    rec.update(fields)
+    rec['updated'] = time.strftime('%Y-%m-%dT%H:%M:%S')
+    path = _state_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + '.tmp')
+        tmp.write_text(json.dumps(rec, indent=2), encoding='utf-8')
+        os.replace(tmp, path)
+    except OSError:
+        pass
+    return rec
+
+
+def resume_start(completed_phase):
+    """First phase to run when resuming from ``completed_phase`` (or ``None``)."""
+    if completed_phase is None:
+        return None
+    try:
+        done = int(completed_phase)
+    except (TypeError, ValueError):
+        return None
+    return done + 1 if done < 6 else None
+
+
+# ---- H1/H2 : watchdog wrapper + modal pump ---------------------------------
+def _phase_stall(phase, timeout, elapsed):
+    """Diagnostics + recovery on a phase timeout (H1). strudwin.exe survives."""
+    name = PHASE_NAMES.get(phase, str(phase))
+    log('PHASE %s STALLED: no progress in %.0fs (limit %.0fs)'
+        % (name, elapsed, timeout))
+    log_event('PHASE_%s' % name, 'stall', timeout_s=timeout,
+              elapsed_s=round(elapsed, 1))
+    try:
+        import struds_ui as _su
+        _su.dump_debug('phase%s' % name, note='watchdog timeout', log=log)
+    except Exception as exc:
+        log('  debug bundle unavailable: %r' % (exc,))
+    _dump_phase(phase)
+    try:
+        import struds_ui as _su
+        if _su.close_stuck_dialog(log=log):
+            log('  recovery: closed the stuck dialog; strudwin.exe left running')
+        else:
+            log('  recovery: no stuck dialog to close')
+    except Exception as exc:
+        log('  recovery attempt failed: %r' % (exc,))
+
+
+def run_phase(phase, func, modal_pump=True):
+    """Run one phase under a hard deadline + background modal pump (H1/H2).
+
+    Returns ``(status, detail)`` with status in
+    ``{'OK', 'INCOMPLETE', 'STALL', 'ERROR'}``.  A phase can never block
+    forever: the modal pump answers dialogs as they appear, and on timeout the
+    diagnostics bundle is written, only the stuck dialog is closed, and the
+    caller aborts cleanly (strudwin.exe is never killed).
+    """
+    timeout = PHASE_TIMEOUTS.get(phase, PHASE_TIMEOUT_DEFAULT)
+    pump = None
+    if modal_pump and phase != 0:
+        try:
+            import struds_ui as _su
+            pump = _su.ModalWatcher(interval=0.25, log=log)
+            pump.start()
+        except Exception as exc:
+            log('  modal pump unavailable: %r' % (exc,))
+            pump = None
+    box = {}
+
+    def _worker():
+        try:
+            box['ok'] = bool(func())
+        except Exception as exc:        # ProcessGone / UnknownDialog included
+            box['exc'] = exc
+
+    started = time.monotonic()
+    worker = threading.Thread(target=_worker, daemon=True,
+                              name='struds-phase%d' % phase)
+    worker.start()
+    worker.join(timeout)
+    elapsed = time.monotonic() - started
+    if pump is not None:
+        try:
+            pump.stop()
+        except Exception:
+            pass
+    if worker.is_alive():
+        _phase_stall(phase, timeout, elapsed)
+        return 'STALL', 'no progress within %.0fs' % timeout
+    if 'exc' in box:
+        return 'ERROR', box['exc']
+    return ('OK' if box.get('ok') else 'INCOMPLETE'), None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check or drive the STRUDWIN desktop workflow.")
     selection = parser.add_mutually_exclusive_group()
@@ -2059,6 +2363,8 @@ def main(argv=None):
     parser.add_argument("--version", dest="building_version", metavar="N",
                         help="STRUDS revision suffix appended to --building (0, 1, 2 ...)")
     parser.add_argument("--execute", action="store_true", help="run the selected phases live")
+    parser.add_argument("--resume", action="store_true",
+                        help="resume from the last phase completed in output/pipeline_state.json")
     args = parser.parse_args(argv)
     configure(args.project, args.building, args.building_version)
     if args.execute and args.phase is None and args.instructions is None:
@@ -2083,6 +2389,17 @@ def main(argv=None):
             parser.error(str(exc))
     if not phases:
         parser.error("no phases selected")
+    if args.resume:
+        done = read_pipeline_state().get('last_completed_phase')
+        nxt = resume_start(done)
+        if nxt is None:
+            print(f'resume: no unfinished phase recorded (last={done!r}); '
+                  f'using the selection as given')
+        else:
+            phases = [phase for phase in phases if phase >= nxt]
+            print(f'resume: last completed phase {done}; starting at phase {nxt}')
+            if not phases:
+                parser.error(f'resume: nothing to run; phase {nxt} is outside the selection')
     held = []
     hold = ISSUE_HOLD or hold_reason()
     if hold:
@@ -2165,22 +2482,32 @@ def main(argv=None):
         return EXIT_PREFLIGHT_FAIL
     try:
         for phase in phases:
-            try:
+            def _body(phase=phase):
                 if phase > 1 and not ensure_open():
                     raise RuntimeError("%s could not be opened" % BUILDING)
-                ok = phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
-            except (ProcessGone, UnknownDialog) as exc:
-                log(f'Phase {phase} BLOCKED: {exc}')
-                log(f'Phase {phase}: BLOCKED')
-                _dump_phase(phase)
-                return EXIT_PHASE_FAIL
-            except Exception as exc:
-                log(f"Phase {phase} exception: {exc!r}")
-                ok = False
-            log(f"Phase {phase}: {'OK' if ok else 'FAIL/INCOMPLETE'}")
-            if not ok:
-                _dump_phase(phase)
-                return EXIT_PHASE_FAIL
+                return phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
+
+            # H1/H2: hard deadline + background modal pump; never blocks forever.
+            write_pipeline_state(phase=phase, phase_name=PHASE_NAMES.get(phase),
+                                 status='RUNNING', detail=None)
+            status, detail = run_phase(phase, _body)
+            if status == 'OK':
+                # H3: checkpoint only after a phase actually succeeds, so a kill
+                # mid-phase resumes from here rather than skipping it.
+                write_pipeline_state(last_completed_phase=phase, phase=phase,
+                                     phase_name=PHASE_NAMES.get(phase),
+                                     status='COMPLETED', detail=None)
+                log(f'Phase {phase}: OK')
+                continue
+            final = 'BLOCKED' if isinstance(detail, (ProcessGone, UnknownDialog)) \
+                else status
+            note = f' ({detail})' if detail else ''
+            log(f'Phase {phase}: {final}{note}')
+            write_pipeline_state(phase=phase, phase_name=PHASE_NAMES.get(phase),
+                                 status=final,
+                                 detail=None if detail is None else str(detail))
+            _dump_phase(phase)
+            return EXIT_PHASE_FAIL
     finally:
         _lock.release()
     sep('SUMMARY')

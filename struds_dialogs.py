@@ -14,12 +14,16 @@ Public API
     choose_button(button_texts, preferred, forbidden)   pure label chooser
     classify(title)                                     title -> rule
     handle_dialogs(pid, log)                            enumerate + answer
+    child_buttons(hwnd)                                 child Buttons in order
+    phase_timeout(phase)                                per-phase deadline (s)
+    RunLog.event(phase, action, **fields)               output/pipeline_run.jsonl
     StallError, dump_diagnostics(), watch_stall()       no-hang guarantees
     elevation_status(pid)                               UIPI / error(5) helper
     click_button_by_label(), find_button_by_label()     label-based clicking
 """
 from __future__ import annotations
 
+import json
 import re
 import time
 from pathlib import Path
@@ -96,20 +100,51 @@ def is_assertion(title: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Per-phase hard timeouts
+# ---------------------------------------------------------------------------
+
+# Attach is quick; analysis and RCC design can be slow on a big model.  A phase
+# that exceeds its deadline is treated as stalled (see watch_stall): the caller
+# dumps diagnostics, closes only the stuck dialog and recovers — it never kills
+# the main strudwin.exe.
+PHASE_TIMEOUTS: dict[str, float] = {
+    "attach": 90.0,
+    "analysis": 180.0,
+    "design": 180.0,
+    "footing": 180.0,
+    "default": 120.0,
+}
+
+
+def phase_timeout(phase, default=None) -> float:
+    """Seconds allowed for ``phase`` (attach 90, analysis/design 180)."""
+    if default is not None:
+        return float(default)
+    key = str(phase or "").strip().lower()
+    return float(PHASE_TIMEOUTS.get(key, PHASE_TIMEOUTS["default"]))
+
+
+# ---------------------------------------------------------------------------
 # Label-based clicking (win32)
 # ---------------------------------------------------------------------------
 
-def find_button_by_label(hwnd: int, labels) -> int | None:
-    """HWND of the first child Button whose caption matches ``labels``."""
+def child_buttons(hwnd: int):
+    """List ``(hwnd, caption)`` for every child Button of ``hwnd`` (in order)."""
     import win32gui
 
-    found: list[tuple[int, str]] = []
+    out: list[tuple[int, str]] = []
 
     def _cb(h, _):
         if win32gui.GetClassName(h) == "Button":
-            found.append((h, win32gui.GetWindowText(h)))
+            out.append((h, win32gui.GetWindowText(h)))
 
     win32gui.EnumChildWindows(hwnd, _cb, None)
+    return out
+
+
+def find_button_by_label(hwnd: int, labels) -> int | None:
+    """HWND of the first child Button whose caption matches ``labels``."""
+    found = child_buttons(hwnd)
     idx = choose_button([t for _, t in found], list(labels))
     return found[idx][0] if idx is not None else None
 
@@ -243,6 +278,38 @@ def watch_stall(started: float, deadline_s: float, phase, out_dir=None, log=prin
     if time.monotonic() - started > deadline_s:
         dump_diagnostics(phase, out_dir=out_dir, note=f"deadline {deadline_s:.0f}s", log=log)
         raise StallError(f"phase {phase} exceeded {deadline_s:.0f}s with no progress")
+
+
+# ---------------------------------------------------------------------------
+# Machine-readable run log (output/pipeline_run.jsonl)
+# ---------------------------------------------------------------------------
+
+class RunLog:
+    """Append-only JSONL log of pipeline actions, readable by other agents.
+
+    One JSON object per line: ``{"ts", "iso", "phase", "action", ...extra}``.
+    Writes never raise — observability must not break the run.
+    """
+
+    def __init__(self, path=None):
+        self.path = Path(path) if path else (
+            Path(__file__).resolve().parent / "output" / "pipeline_run.jsonl")
+
+    def event(self, phase, action, **fields) -> dict:
+        rec = {
+            "ts": time.time(),
+            "iso": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "phase": phase,
+            "action": action,
+        }
+        rec.update(fields)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, default=str) + "\n")
+        except Exception:
+            pass
+        return rec
 
 
 # ---------------------------------------------------------------------------

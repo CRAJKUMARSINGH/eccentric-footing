@@ -28,6 +28,7 @@ Page geometry enforced in generate_final_binder.py:
   A4 landscape 297×210 mm | 15 mm margins | B&W vector
   Drawing fit: actual content extents, keep_proportion=True
 """
+import io
 import json
 import os
 import subprocess
@@ -510,6 +511,33 @@ def lift():
 def staad_preflight_api():
     """POST alias for the OpenSTAAD preflight the landing page calls."""
     return staad()
+
+
+# ── STRUDS automation dashboard (Ec chat.txt §J) ───────────────────────────────
+@app.get("/automation")
+@app.get("/automation/")
+def automation_dashboard():
+    """Execution-stage dashboard: stage indicator, live log, recovery panel."""
+    return send_from_directory(str(BASE), "automation.html")
+
+
+@app.get("/api/automation/state")
+def api_automation_state():
+    """One read-only automation snapshot (never touches the desktop)."""
+    import automation_state
+    return jsonify(automation_state.snapshot())
+
+
+@app.get("/api/automation/diagnostics")
+def api_automation_diagnostics():
+    """Download the run log, pipeline log, debug dumps and revision manifest."""
+    import automation_state
+    payload = automation_state.diagnostics_zip()
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return send_file(
+        io.BytesIO(payload), mimetype="application/zip", as_attachment=True,
+        download_name=f"struds_diagnostics_{stamp}.zip",
+    )
 
 
 @app.get("/staad")

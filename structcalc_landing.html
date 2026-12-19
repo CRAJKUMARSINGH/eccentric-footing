@@ -97,7 +97,7 @@ textarea:focus{outline:1px solid var(--link);border-color:var(--link)}
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
 .controls{display:flex;flex-wrap:wrap;gap:8px}
 .btn{display:inline-block;background:var(--primary);color:var(--on-primary);border:0;padding:0 16px;height:40px;line-height:40px;font-weight:600;text-decoration:none;cursor:pointer}
-.btn:hover{background:#d14a10;text-decoration:none;color:var(--on-primary)}
+.btn:hover{background:var(--primary);text-decoration:none;color:var(--on-primary)}
 .secondary{background:var(--canvas);color:var(--link);border:1px solid var(--hairline)}
 .secondary:hover{background:var(--link-soft);color:var(--link);text-decoration:none}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
@@ -179,7 +179,7 @@ footer .wrap{border-top:1px dashed var(--rule);padding:24px 0;color:var(--ink-mu
     <h2 id="progress-heading">STRUDS run progress</h2>
     <p class="muted">Run a read-only check of the local STRUDS setup and model files. Native analysis and strap export are separate.</p>
     <button class="btn" id="run-preflight" type="button">Run STRUDS preflight</button>
-    <progress id="preflight-bar" max="1" value="0" aria-label="STRUDS preflight progress" style="display:block;width:100%;margin:10px 0;accent-color:#98420b"></progress>
+    <progress id="preflight-bar" max="1" value="0" aria-label="STRUDS preflight progress" style="display:block;width:100%;margin:10px 0;accent-color:var(--primary)"></progress>
     <output id="preflight-status" role="status">Ready</output>
     <pre id="preflight-log" class="log" hidden></pre>
   </section>
@@ -265,14 +265,14 @@ function draw(project) {
   const y = value => 65 + value * scale;
   ctx.font = '17px "Segoe UI"';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#22463e';
+  ctx.fillStyle = '#000000';
   ctx.fillText(metres(project.grid_mm[0]), 320, 33);
   ctx.save();
   ctx.translate(x(0) - 82, 234);
   ctx.rotate(-Math.PI / 2);
   ctx.fillText(metres(project.grid_mm[1]), 0, 0);
   ctx.restore();
-  ctx.strokeStyle = '#92a89a';
+  ctx.strokeStyle = '#c1c1c1';
   ctx.setLineDash([6, 5]);
   for (const value of new Set(project.nodes.map(node => node.x_mm))) {
     ctx.beginPath(); ctx.moveTo(x(value), y(0)); ctx.lineTo(x(value), y(project.grid_mm[1])); ctx.stroke();
@@ -283,9 +283,9 @@ function draw(project) {
   ctx.setLineDash([]);
   for (const node of project.nodes) {
     const cx = x(node.x_mm), cy = y(node.from_front_mm);
-    ctx.fillStyle = node.position === 'Corner' ? '#a26724' : '#20574a';
+    ctx.fillStyle = node.position === 'Corner' ? '#f35815' : '#111111';
     ctx.fillRect(cx - 6, cy - 6, 12, 12);
-    ctx.fillStyle = '#173a31';
+    ctx.fillStyle = '#000000';
     ctx.fillText(node.footing, cx, cy + 29);
   }
 }
@@ -469,14 +469,14 @@ async function validateDSL() {
         `OK — ${d.nodes} node(s), ${d.warnings.length} warning(s)`;
       document.getElementById('dsl-result').style.color = 'var(--ok)';
       diagEl.style.display = d.warnings.length ? 'block' : 'none';
-      diagEl.innerHTML = d.warnings.map(w => `<div style="color:#996600">${esc(w)}</div>`).join('');
+      diagEl.innerHTML = d.warnings.map(w => `<div style="color:var(--ink-muted)">${esc(w)}</div>`).join('');
     } else {
       document.getElementById('dsl-result').textContent =
         `${d.errors.length} error(s)`;
       document.getElementById('dsl-result').style.color = 'var(--warn)';
       diagEl.style.display = 'block';
-      diagEl.innerHTML = [...d.errors.map(e => `<div style="color:#cc0000"><b>${esc(e)}</b></div>`),
-                          ...d.warnings.map(w => `<div style="color:#996600">${esc(w)}</div>`)].join('');
+      diagEl.innerHTML = [...d.errors.map(e => `<div style="color:var(--primary)"><b>${esc(e)}</b></div>`),
+                          ...d.warnings.map(w => `<div style="color:var(--ink-muted)">${esc(w)}</div>`)].join('');
     }
   } catch(e) {
     document.getElementById('dsl-result').textContent = 'Server not reachable';

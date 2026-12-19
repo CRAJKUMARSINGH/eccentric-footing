@@ -213,15 +213,15 @@ def _svgs(record: dict) -> tuple[str, str]:
     h = outer + 2 * pad
     plan = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img"
      aria-label="Lift shaft plan" font-family="ui-monospace, Consolas, monospace">
-  <rect x="0" y="0" width="{w:.0f}" height="{h:.0f}" fill="#eef2f6"/>
-  <rect x="{pad:.0f}" y="{pad:.0f}" width="{outer:.0f}" height="{outer:.0f}" fill="#ffffff" stroke="#122a3a" stroke-width="10"/>
-  <rect x="{pad+wall:.0f}" y="{pad+wall:.0f}" width="{clear:.0f}" height="{clear:.0f}" fill="#f4f8f9" stroke="#0f766e" stroke-width="8"/>
-  <line x1="{pad+wall:.0f}" y1="{pad+outer/2:.0f}" x2="{pad+wall+door:.0f}" y2="{pad+outer/2:.0f}" stroke="#a5322a" stroke-width="14"/>
-  <text x="{pad+wall+door/2:.0f}" y="{pad+outer/2-90:.0f}" font-size="140" fill="#a5322a" text-anchor="middle">LIFT DOOR {door:.0f}</text>
-  <text x="{w/2:.0f}" y="{pad/2:.0f}" font-size="170" fill="#122a3a" text-anchor="middle">LIFT SHAFT — PLAN</text>
-  <text x="{pad+wall/2:.0f}" y="{pad+outer+300:.0f}" font-size="130" fill="#546b79" text-anchor="middle">wall {wall:.0f}</text>
-  <text x="{w/2:.0f}" y="{pad+wall+clear/2:.0f}" font-size="150" fill="#0f766e" text-anchor="middle">CLEAR {clear:.0f} x {clear:.0f}</text>
-  <text x="{w/2:.0f}" y="{pad+outer+560:.0f}" font-size="150" fill="#122a3a" text-anchor="middle">outer {outer:.0f} x {outer:.0f} mm</text>
+  <rect x="0" y="0" width="{w:.0f}" height="{h:.0f}" fill="#ebebeb"/>
+  <rect x="{pad:.0f}" y="{pad:.0f}" width="{outer:.0f}" height="{outer:.0f}" fill="#ffffff" stroke="#111111" stroke-width="10"/>
+  <rect x="{pad+wall:.0f}" y="{pad+wall:.0f}" width="{clear:.0f}" height="{clear:.0f}" fill="#ebebeb" stroke="#0b6ec5" stroke-width="8"/>
+  <line x1="{pad+wall:.0f}" y1="{pad+outer/2:.0f}" x2="{pad+wall+door:.0f}" y2="{pad+outer/2:.0f}" stroke="#f35815" stroke-width="14"/>
+  <text x="{pad+wall+door/2:.0f}" y="{pad+outer/2-90:.0f}" font-size="140" fill="#f35815" text-anchor="middle">LIFT DOOR {door:.0f}</text>
+  <text x="{w/2:.0f}" y="{pad/2:.0f}" font-size="170" fill="#111111" text-anchor="middle">LIFT SHAFT — PLAN</text>
+  <text x="{pad+wall/2:.0f}" y="{pad+outer+300:.0f}" font-size="130" fill="#737373" text-anchor="middle">wall {wall:.0f}</text>
+  <text x="{w/2:.0f}" y="{pad+wall+clear/2:.0f}" font-size="150" fill="#0b6ec5" text-anchor="middle">CLEAR {clear:.0f} x {clear:.0f}</text>
+  <text x="{w/2:.0f}" y="{pad+outer+560:.0f}" font-size="150" fill="#111111" text-anchor="middle">outer {outer:.0f} x {outer:.0f} mm</text>
 </svg>"""
 
     # Section A-A: pit + base slab + shaft walls to the top of the second floor.
@@ -238,23 +238,23 @@ def _svgs(record: dict) -> tuple[str, str]:
     floor_lines = "".join(
         f'<line x1="{wall_x0-120:.0f}" y1="{pad+ (i+1)*b["floor_height_mm"]:.0f}" '
         f'x2="{wall_x0+outer+120:.0f}" y2="{pad+(i+1)*b["floor_height_mm"]:.0f}" '
-        f'stroke="#546b79" stroke-width="6" stroke-dasharray="40 30"/>'
+        f'stroke="#737373" stroke-width="6" stroke-dasharray="40 30"/>'
         f'<text x="{wall_x0+outer+150:.0f}" y="{pad+(i+1)*b["floor_height_mm"]-40:.0f}" '
-        f'font-size="130" fill="#546b79">LEVEL +{(i+1)*b["floor_height_mm"]/1000:.2f} m</text>'
+        f'font-size="130" fill="#737373">LEVEL +{(i+1)*b["floor_height_mm"]/1000:.2f} m</text>'
         for i in range(b["levels"])
     )
     section = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {sec_w:.0f} {sec_h:.0f}" role="img"
      aria-label="Lift shaft section" font-family="ui-monospace, Consolas, monospace">
-  <rect x="0" y="0" width="{sec_w:.0f}" height="{sec_h:.0f}" fill="#eef2f6"/>
-  <rect x="{wall_x0:.0f}" y="{top:.0f}" width="{wall:.0f}" height="{height:.0f}" fill="#d9f0ec" stroke="#122a3a" stroke-width="7"/>
-  <rect x="{wall_x0+wall+clear:.0f}" y="{top:.0f}" width="{wall:.0f}" height="{height:.0f}" fill="#d9f0ec" stroke="#122a3a" stroke-width="7"/>
-  <rect x="{wall_x0:.0f}" y="{base_top_y:.0f}" width="{outer:.0f}" height="{base_t:.0f}" fill="#cfdde4" stroke="#122a3a" stroke-width="7"/>
-  <path d="M{wall_x0:.0f} {base_top_y+base_t:.0f} L{wall_x0:.0f} {base_top_y+base_t+pit:.0f} L{wall_x0+outer:.0f} {base_top_y+base_t+pit:.0f} L{wall_x0+outer:.0f} {base_top_y+base_t:.0f}" fill="none" stroke="#a5322a" stroke-width="7"/>
+  <rect x="0" y="0" width="{sec_w:.0f}" height="{sec_h:.0f}" fill="#ebebeb"/>
+  <rect x="{wall_x0:.0f}" y="{top:.0f}" width="{wall:.0f}" height="{height:.0f}" fill="#ebebeb" stroke="#111111" stroke-width="7"/>
+  <rect x="{wall_x0+wall+clear:.0f}" y="{top:.0f}" width="{wall:.0f}" height="{height:.0f}" fill="#ebebeb" stroke="#111111" stroke-width="7"/>
+  <rect x="{wall_x0:.0f}" y="{base_top_y:.0f}" width="{outer:.0f}" height="{base_t:.0f}" fill="#ebebeb" stroke="#111111" stroke-width="7"/>
+  <path d="M{wall_x0:.0f} {base_top_y+base_t:.0f} L{wall_x0:.0f} {base_top_y+base_t+pit:.0f} L{wall_x0+outer:.0f} {base_top_y+base_t+pit:.0f} L{wall_x0+outer:.0f} {base_top_y+base_t:.0f}" fill="none" stroke="#f35815" stroke-width="7"/>
   {floor_lines}
-  <text x="{sec_w/2:.0f}" y="{pad/2:.0f}" font-size="170" fill="#122a3a" text-anchor="middle">LIFT SHAFT — SECTION A-A</text>
-  <text x="{wall_x0+wall/2:.0f}" y="{base_top_y+height/2:.0f}" font-size="130" fill="#0f766e" text-anchor="middle" transform="rotate(-90 {wall_x0+wall/2:.0f} {base_top_y+height/2:.0f})">wall {wall:.0f} thick</text>
-  <text x="{sec_w/2:.0f}" y="{base_top_y+base_t/2+40:.0f}" font-size="140" fill="#122a3a" text-anchor="middle">BASE SLAB {base_t:.0f}</text>
-  <text x="{sec_w/2:.0f}" y="{base_top_y+base_t+pit/2:.0f}" font-size="140" fill="#a5322a" text-anchor="middle">PIT {pit:.0f}</text>
+  <text x="{sec_w/2:.0f}" y="{pad/2:.0f}" font-size="170" fill="#111111" text-anchor="middle">LIFT SHAFT — SECTION A-A</text>
+  <text x="{wall_x0+wall/2:.0f}" y="{base_top_y+height/2:.0f}" font-size="130" fill="#0b6ec5" text-anchor="middle" transform="rotate(-90 {wall_x0+wall/2:.0f} {base_top_y+height/2:.0f})">wall {wall:.0f} thick</text>
+  <text x="{sec_w/2:.0f}" y="{base_top_y+base_t/2+40:.0f}" font-size="140" fill="#111111" text-anchor="middle">BASE SLAB {base_t:.0f}</text>
+  <text x="{sec_w/2:.0f}" y="{base_top_y+base_t+pit/2:.0f}" font-size="140" fill="#f35815" text-anchor="middle">PIT {pit:.0f}</text>
 </svg>"""
     return plan, section
 

@@ -1,0 +1,103 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.17, pytest-9.2.0, pluggy-1.7.0
+rootdir: E:\Rajkumar\eccentric-footing
+configfile: pyproject.toml
+plugins: anyio-4.16.0, hypothesis-6.170.27, timeout-2.4.0
+timeout: 120.0s
+timeout method: thread
+timeout func_only: False
+collected 1287 items
+
+tests\test_automation_dashboard.py ...........                           [  0%]
+tests\test_basis_and_bounds.py ....................................      [  3%]
+tests\test_beam_steel.py ...                                             [  3%]
+tests\test_bearing_status.py ..............                              [  4%]
+tests\test_bootstrap.py ...........                                      [  5%]
+tests\test_changelog.py ...........................                      [  7%]
+tests\test_clauses.py ..........................                         [  9%]
+tests\test_clean.py ...........                                          [ 10%]
+tests\test_codes.py ......                                               [ 11%]
+tests\test_column_biaxial.py ....................................        [ 14%]
+tests\test_components.py ..................                              [ 15%]
+tests\test_contact_solver.py .................................           [ 18%]
+tests\test_deploy_pack.py .............                                  [ 19%]
+tests\test_design_lint.py ............                                   [ 19%]
+tests\test_design_routes.py .........                                    [ 20%]
+tests\test_docs.py ........                                              [ 21%]
+tests\test_doubly_shape.py ...                                           [ 21%]
+tests\test_e2e_cli.py ...                                                [ 21%]
+tests\test_explain.py ..........                                         [ 22%]
+tests\test_fg_boundary_map.py ...............                            [ 23%]
+tests\test_foot_design.py ...........                                    [ 24%]
+tests\test_footing_drafting.py ..............                            [ 25%]
+tests\test_footing_drafting_props.py .........                           [ 26%]
+tests\test_gate_footing.py ......                                        [ 26%]
+tests\test_gen_codes.py .............                                    [ 27%]
+tests\test_generate_design.py .......                                    [ 28%]
+tests\test_generator_strap.py ........                                   [ 28%]
+tests\test_held.py .........                                             [ 29%]
+tests\test_help.py .........                                             [ 30%]
+tests\test_intake_endpoints.py ....                                      [ 30%]
+tests\test_is456.py .............                                        [ 31%]
+tests\test_iterate.py .................                                  [ 33%]
+tests\test_jinalaya_review.py ................                           [ 34%]
+tests\test_jinly_runner.py ........................................      [ 37%]
+tests\test_layer_parity.py XxxxxxxxxXXXxXxxxxXxXxxxxxxxxxxxxxxxxxxxxxxxX [ 40%]
+XXXxxXxxxXxxxxxxxXXxXxxxXxXxxxxX                                         [ 43%]
+tests\test_makefile.py ....                                              [ 43%]
+tests\test_mask.py ........                                              [ 44%]
+tests\test_nav_contract.py ............................................. [ 47%]
+....................                                                     [ 49%]
+tests\test_notes.py ..                                                   [ 49%]
+tests\test_pack_sync.py ssssssssssssssssssssssssssssssssssssssssssssssss [ 53%]
+sss                                                                      [ 53%]
+tests\test_parser.py .........                                           [ 54%]
+tests\test_pipeline_hangs.py ....................................        [ 56%]
+tests\test_project_components.py .                                       [ 57%]
+tests\test_prose.py .....................                                [ 58%]
+tests\test_prose_rules.py .............................................. [ 62%]
+..................                                                       [ 63%]
+tests\test_prosefix.py .........................                         [ 65%]
+tests\test_qty.py ...................                                    [ 67%]
+tests\test_rajat_review.py ...........                                   [ 67%]
+tests\test_release.py .................................                  [ 70%]
+tests\test_resolve.py ..........                                         [ 71%]
+tests\test_review_design.py ...                                          [ 71%]
+tests\test_rules.py ...............                                      [ 72%]
+tests\test_runtime.py ....                                               [ 72%]
+tests\test_scope.py .............                                        [ 73%]
+tests\test_site.py ..................................................... [ 78%]
+.....................                                                    [ 79%]
+tests\test_staad_generators.py ..........                                [ 80%]
+tests\test_statement_diagnostics.py ..                                   [ 80%]
+tests\test_std_sections.py ....................                          [ 82%]
+tests\test_strap_check.py ............                                   [ 83%]
+tests\test_strap_check_props.py ........                                 [ 83%]
+tests\test_strap_gates.py ..................................X...X...X... [ 87%]
+.XX........XX.s...X...............................................s..... [ 92%]
+.....                                                                    [ 93%]
+tests\test_struds_dialogs.py ...........                                 [ 94%]
+tests\test_struds_pipeline.py ssssssssssssss                             [ 95%]
+tests\test_struds_session.py ........                                    [ 95%]
+tests\test_struds_ui_hardening.py .........                              [ 96%]
+tests\test_tables.py ..........                                          [ 97%]
+tests\test_verify.py ................                                    [ 98%]
+tests\test_workflow.py ..................                                [100%]
+
+============================== warnings summary ===============================
+tests/test_footing_drafting.py: 222 warnings
+tests/test_footing_drafting_props.py: 7450 warnings
+tests/test_strap_check.py: 186 warnings
+tests/test_workflow.py: 1 warning
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\ezdxf\query.py:444: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    query_args = EntityQueryParser.parseString(query, parseAll=True)
+
+tests/test_footing_drafting.py: 222 warnings
+tests/test_footing_drafting_props.py: 7450 warnings
+tests/test_strap_check.py: 186 warnings
+tests/test_workflow.py: 1 warning
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\pyparsing\util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'
+    return fn(self, *args, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+= 1135 passed, 67 skipped, 58 xfailed, 27 xpassed, 15718 warnings in 543.45s (0:09:03) =

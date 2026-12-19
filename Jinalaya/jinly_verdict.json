@@ -1,7 +1,7 @@
 {
   "source": "F:\\PADAMPRABHU JINALAY\\DESIGN REPORT 01.pdf",
   "assessed": "2026-12-16T13:43:14",
-  "generated": "2026-12-18T22:54:20",
+  "generated": "2026-12-19T18:03:44",
   "status": "NOT OK",
   "reason": "9 member(s) exceed the IS 456 interaction limit (IR > 1.0); the submitted sections are under-strength.",
   "counts": {
@@ -223,7 +223,8 @@
         ]
       }
     },
-    "jinly3_revision.json": {}
+    "jinly3_revision.json": {},
+    "jinly4_revision.json": {}
   },
   "required_actions": [
     "Upsize the 9 FAIL column(s) (38, 44, 53, 58, 59, 63, 65, 164, 165) or raise the concrete grade / add compression steel.",

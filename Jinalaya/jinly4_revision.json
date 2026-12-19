@@ -1,0 +1,152 @@
+{
+  "version": 4,
+  "src": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly3.std",
+  "dst": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly4.std",
+  "dst_struds_ready": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly4s.std",
+  "struds_variant": {
+    "path": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly4s.std",
+    "note": "STRUDS .std dialect has no IS 1893 seismic equivalent; the seismic cases/combo are carried only in jinly4.std",
+    "dropped": {
+      "floor_dropped": [
+        [
+          1,
+          [
+            [
+              "_1ST-FLOOR",
+              -5.5
+            ],
+            [
+              "_1ST-FLOOR02",
+              -5.5
+            ],
+            [
+              "_ROOF",
+              -5.5
+            ],
+            [
+              "_SHIKHAR",
+              -90.0
+            ],
+            [
+              "_0LV-FLOOR",
+              -5.5
+            ],
+            [
+              "_0LV-VEDEE",
+              -15.0
+            ]
+          ]
+        ],
+        [
+          2,
+          [
+            [
+              "_1ST-FLOOR",
+              -4.0
+            ],
+            [
+              "_1ST-FLOOR02",
+              -4.0
+            ],
+            [
+              "_ROOF",
+              -4.0
+            ],
+            [
+              "_SHIKHAR",
+              -5.0
+            ],
+            [
+              "_0LV-FLOOR",
+              -4.0
+            ],
+            [
+              "_0LV-VEDEE",
+              -4.0
+            ]
+          ]
+        ]
+      ],
+      "loads_dropped": [
+        [
+          5,
+          "EQ X"
+        ],
+        [
+          6,
+          "EQ Z"
+        ]
+      ],
+      "combos_dropped": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    }
+  },
+  "generated": "2026-12-19T18:03:30",
+  "fixes": {
+    "beam_cover": {
+      "members": 218,
+      "was_mm": 25.0,
+      "now_mm": 30.0,
+      "statement": "CLEAR 0.030 MEMB <218 beams>",
+      "basis": "IS 456 Table 16 moderate exposure; STAAD IS456 design parameter CLEAR (default 30 mm beams)"
+    },
+    "column_min_steel": {
+      "designed_columns": 90,
+      "below_minimum": 66,
+      "minimum_pct": 0.8,
+      "basis": "IS 456 Cl. 26.5.3.1; STAAD IS 456 re-design enforces the minimum, correction schedule embedded as comments",
+      "schedule_source": "jinly_verdict_enriched.json corrections.columns"
+    },
+    "seismic": {
+      "code": "IS 1893-1:2016",
+      "zone": "III",
+      "zone_factor": 0.16,
+      "response_reduction": 5.0,
+      "importance_factor": 1.5,
+      "load_cases": [
+        5,
+        6
+      ],
+      "combinations": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "basis": "board F-01; temple I=1.5; SMRF R=5.0"
+    },
+    "footing": {
+      "types": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8"
+      ],
+      "bearing_capacity_kpa": 174.0,
+      "note": "per-type required SBC added to the schedule comment; BEARING stays at the 174 kPa lower bound"
+    }
+  },
+  "open_items": [
+    "Replace BEARING with the actual geotechnical allowable SBC",
+    "Assign F1-F8 footing types to each support joint after analysis (support -> type map unknown)",
+    "Confirm the IS 1893 zone/importance with the designer (Banswara zone III, temple I=1.5 assumed)",
+    "Include seismic service combinations in footing sizing (footings currently sized on gravity LOAD LIST 1 2)",
+    "Reconcile the deck grid with the drawing grid (3 bays drift)"
+  ]
+}

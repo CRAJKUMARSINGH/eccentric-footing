@@ -47,7 +47,7 @@ textarea{min-height:78px;resize:vertical}
 .floors{font-size:14px;min-height:135px}
 input:focus,textarea:focus,select:focus{outline:1px solid var(--link);border-color:var(--link)}
 button{background:var(--primary);color:var(--on-primary);border:0;padding:0 16px;height:40px;line-height:40px;font-weight:600;margin:6px 5px 6px 0}
-button:hover{background:#d14a10}
+button:hover{background:var(--primary)}
 button.secondary{background:var(--canvas);color:var(--link);border:1px solid var(--hairline)}
 button.secondary:hover{background:var(--link-soft);color:var(--link)}
 p{margin:6px 0 12px;color:var(--ink)}
@@ -168,14 +168,14 @@ function showPlan() {
   }
   for (const [mark,ids] of Object.entries(floor.rectangular_slabs)) {
     const points = ids.map(id => xy(floor.nodes_xyz_m[id]));
-    draw('polygon',{points:points.map(point => point.join(',')).join(' '),fill:'#cae2d6',stroke:'#21624f','stroke-width':2});
+    draw('polygon',{points:points.map(point => point.join(',')).join(' '),fill:'var(--surface-soft)',stroke:'var(--ink-contrast)','stroke-width':2});
     const centre = points.reduce(([x,y],[px,py]) => [x+px/4,y+py/4],[0,0]);
-    draw('text',{x:centre[0],y:centre[1],fill:'#163a33','text-anchor':'middle'},mark);
+    draw('text',{x:centre[0],y:centre[1],fill:'var(--ink-contrast)','text-anchor':'middle'},mark);
   }
   for (const [id,xyz] of nodes) {
     const [x,y] = xy(xyz);
-    draw('circle',{cx:x,cy:y,r:4,fill:'#163a33'});
-    draw('text',{x:x+7,y:y-5,fill:'#163a33','font-size':12},id);
+    draw('circle',{cx:x,cy:y,r:4,fill:'var(--ink-contrast)'});
+    draw('text',{x:x+7,y:y-5,fill:'var(--ink-contrast)','font-size':12},id);
   }
 }
 planFloor.addEventListener('change',showPlan);

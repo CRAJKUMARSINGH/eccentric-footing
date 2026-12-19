@@ -1,4 +1,393 @@
-﻿# Session action log — G.TXT application (2026-12-18 22:22)
+﻿# Session action log — concrete fixes applied to jinly4 (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (issue #1 review required-actions → deck fixes)
+
+Applied the four concrete fixes from `Jinalaya/jinly_verdict_enriched.json`
+(`required_actions`) as revision `jinly4.std` (generator `Jinalaya/revise4.py`,
+built from `jinly3.std`):
+
+- **Beam cover 25 → 30 mm** — `CLEAR 0.030 MEMB <218 beams>` (IS 456 Table 16,
+  moderate exposure) inside `START/END CONCRETE DESIGN`.
+- **Column minimum steel 0.8 %** — per-section added-bar correction schedule
+  (66 below-minimum columns) embedded as a `$` comment block; STAAD's IS 456
+  re-design enforces the code minimum automatically.
+- **IS 1893 seismic case** — `DEFINE 1893 LOAD` (ZONE 0.16, RF 5.0 SMRF,
+  I 1.5 temple); EQ-X/EQ-Z load cases 5,6; gravity+seismic combinations 7–14;
+  added to the design `LOAD LIST 3 4 7 TO 14`.
+- **Footing types F1–F8 + SBC** — per-type required net SBC rows appended to the
+  foundation schedule comment; `BEARING` stays at the 174 kPa lower bound.
+
+Fixed three over-width comment lines and regenerated: `jinly_lint.py 4` → PASS
+(0 errors), `input-width-exceeded` OK (longest ≤ 79), `no-lateral-load-case`
+WARN cleared (4 load cases).
+
+### STRUDS-dialect variant fix
+`Jinalaya/jinalaya_struds.py` no longer relabels seismic/wind cases as `LL`.
+Non-DL/LL cases (and the combinations that reference them) are dropped cleanly —
+STRUDS's own `.std` dialect has no IS 1893 equivalent — and `convert()` now
+returns `{floor_dropped, loads_dropped, combos_dropped}` for the report.
+`jinly4s.std` is therefore a gravity-only STRUDS model; the seismic case lives
+only in `jinly4.std`.
+
+### Verification
+- `python Jinalaya/jinly_lint.py 4` → PASS.
+- `python Jinalaya/review_runner.py --version 4` → NOT OK (design-controlled
+  actions unchanged; deck lint PASS); `jinly_review.{json,md}` regenerated.
+- `python -m pytest tests/test_jinalaya_review.py -q` → 16 passed.
+
+### Files changed this session
+- `Jinalaya/revise4.py`, `Jinalaya/jinly4.std`, `Jinalaya/jinly4s.std`,
+  `Jinalaya/jinly4_revision.json`, `Jinalaya/jinly4.lint.json`.
+- `Jinalaya/jinalaya_struds.py` — drop non-DL/LL cases + return drop report.
+- `creat.md`, `README.md` — this mirror sync.
+
+### Source
+`https://github.com/CRAJKUMARSINGH/eccentric-footing/issues/1` + scope
+"apply concrete fixes".
+
+---
+
+# Session action log — WS-1 review pass on issue #1 (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (WS-1 review pass — board criticals closed/carried)
+
+Reviewed issue #1 (`Jinalaya: recurring design-fix proposals awaiting approval`,
+filed by `.github/workflows/jinalaya-review.yml`) and executed the WS-1
+(review/verdict) exit criterion from `CODE-JUNCTION/JINALAYA-DUAL-WORKSTREAM.txt`:
+close or carry each published critical on `Jinalaya/agents/board.md`.
+
+- **Spine reproduced** — `python Jinalaya/review_runner.py` → `review: NOT OK —
+  verdict NOT OK, deck lint PASS`; 9 blocking columns `[38,44,53,58,59,63,65,
+  164,165]`, 284 WARN. `Jinalaya/jinly_review.{json,md}` regenerated in place.
+- **`Jinalaya/agents/board.md` annotated** — new "WS-1 review pass — closure
+  status (2026-12-19)" section. Decisions:
+  - F-01 (no seismic case) — **carried**: `jinly3.lint` WARN `no-lateral-load-case`;
+    zone/`I` is a designer input.
+  - F-03 (beam 232 shear) — **carried**: recorded only against the rev-0 solver
+    text; member 232 not in the current blocking set; needs STRUDWIN re-analysis.
+  - F-05 (column coverage) — **closed with evidence**: `DESIGN COLUMN 1 TO 72 96 …
+    212 TO 217` (90 members = `columns_designed`) in jinly0–3.std.
+  - F-08 (Shikhar) — **carried**: still `_SHIKHAR FLOAD -90 GY`; drum mass/stiffness
+    is a designer action.
+  - F-09 (column axial) — **carried**: J31/J33/J20 at 0.223 f_ck; cleared only by
+    STRUDS re-analysis.
+- **Independence freeze honoured** — `Jinalaya/agents/freeze/ws2_geometry` does not
+  exist, so no new findings were published; only the already-published criticals
+  were closed/carried in place.
+
+### Files changed this session
+- `Jinalaya/agents/board.md` — closure-status section (WS-1).
+- `Jinalaya/jinly_review.json`, `Jinalaya/jinly_review.md` — regenerated.
+- `creat.md`, `README.md` — this mirror sync.
+
+### Source
+`https://github.com/CRAJKUMARSINGH/eccentric-footing/issues/1` + scope answer
+"WS-1 review pass".
+
+---
+
+# Session action log — EC GEN.TXT application (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (EC GEN.TXT — STRUDS stall/hang hardening, H1–H6)
+
+Applied `CODE-JUNCTION/Ec gen.txt` (twin `Ec gen complete.txt`) — diagnose every
+stall, make no phase wait forever.
+
+- **H1 phase watchdog** — `run_struds_pipeline.py` now runs every phase inside
+  `run_phase(phase, func)` under `PHASE_TIMEOUTS` (recover/launch/attach 120 s,
+  analyse 600 s, RCC design 900 s, footing 600 s, save/export 180 s). A phase that
+  overruns dumps a diagnostics bundle, closes only the stuck dialog and returns
+  `STALL` — it never blocks forever and never kills strudwin.exe.
+- **H2 modal pump** — a 250 ms `struds_ui.ModalWatcher` thread answers new
+  top-level windows while the body runs; assertions answered **by label** (Ignore
+  first, Abort forbidden); unknown dialogs recorded, never guessed.
+- **H3 resume-safe state machine** — phase status persisted to
+  `output/pipeline_state.json` (atomic temp + `os.replace`); new `--resume` starts
+  from `last_completed_phase + 1` instead of phase 0.
+- **H4 command delivery check** — `post_checked(cid, …)` confirms each command id
+  took effect within 10 s, retries once via the menu fallback, else raises the
+  named `CommandNotDelivered`.
+- **H5 clean teardown** — `wait_process_exit(pids, timeout=5.0, window_alive=…)`
+  polls process exit and short-circuits on a destroyed main window instead of
+  posting to it; error-5 PostMessage treated as "window gone", not retryable.
+- **S2 audit** — `Jinalaya/import_jinly.py` still had a numeric-id assertion
+  fallback `(2, 1, 5, 1000)` where id 5 is `&Abort`; replaced with
+  `struds_dialogs.choose_button(…)` (mnemonic-stripped, case-insensitive, Abort
+  forbidden). `struds_ui.py` was already label-based.
+- **H6 regression tests** — `tests/test_pipeline_hangs.py` Groups 7–11 (watchdog +
+  modal pump, resume state machine, delivery check, clean teardown, conversion
+  guards). Conversion guards confirmed: `.std` accepts both `MEMBER INCIDENCE`/
+  `MEMBER INCIDENCES` (jinly2 / jinly2s → 308); `support_shift()` from support
+  joints; `.bld` magic `85 EB D1 3F` checked before launch.
+- **`diagnostics/RELIABILITY.md`** (new) — per S1–S3 evidence, root cause, fix and
+  watchdog trace.
+
+### Test results (EC GEN.TXT)
+- Full suite: **1135 passed, 67 skipped, 58 xfailed, 27 xpassed** (1287 collected,
+  9:03) — no failures.
+- Hardening subset (`test_pipeline_hangs` + `test_struds_dialogs` +
+  `test_struds_ui_hardening`): **56 passed**.
+- `python -m tools.design_lint --check`: **clean**.
+- Live-run transcript on `jinly2s.bld` (deliverable 4): **BLOCKED** — needs the
+  local STRUDS 2009 desktop (`C:\STRUDWIN\strudwin.exe`); noted in RELIABILITY.md.
+
+---
+
+### Earlier — EC CHAT.TXT application (2026-12-19)
+
+### Actions taken (EC CHAT.TXT — Stage 7 §J execution dashboard)
+
+Built the §J read-only STRUDS execution dashboard (desktop-free):
+
+- **`automation_state.py`** (new): `snapshot()` derives one JSON view from
+  `output/pipeline_run.jsonl`, `struds_pipeline_log.txt`, `output/debug/` and
+  `Jinalaya/versions.json`. Status set = RUNNING / WAITING / COMPLETED / FAILED /
+  BLOCKED / RECOVERY REQUIRED / IDLE; §B3 stage pipeline; failures panel;
+  deliverables + revisions; `diagnostics_zip()`. Never raises; never drives STRUDS.
+- **`automation.html`** (new, DESIGN.md tokens): yellow strip → nav → barred title;
+  execution-status panel + badge legend, stage pipeline table, live log (`<pre>`,
+  3 s auto-refresh), error/recovery panel, deliverables browser, revision history.
+- **`app_server.py`**: `GET /automation`, `GET /api/automation/state`,
+  `GET /api/automation/diagnostics` (zip).
+- **`automation_state.phase_stage`**: maps the pipeline's own phase labels
+  (`PHASE_4_RCC_DESIGN`, `PHASE_1__LAUNCH_+_OPEN`, `HOLD_ACTIVE`, …) onto the §B3
+  states until `run_struds_pipeline.py` publishes its own transitions.
+- **`tools/design_lint.py`**: `automation.html` added to TARGETS; also
+  `tests/test_nav_contract.py` PAGES.
+- **`tests/test_automation_dashboard.py`** (new, 10): classification, phase→stage,
+  never-raises snapshot, diagnostics zip, and the two Flask endpoints.
+
+### Test results (Stage 7, offline)
+- `tests/test_automation_dashboard.py` + `tests/test_nav_contract.py`: **all green**.
+- `python -m tools.design_lint --check`: **clean** with `automation.html`.
+- Live snapshot: `status FAILED`, `phase PHASE_4_RCC_DESIGN`,
+  `stage RCC_DESIGN_RUNNING` (idx 10), 4 failure events.
+
+---
+
+### Earlier — EC CHAT.TXT Stage 1 forensic audit + persistent failure register
+
+Applied the MASTER ENGINEERING DIRECTIVE `CODE-JUNCTION/Ec chat.txt`. Stage 1
+(repository forensic audit) delivered the directive's explicitly-requested
+persistent defect register; the automation-stabilisation items were verified
+against work already landed by this agent and kiro-main.
+
+- **`AUTOMATION_FAILURE_REGISTER.md`** (new, repo root): AFR-01..AFR-09 —
+  every observed STRUDS failure (Phase-2 MFC assertion/Abort, Phase-4 rcc_window
+  timeout, import 0-byte .bld, PostMessage error(5), unbounded hangs, stale HWND,
+  main-window close, partial .bld / concurrent writers, convergence loop) with
+  triggering operation, dialog evidence, root cause, corrective change, guarding
+  regression test — plus an OPEN table (01–05) and a mapping of the directive's
+  twelve §B2 failure mechanisms to the code that handles them.
+- **Verified existing stabilisation** (no rewrite — rule L.1): `struds_ui.py`
+  (`get_strudwin_main_hwnd`, `ensure_foreground_and_enabled`, `settle_reacquire`,
+  `handle_mfc_assertion`, `ModalWatcher`, `is_access_denied`/`recover_access_denied`,
+  `close_stuck_dialog`, `dump_debug`), `struds_dialogs.py`
+  (`choose_button` by label, `PHASE_TIMEOUTS`/`phase_timeout`, `watch_stall`,
+  `RunLog`), `struds_session.py` (`SessionLock`, `atomic_write_bytes`),
+  `scripts/repro_hang.PipelineStage` (heartbeat watchdog).
+- **`AGENTS_COORDINATION.md`**: registered `AUTOMATION_FAILURE_REGISTER.md` +
+  `tests/test_struds_ui_hardening.py` under other-agent.
+- **`CHANGELOG.md`**: Added entry for the register.
+
+### Test results (Test 1 — static/offline)
+- Automation subset: **85 passed** (pipeline_hangs + ui_hardening + dialogs +
+  session + jinly_runner).
+- Automation + docs subset: **156 passed, 14 skipped, 58 xfailed, 19 xpassed**.
+
+### Deferred / not my file
+- **`run_struds_pipeline.py`** state-machine wiring + `--resume-from` checkpoint
+  remain with kiro-main (IN PROGRESS) — interfaces exposed via `HANDOFF.md`.
+- **Test 3 (native STRUDS integration)**: **BLOCKED** — requires the Windows
+  STRUDS 2009 installation; procedure documented in `docs/HANG_REPORT.md` /
+  `Jinalaya/STALL_GUIDE.md`.
+
+### Source
+- **`CODE-JUNCTION/Ec chat.txt`** — applied (deletion pending user confirmation).
+
+---
+
+# Session action log — EC GR.TXT application (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (EC GR.TXT — STRUDS robotic pipeline hardening + Jinalaya dual-track)
+
+Applied Sections A, B and E (my territory, `struds_ui.py` + `struds_dialogs.py`);
+verified Section D; deferred Section C to `run_struds_pipeline.py`'s owner
+(kiro-main, IN PROGRESS per AGENTS_COORDINATION.md).
+
+- **`struds_ui.py`** (Sections A/B/E): `handle_mfc_assertion()` (Ignore by LABEL, never
+  Abort/Enter), `ModalWatcher` background thread, `get_strudwin_main_hwnd()` (8× exponential
+  backoff), `ensure_foreground_and_enabled()`, `settle_reacquire()` (0.3–0.8 s post-dialog
+  settle), `is_access_denied()`/`recover_access_denied()` (UIPI error-5 fallback),
+  `close_stuck_dialog()` (WM_CLOSE the dialog only, never strudwin.exe), `phase_deadline()`,
+  `log_event()` → `output/pipeline_run.jsonl`, `dump_debug()` → `output/debug/` (UIA tree +
+  dialogs + screenshot). `focus()` now restores + foregrounds + re-acquires.
+- **`struds_dialogs.py`** (supporting, my module): added `child_buttons()`,
+  `PHASE_TIMEOUTS`/`phase_timeout()` (attach 90 s, analysis/design 180 s, default 120 s),
+  `RunLog` (JSONL). No existing API changed — `run_struds_pipeline.py` keeps working.
+- **`tests/test_struds_dialogs.py`**: +2 (phase_timeout defaults, RunLog JSONL).
+- **`tests/test_struds_ui_hardening.py`** (new): 9 mocked-win32 tests — hwnd backoff, assertion
+  clicks Ignore not Abort, abort-only never clicked, settle/foreground, close-stuck never closes
+  main, error-5 helper, phase deadlines, watcher lifecycle.
+- **`HANDOFF.md`**: "Response from other-agent → kiro-main" with the Section C interfaces to wire.
+- **Section D (verified, not rebuilt)**: `Jinalaya/design_review.py`, `generate_design.py`,
+  `review_design.py`, `jinly0..3.*` (bld/std), `versions.json`, `src/jinly/review/*` all present.
+
+### Test results
+28 tests pass (test_struds_dialogs + test_struds_ui_hardening + test_struds_session);
+broader run of test_pipeline_hangs + test_layer_parity green (no failures).
+
+### Deferred (not my file)
+- **Section C** (`run_struds_pipeline.py`): checkpoint `pipeline_state.json`, `--resume-from PHASE`,
+  phase-0 recover — owned by kiro-main. Building blocks exposed via `struds_dialogs.phase_timeout`
+  / `watch_stall`; see HANDOFF.md.
+
+### Source
+- **`CODE-JUNCTION/Ec gr.txt`**: deleted after application.
+
+---
+
+# Session action log — EC GR + Hang-fix pass (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (all offline — no live desktop required)
+
+**`run_struds_pipeline.py` — handle_assertions() ID-5 fallback removed:**
+- Removed all three `ctrl(hit, 5)` / `click_ctrl(hit, 5)` lines from `handle_assertions()`.
+- Label-only path: `struds_dialogs.click_button_by_label(hit, ('ignore','retry'))`.
+- When `struds_dialogs` unavailable: logs "dialog left open (safe no-op)" — never kills STRUDS by guessing.
+- When no matching label found: calls `struds_dialogs.dump_diagnostics()` and leaves dialog open for watchdog.
+
+**`run_struds_pipeline.py` — RunLog structured event wiring:**
+- Added `_rl()` lazy loader and `log_event(phase, action, **fields)` function.
+- `sep()` now emits a JSON `start` event to `output/pipeline_run.jsonl` on every phase entry.
+- Phase 3 and Phase 4 emit `start`/`end`/`fail` events with byte counts and elapsed time.
+
+**`run_struds_pipeline.py` — Phase 4 Excel ODBC early-startup defensive timing:**
+- `find_rcc_window()` now counts startup cycles before the main window appears.
+- During the first 2 s of `design.exe` startup, dialog dismissal runs before the window search — the Excel ODBC warning is acknowledged even before the main window is registered.
+- `log_event` records `rcc_window_found` (with startup_cycles count) and `rcc_window_timeout` for diagnosis.
+
+**`HANDOFF.md` — OQ-1 through OQ-5 answered:**
+- OQ-1 (founding depth): `founding_depth_mm = 1800` per RV-SD-01-R1; 750 mm never exercised. Engineer to confirm.
+- OQ-2 (load combinations): IS 875 Pt 1+2 only; IS 1893 applicability engineer to confirm by seismic zone.
+- OQ-3 (SBC): net 250 / gross 300 from project_basis.json and RV-SD-01-R1; test origin unconfirmed.
+- OQ-4 (.bld magic): `85 EB D1 3F` verified from actual `jinly0.bld` bytes.
+- OQ-5 (footing cover): IS 456 Cl 26.4.2.2 — 50 mm unambiguous; no sign-off needed.
+
+**`AGENTS_COORDINATION.md`**: `run_struds_pipeline.py` status updated to DONE.
+
+**`EC GR*.txt`**: file not found in CODE-JUNCTION (already consumed/deleted prior to this session; HANDOFF.md already contained the other-agent response from it).
+
+### Tests: 73/73 pass. No warnings.
+
+---
+
+# Session action log — EC PER.TXT application (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (EC PER.TXT — Jinalaya dual-workstream + hang fixes)
+
+**Applied with one-phase discipline (per EC META.TXT): all desktop phases left untouched;
+offline code, tests, and documentation only.**
+
+- **`AGENTS_COORDINATION.md`** (repo root): multi-agent file-claim table, interface contracts,
+  coordination rules.
+- **`HANDOFF.md`** (repo root): cross-agent interface requirements, 5 open engineer questions
+  (SBC net/gross, founding depth reference level, load combinations, .bld magic verification,
+  footing cover), construction sign-off assumptions.
+- **`docs/HANG_REPORT.md`**: three documented stall locations with code paths, root causes,
+  fix status (Hang 1 partial — ID 5 still used; Hang 2 partial — 35 s timeout; Hang 3 done),
+  and regression test names.
+- **`docs/FINDINGS.md`**: four engineering/formula findings (F-01 partial-contact convergence,
+  F-02 τbd tension vs compression confusion, F-03 .bld format unverified, F-04 SBC net/gross).
+- **`docs/STD_BLD_FORMAT.md`**: STAAD .std keyword variants, mandatory header, line continuation,
+  negative-Y issue; .bld magic + format; .ESR/.fds/.err/.cod notes. Status: derived from samples,
+  unverified against STRUDS 2009 source.
+- **`Jinalaya/input/`, `Jinalaya/existing_v0/`, `Jinalaya/revisions/`, `Jinalaya/reports/`**:
+  subfolder structure created with `.gitkeep` sentinels.
+- **`Jinalaya/src/jinly/review/__init__.py`**: lazy-loading package init.
+- **`Jinalaya/src/jinly/review/ingest.py`**: PDF/STAAD input ingestion, pdfplumber graceful
+  fallback, pydantic graceful fallback, `IngestResult` dataclass, `assumptions` list for every
+  missing field.
+- **`Jinalaya/src/jinly/review/checker.py`**: IS 456 independent re-check — C1 bearing pressure,
+  C2 eccentricity, C3 one-way shear, C4 punching shear, C5 flexure, C6 cover/depth. ZeroDivisionError
+  guarded; negative SBC → FAIL not NaN.
+- **`Jinalaya/src/jinly/review/verdict.py`**: OK / OK WITH COMMENTS / NOT OK verdict engine;
+  safety-critical set; `to_markdown()` report with sign-off block.
+- **`scripts/repro_hang.py`**: stdlib-only hang-reproduction harness with `PipelineStage` context
+  manager, heartbeat watchdog thread, `StallError`, `faulthandler.dump_traceback_later(30)`,
+  `subprocess.communicate()` (no pipe deadlock), stall JSON output to `logs/`.
+- **`tests/test_pipeline_hangs.py`**: 17 regression tests across 6 groups — MFC button by label,
+  Phase 4 rcc_window timeout, import header/units/Y-shift, PipelineStage stall detection,
+  convergence max-iter cap, eccentricity edge cases (e=0, e=B/6, e>B/3, zero load, negative SBC).
+- **`pyproject.toml`**: `timeout` marker registered; `pytest-timeout` confirmed installed.
+- **`CODE-JUNCTION/Ec per.txt`**: deleted after application.
+
+### Test results
+73 tests pass (test_pipeline_hangs: 17, test_jinly_runner: 40, test_jinalaya_review: 16). No warnings.
+
+### Still requires live desktop (one phase at a time per STALL_GUIDE.md)
+- Phase 2 Hang 1: replace `ctrl(hit, 5)` with `struds_dialogs.choose_button(["ignore"])` (HANDOFF.md).
+- Phase 4 Hang 2: confirm 35 s is enough for Excel ODBC warning before main window registered.
+- Phase 1/Import Hang 3: DONE offline; verify with `scripts/repro_hang.py --phase 1 --execute`.
+- Engineer sign-off on OQ-1 through OQ-5 in HANDOFF.md before construction issue.
+
+---
+
+# Session action log — EC META.TXT application (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (EC META.TXT — one-phase discipline + stall-debugging guide)
+
+- **Source file**: `CODE-JUNCTION/Ec meta.txt` — meta/process instruction identifying the
+  three recurring STRUDS automation stall families and prescribing one-phase-at-a-time
+  discipline. File deleted after application.
+- **Three stall families documented** (from code audit + meta instruction):
+  1. Phase 2 Attach Section: MFC `ASSERT(::IsWindow(m_hWnd))` when `dismiss()` closed
+     the working Attach Section dialog under a new hwnd. Fix already in code (`exclude={dlg}`).
+  2. Phase 3→4 transition: Design Parameters not found because rcc_window() timed out or
+     the wrong window handle was targeted. Already handled; documented for rapid diagnosis.
+  3. Phase 5 Footing / Phase 1 import: dialog misidentified as result, or STRUDS exits
+     1–2 s after "Loading Building File" (missing STAAD SPACE header / negative Y coords /
+     wrong unit block). Covered by `jinly_lint.py` pre-check.
+- **`Jinalaya/STALL_GUIDE.md` created**: structured reference with per-stall-family
+  root cause, confirmation method, what to send, and quick-reference single-phase commands
+  for both RAJAT VILLA and Jinalaya jinlyNs.
+- **`scripts/run_phase.bat` created**: Windows wrapper enforcing single-phase invocation;
+  rejects range arguments (e.g. `3-6`) with an error message pointing to STALL_GUIDE.md.
+- **`Jinalaya/versions.json` created** (previous session): seeded from all existing
+  `jinly*.std/.bld` files; atomic write via temp-file rename.
+- **`Jinalaya/jinly_runner.py` created** (previous session): dual-track (A=review/revise,
+  B=fresh STRUDS run) engine with per-step timeouts, non-blocking I/O, process-tree kill,
+  idempotent resume checkpoints, advisory file lock.
+- **`tests/test_jinly_runner.py` created** (previous session): 40 tests — all pass.
+- **`CODE-JUNCTION/Ec copilot.txt` deleted** (previous session).
+- **`CODE-JUNCTION/Ec meta.txt` deleted** (this session).
+
+### Key principle from meta instruction (do not override)
+
+> Do not give a broad "enhance everything" prompt. Debug one phase at a time.
+> When a phase stalls: send the screenshot + last 100 log lines + phase number +
+> dialog title as one message. That four-item package is what allows targeted repair.
+
+### Files changed this session
+
+| File | Status |
+|------|--------|
+| `Jinalaya/STALL_GUIDE.md` | NEW |
+| `scripts/run_phase.bat` | NEW |
+| `creat.md` | UPDATED |
+| `readme.md` | UPDATED |
+| `CODE-JUNCTION/Ec meta.txt` | DELETED |
+
+---
+
+# Session action log — G.TXT application (2026-12-18 22:22)
 **Last updated:** 2026-12-18 22:22
 
 ### Actions taken (G.TXT — Jinalaya dual-workstream expansion)

@@ -1,5 +1,39 @@
 # RAJAT VILLA — STRUDS session state (for resume after context reset)
 
+## Automation state (Ec chat.txt, 2026-12-19)
+
+Persistent defect register: **`AUTOMATION_FAILURE_REGISTER.md`** (AFR-01..AFR-09,
+OPEN-01..05). Automation failures and their guards live across:
+
+- `struds_ui.py` — `get_strudwin_main_hwnd` (8× backoff), `ensure_foreground_and_enabled`,
+  `settle_reacquire`, `handle_mfc_assertion` (Ignore by **label**, never Abort),
+  `ModalWatcher`, `is_access_denied`/`recover_access_denied`, `close_stuck_dialog`
+  (dialog only, never the app), `dump_debug`.
+- `struds_dialogs.py` — `choose_button` (by label), `PHASE_TIMEOUTS`/`phase_timeout`
+  (attach 90 s, analysis/design 180 s, default 120 s), `watch_stall`, `RunLog`.
+- `struds_session.py` — `SessionLock`, `atomic_write_bytes` (no 0-byte `.bld`).
+- `scripts/repro_hang.PipelineStage` — heartbeat watchdog + stall JSON; `--execute` for live.
+- `run_struds_pipeline.py` (**kiro-main, IN PROGRESS**) — state-machine wiring and
+  `--resume-from PHASE` checkpoint still pending; interfaces in `HANDOFF.md`.
+
+### Execution dashboard (§J, 2026-12-19)
+
+- `automation.html` (Flask `/automation`) + `automation_state.py` — read-only view;
+  `GET /api/automation/state` snapshot, `GET /api/automation/diagnostics`
+  (zip of run log + pipeline log + debug dumps + revision manifest).
+- Status set = RUNNING/WAITING/COMPLETED/FAILED/BLOCKED/RECOVERY REQUIRED/IDLE;
+  stage pipeline = §B3 order; log phases (`PHASE_4_RCC_DESIGN`, `HOLD_ACTIVE`, …)
+  are aliased to §B3 stages. Never drives STRUDS; `run_struds_pipeline.py` is the
+  authoritative state machine.
+- Guarded by `tools/design_lint.py` (TARGETS) and `tests/test_automation_dashboard.py`.
+
+Offline evidence: 85 passed (automation subset); 156 passed / 14 skipped /
+58 xfailed / 19 xpassed (automation + docs subset). Dashboard:
+`tests/test_automation_dashboard.py` + `tests/test_nav_contract.py` all green;
+`python -m tools.design_lint --check` clean with `automation.html` added to
+TARGETS. Native STRUDS integration (Test 3) is **BLOCKED** — needs the Windows
+STRUDS 2009 install.
+
 ## Basis settled (W12/W24 pre-work)
 
 `founding_depth_mm` raised 750 -> 1800 to match `reference.founding_depth_mm`

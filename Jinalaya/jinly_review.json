@@ -1,7 +1,7 @@
 {
-  "generated": "2026-12-18T22:54:20",
+  "generated": "2026-12-19T18:03:44",
   "building": "jinly",
-  "version": 3,
+  "version": 4,
   "status": "NOT OK",
   "verdict": "NOT OK",
   "deck_lint": "PASS",
@@ -40,8 +40,8 @@
   },
   "artefacts": {
     "verdict": "jinly_verdict.json",
-    "deck_lint": "jinly3.lint.json",
-    "compare": "jinly3_compare.json",
+    "deck_lint": "jinly4.lint.json",
+    "compare": "jinly4_compare.json",
     "import_errors": "jinly0.err.report.json",
     "enriched": "jinly_verdict_enriched.json"
   },

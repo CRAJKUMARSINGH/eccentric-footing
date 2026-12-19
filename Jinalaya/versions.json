@@ -1,0 +1,103 @@
+{
+  "building": "jinly",
+  "schema": "1.0",
+  "note": "Jinalaya versioned design manifest. Track A = submitted/review/revise; Track B = fresh .std derived from deck. Suffix 's' = STRUDS-ready .bld (import-safe).",
+  "versions": [
+    {
+      "version": "0",
+      "std": "jinly0.std",
+      "bld": "jinly0.bld",
+      "sha256_std": "d4d67e0101b6593a",
+      "size_bytes": 10422,
+      "mtime": "2026-12-17T10:26:55",
+      "parent_version": null,
+      "status": "submitted",
+      "track": "A",
+      "note": "Submitted (as-found) design. Source: PADAMPRABHU JINALAY STAAD report echo."
+    },
+    {
+      "version": "0s",
+      "std": "jinly0s.std",
+      "bld": "jinly0s.bld",
+      "sha256_std": "a5c791b6ba05dbf6",
+      "size_bytes": 13763,
+      "mtime": "2026-12-17T09:59:50",
+      "parent_version": "0",
+      "status": "struds-ready",
+      "track": "B",
+      "note": "STRUDS-import-safe copy of jinly0: STAAD SPACE header added, negative Y shifted +3.0 m, UNIT METER KN, PRINT ANALYSIS RESULTS appended."
+    },
+    {
+      "version": "1",
+      "std": "jinly1.std",
+      "bld": "jinly1.bld",
+      "sha256_std": "d7b11b6432a73e0c",
+      "size_bytes": 10645,
+      "mtime": "2026-12-17T10:27:28",
+      "parent_version": "0",
+      "status": "revision",
+      "track": "A",
+      "note": "Revision 1: FAIL columns upsized ~10% (raw, non-practical dimensions)."
+    },
+    {
+      "version": "1s",
+      "std": "jinly1s.std",
+      "bld": "jinly1s.bld",
+      "sha256_std": "899cc32c773f83ea",
+      "size_bytes": 13953,
+      "mtime": "2026-12-17T10:27:33",
+      "parent_version": "1",
+      "status": "struds-ready",
+      "track": "B",
+      "note": "STRUDS-ready jinly1 for import and re-analysis."
+    },
+    {
+      "version": "2",
+      "std": "jinly2.std",
+      "bld": null,
+      "sha256_std": "ce6415c39373c9dc",
+      "size_bytes": 10800,
+      "mtime": "2026-12-17T10:18:44",
+      "parent_version": "1",
+      "status": "revision",
+      "track": "A",
+      "note": "Revision 2: FAIL columns rounded to 25 mm practical increments; FC/FYMAIN extended to members 333-335; LOAD LIST 1 2 service reaction print added."
+    },
+    {
+      "version": "2s",
+      "std": "jinly2s.std",
+      "bld": "jinly2s.bld",
+      "sha256_std": "ef2643a98fd02611",
+      "size_bytes": 14142,
+      "mtime": "2026-12-18T22:32:58",
+      "parent_version": "2",
+      "status": "struds-ready",
+      "track": "B",
+      "note": "STRUDS-ready jinly2 — best import candidate; used by jinly_pipeline.py."
+    },
+    {
+      "version": "3",
+      "std": "jinly3.std",
+      "bld": null,
+      "sha256_std": "8c5e26cc0b4f6c7c",
+      "size_bytes": 12351,
+      "mtime": "2026-12-18T22:20:27",
+      "parent_version": "2",
+      "status": "revision",
+      "track": "A",
+      "note": "Revision 3: further column adjustment from review_enrich enriched findings."
+    },
+    {
+      "version": "3s",
+      "std": "jinly3s.std",
+      "bld": "jinly3s.bld",
+      "sha256_std": "ef2643a98fd02611",
+      "size_bytes": 14142,
+      "mtime": "2026-12-18T22:32:57",
+      "parent_version": "3",
+      "status": "struds-ready",
+      "track": "B",
+      "note": "STRUDS-ready jinly3."
+    }
+  ]
+}

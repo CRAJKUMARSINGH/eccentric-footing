@@ -39,6 +39,16 @@
 
 ### Added
 
+- `AUTOMATION_FAILURE_REGISTER.md` — persistent register of every observed
+  STRUDS automation failure (AFR-01..AFR-09) with triggering operation, dialog
+  evidence, root cause, corrective change and guarding regression test, plus an
+  open-items table. Applies `CODE-JUNCTION/Ec chat.txt` Stage 1 / §3.
+- `automation.html` + `automation_state.py` + `GET /automation`,
+  `GET /api/automation/state`, `GET /api/automation/diagnostics` — read-only
+  STRUDS execution dashboard (Ec chat.txt §J): execution-stage indicator (six
+  states + IDLE, §B3 stage pipeline), live log, error/recovery panel and
+  deliverables/revision browser. `automation_state.snapshot()` derives status
+  from `output/pipeline_run.jsonl` and never drives the desktop.
 - `project_basis.py` — canonical constants + `FG_POSITION` + `basis_dict()` +
   `is_boundary()` + `is_interior()` + `basis_line()`.
 - `GET /api/basis` — JSON feed for the four landing basis cards.

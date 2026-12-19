@@ -16,6 +16,27 @@ These change the work of every agent on the job.
 | F-09 | CRITICAL | R-RCC-003 | Worst columns sit at/past the axial limit before lateral load: J31 ≈ 2005 kN on 600×600 ≈ 0.223 f_ck. |
 | F-10 | RESOLVED | R-FDN-001 | **Foundation design block was missing through jinly2.** `START FOUNDATION DESIGN` added in jinly3 (G.TXT session). BEARING 174 kPa = lower-bound; replace with geotech SBC before construction issue. |
 
+## WS-1 review pass — closure status (2026-12-19)
+
+WS-1 exit criterion: close or carry every published critical above. The offline
+review spine reproduces **NOT OK** (`Jinalaya/jinly_review.json`: verdict NOT OK,
+deck lint PASS, 9 blocking columns, 284 WARN). Per the independence rule
+(`Jinalaya/OWNERS.md`, VEN.txt Part G) the `agents/freeze/ws2_geometry` marker
+does **not** yet exist, so WS-1 publishes **no new findings** here — this section
+only closes or carries the criticals already published.
+
+| ID | Status | Evidence / reason |
+|---|---|---|
+| F-01 | **Carried** | No seismic (or wind) case in any deck: `jinly3.lint.json` WARN `no-lateral-load-case`; `jinly_review.json` action "Confirm lateral-load applicability (no seismic/wind case exists in the submitted analysis)". `JINLY/04_review/JINLY0.REV.json` F-01 (required `DEFINE 1893 ZONE 0.16 RF 5.0 I 1.5`) still open. Reason: the zone / importance factor (Banswara Zone III, temple `I = 1.5`) is a designer/geotech input WS-1 cannot invent. |
+| F-03 | **Carried** | Beam-232 shear (`VY = 146.75 kN`, `tau > tau_c,max`) is recorded only against the **submitted** (rev-0) solver text, `JINLY/04_review/JINLY0.REV.json` F-03. Member 232 is **not** in the current consolidated blocking set (`jinly_review.json` blocking = the 9 columns). Reason: the revised decks have not been re-analysed, so the shear cannot be re-tested offline; needs the STRUDWIN phase-4 run on `jinly3s.bld`. |
+| F-05 | **Closed (with evidence)** | Rev-0 finding was "no `DESIGN COLUMN` command" (`JINLY/04_review/JINLY0.REV.json` F-05). Every canonical revision deck now issues it: [jinly0.std:205](file:///e:/Rajkumar/eccentric-footing/Jinalaya/jinly0.std#L205), jinly1.std:213, jinly2.std:223, jinly3.std:226 = `DESIGN COLUMN 1 TO 72 96 98 100 102 104 106 108 110 164 165 168 169 212 TO 217` — **90 members**, matching `columns_designed: 90` in `DESIGN_REPORT_01.assessment.json`. Caveat: the STRUDS-dialect variants (`jinly*s.std`) still carry a `DESIGN COLUMN -` placeholder, so coverage is confirmed on re-import. |
+| F-08 | **Carried** | Shikhar is still an area/floor load only ([jinly2.std:187](file:///e:/Rajkumar/eccentric-footing/Jinalaya/jinly2.std#L187) `_SHIKHAR FLOAD -90 GY`). `JINLY/04_review/JINLY0.REV.json` F-08 and `JINLY1.REV.cli.json` R-EQ-008 (CRITICAL, "area load only" → "geometry with mass and stiffness") remain open. Reason: modelling the drum (mass/stiffness/overturning) is a designer action, not a review-spine output. |
+| F-09 | **Carried** | Worst columns J31/J33/J20 at `0.223 f_ck` axial (before lateral), `JINLY/04_review/JINLY0.REV.json` F-09 (required "M25 → M30"). The current consolidated blocking members are the 9 columns `[38,44,53,58,59,63,65,164,165]` from the submitted report's interaction-ratio FAILs. Reason: cleared only by STRUDS re-analysis of the upsized deck; not resolvable offline. |
+
+Freeze gate: `Jinalaya/agents/freeze/ws2_geometry` absent → **new findings held**;
+the five criticals above are the only entries touched (closed/carried in place).
+Reporter: ws1-review.
+
 ## G.TXT session handoff (applied this session)
 
 - `revise3.py` written — generates jinly3.std + jinly3s.std.

@@ -1,8 +1,11 @@
 """STRUDS 2009 UI automation helpers (UIA + win32 + pyautogui)."""
-import time, ctypes
+import time, ctypes, threading
+from pathlib import Path
 import win32gui, win32con, win32process
 import pyautogui
 from pywinauto import Desktop
+
+import struds_dialogs as _dialogs
 
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.12
@@ -107,9 +110,8 @@ def focus():
         struds_window().set_focus()
     except Exception:
         pass
-    h = hwnd()
-    win32gui.ShowWindow(h, win32con.SW_RESTORE)
-    win32gui.SetForegroundWindow(h)
+    # Restore + foreground + confirm enabled; re-acquire on the way in.
+    ensure_foreground_and_enabled(log=None)
     time.sleep(0.4)
 
 
@@ -358,3 +360,246 @@ def uia_dump_windows(titles=None, depth=9):
         except Exception:
             pass
     return '\n'.join(lines)
+
+
+# ===========================================================================
+# Pipeline hardening — Sections A (dialog/assertion), B (window/process),
+# E (logging/observability).
+#
+# The phase-2 Attach-Section hang came from a generic dismiss() pressing the
+# MFC assertion's *Abort* button: control id 5 was observed as both &Ignore and
+# &Abort across builds, so clicking by id killed strudwin.exe and every later
+# PostMessage then returned error(5) 'Access is denied'.  Every button here is
+# chosen by LABEL via struds_dialogs (Abort forbidden), and the HWND is
+# re-acquired with backoff after each dialog.
+# ===========================================================================
+
+# Machine-readable run log: output/pipeline_run.jsonl (other agents read this).
+_RUNLOG = _dialogs.RunLog()
+
+
+def log_event(phase, action, **fields) -> dict:
+    """Append one record ({ts, iso, phase, action, ...}) to pipeline_run.jsonl."""
+    return _RUNLOG.event(phase, action, **fields)
+
+
+def phase_deadline(phase) -> float:
+    """Hard per-phase timeout in seconds (attach 90, analysis/design 180)."""
+    return _dialogs.phase_timeout(phase)
+
+
+# --- Section B — window & process management -------------------------------
+
+def get_strudwin_main_hwnd(retries=8, base_delay=0.25, log=None) -> int:
+    """Return the strudwin.exe main-frame HWND, retrying with exponential backoff.
+
+    After a modal dialog the main window can briefly drop out of the window
+    enumeration, so callers must re-acquire rather than reuse a cached handle.
+    Raises RuntimeError only after ``retries`` failed attempts.
+    """
+    last = None
+    attempts = max(1, int(retries))
+    for attempt in range(attempts):
+        try:
+            return hwnd()
+        except Exception as exc:
+            last = exc
+            delay = base_delay * (2 ** attempt)
+            if log:
+                log(f"hwnd re-acquire {attempt + 1}/{attempts} failed ({exc}); "
+                    f"retry in {delay:.2f}s")
+            time.sleep(delay)
+    raise RuntimeError(
+        f"strudwin.exe main window not found after {attempts} attempts: {last}")
+
+
+def ensure_foreground_and_enabled(target=None, log=None) -> bool:
+    """Restore + foreground the STRUDS main window and confirm it is enabled.
+
+    Call before every PostMessage / SendMessage / click sequence.  Returns True
+    when the window exists and is enabled; False means "re-acquire the HWND"
+    (i.e. we are still settling after a dialog).  Never raises.
+    """
+    try:
+        h = target or get_strudwin_main_hwnd(log=log)
+    except Exception as exc:
+        if log:
+            log(f"ensure_foreground: no strudwin window ({exc})")
+        return False
+    try:
+        if win32gui.IsIconic(h):
+            win32gui.ShowWindow(h, win32con.SW_RESTORE)
+        win32gui.SetForegroundWindow(h)
+    except Exception:
+        pass
+    try:
+        return bool(win32gui.IsWindow(h) and win32gui.IsWindowEnabled(h))
+    except Exception:
+        return False
+
+
+def settle_reacquire(seconds=0.5, log=None) -> int:
+    """Short settle after a dialog, then re-acquire + foreground the main HWND.
+
+    Insert after every potential dialog point (0.3-0.8 s in the brief).
+    """
+    time.sleep(seconds)
+    h = get_strudwin_main_hwnd(log=log)
+    ensure_foreground_and_enabled(h, log=log)
+    return h
+
+
+# --- Section A — dialog & assertion handler --------------------------------
+
+def _assertion_hwnds():
+    return [h for h, title, _ in dialogs() if _dialogs.is_assertion(title)]
+
+
+def handle_mfc_assertion(dialog_hwnd=None, log=None) -> bool:
+    """Answer the MFC 'Debug Assertion Failed!' box, clicking Ignore (never Abort).
+
+    Preference order is Ignore then Retry; Abort is forbidden and Enter/Esc are
+    never sent.  The exact dialog text and the chosen button are logged.
+    Returns True when at least one button was clicked.
+    """
+    targets = [dialog_hwnd] if dialog_hwnd else _assertion_hwnds()
+    handled = False
+    for h in targets:
+        title = win32gui.GetWindowText(h)
+        pairs = _dialogs.child_buttons(h)
+        idx = _dialogs.choose_button([t for _, t in pairs], ("ignore", "retry"))
+        if idx is None:
+            if log:
+                log(f"ASSERT: {title!r} has no safe button "
+                    f"({[t for _, t in pairs]}); left for the watchdog")
+            continue
+        btn_hwnd, caption = pairs[idx]
+        win32gui.PostMessage(btn_hwnd, _dialogs.BM_CLICK, 0, 0)
+        if log:
+            log(f"ASSERT: {title!r} -> clicked {caption!r} (label match, id-free)")
+        log_event("dialog", "assertion", title=title, button=caption)
+        handled = True
+    return handled
+
+
+class ModalWatcher(threading.Thread):
+    """Background thread that answers modal dialogs for the pipeline lifetime.
+
+    Polls every ``interval`` seconds: MFC assertions are answered Ignore-first
+    by :func:`handle_mfc_assertion`; other known dialogs go through
+    :func:`struds_dialogs.handle_dialogs`.  Start once at pipeline start, call
+    :meth:`stop` at the end.  A daemon thread, so it never blocks exit.
+    """
+
+    def __init__(self, pid=None, interval=0.5, log=None):
+        super().__init__(daemon=True, name="struds-modal-watcher")
+        self.pid = pid
+        self.interval = interval
+        self.log = log or (lambda *_: None)
+        self.acted = 0
+        self._stop_evt = threading.Event()
+
+    def tick(self) -> int:
+        """One pass of the watcher; returns the number of dialogs answered."""
+        n = 0
+        if handle_mfc_assertion(log=self.log):
+            n += 1
+        n += _dialogs.handle_dialogs(self.pid, log=self.log)
+        self.acted += n
+        return n
+
+    def run(self):
+        while not self._stop_evt.is_set():
+            try:
+                self.tick()
+            except Exception:
+                pass
+            self._stop_evt.wait(self.interval)
+
+    def stop(self, timeout=2.0):
+        self._stop_evt.set()
+        if self.is_alive():
+            self.join(timeout)
+
+
+# --- Section B — Access Denied (error 5 / UIPI) recovery -------------------
+
+def is_access_denied(result) -> bool:
+    """True when a PostMessage/SendMessage/GetLastError value is error(5)."""
+    return getattr(result, "winerror", result) == 5
+
+
+def recover_access_denied(log=None) -> str:
+    """Diagnose a PostMessage error(5) and pick a fallback strategy.
+
+    A non-elevated runner cannot drive an elevated strudwin.exe (UIPI): every
+    message returns 5 even though both processes are alive.  Returns the chosen
+    strategy so the caller can act:
+      'foreground'  equal/higher integrity — the HWND is stale, re-acquire it;
+      'uia'         UIPI mismatch — switch to the UIA / pyautogui coordinate path.
+    """
+    pids = sorted(_strudwin_pids())
+    st = _dialogs.elevation_status(pids[0] if pids else None)
+    if st.get("runner_elevated"):
+        if log:
+            log("ACCESS DENIED: runner elevated -> re-acquiring HWND / refocusing")
+        return "foreground"
+    if log:
+        log("ACCESS DENIED: runner not elevated (UIPI) -> UIA / pyautogui fallback")
+    return "uia"
+
+
+def close_stuck_dialog(log=None) -> bool:
+    """Close ONE stuck dialog with WM_CLOSE — never the main STRUDS process.
+
+    Used on a per-phase timeout so the caller can recover and retry the phase
+    while strudwin.exe keeps running.
+    """
+    try:
+        main = hwnd()
+    except Exception:
+        main = None
+    for h, title, _ in dialogs():
+        if h == main:
+            continue
+        win32gui.PostMessage(h, _dialogs.WM_CLOSE, 0, 0)
+        if log:
+            log(f"TIMEOUT: closed stuck dialog {title!r} (hwnd {h:#x})")
+        log_event("timeout", "close_dialog", title=title)
+        return True
+    return False
+
+
+# --- Section E — observability (output/debug/) -----------------------------
+
+def dump_debug(phase, note="", log=None) -> Path:
+    """Screenshot + window hierarchy into ``output/debug/``.  Never raises.
+
+    Writes ``windows.txt`` (UIA tree via pywinauto), ``dialogs.txt`` (#32770
+    dialogs with rects) and a best-effort ``screenshot.png``.
+    """
+    bundle = (Path(__file__).resolve().parent / "output" / "debug"
+              / f"debug_{phase}_{time.strftime('%Y%m%d_%H%M%S')}")
+    try:
+        bundle.mkdir(parents=True, exist_ok=True)
+    except Exception as exc:
+        if log:
+            log(f"DEBUG: cannot create {bundle}: {exc!r}")
+        return bundle
+    try:
+        (bundle / "windows.txt").write_text(uia_dump_windows(), encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        (bundle / "dialogs.txt").write_text(
+            "\n".join(f"{h:#x} {t!r} {r}" for h, t, r in dialogs()),
+            encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        pyautogui.screenshot(str(bundle / "screenshot.png"))
+    except Exception:
+        pass
+    if log:
+        log(f"DEBUG: bundle {bundle} (note={note!r})")
+    return bundle

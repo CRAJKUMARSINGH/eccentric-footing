@@ -453,6 +453,20 @@ def test_footing_dialog_is_not_a_completed_native_design(monkeypatch):
         _call_count[0] += 1
         return _snapshots[idx]
 
+    # Expire the footing-wait deadline immediately after the first full poll cycle
+    # so the loop returns False without sleeping 30 s.
+    # Call sequence:
+    #   call 1: deadline = monotonic() + 30  → returns _t0 → deadline = _t0 + 30
+    #   call 2: while monotonic() < deadline → returns _t0      (enter loop)
+    #   call 3: while monotonic() < deadline → returns _t0 + 31 (exit loop)
+    _mono_calls = [0]
+    _t0 = __import__("time").monotonic()
+
+    def _fast_monotonic():
+        _mono_calls[0] += 1
+        # Calls 1 and 2 are before/inside the first iteration; call 3 exits.
+        return _t0 if _mono_calls[0] <= 2 else _t0 + 31.0
+
     monkeypatch.setattr(desktop, "rcc_window", lambda timeout=0: 2)
     monkeypatch.setattr(desktop, "s", SimpleNamespace(dialogs=_dialogs), raising=False)
     monkeypatch.setattr(desktop, "win32process", SimpleNamespace(
@@ -463,7 +477,10 @@ def test_footing_dialog_is_not_a_completed_native_design(monkeypatch):
     ), raising=False)
     monkeypatch.setattr(desktop, "sep", lambda *args: None)
     monkeypatch.setattr(desktop, "log", lambda *args: None)
+    monkeypatch.setattr(desktop, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(desktop, "dump_dialog", lambda handle, _: inspected.append(handle))
+    import time as _time_mod
+    monkeypatch.setattr(_time_mod, "monotonic", _fast_monotonic)
 
     assert desktop.phase5_footing() is False
     assert posted == [(2, desktop.WM_COMMAND, desktop.ID_FOOT_NEW, 0)]

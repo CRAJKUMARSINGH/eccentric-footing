@@ -45,7 +45,7 @@ input[type=number]{width:8ch}
 textarea{width:100%;min-height:190px;font-size:14px;resize:vertical}
 input:focus,textarea:focus,select:focus{outline:1px solid var(--link);border-color:var(--link)}
 button{background:var(--primary);color:var(--on-primary);border:0;padding:0 16px;height:40px;line-height:40px;font-weight:600;margin:4px 4px 4px 0}
-button:hover{background:#d14a10}
+button:hover{background:var(--primary)}
 button:disabled{opacity:.65}
 code{font-family:inherit;background:var(--surface-soft);padding:1px 4px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -154,17 +154,17 @@ function preview(data) {
   draw('image', {width:data.width, height:data.height, opacity:.55, href:'data:image/png;base64,' + data.source});
   const width = data.width / 550;
   for (const [[x1,y1],[x2,y2]] of data.axes) {
-    draw('line', {x1,y1,x2,y2,stroke:'#00718b','stroke-width':width,'stroke-dasharray':`${width*3} ${width*2}`});
+    draw('line', {x1,y1,x2,y2,stroke:'var(--link)','stroke-width':width,'stroke-dasharray':`${width*3} ${width*2}`});
   }
   for (const [mark,[kind,points]] of Object.entries(data.outlines)) {
-    const color = {SLAB:'#13824f', OPENING:'#852798', AXIS:'#00718b'}[kind];
+    const color = {SLAB:'var(--success)', OPENING:'var(--link)', AXIS:'var(--link)'}[kind];
     draw(kind === 'AXIS' ? 'polyline' : 'polygon', {points:points.map(p => p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':width});
     draw('text',{x:points[0][0]+width,y:points[0][1]+width*5,fill:color,'font-size':width*4},mark);
   }
   for (const [mark,[x,y,w,h]] of Object.entries(data.columns)) {
-    draw('rect',{x:x-w/2,y:y-h/2,width:w,height:h,fill:'none',stroke:'#bf3325','stroke-width':width});
-    draw('circle',{cx:x,cy:y,r:width,fill:'#bf3325'});
-    draw('text',{x:x+width*2,y:y-width*2,fill:'#8a2419','font-size':width*4},mark);
+    draw('rect',{x:x-w/2,y:y-h/2,width:w,height:h,fill:'none',stroke:'var(--primary)','stroke-width':width});
+    draw('circle',{cx:x,cy:y,r:width,fill:'var(--primary)'});
+    draw('text',{x:x+width*2,y:y-width*2,fill:'var(--primary)','font-size':width*4},mark);
   }
   sheet.removeAttribute('hidden');
   document.getElementById('trace').hidden = false;
@@ -177,7 +177,7 @@ sheet.addEventListener('click', event => {
   if (!tool.value) return;
   if (!['SLAB', 'OPENING'].includes(tool.value) && tracePoints.length === 2) return;
   tracePoints.push(coordinate);
-  draw('circle', {cx:point.x,cy:point.y,r:sheet.viewBox.baseVal.width/275,fill:'#cc6400',class:'trace-point'});
+  draw('circle', {cx:point.x,cy:point.y,r:sheet.viewBox.baseVal.width/275,fill:'var(--primary)',class:'trace-point'});
   traceStatus.textContent = `${tracePoints.length} points selected.`;
 });
 document.getElementById('sample').addEventListener('click', async () => {

@@ -11,9 +11,9 @@
   --primary:#f35815;--on-primary:#ffffff;--canvas:#fafafa;--ink:#414141;--ink-contrast:#000000;
   --ink-muted:#737373;--hairline:#c1c1c1;--rule:#414141;--field-line:#818181;
   --surface-white:#ffffff;--surface-soft:#ebebeb;--link:#0b6ec5;--link-soft:#ddf2ff;
-  --note-soft:#f3fbff;--announcement:#fbca00;--success:#13862e;--warn:#9a5b12;--warn-soft:#fbe9cf;
+  --note-soft:#f3fbff;--announcement:#fbca00;--success:#13862e;--warn:#000000;--warn-soft:#fbca00;
   /* plan diagram */
-  --plan-bg:#ebebeb;--soil:#5a93a8;--grid:#c1c1c1;
+  --plan-bg:#ebebeb;--soil:#0b6ec5;--grid:#c1c1c1;
   /* spacing */
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:18px;--space-5:26px;--space-6:38px;
 }
@@ -70,7 +70,7 @@ legend{padding:0 6px;font-weight:700}
 .plan svg{display:block;width:100%;height:auto}
 .legend{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-3);color:var(--ink-muted)}
 .legend span{display:flex;align-items:center;gap:5px}
-.dot{display:inline-block;background:#bf4b2a;width:10px;height:10px}
+.dot{display:inline-block;background:var(--primary);width:10px;height:10px}
 .swatch{display:inline-block;background:var(--soil);width:12px;height:10px}
 .dash{display:inline-block;border-bottom:1px dashed var(--ink-muted);width:13px;height:1px}
 .stub{display:inline-block;background:var(--ink);width:12px;height:10px}
@@ -455,9 +455,9 @@ function drawPlan(L, W, result){
     const rx = cx + dx * fit, ry = cy + dy * fit;
     if (fit < 1) {
       root.appendChild(svg('line', {x1:cx, y1:cy, x2:rx, y2:ry,
-        stroke:'#bf4b2a', 'stroke-dasharray':'5 4'}));
+        stroke:'var(--primary)', 'stroke-dasharray':'5 4'}));
     }
-    const marker = svg('circle', {cx:rx, cy:ry, r:7, fill:'#bf4b2a', stroke:'#fff', 'stroke-width':2});
+    const marker = svg('circle', {cx:rx, cy:ry, r:7, fill:'var(--primary)', stroke:'#fff', 'stroke-width':2});
     marker.appendChild(svg('title', {}, 'Resultant X ' + nf(result.ex,3) + ' m, Y ' +
       nf(result.ey,3) + ' m' + (fit < 1 ? ' (outside view)' : '')));
     root.appendChild(marker);

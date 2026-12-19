@@ -9,8 +9,10 @@ Differences handled:
   DESIGN COLUMN/BEAM member lists.
 
 Dropped (no STRUDS .std equivalent): GROUP DEFINITION, FLOOR LOAD,
-MEMBER RELEASE, DEFINE MATERIAL, SELFWEIGHT, LOAD LIST/CHANGE reruns.
-Floor loads are the big loss — tracked in the report.
+MEMBER RELEASE, DEFINE MATERIAL, SELFWEIGHT, LOAD LIST/CHANGE reruns,
+and any non-DL/LL load case (DEFINE 1893 / 1893 LOAD seismic, WIND) together
+with the combinations that reference it. Floor loads are the big loss —
+tracked in the report.
 
 Usage: python Jinalaya/jinalaya_struds.py [in.std] [out.std]
 """
@@ -105,14 +107,16 @@ def parse_staad(path: Path):
         if up.startswith("MEMBER RELEASE"):
             mode = "release"; continue
         if up.startswith("LOAD ") and "COMB" not in up:
-            m = re.match(r"LOAD\s+(\d+)\s+(?:LOADTYPE\s+\w+\s+)?(?:TITLE\s+(\S+))?",
+            m = re.match(r"LOAD\s+(\d+)\s+(?:LOADTYPE\s+(\w+)\s+)?(?:TITLE\s+(.+))?",
                          up)
             if not m:
                 mode = None
                 continue
             cur_load = int(m.group(1))
-            title = m.group(2) or f"L{cur_load}"
-            loads[cur_load] = {"title": title, "member": [], "floor": []}
+            ltype = (m.group(2) or "").upper()
+            title = (m.group(3) or f"L{cur_load}").strip()
+            loads[cur_load] = {"title": title, "type": ltype,
+                               "member": [], "floor": []}
             mode = "loadhead"; continue
         if up.startswith("LOAD COMB"):
             m = re.match(r"LOAD COMB(?:INATION)?\s+(\d+)", up)
@@ -290,12 +294,18 @@ def convert(src: Path, dst: Path, keep_floors: bool = False):
     out.append("SUPPORTS")
     sup = fmt_members(d["supports"])
     out.append(f"{sup} FIXED" if sup else "")
-    # loads
+    # loads — STRUDS .std carries only DL / LL. Seismic (DEFINE 1893 / 1893
+    # LOAD) and WIND cases have no STRUDS dialect equivalent, so they are
+    # dropped together with every combination that references them.
     floor_dropped = []
+    loads_dropped = []
     for ln in sorted(d["loads"]):
         L = d["loads"][ln]
-        title = L["title"] if L["title"] in ("DL", "LL") else (
-            "DL" if "DEAD" in L["title"].upper() else "LL")
+        if L.get("type") in ("SEISMIC", "WIND"):
+            loads_dropped.append((ln, L["title"]))
+            continue
+        title = "DL" if (L.get("type") == "DEAD" or L["title"].upper() == "DL") \
+            else "LL"
         out.append(f"LOAD {ln} {title}")
         if L["member"]:
             out.append("MEMBER LOAD ")
@@ -316,7 +326,12 @@ def convert(src: Path, dst: Path, keep_floors: bool = False):
                     out.append(f"{g} FLOAD {v:.6f} GY")
             else:
                 floor_dropped.append((ln, L["floor"]))
+    skip = {ln for ln, _ in loads_dropped}
+    combos_dropped = []
     for cn, facs in d["combs"]:
+        if any(l in skip for l, _ in facs):
+            combos_dropped.append(cn)
+            continue
         out.append(f"LOAD COMBINATION {cn}")
         row = " ".join(f"{l} {f}" for l, f in facs)
         out.append(row)
@@ -332,7 +347,8 @@ def convert(src: Path, dst: Path, keep_floors: bool = False):
     out.append("END CONCRETE DESIGN")
     out.append("FINISH")
     dst.write_text("\n".join(out) + "\n")
-    return floor_dropped
+    return {"floor_dropped": floor_dropped, "loads_dropped": loads_dropped,
+            "combos_dropped": combos_dropped}
 
 
 if __name__ == "__main__":
@@ -340,9 +356,16 @@ if __name__ == "__main__":
     keep_floors = "--floors" in sys.argv
     src = Path(args[0]) if args else Path(__file__).parent / "jinly0.std"
     dst = Path(args[1]) if len(args) > 1 else src.with_name(src.stem + "s.std")
-    dropped = convert(src, dst, keep_floors=keep_floors)
+    res = convert(src, dst, keep_floors=keep_floors)
     print("wrote", dst)
-    if dropped:
+    if res["floor_dropped"]:
         print("FLOOR LOADS DROPPED (no STRUDS .std equivalent):")
-        for ln, fl in dropped:
+        for ln, fl in res["floor_dropped"]:
             print("  load", ln, fl)
+    if res["loads_dropped"]:
+        print("LOAD CASES DROPPED (seismic/wind, no STRUDS .std equivalent):")
+        for ln, title in res["loads_dropped"]:
+            print(f"  load {ln} '{title}'")
+    if res["combos_dropped"]:
+        print("COMBINATIONS DROPPED (reference a dropped load case):",
+              res["combos_dropped"])

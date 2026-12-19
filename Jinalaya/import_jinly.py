@@ -43,6 +43,7 @@ import win32gui
 import win32process
 
 import struds_ui as s  # noqa: E402
+import struds_dialogs as _dialogs  # noqa: E402
 
 BM_CLICK   = 0x00F5
 WM_SETTEXT = 0x000C
@@ -420,29 +421,23 @@ def main() -> None:
 
             # --- Assert / VC++ debug dialog -> Ignore first ---
             if "Debug" in t or "Assertion" in t or "Visual C++" in t:
-                btns = [(c, _i, cl2, t2) for c, _i, cl2, t2 in kids(h)
+                btns = [(c, t2) for c, _i, cl2, t2 in kids(h)
                         if cl2 == "Button"]
-                pick: int | None = None
-                for c, _i, _cl2, t2 in btns:
-                    if "ignore" in t2.lower():
-                        pick = c
-                        break
-                if pick is None:
-                    for c, _i, _cl2, t2 in btns:
-                        if "yes" in t2.lower():
-                            pick = c
-                            break
-                if pick is not None:
-                    win32gui.PostMessage(pick, BM_CLICK, 0, 0)
-                    _emit(f"ASSERT: clicked ignore-by-label  "
-                          f"btns={[t2 for _, _, _, t2 in btns]}")
+                # Click by LABEL, never by numeric id: id 5 has been observed as
+                # both &Ignore and &Abort across builds, and clicking Abort kills
+                # strudwin.exe.  choose_button() strips mnemonics, matches
+                # case-insensitively and can never return a forbidden Abort.
+                idx = _dialogs.choose_button([t2 for _, t2 in btns],
+                                             ("ignore", "retry", "ok", "continue", "yes"))
+                if idx is not None:
+                    win32gui.PostMessage(btns[idx][0], BM_CLICK, 0, 0)
+                    _emit(f"ASSERT: clicked {btns[idx][1]!r} by label  "
+                          f"btns={[t2 for _, t2 in btns]}")
                 else:
-                    for cid in (2, 1, 5, 1000):
-                        b = find(h, cid)
-                        if b:
-                            win32gui.PostMessage(b, BM_CLICK, 0, 0)
-                            _emit(f"ASSERT: clicked fallback id={cid}")
-                            break
+                    # No safe (non-Abort) button found -> leave it for the
+                    # watchdog instead of guessing an id.
+                    _emit(f"ASSERT: no safe button in {[t2 for _, t2 in btns]} "
+                          f"— left for watchdog")
 
             # --- "Proceed?" style confirmation -> Yes (id 6) ---
             kt = [x[3] for x in kids(h)]

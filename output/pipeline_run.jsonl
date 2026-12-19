@@ -1,0 +1,45 @@
+{"ts": 1797669882.517537, "iso": "2026-12-19T14:14:42", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797669933.5203915, "iso": "2026-12-19T14:15:33", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797670030.3621104, "iso": "2026-12-19T14:17:10", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797670030.3631928, "iso": "2026-12-19T14:17:10", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797670030.3642502, "iso": "2026-12-19T14:17:10", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797670417.111523, "iso": "2026-12-19T14:23:37", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797670417.112456, "iso": "2026-12-19T14:23:37", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797670417.113174, "iso": "2026-12-19T14:23:37", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797670550.8485167, "iso": "2026-12-19T14:25:50", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797670551.8463688, "iso": "2026-12-19T14:25:51", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797670588.3521109, "iso": "2026-12-19T14:26:28", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797670588.3528287, "iso": "2026-12-19T14:26:28", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797670588.3535507, "iso": "2026-12-19T14:26:28", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797670636.766131, "iso": "2026-12-19T14:27:16", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797670636.7668478, "iso": "2026-12-19T14:27:16", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797670636.7676528, "iso": "2026-12-19T14:27:16", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797673103.6551158, "iso": "2026-12-19T15:08:23", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797673103.6560369, "iso": "2026-12-19T15:08:23", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797673103.656916, "iso": "2026-12-19T15:08:23", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797673282.7262685, "iso": "2026-12-19T15:11:22", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797673282.7273047, "iso": "2026-12-19T15:11:22", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797673282.7283118, "iso": "2026-12-19T15:11:22", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797673423.2830074, "iso": "2026-12-19T15:13:43", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797673424.1441193, "iso": "2026-12-19T15:13:44", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797673546.0105705, "iso": "2026-12-19T15:15:46", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797673546.0120337, "iso": "2026-12-19T15:15:46", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797673546.0131214, "iso": "2026-12-19T15:15:46", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797675120.7451801, "iso": "2026-12-19T15:42:00", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797675120.7459824, "iso": "2026-12-19T15:42:00", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797675120.7469947, "iso": "2026-12-19T15:42:00", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797675246.1236918, "iso": "2026-12-19T15:44:06", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797675246.8105495, "iso": "2026-12-19T15:44:06", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797675311.146132, "iso": "2026-12-19T15:45:11", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797675311.1469324, "iso": "2026-12-19T15:45:11", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797675311.1477792, "iso": "2026-12-19T15:45:11", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797679966.3517818, "iso": "2026-12-19T17:02:46", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797679966.3527353, "iso": "2026-12-19T17:02:46", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797679966.3538156, "iso": "2026-12-19T17:02:46", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797680264.4960506, "iso": "2026-12-19T17:07:44", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797680267.9570022, "iso": "2026-12-19T17:07:47", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797680442.264463, "iso": "2026-12-19T17:10:42", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797680442.2656443, "iso": "2026-12-19T17:10:42", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797680442.2680824, "iso": "2026-12-19T17:10:42", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797680580.5560446, "iso": "2026-12-19T17:13:00", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797680582.5981138, "iso": "2026-12-19T17:13:02", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}

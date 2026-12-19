@@ -45,6 +45,7 @@ TARGETS = (
     "deploy_pack.html",
     "footing_calculator.html",
     "structcalc_landing.html",
+    "automation.html",
     "site/index.html",
     "site/landing.html",
     "src/style.css",
@@ -71,7 +72,10 @@ LEGACY = {
     "#627d98": "old slate muted",
 }
 
-HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+#: A colour literal: ``#`` + 3/6/8 hex digits, not followed by an identifier
+#: character. The trailing guard stops id selectors such as ``#add-load`` being
+#: mis-read as the colour ``#add``.
+HEX = re.compile(r"#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])")
 RADIUS = re.compile(r"border-radius\s*:\s*([^;{}\n]+)")
 SHADOW = re.compile(r"box-shadow\s*:\s*([^;{}\n]+)")
 GRADIENT = re.compile(r"\b(?:linear|radial|conic)-gradient\s*\(")

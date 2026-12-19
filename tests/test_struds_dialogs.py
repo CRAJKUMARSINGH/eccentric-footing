@@ -52,3 +52,26 @@ def test_assertion_rule_has_no_abort():
 
 def test_stall_error_is_runtimeerror():
     assert issubclass(sd.StallError, RuntimeError)
+
+
+def test_phase_timeout_defaults():
+    # attach 90 s; analysis/design 180 s; unknown phases fall back to default.
+    assert sd.phase_timeout("attach") == 90
+    assert sd.phase_timeout("analysis") == 180
+    assert sd.phase_timeout("design") == 180
+    assert sd.phase_timeout("footing") == 180
+    assert sd.phase_timeout("brand-new-phase") == sd.PHASE_TIMEOUTS["default"]
+
+
+def test_run_log_appends_jsonl(tmp_path):
+    import json
+
+    log = sd.RunLog(tmp_path / "pipeline_run.jsonl")
+    log.event("2", "attach", floor=2, section="B230x450")
+    log.event("2", "attach", floor=3)
+    lines = (tmp_path / "pipeline_run.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    first = json.loads(lines[0])
+    assert first["phase"] == "2" and first["action"] == "attach"
+    assert first["floor"] == 2 and first["section"] == "B230x450"
+    assert "ts" in first and "iso" in first

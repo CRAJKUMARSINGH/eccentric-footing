@@ -58,14 +58,14 @@ label,.field{font-size:16px;font-weight:400}
 .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .field{display:grid;gap:8px}
 .entry{display:flex;align-items:center;border:1px solid var(--field-line);background:var(--surface-white);min-width:0}
-.entry:focus-within{border-color:var(--link);box-shadow:0 0 0 1px var(--link)}
+.entry:focus-within{border-color:var(--link);outline:1px solid var(--link)}
 .entry input{width:100%;min-width:0;font:inherit;color:var(--ink);background:transparent;border:0;padding:8px 5px 8px 12px;outline:0}
 .entry small{padding-right:8px;color:var(--muted);white-space:nowrap}
 select,button{color:var(--ink);background:var(--surface-white);border:1px solid var(--hairline);padding:8px 12px;font:inherit}
 button{cursor:pointer;font-weight:600}
 button:hover{background:var(--link-soft);color:var(--link)}
 #add-load{background:var(--primary);color:var(--on-primary);border:0}
-#add-load:hover{background:#d14a10;color:var(--on-primary)}
+#add-load:hover{background:var(--primary);color:var(--on-primary)}
 .preset{display:grid;gap:5px}
 .note{color:var(--muted);font-size:16px;line-height:1.5}
 .fields+.note{margin-top:16px}

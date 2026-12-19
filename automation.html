@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRUDS automation — execution dashboard</title>
+<style>
+  :root {
+    --canvas:#fafafa; --white:#ffffff; --soft:#ebebeb; --black:#111111;
+    --ink:#414141; --contrast:#000000; --muted:#737373;
+    --hairline:#c1c1c1; --rule:#414141; --link:#0b6ec5; --primary:#f35815;
+    --announcement:#fbca00; --highlight:#fed54a; --success:#13862e; --link-soft:#ddf2ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--canvas); color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 16px; line-height: 1.5;
+  }
+  .strip { background: var(--announcement); color: var(--black); padding: 8px 24px; font-weight: 500; }
+  .nav { padding: 16px 24px; color: var(--ink); }
+  .nav a { color: var(--link); text-decoration: none; font-weight: 600; }
+  .nav a:hover { text-decoration: underline; }
+  .nav .pipe { color: var(--hairline); padding: 0 8px; }
+  main { max-width: 1088px; margin: 0 auto; padding: 24px 24px 96px; }
+  .page-title {
+    font-weight: 700; color: var(--contrast); border-left: 2px solid var(--primary);
+    padding-left: 16px; line-height: 1.5;
+  }
+  .lede { color: var(--muted); }
+  h2 { font-weight: 700; color: var(--contrast); border-bottom: 1px solid var(--hairline);
+       display: inline-block; padding-bottom: 4px; margin: 0 0 16px; }
+  .rule { border: 0; border-top: 1px dashed var(--hairline); margin: 48px 0; }
+  .panel { border: 1px solid var(--rule); padding: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .kv { border: 1px solid var(--hairline); padding: 8px 12px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { color: var(--contrast); font-weight: 600; word-break: break-word; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid var(--hairline); padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; }
+  .badge { padding: 0 8px; font-weight: 600; display: inline-block; }
+  .b-running { background: var(--link); color: var(--white); }
+  .b-waiting { background: var(--soft); color: var(--ink); }
+  .b-completed { background: var(--success); color: var(--white); }
+  .b-failed { background: var(--black); color: var(--canvas); }
+  .b-blocked { background: var(--canvas); color: var(--contrast); border: 1px solid var(--rule); }
+  .b-recovery { background: var(--highlight); color: var(--contrast); }
+  .b-idle { background: var(--soft); color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  pre { background: var(--soft); border: 1px solid var(--hairline); padding: 16px;
+        overflow: auto; color: var(--contrast); white-space: pre-wrap; word-break: break-word;
+        max-height: 360px; margin: 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; cursor: pointer; height: 32px; padding: 0 8px; }
+  .btn-primary { background: var(--primary); color: var(--white); border: 0; font-weight: 600; }
+  .btn-outline { background: transparent; color: var(--ink); border: 2px solid var(--primary); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .crash { color: var(--contrast); font-weight: 600; }
+  a.dl { color: var(--link); text-decoration: none; }
+  a.dl:hover { text-decoration: underline; }
+  .foot { color: var(--muted); }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="strip">Read-only view — this dashboard never drives STRUDS. Data comes from the pipeline run log and never changes the model.</div>
+
+<nav class="nav">
+  <a href="/">StructCalc</a><span class="pipe">|</span><a href="/automation">Automation</a><span class="pipe">|</span><a href="/lift">Lift</a><span class="pipe">|</span><a href="http://localhost:8000">STRUDS console</a>
+</nav>
+
+<main>
+  <h1 class="page-title">STRUDS automation — execution dashboard</h1>
+  <p class="lede">Execution-stage indicator, live log, error/recovery panel and deliverables browser for the
+  strudwin.exe pipeline. Status is derived from <code>output/pipeline_run.jsonl</code> until the authoritative
+  state machine in <code>run_struds_pipeline.py</code> publishes its own transitions.</p>
+
+  <hr class="rule">
+
+  <h2>Execution status</h2>
+  <div class="panel">
+    <div class="row">
+      <span id="status" class="badge b-waiting">WAITING</span>
+      <span class="muted">phase</span> <strong id="phase">—</strong>
+      <span class="muted">source</span> <span id="source" class="muted">—</span>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <div class="kv"><div class="k">operation</div><div class="v" id="operation">—</div></div>
+      <div class="kv"><div class="k">started</div><div class="v" id="started">—</div></div>
+      <div class="kv"><div class="k">updated</div><div class="v" id="updated">—</div></div>
+      <div class="kv"><div class="k">elapsed (s)</div><div class="v" id="elapsed">—</div></div>
+      <div class="kv"><div class="k">events</div><div class="v" id="eventcount">0</div></div>
+      <div class="kv"><div class="k">debug dumps</div><div class="v" id="debugcount">0</div></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <p class="muted" id="blocknote"></p>
+  </div>
+
+  <hr class="rule">
+
+  <h2>Stage pipeline</h2>
+  <table id="stages"><thead>
+    <tr><th style="width:48px">#</th><th>state</th><th style="width:200px">status</th></tr>
+  </thead><tbody></tbody></table>
+
+  <hr class="rule">
+
+  <h2>Live log</h2>
+  <div class="row" style="margin-bottom:8px">
+    <button class="btn-outline" id="refresh">Refresh now</button>
+    <label class="row"><input type="checkbox" id="autoref" checked> auto-refresh every 3&nbsp;s</label>
+    <a class="dl" href="/api/automation/diagnostics">Download diagnostics (.zip)</a>
+  </div>
+  <pre id="log">Loading…</pre>
+
+  <hr class="rule">
+
+  <h2>Error and recovery panel</h2>
+  <table id="failures"><thead>
+    <tr><th>when</th><th>phase</th><th>status</th><th>operation</th></tr>
+  </thead><tbody></tbody></table>
+  <p class="muted" id="failnote">No failed, blocked or recovery events recorded.</p>
+
+  <hr class="rule">
+
+  <h2>Deliverables</h2>
+  <table id="deliverables"><thead>
+    <tr><th>kind</th><th>name</th><th>path</th><th class="num">bytes</th><th>modified</th></tr>
+  </thead><tbody></tbody></table>
+
+  <hr class="rule">
+
+  <h2>Revision history (Jinalaya)</h2>
+  <table id="revisions"><thead>
+    <tr><th>version</th><th>std</th><th>bld</th><th>status</th><th>track</th><th>note</th></tr>
+  </thead><tbody></tbody></table>
+
+  <hr class="rule">
+
+  <p class="foot">Failure register: <code>AUTOMATION_FAILURE_REGISTER.md</code> ·
+  methodology: <code>docs/HANG_REPORT.md</code>, <code>Jinalaya/STALL_GUIDE.md</code>.</p>
+</main>
+
+<script>
+(function () {
+  var STATUS_CLASS = {
+    "RUNNING": "b-running", "WAITING": "b-waiting", "COMPLETED": "b-completed",
+    "FAILED": "b-failed", "BLOCKED": "b-blocked", "RECOVERY REQUIRED": "b-recovery",
+    "IDLE": "b-idle"
+  };
+  function el(id) { return document.getElementById(id); }
+  function text(id, v) { el(id).textContent = (v === null || v === undefined) ? "—" : String(v); }
+  function badge(node, status) {
+    node.textContent = status || "WAITING";
+    node.className = "badge " + (STATUS_CLASS[status] || "b-waiting");
+  }
+  function cell(row, value, cls) {
+    var td = document.createElement("td");
+    if (cls) { td.className = cls; }
+    td.textContent = (value === null || value === undefined) ? "—" : String(value);
+    row.appendChild(td);
+    return td;
+  }
+  function fill(tableId, rows, builder) {
+    var body = document.querySelector("#" + tableId + " tbody");
+    body.textContent = "";
+    rows.forEach(function (r, i) { builder(body, r, i); });
+  }
+  function render(s) {
+    badge(el("status"), s.status);
+    text("phase", s.phase);
+    text("source", s.state_source);
+    text("operation", s.operation);
+    text("started", s.started);
+    text("updated", s.updated);
+    text("elapsed", s.elapsed_s);
+    text("eventcount", (s.events || []).length);
+    text("debugcount", (s.debug_dirs || []).length);
+
+    var legend = el("legend"); legend.textContent = "";
+    (s.statuses || []).forEach(function (st) {
+      var b = document.createElement("span"); badge(b, st); legend.appendChild(b);
+    });
+
+    var note = el("blocknote");
+    if (s.status === "BLOCKED" || s.status === "FAILED" || s.status === "RECOVERY REQUIRED") {
+      note.textContent = "Attention: the last recorded operation ended in " + s.status +
+        ". See the error and recovery panel below; a live run is not necessarily progressing.";
+      note.className = "crash";
+    } else if (s.status === "COMPLETED") {
+      note.textContent = "Last recorded operation completed. Verify the deliverables below before sign-off.";
+      note.className = "muted";
+    } else { note.textContent = ""; note.className = "muted"; }
+
+    var idx = s.stage_index;
+    fill("stages", s.stages || [], function (body, name, i) {
+      var tr = document.createElement("tr");
+      cell(tr, (i + 1));
+      var nameCell = cell(tr, name);
+      if (i === idx) { nameCell.className = "crash"; }
+      var stCell = cell(tr, "");
+      var b = document.createElement("span");
+      b.className = "badge " + (i === idx ? (STATUS_CLASS[s.status] || "b-waiting") : "b-idle");
+      b.textContent = (i === idx) ? (s.status || "active") : "—";
+      stCell.appendChild(b);
+      body.appendChild(tr);
+    });
+
+    var lines = [];
+    (s.events || []).forEach(function (e) {
+      lines.push([e.iso || e.ts, e.phase, e.action].filter(Boolean).join("  "));
+    });
+    lines.push("");
+    lines.push("--- struds_pipeline_log.txt (tail) ---");
+    (s.log_tail || []).forEach(function (l) { lines.push(l); });
+    el("log").textContent = lines.join("\n");
+
+    fill("failures", s.failures || [], function (body, e) {
+      var tr = document.createElement("tr");
+      cell(tr, e.iso || e.ts || "—");
+      cell(tr, e.phase || "—");
+      var st = document.createElement("td");
+      var b = document.createElement("span"); badge(b, e.status || "FAILED"); st.appendChild(b);
+      tr.appendChild(st);
+      cell(tr, e.action || "—");
+      body.appendChild(tr);
+    });
+    el("failnote").textContent = (s.failures || []).length
+      ? "" : "No failed, blocked or recovery events recorded.";
+
+    fill("deliverables", s.deliverables || [], function (body, d) {
+      var tr = document.createElement("tr");
+      cell(tr, d.kind); cell(tr, d.name); cell(tr, d.path);
+      cell(tr, d.size, "num"); cell(tr, d.mtime);
+      body.appendChild(tr);
+    });
+
+    fill("revisions", s.revisions || [], function (body, v) {
+      var tr = document.createElement("tr");
+      cell(tr, v.version); cell(tr, v.std); cell(tr, v.bld);
+      cell(tr, v.status); cell(tr, v.track); cell(tr, v.note);
+      body.appendChild(tr);
+    });
+  }
+  function load() {
+    fetch("/api/automation/state", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(render)
+      .catch(function (err) {
+        el("blocknote").textContent = "Could not read automation state: " + err;
+        el("blocknote").className = "crash";
+      });
+  }
+  var timer = null;
+  function setAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (el("autoref").checked) { timer = setInterval(load, 3000); }
+  }
+  el("refresh").addEventListener("click", load);
+  el("autoref").addEventListener("change", setAuto);
+  load();
+  setAuto();
+})();
+</script>
+</body>
+</html>
