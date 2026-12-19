@@ -1,0 +1,202 @@
+name: Jinalaya two-hour design review
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: jinalaya-two-hour-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Review committed Jinalaya evidence and propose fixes
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import unittest
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          def open_tasks(text):
+              heading = 'Due tasks'
+              result = []
+              for line in text.splitlines():
+                  if line.startswith('#'):
+                      heading = line.lstrip('# ').strip()
+                  if re.search(r'\[ \]', line):
+                      result.append(f'{heading}: {line.strip()}')
+              return result
+
+          class ReviewPolicyTests(unittest.TestCase):
+              def test_only_unfinished_tasks_are_reported(self):
+                  self.assertEqual(open_tasks('### D-1\n- [x] done\n- [ ] needs approval'),
+                                   ['D-1: - [ ] needs approval'])
+              def test_mixed_status_keeps_open_evidence(self):
+                  self.assertEqual(open_tasks('## Desktop\nStatus: [x] ready / [ ] native export'),
+                                   ['Desktop: Status: [x] ready / [ ] native export'])
+
+          tests = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(ReviewPolicyTests))
+          if not tests.wasSuccessful():
+              sys.exit(1)
+          out = Path('scheduled-review')
+          out.mkdir(exist_ok=True)
+          base = Path('Jinalaya')
+          errors = []
+          commands = [
+              ('consolidated', [sys.executable, 'Jinalaya/review_runner.py']),
+              ('decision', [sys.executable, 'Jinalaya/review_design.py', 'review']),
+          ]
+          for stale in ('jinly_review.json', 'review_decision.json'):
+              (base / stale).unlink(missing_ok=True)
+          for name, command in commands:
+              try:
+                  run = subprocess.run(command, text=True, capture_output=True, timeout=180)
+                  (out / f'{name}.log').write_text(run.stdout + '\n' + run.stderr, encoding='utf-8')
+                  if run.returncode:
+                      errors.append(f'{name} review failed (exit {run.returncode}); see the uploaded log.')
+              except (OSError, subprocess.TimeoutExpired) as exc:
+                  errors.append(f'{name} review could not complete: {exc}')
+
+          def read_result(name):
+              path = base / name
+              if not path.exists():
+                  errors.append(f'Missing fresh review output: {name}')
+                  return {}
+              try:
+                  data = json.loads(path.read_text(encoding='utf-8'))
+                  if not isinstance(data, dict):
+                      raise ValueError('Expected a review object')
+                  return data
+              except (ValueError, OSError) as exc:
+                  errors.append(f'Cannot read {name}: {exc}')
+                  return {}
+
+          review = read_result('jinly_review.json')
+          decision = read_result('review_decision.json')
+          repo = os.environ['GITHUB_REPOSITORY']
+          sha = os.environ['GITHUB_SHA']
+          run_url = f"https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          source_url = f'https://github.com/{repo}/blob/{sha}/'
+          timestamp = datetime.now(timezone.utc).isoformat(timespec='seconds')
+          lines = [
+              '<!-- jinalaya-two-hour-review -->',
+              '# Jinalaya design review — proposals awaiting your approval',
+              f'Reviewed at {timestamp}. [Run and full artefacts]({run_url}).',
+              f'Inputs: committed repository evidence at `{sha}`; latest canonical jinlyN.std deck.',
+              '**Approval policy:** recommendations only. No design files are committed, no fixes are applied, and no pull requests are merged.',
+              '**Limits:** this is offline screening of committed reports, not a new STRUDS solver run or construction approval. Desktop phases, geotechnical data and designer sign-off remain manual. Unchecked tasks are unfinished, not necessarily overdue.',
+              '',
+              '## Review status',
+              f"- Automation: {'INCOMPLETE — see errors below' if errors else 'Completed offline screening'}",
+              f"- Consolidated engineering screening: {review.get('status', 'UNAVAILABLE')}",
+              f"- Canonical deck version: {review.get('version', 'UNAVAILABLE')}",
+              f"- Deck lint: {review.get('deck_lint', 'UNAVAILABLE')}",
+              f"- Blocking members: {review.get('blocking_members', 'UNAVAILABLE')}",
+              '',
+              '## Proposed fixes — approve with the responsible designer before applying',
+          ]
+          actions = list(dict.fromkeys(str(x) for x in review.get('required_actions', []) + decision.get('reasons', [])))
+          lines += [f'- [ ] {action}' for action in actions] or ['No fresh recommendations available.' if errors else 'No actions returned by the existing screening tools; manual sign-off still required.']
+          lines += ['', '## Existing section revisions to validate — not newly approved changes']
+          revisions = decision.get('recommended_revisions', [])
+          for row in revisions:
+              lines.append(f"- [ ] Member {row.get('member')}: submitted {row.get('was')} m → current deck {row.get('now')} m; {row.get('detail', '')}. Validate by re-analysis before acceptance.")
+          if not revisions:
+              lines.append('No section deltas returned. Check cross-check availability below.')
+          lines += ['', '## Evidence availability', '```json', json.dumps({'counts': review.get('counts'), 'compare_note': review.get('compare_note'), 'cross_check': decision.get('cross_check')}, indent=2), '```']
+          due = Path('DUE-TASKS.md')
+          lines += ['', f'## Unfinished due-task evidence ([source]({source_url}DUE-TASKS.md))']
+          if due.exists():
+              tasks = open_tasks(due.read_text(encoding='utf-8'))
+              lines += [f'- {task}' for task in tasks] or ['No unchecked markers found; this does not certify completion.']
+          else:
+              errors.append('DUE-TASKS.md is missing.')
+              lines.append('Checklist unavailable.')
+          board = base / 'agents' / 'board.md'
+          lines += ['', f'## In-progress project handoff ([source]({source_url}Jinalaya/agents/board.md))']
+          if board.exists():
+              lines += ['<details><summary>Committed coordination board — may require a fresh desktop update</summary>', '', board.read_text(encoding='utf-8'), '</details>']
+          else:
+              errors.append('Jinalaya coordination board is missing.')
+              lines.append('Coordination board unavailable.')
+          if errors:
+              lines += ['', '## Automation errors'] + [f'- {error}' for error in errors]
+              lines[lines.index(next(x for x in lines if x.startswith('- Automation:')))] = '- Automation: INCOMPLETE — see errors below'
+          report = '\n\n'.join(lines)
+          (out / 'REVIEW.md').write_text(report, encoding='utf-8')
+          (out / 'health.json').write_text(json.dumps({'errors': errors}), encoding='utf-8')
+          for name in ('jinly_review.json', 'review_decision.json', 'jinly_verdict_enriched.json', 'jinly_verdict_enriched.md'):
+              path = base / name
+              if path.exists():
+                  (out / name).write_bytes(path.read_bytes())
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write(report)
+          PY
+      - name: Keep one approval-only review issue current
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- jinalaya-two-hour-review -->';
+            const title = 'Jinalaya: recurring design-fix proposals awaiting approval';
+            let body = fs.readFileSync('scheduled-review/REVIEW.md', 'utf8');
+            if (body.length > 55000) {
+              body = body.slice(0, 55000) + '\n\nReport shortened; full report is in this run’s artefacts.';
+            }
+            let existing;
+            for await (const {data} of github.paginate.iterator(github.rest.issues.listForRepo, {
+              ...context.repo, state: 'all', per_page: 100
+            })) {
+              existing = data.find(issue => !issue.pull_request && issue.title === title &&
+                issue.body?.includes(marker) && issue.user?.login === 'github-actions[bot]');
+              if (existing) break;
+            }
+            if (existing) {
+              // Preserve the owner's open/closed decision; do not reopen or create duplicates.
+              await github.rest.issues.update({...context.repo, issue_number: existing.number, body});
+              core.notice(`Updated review: ${existing.html_url}`);
+            } else {
+              const {data} = await github.rest.issues.create({...context.repo, title, body});
+              core.notice(`Created review: ${data.html_url}`);
+            }
+      - name: Upload full evidence and review logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jinalaya-design-review-${{ github.run_id }}
+          path: scheduled-review/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Fail visibly when the review could not complete
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('scheduled-review/health.json')
+          if not path.exists():
+              raise SystemExit('Review did not produce a health report')
+          errors = json.loads(path.read_text())['errors']
+          if errors:
+              raise SystemExit('\n'.join(errors))
+          PY
