@@ -235,7 +235,17 @@ def wait_dialog(timeout=4.0, exclude_title=None):
 ASSERT_TITLES = ('debug assertion', 'microsoft visual c++ debug', 'assertion failed')
 
 def handle_assertions():
-    """Click Ignore on every visible MFC Debug Assertion dialog. Returns True if any seen."""
+    """Click Ignore on every visible MFC Debug Assertion dialog. Returns True if any seen.
+
+    The button is located BY LABEL ('Ignore', then 'Retry') — never by numeric
+    id.  id 5 was observed as *&Abort* on some builds, so clicking it kills
+    strudwin.exe (see CODE-JUNCTION/TRAE_PROMPT_fix_struds_hangs.md).  The
+    legacy id-5 path is kept only as a last-resort fallback.
+    """
+    try:
+        import struds_dialogs as _sd
+    except Exception:                                    # pragma: no cover
+        _sd = None
     seen = False
     for _ in range(6):
         hit = None
@@ -247,20 +257,20 @@ def handle_assertions():
         seen = True
         try:
             foreground(hit, 0.25)
-            ignore_btn = ctrl(hit, 5)
-            if ignore_btn:
-                # Primary: send BM_CLICK directly to the Ignore button HWND.
-                # The old code sent WM_COMMAND to the dialog with the button's
-                # HWND as wParam — that is not the correct WM_COMMAND encoding
-                # (which needs the control ID, not the HWND) and was silently
-                # ignored by MFC, leaving Ignore unpressed.
-                win32gui.SendMessage(ignore_btn, BM_CLICK, 0, 0)
+            # Primary: click Ignore/Retry BY LABEL (forbidden: Abort).
+            done = _sd.click_button_by_label(hit, ('ignore', 'retry')) if _sd else False
+            if done:
                 time.sleep(0.15)
-            # Fallback: screen click (works even when the message queue is busy).
-            if not click_ctrl(hit, 5, 0.6):
-                c = ctrl(hit, 5)
-                if c:
-                    win32gui.PostMessage(c, BM_CLICK, 0, 0)
+            else:
+                # Legacy fallback: the old builds exposed Ignore on id 5.
+                ignore_btn = ctrl(hit, 5)
+                if ignore_btn:
+                    win32gui.SendMessage(ignore_btn, BM_CLICK, 0, 0)
+                    time.sleep(0.15)
+                if not click_ctrl(hit, 5, 0.6):
+                    c = ctrl(hit, 5)
+                    if c:
+                        win32gui.PostMessage(c, BM_CLICK, 0, 0)
         except Exception:
             pass
         time.sleep(0.4)
@@ -2022,6 +2032,15 @@ def read_desktop_statements(path):
     return phases
 
 
+def _dump_phase(phase):
+    """Best-effort diagnostics bundle on a phase failure (no-hang evidence)."""
+    try:
+        import struds_dialogs as _sd
+        _sd.dump_diagnostics(phase, note='phase failed / incomplete', log=log)
+    except Exception as exc:
+        log(f'  diagnostics bundle unavailable: {exc!r}')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check or drive the STRUDWIN desktop workflow.")
     selection = parser.add_mutually_exclusive_group()
@@ -2133,21 +2152,37 @@ def main(argv=None):
               file=sys.stderr)
         return EXIT_PHASE_FAIL
 
-    for phase in phases:
-        try:
-            if phase > 1 and not ensure_open():
-                raise RuntimeError("%s could not be opened" % BUILDING)
-            ok = phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
-        except (ProcessGone, UnknownDialog) as exc:
-            log(f'Phase {phase} BLOCKED: {exc}')
-            log(f'Phase {phase}: BLOCKED')
-            return EXIT_PHASE_FAIL
-        except Exception as exc:
-            log(f"Phase {phase} exception: {exc!r}")
-            ok = False
-        log(f"Phase {phase}: {'OK' if ok else 'FAIL/INCOMPLETE'}")
-        if not ok:
-            return EXIT_PHASE_FAIL
+    # Serialise GUI-driving work: another agent (or a stale run) must not drive
+    # the same strudwin.exe session / .bld file concurrently (struds_session.py).
+    from struds_session import SessionLock
+    _lock = SessionLock(owner=f"run_struds_pipeline:{BUILDING}")
+    _held = _lock.acquire(block=True)
+    if not _held["acquired"]:
+        h = _held["holder"] or {}
+        print(f"STRUDWIN session is locked by pid={h.get('pid')} "
+              f"owner={h.get('owner')!r}; wait, or release with "
+              f"`python struds_session.py release --force`", file=sys.stderr)
+        return EXIT_PREFLIGHT_FAIL
+    try:
+        for phase in phases:
+            try:
+                if phase > 1 and not ensure_open():
+                    raise RuntimeError("%s could not be opened" % BUILDING)
+                ok = phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
+            except (ProcessGone, UnknownDialog) as exc:
+                log(f'Phase {phase} BLOCKED: {exc}')
+                log(f'Phase {phase}: BLOCKED')
+                _dump_phase(phase)
+                return EXIT_PHASE_FAIL
+            except Exception as exc:
+                log(f"Phase {phase} exception: {exc!r}")
+                ok = False
+            log(f"Phase {phase}: {'OK' if ok else 'FAIL/INCOMPLETE'}")
+            if not ok:
+                _dump_phase(phase)
+                return EXIT_PHASE_FAIL
+    finally:
+        _lock.release()
     sep('SUMMARY')
     log(f'phases executed OK: {phases}')
     if held:

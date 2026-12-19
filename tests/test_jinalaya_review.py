@@ -209,3 +209,72 @@ def test_review_runner_sequences_the_spine_without_touching_the_repo(
     assert out["artefacts"]["enriched"] == "jinly_verdict_enriched.json"
     assert (tmp_path / "jinly_review.json").exists()
     assert (tmp_path / "jinly_review.md").exists()
+
+
+# ------------------------------------------------------------- deck pre-flight
+
+def _good_deck() -> str:
+    return "\n".join([
+        "STAAD SPACE JINLY",
+        "JOINT COORDINATES",
+        "1 0 0 0; 2 4 0 0",
+        "MEMBER INCIDENCES",
+        "1 1 2",
+        "SUPPORTS",
+        "1 2 FIXED",
+        "FINISH",
+    ]) + "\n"
+
+
+def test_deck_preflight_accepts_well_formed_deck():
+    import jinly_lint as lint_mod
+    out = lint_mod.deck_preflight(_good_deck())
+    assert out["ok"] is True
+    assert out["issues"] == []
+    assert out["counts"] == {"joints": 2, "members": 1, "supports": 2}
+
+
+def test_deck_preflight_rejects_missing_header():
+    import jinly_lint as lint_mod
+    bad = _good_deck().replace("STAAD SPACE JINLY\n", "")
+    out = lint_mod.deck_preflight(bad)
+    assert out["ok"] is False
+    assert any("STAAD SPACE" in i for i in out["issues"])
+
+
+def test_deck_preflight_rejects_zero_members():
+    import jinly_lint as lint_mod
+    bad = "\n".join([
+        "STAAD SPACE JINLY",
+        "JOINT COORDINATES",
+        "1 0 0 0; 2 4 0 0",
+        "SUPPORTS",
+        "1 2 FIXED",
+        "FINISH",
+    ]) + "\n"
+    out = lint_mod.deck_preflight(bad)
+    assert out["ok"] is False
+    assert any("no members" in i for i in out["issues"])
+
+
+def test_deck_preflight_rejects_dangling_member_nodes():
+    import jinly_lint as lint_mod
+    bad = _good_deck().replace("1 1 2", "1 1 99")
+    out = lint_mod.deck_preflight(bad)
+    assert out["ok"] is False
+    assert any("undefined nodes" in i for i in out["issues"])
+
+
+def test_deck_preflight_rejects_undefined_support_nodes():
+    import jinly_lint as lint_mod
+    bad = _good_deck().replace("1 2 FIXED", "1 98 FIXED")
+    out = lint_mod.deck_preflight(bad)
+    assert out["ok"] is False
+    assert any("supports reference undefined nodes" in i for i in out["issues"])
+
+
+def test_deck_preflight_accepts_singular_incidence_header():
+    import jinly_lint as lint_mod
+    deck = _good_deck().replace("MEMBER INCIDENCES", "MEMBER INCIDENCE")
+    out = lint_mod.deck_preflight(deck)
+    assert out["ok"] is True

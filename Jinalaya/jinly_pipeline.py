@@ -111,6 +111,23 @@ def preflight(stem: str, bld: Path) -> dict:
         _add("bld-magic", ok_magic,
              "85 EB D1 3F" if ok_magic else
              " ".join(f"{b:02X}" for b in bld.read_bytes()[:4]) + " (mismatch)")
+    # Pre-flight the deck (if present) so a bad .std never reaches the GUI:
+    # the importer rejects a deck with zero members with an MFC assertion.
+    std = bld.with_suffix(".std")
+    if std.exists():
+        try:
+            sys.path.insert(0, str(JINALAYA))
+            import jinly_lint
+            pf = jinly_lint.deck_preflight(std.read_text(encoding="utf-8", errors="replace"))
+            detail = (f"{pf['counts']['joints']} joints / {pf['counts']['members']} "
+                      f"members / {pf['counts']['supports']} supports")
+            if not pf["ok"]:
+                detail += " — " + "; ".join(pf["issues"])
+            _add("std-preflight", pf["ok"], f"{std.name}: {detail}")
+        except Exception as exc:
+            _add("std-preflight", True, f"{std.name}: lint unavailable ({exc!r})")
+    else:
+        _add("std-preflight", True, f"{std.name} absent — skipped")
     _add("struds-exe", STRUDS_EXE.exists(), str(STRUDS_EXE))
     # NOTE: a running STRUDS is NOT a blocker — this driver attaches to the
     # existing session (see module docstring). It is reported so the operator
@@ -166,31 +183,57 @@ def run_phases(stem: str, bld: Path, phases: list[int], execute: bool) -> dict:
     }
 
     results: list[dict] = []
-    for ph in sorted(set(phases)):
-        if ph not in phase_map:
-            results.append({"phase": ph, "status": "SKIP", "reason": "phase not in 3-6"})
-            continue
-        label, fn = phase_map[ph]
-        if fn is None:
-            results.append({"phase": ph, "status": "SKIP",
-                             "reason": f"phase{ph}_{label.lower()} not found in run_struds_pipeline"})
-            continue
-        if not execute:
-            results.append({"phase": ph, "status": "DRY-RUN",
-                             "fn": f"phase{ph}_{label.lower()}",
-                             "bld": str(bld)})
-            continue
-        rsp.log(f"=== Jinalaya phase {ph} {label} === stem={stem}")
-        try:
-            ok = fn()
-            status = "PASS" if ok else "FAIL"
-        except Exception as exc:
-            status = "ERROR"
-            rsp.log(f"  phase {ph} exception: {exc!r}")
-            ok = False
-        results.append({"phase": ph, "label": label, "status": status,
-                         "bld": str(bld),
-                         "timestamp": datetime.now().isoformat(timespec="seconds")})
+    lock = None
+    if execute:
+        # Serialise GUI-driving work: no second agent may drive the same
+        # strudwin.exe session / .bld concurrently (struds_session.py).
+        from struds_session import SessionLock
+        lock = SessionLock(owner=f"jinly_pipeline:{stem}")
+        held = lock.acquire(block=True)
+        if not held["acquired"]:
+            h = held["holder"] or {}
+            rsp.log(f"=== ABORT: STRUDWIN session locked by {h} ===")
+            return {"stem": stem, "phases_requested": phases,
+                    "results": [{"phase": p, "status": "BLOCKED",
+                                 "reason": f"session locked by pid={h.get('pid')} "
+                                           f"owner={h.get('owner')!r}"}
+                                for p in sorted(set(phases))],
+                    "executed": execute}
+    try:
+        for ph in sorted(set(phases)):
+            if ph not in phase_map:
+                results.append({"phase": ph, "status": "SKIP", "reason": "phase not in 3-6"})
+                continue
+            label, fn = phase_map[ph]
+            if fn is None:
+                results.append({"phase": ph, "status": "SKIP",
+                                 "reason": f"phase{ph}_{label.lower()} not found in run_struds_pipeline"})
+                continue
+            if not execute:
+                results.append({"phase": ph, "status": "DRY-RUN",
+                                 "fn": f"phase{ph}_{label.lower()}",
+                                 "bld": str(bld)})
+                continue
+            rsp.log(f"=== Jinalaya phase {ph} {label} === stem={stem}")
+            try:
+                ok = fn()
+                status = "PASS" if ok else "FAIL"
+            except Exception as exc:
+                status = "ERROR"
+                rsp.log(f"  phase {ph} exception: {exc!r}")
+                ok = False
+            if status != "PASS":
+                try:
+                    import struds_dialogs as _sd
+                    _sd.dump_diagnostics(ph, note=f"{label} {status}", log=rsp.log)
+                except Exception:
+                    pass
+            results.append({"phase": ph, "label": label, "status": status,
+                             "bld": str(bld),
+                             "timestamp": datetime.now().isoformat(timespec="seconds")})
+    finally:
+        if lock is not None:
+            lock.release()
     return {"stem": stem, "phases_requested": phases,
             "results": results, "executed": execute}
 

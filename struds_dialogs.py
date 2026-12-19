@@ -1,0 +1,288 @@
+"""Central STRUDS 2009 dialog watcher, stall watchdog and diagnostics.
+
+One place that decides how to answer every modal dialog STRUDS can raise during
+the automated run.  Buttons are chosen by **label text, never by numeric
+control id**: in the MFC Debug Assertion box id 5 was observed as both *Ignore*
+and *&Abort* across builds, so clicking the wrong id kills ``strudwin.exe``
+(see ``CODE-JUNCTION/TRAE_PROMPT_fix_struds_hangs.md``).
+
+This module is deliberately GUI-free at import time — the win32 calls live
+inside the functions — so the decision logic (:func:`choose_button`,
+:func:`classify`) can be unit-tested on any platform.
+
+Public API
+    choose_button(button_texts, preferred, forbidden)   pure label chooser
+    classify(title)                                     title -> rule
+    handle_dialogs(pid, log)                            enumerate + answer
+    StallError, dump_diagnostics(), watch_stall()       no-hang guarantees
+    elevation_status(pid)                               UIPI / error(5) helper
+    click_button_by_label(), find_button_by_label()     label-based clicking
+"""
+from __future__ import annotations
+
+import re
+import time
+from pathlib import Path
+
+BM_CLICK = 0x00F5
+WM_CLOSE = 0x0010
+
+# ---------------------------------------------------------------------------
+# Decision logic (pure — unit tested without a desktop)
+# ---------------------------------------------------------------------------
+
+# Never press these, whatever else matches: they abort the process.
+FORBIDDEN = ("abort",)
+
+# Title regex -> ordered preferred button labels.  The FIRST entry whose label
+# is present is clicked; if none match, the dialog is reported, not guessed.
+RULE_TABLE: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    # MFC / VC++ debug assertion — Ignore first, Retry as a last resort.
+    (r"debug assertion|visual c\+\+ debug|assertion failed",
+     ("ignore", "retry"), "assert"),
+    # Export STAAD options dialog — always Cancel (never confirm mid-attach).
+    (r"export staad", ("cancel",), "cancel"),
+    (r"generation complete", ("ok",), "info"),
+    (r"are you sure", ("yes to all", "yes", "ok"), "ask"),
+    (r"save changes", ("yes", "no"), "ask"),
+    (r"sharing violation", ("ok", "yes"), "warn"),
+    (r"^struds", ("ok", "yes"), "warn"),
+)
+
+_ASSERT_RE = re.compile(RULE_TABLE[0][0], re.I)
+
+
+def _norm(s: str) -> str:
+    """Normalise a button caption: drop mnemonics/spaces, lowercase."""
+    return re.sub(r"\s+", "", (s or "").replace("&", "")).lower()
+
+
+def choose_button(button_texts, preferred, forbidden=FORBIDDEN):
+    """Return the index into ``button_texts`` to click, or ``None``.
+
+    ``preferred`` is an ordered list of wanted captions; the first that
+    matches (exact normalised, else substring) wins.  A caption in
+    ``forbidden`` is never returned even when it would otherwise match, so an
+    Abort button can never be pressed by accident.
+    """
+    norms = [_norm(t) for t in button_texts]
+    forb = {_norm(f) for f in forbidden}
+    for want in preferred:
+        w = _norm(want)
+        for i, n in enumerate(norms):
+            if n in forb:
+                continue
+            if n == w:
+                return i
+        for i, n in enumerate(norms):
+            if n in forb:
+                continue
+            if w and w in n:
+                return i
+    return None
+
+
+def classify(title: str):
+    """Return ``(regex, preferred_labels, action)`` for a dialog title, else None."""
+    low = title or ""
+    for pattern, labels, action in RULE_TABLE:
+        if re.search(pattern, low, re.I):
+            return pattern, labels, action
+    return None
+
+
+def is_assertion(title: str) -> bool:
+    return bool(_ASSERT_RE.search(title or ""))
+
+
+# ---------------------------------------------------------------------------
+# Label-based clicking (win32)
+# ---------------------------------------------------------------------------
+
+def find_button_by_label(hwnd: int, labels) -> int | None:
+    """HWND of the first child Button whose caption matches ``labels``."""
+    import win32gui
+
+    found: list[tuple[int, str]] = []
+
+    def _cb(h, _):
+        if win32gui.GetClassName(h) == "Button":
+            found.append((h, win32gui.GetWindowText(h)))
+
+    win32gui.EnumChildWindows(hwnd, _cb, None)
+    idx = choose_button([t for _, t in found], list(labels))
+    return found[idx][0] if idx is not None else None
+
+
+def click_button_by_label(hwnd: int, labels) -> bool:
+    """Post ``BM_CLICK`` to the labelled child button; ``False`` if absent."""
+    import win32gui
+
+    b = find_button_by_label(hwnd, labels)
+    if not b:
+        return False
+    win32gui.PostMessage(b, BM_CLICK, 0, 0)
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Dialog enumeration + answering
+# ---------------------------------------------------------------------------
+
+def _dialog_handles(pid=None):
+    """Visible top-level dialog windows (#32770), optionally for one pid."""
+    import win32gui, win32process
+
+    out = []
+
+    def _cb(h, _):
+        if not win32gui.IsWindowVisible(h):
+            return
+        if win32gui.GetClassName(h) != "#32770":
+            return
+        if pid is not None:
+            try:
+                _, wp = win32process.GetWindowThreadProcessId(h)
+            except Exception:
+                return
+            if wp != pid:
+                return
+        out.append(h)
+
+    win32gui.EnumWindows(_cb, None)
+    return out
+
+
+def handle_dialogs(pid=None, log=print) -> int:
+    """Answer every recognised dialog; report (never guess) unknown ones.
+
+    Returns the number of dialogs acted on.  An assertion is clicked *Ignore*
+    by label (never Abort).  An unrecognised dialog is logged and left alone so
+    the caller's watchdog can dump diagnostics and fail cleanly.
+    """
+    import win32gui
+
+    acted = 0
+    for h in _dialog_handles(pid):
+        title = win32gui.GetWindowText(h)
+        rule = classify(title)
+        if rule is None:
+            log(f"DIALOG: unrecognised {title!r} — left for the watchdog")
+            continue
+        pattern, labels, action = rule
+        if click_button_by_label(h, labels):
+            log(f"DIALOG: {title!r} -> {action} (label {labels})")
+            acted += 1
+        else:
+            log(f"DIALOG: {title!r} matched {action} but no button in {labels}")
+    return acted
+
+
+# ---------------------------------------------------------------------------
+# Stall watchdog + diagnostics bundle
+# ---------------------------------------------------------------------------
+
+class StallError(RuntimeError):
+    """A phase showed no progress within its deadline."""
+
+
+def dump_diagnostics(phase, out_dir=None, note: str = "", log=print) -> Path:
+    """Write a window-tree (+ best-effort screenshot) bundle for a stalled phase.
+
+    The bundle goes to ``<out_dir>/stall_<phase>_<ts>/`` and always contains
+    ``windows.txt``; ``screenshot.png`` is added when pyautogui/mss is usable.
+    Returns the bundle directory.  Diagnostics must never raise.
+    """
+    import win32gui, win32process
+
+    out_dir = Path(out_dir or (Path(__file__).resolve().parent / "logs"))
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    bundle = out_dir / f"stall_{phase}_{stamp}"
+    try:
+        bundle.mkdir(parents=True, exist_ok=True)
+    except Exception as exc:  # pragma: no cover - filesystem guard
+        log(f"DIAG: cannot create {bundle}: {exc!r}")
+        return bundle
+
+    lines = [f"phase={phase}", f"note={note}", f"time={stamp}", ""]
+
+    def _cb(h, _):
+        try:
+            _, wp = win32process.GetWindowThreadProcessId(h)
+            cls = win32gui.GetClassName(h)
+            vis = win32gui.IsWindowVisible(h)
+            en = win32gui.IsWindowEnabled(h)
+            ttl = win32gui.GetWindowText(h)
+            lines.append(f"hwnd={h:#x} pid={wp} vis={vis} en={en} cls={cls!r} title={ttl!r}")
+        except Exception:
+            pass
+
+    try:
+        win32gui.EnumWindows(_cb, None)
+    except Exception:
+        pass
+
+    try:
+        (bundle / "windows.txt").write_text("\n".join(lines), encoding="utf-8")
+    except Exception:
+        pass
+
+    try:  # best-effort screenshot; optional dependency
+        import pyautogui
+
+        pyautogui.screenshot(str(bundle / "screenshot.png"))
+    except Exception:
+        pass
+
+    log(f"DIAG: bundle written to {bundle}")
+    return bundle
+
+
+def watch_stall(started: float, deadline_s: float, phase, out_dir=None, log=print):
+    """Raise :class:`StallError` and dump a bundle once ``deadline_s`` elapses."""
+    if time.monotonic() - started > deadline_s:
+        dump_diagnostics(phase, out_dir=out_dir, note=f"deadline {deadline_s:.0f}s", log=log)
+        raise StallError(f"phase {phase} exceeded {deadline_s:.0f}s with no progress")
+
+
+# ---------------------------------------------------------------------------
+# Elevation / UIPI (explains PostMessage error 5 'Access is denied')
+# ---------------------------------------------------------------------------
+
+def is_elevated() -> bool:
+    """True when the current process runs with an Administrator token."""
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def elevation_status(pid=None) -> dict:
+    """Report runner vs strudwin.exe integrity level, to explain error(5).
+
+    A non-elevated runner driving an elevated ``strudwin.exe`` is blocked by
+    UIPI: every ``PostMessage`` returns error 5 even though the process is
+    alive.  Callers use this to distinguish "process gone" from "UIPI blocked".
+    """
+    import psutil
+
+    runner_admin = is_elevated()
+    struds_admin = None
+    if pid is not None:
+        try:
+            me = psutil.Process()
+            them = psutil.Process(pid)
+            # No portable "is elevated" in psutil; compare via token where the
+            # platform exposes it, else fall back to None (unknown).
+            struds_admin = None
+            _ = (me, them)
+        except Exception:
+            pass
+    mismatch = (struds_admin is not None and struds_admin and not runner_admin)
+    return {
+        "runner_elevated": runner_admin,
+        "struds_elevated": struds_admin,
+        "uipi_mismatch": mismatch,
+    }

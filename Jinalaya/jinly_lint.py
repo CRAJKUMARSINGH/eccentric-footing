@@ -161,6 +161,55 @@ def released_both_ends(text: str) -> set[int]:
 
 # ------------------------------------------------------------------- checks
 
+def deck_preflight(text: str) -> dict:
+    """Fail-fast gate: checks a deck must pass before STRUDS may load it.
+
+    Reuses the block parsers above; writes no files and needs no version, so
+    the GUI driver can call it first and refuse a bad deck (zero members,
+    dangling member nodes, missing supports) instead of loading it and hitting
+    an MFC assertion.  Returns ``{"ok", "issues", "counts"}``.
+    """
+    issues: list[str] = []
+    joints = joint_ids(text)
+    members = member_ids(text)
+
+    inc: dict[int, tuple[int, int]] = {}
+    lines: list[str] = []
+    for header in ("MEMBER INCIDENCES", "MEMBER INCIDENCE"):
+        lines = _blocks(text, header)
+        if lines:
+            break
+    for ln in lines:
+        for part in ln.split(";"):
+            toks = part.split()
+            if len(toks) >= 3 and toks[0].isdigit():
+                inc[int(toks[0])] = (int(toks[1]), int(toks[2]))
+
+    sup = support_ids(text)
+    dangling = sorted({n for a, b in inc.values() for n in (a, b)} - joints)
+    bad_sup = sorted(sup - joints)
+
+    if not re.match(r"\s*STAAD\s+(SPACE|PLANE)\b", text, re.I):
+        issues.append("missing 'STAAD SPACE <name>' analysis-type header")
+    if not joints:
+        issues.append("no joints in JOINT COORDINATES")
+    if not members:
+        issues.append("no members in MEMBER INCIDENCE(S)")
+    if not sup:
+        issues.append("no supports in SUPPORTS")
+    if dangling:
+        issues.append(f"members reference undefined nodes: {dangling[:20]}")
+    if bad_sup:
+        issues.append(f"supports reference undefined nodes: {bad_sup[:20]}")
+
+    return {
+        "ok": not issues,
+        "issues": issues,
+        "counts": {"joints": len(joints), "members": len(members),
+                   "supports": len(sup)},
+    }
+
+
 def lint(version: int | None = None) -> dict:
     v = version if version is not None else jl.current_version()
     std = jl.paths(v, "std")
