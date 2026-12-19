@@ -12,16 +12,17 @@ Hardened 2026-12-19:
     second file-open/correlate cycle). The driver stays in the loop past the
     'Loading Building File' progress window so the second correlate dialog is
     not missed.
-  - 'Building File Open' stage counter: stage 0 handles the primary open,
-    stage 1 handles a possible second open (canonical decks can trigger an
-    extra round-trip). The driver stays in the loop until either the .bld
+  - 'Building File Open' handler: time-debounced (3 s) and counted. A canonical
+    deck can re-prompt the file chooser after the first submit, so the driver
+    submits on the 1st and 2nd appearance and CANCELS on the 3rd+ (prevents an
+    endless loop on the chooser). The driver stays in the loop until the .bld
     appears on disk or the process exits.
   - Assert dialog: label-based Ignore-first (stateful polling, not one-shot).
   - Guard: if the target .bld already exists and is non-zero, skip import and
     exit 0 immediately — idempotent re-runs are safe.
-  - Canonical-deck extra wait: after sending OK on the Correlate dialog the
-    driver waits up to 60 s for 'Loading Building File' to appear/clear before
-    declaring END, so the second file-open round-trip is not missed.
+  - Extended wait: the main loop deadline is 420 s and, once 'Loading Building
+    File' is seen, a 20 s settle window is allowed for the .bld/.CTL/.STB flush
+    before END is declared, so the second file-open round-trip is not missed.
 
 Usage:  python Jinalaya/import_jinly.py [path_to.std | version_number] [--diag]
         python Jinalaya/import_jinly.py Jinalaya/jinly2.std
@@ -50,6 +51,16 @@ LB_SETCURSEL = 0x186
 LB_GETCOUNT  = 0x18B
 LB_GETTEXT   = 0x189
 STRUDS = r"C:\STRUDWIN\strudwin.exe"
+
+# --- canonical-deck import timing (see IMPORT_RUNBOOK.md "Canonical-deck
+#     import gap") -----------------------------------------------------------
+MAIN_DEADLINE_S = 420.0        # whole-import loop window
+FILE_OPEN_DEBOUNCE_S = 3.0     # a 'Building File Open' re-seen within this gap
+                               # is the SAME prompt, not a second one
+FILE_OPEN_MAX_SUBMIT = 2       # submit on #1/#2; cancel on #3+
+LOADING_SETTLE_S = 20.0        # let STRUDS flush .bld/.CTL/.STB after 'Loading'
+POST_CORR_WAIT_S = 60.0        # stay in the loop after Correlate OK to catch a
+                               # second file-open or further dialogs
 
 # ---------------------------------------------------------------------------
 # Resolve target .std path
@@ -244,6 +255,51 @@ def handle_correlate(dh: int) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 'Building File Open' dialog handlers (debounced + counted by the main loop)
+# ---------------------------------------------------------------------------
+
+def handle_file_open(h: int, attempt: int) -> None:
+    """Set the .std path in a 'Building File Open' dialog and click Open."""
+    try:
+        from pywinauto import Desktop
+        w = Desktop(backend="win32").window(handle=h)
+        # Try common edit control IDs for the file name field
+        for cid in (1152, 5572, 5011):
+            try:
+                w.child_window(control_id=cid).set_edit_text(STD)
+                _emit(f"FILE: set path via cid={cid} attempt={attempt}")
+                break
+            except Exception:
+                pass
+        # Click Open (id 1)
+        try:
+            w.child_window(control_id=1, class_name="Button").click()
+            _emit(f"FILE: clicked Open (pywinauto) attempt={attempt}")
+        except Exception:
+            r2 = [c for c, i2, cl2, _t2 in kids(h)
+                  if i2 == 1 and cl2 == "Button"]
+            if r2:
+                win32gui.PostMessage(r2[0], BM_CLICK, 0, 0)
+                _emit(f"FILE: clicked Open (fallback) attempt={attempt}")
+    except Exception as exc:
+        _emit(f"FILE: pywinauto error: {exc}")
+
+
+def cancel_file_open(h: int, attempt: int) -> None:
+    """Dismiss a 3rd+ 'Building File Open' prompt so the loop can reach the
+    Correlate dialog instead of looping forever on the file chooser."""
+    b = find(h, 2)   # Cancel (common dialog control id 2)
+    if b is None:
+        for c, _i, cl2, t2 in kids(h):
+            if cl2 == "Button" and "cancel" in t2.lower():
+                b = c
+                break
+    if b:
+        win32gui.PostMessage(b, BM_CLICK, 0, 0)
+        _emit(f"FILE: cancelled extra prompt attempt={attempt}")
+
+
+# ---------------------------------------------------------------------------
 # Launch STRUDS
 # ---------------------------------------------------------------------------
 
@@ -337,16 +393,20 @@ def main() -> None:
         _emit("IMPORT: sent WM_COMMAND 40365")
 
     # -------------------------------------------------------------------
-    # Main event loop — 4 min deadline, polling every 300 ms
-    # stage 0 = waiting for first  'Building File Open' dialog
-    # stage 1 = waiting for second 'Building File Open' or Correlate/finish
-    # stage 2 = done (bld appeared)
+    # Main event loop — 420 s deadline, polling every 300 ms.
+    # 'Building File Open' is answered by a TIME-DEBOUNCED counter (submit on
+    # #1/#2, cancel on #3+) so a canonical deck that re-prompts the chooser
+    # cannot loop forever.  Correlate is handled on every appearance.  Once
+    # 'Loading Building File' is seen a settle window lets STRUDS flush the
+    # .bld/.CTL/.STB before END.
     # -------------------------------------------------------------------
-    deadline = time.time() + 240
-    stage = 0
+    deadline = time.time() + MAIN_DEADLINE_S
     seen_titles: set[str] = set()
-    corr_handled = 0          # how many Correlate dialogs we have answered
-    post_corr_wait = 0.0      # timestamp after last CORR OK — wait extra 60 s
+    corr_handled = 0          # Correlate dialogs answered
+    file_open_count = 0       # debounced 'Building File Open' prompts answered
+    last_file_open = 0.0      # timestamp of the last handled file-open
+    loading_seen = 0.0        # timestamp 'Loading Building File' first seen
+    post_corr_wait = 0.0      # timestamp after last CORR OK
 
     while time.time() < deadline:
         for h, cl, t in all_dialogs(pid):
@@ -399,36 +459,21 @@ def main() -> None:
                     win32gui.PostMessage(b, BM_CLICK, 0, 0)
                     _emit(f"INFO: OK on '{t}'")
 
-            # --- "Building File Open" file-chooser dialog ---
-            if "File Open" in t and stage < 2:
-                try:
-                    from pywinauto import Desktop
-                    w = Desktop(backend="win32").window(handle=h)
-                    # Try common edit control IDs for the file name field
-                    for cid in (1152, 5572, 5011):
-                        try:
-                            w.child_window(control_id=cid).set_edit_text(STD)
-                            _emit(f"FILE: set path via cid={cid} "
-                                  f"stage={stage}")
-                            break
-                        except Exception:
-                            pass
-                    # Click Open (id 1)
-                    try:
-                        w.child_window(control_id=1,
-                                       class_name="Button").click()
-                        _emit(f"FILE: clicked Open (pywinauto) stage={stage}")
-                    except Exception:
-                        r2 = [c for c, i2, cl2, _t2 in kids(h)
-                              if i2 == 1 and cl2 == "Button"]
-                        if r2:
-                            win32gui.PostMessage(r2[0], BM_CLICK, 0, 0)
-                            _emit(f"FILE: clicked Open (fallback) stage={stage}")
-                except Exception as exc:
-                    _emit(f"FILE: pywinauto error: {exc}")
-                stage += 1  # advance: 0->1 or 1->2 (but 2 means file-open done)
-                # Give STRUDS time to process the file and show next dialog
-                time.sleep(2.0)
+            # --- "Building File Open" file-chooser dialog (time-debounced) ---
+            if "File Open" in t:
+                now = time.time()
+                if now - last_file_open < FILE_OPEN_DEBOUNCE_S:
+                    # Same prompt still on screen — do not re-handle it.
+                    pass
+                else:
+                    last_file_open = now
+                    file_open_count += 1
+                    if file_open_count <= FILE_OPEN_MAX_SUBMIT:
+                        handle_file_open(h, file_open_count)
+                    else:
+                        cancel_file_open(h, file_open_count)
+                    # Give STRUDS time to process and show the next dialog
+                    time.sleep(2.0)
 
             # --- Correlate STAAD to STRUDS Load Cases dialog ---
             if "Correlate" in t:
@@ -440,9 +485,11 @@ def main() -> None:
                 seen_titles.discard(t)
                 time.sleep(1.0)
 
-            # --- "Loading Building File" progress -> wait for it to clear ---
-            if "Loading Building File" in t:
-                _emit("LOADING: Building File progress visible — waiting")
+            # --- "Loading Building File" progress -> start settle window ---
+            if "Loading Building File" in t and not loading_seen:
+                loading_seen = time.time()
+                _emit("LOADING: Building File progress visible — "
+                      f"{LOADING_SETTLE_S:.0f} s settle before END")
 
             # --- Import Error dialog -> log details, dismiss ---
             if "Import Error" in t:
@@ -475,10 +522,17 @@ def main() -> None:
             _emit("SUCCESS")
             break
 
-        # After a Correlate OK, stay in loop for up to 60 s to catch
-        # any second Building File Open or Loading progress
-        if post_corr_wait and (time.time() - post_corr_wait) > 60.0:
-            _emit("POST-CORR 60 s elapsed — declaring END")
+        # Once 'Loading Building File' is seen, allow a settle window for the
+        # .bld/.CTL/.STB flush before declaring END.
+        if loading_seen and (time.time() - loading_seen) > LOADING_SETTLE_S:
+            _emit(f"LOADING settle {LOADING_SETTLE_S:.0f} s elapsed — "
+                  "declaring END")
+            break
+
+        # After a Correlate OK, stay in loop to catch any second Building File
+        # Open or further dialogs.
+        if post_corr_wait and (time.time() - post_corr_wait) > POST_CORR_WAIT_S:
+            _emit(f"POST-CORR {POST_CORR_WAIT_S:.0f} s elapsed — declaring END")
             break
 
         # Dead process check
@@ -492,7 +546,8 @@ def main() -> None:
     if _bld.exists() and _bld.stat().st_size > 0:
         _emit(f"END SUCCESS  bld={_bld.name}  size={_bld.stat().st_size}")
     else:
-        _emit(f"END NO-BLD  stage={stage}  corr_handled={corr_handled}  "
+        _emit(f"END NO-BLD  file_open={file_open_count}  "
+              f"corr_handled={corr_handled}  "
               f"see {_LOG_PATH.name} for the full event sequence")
 
 

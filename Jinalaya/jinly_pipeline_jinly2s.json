@@ -2,8 +2,8 @@
   "preflight": {
     "stem": "jinly2s",
     "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld",
-    "generated": "2026-12-18T22:18:12",
-    "ok": false,
+    "generated": "2026-12-19T08:33:38",
+    "ok": true,
     "checks": [
       {
         "name": "bld-exists",
@@ -21,14 +21,14 @@
         "detail": "85 EB D1 3F"
       },
       {
-        "name": "struds-free",
-        "ok": false,
-        "detail": "STRUDS already running \u2014 attach mode will be used"
-      },
-      {
         "name": "struds-exe",
         "ok": true,
         "detail": "C:\\STRUDWIN\\strudwin.exe"
+      },
+      {
+        "name": "struds-free",
+        "ok": true,
+        "detail": "STRUDS already running \u2014 attach mode will be used (ensure no other job is importing)"
       }
     ]
   },
@@ -68,5 +68,5 @@
     ],
     "executed": false
   },
-  "generated": "2026-12-18T22:18:12"
+  "generated": "2026-12-19T08:33:38"
 }

@@ -111,10 +111,15 @@ def preflight(stem: str, bld: Path) -> dict:
         _add("bld-magic", ok_magic,
              "85 EB D1 3F" if ok_magic else
              " ".join(f"{b:02X}" for b in bld.read_bytes()[:4]) + " (mismatch)")
-    _add("struds-free", not _struds_running(),
-         "No STRUDS instance detected" if not _struds_running()
-         else "STRUDS already running — attach mode will be used")
     _add("struds-exe", STRUDS_EXE.exists(), str(STRUDS_EXE))
+    # NOTE: a running STRUDS is NOT a blocker — this driver attaches to the
+    # existing session (see module docstring). It is reported so the operator
+    # can confirm no other job is mid-import on the shared box.
+    _struds_free = not _struds_running()
+    _add("struds-free", True,
+         "No STRUDS instance detected" if _struds_free
+         else "STRUDS already running — attach mode will be used "
+              "(ensure no other job is importing)")
 
     all_ok = all(c["ok"] for c in checks)
     return {

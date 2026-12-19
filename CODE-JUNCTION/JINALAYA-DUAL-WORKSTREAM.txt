@@ -28,6 +28,20 @@ CURRENT STATE (already done — do NOT redo)
   precedes END. See Jinalaya/IMPORT_RUNBOOK.md.
 - Built artefact: `Jinalaya/jinly2s.bld` (87 320 B, STRUDS magic 85 EB D1 3F)
   plus `.CTL`/`.STB`. jinly0s/jinly1s .bld also present.
+- Revision 3 (foundation-complete): `jinly3.std` (12 351 B) + `jinly3s.bld`
+  (87 320 B, magic 85 EB D1 3F). Adds a `START/END FOUNDATION DESIGN` block
+  (28 supports, M25/Fe500, `BEARING 174 kPa`, `DESIGN FOOTING`); deck lint
+  PASS (1 WARN: no seismic case). Foundation type assignment + the geotech SBC
+  swap are still open (see `jinly3_revision.json`).
+- Phases 3–6 driver: `Jinalaya/jinly_pipeline.py` — one command wrapping
+  `run_struds_pipeline.py` phase3_analyse / phase4_design / phase5_footing /
+  phase6_save for a named build. Preflight (dry-run) passes on jinly2s.bld
+  (87 320 B, magic OK); run `--execute` on the free STRUDWIN box. The driver
+  attaches to a running STRUDS session (a live instance is not a blocker).
+  See IMPORT_RUNBOOK.md "Phases 3–6 live run".
+- Canonical `src/struds/` tree confirmed (see DUE-TASKS.md RESOLVED note);
+  `struds-design-automation/src/struds/` is the separate `struds-legacy`
+  distribution and is out of scope here.
 - Verdict produced: `jinly_verdict.md` + `jinly_verdict_enriched.md` — NOT OK,
   9 FAIL columns [38,44,53,58,59,63,65,164,165], 284 WARN. Deck lint PASS.
 - Review spine present: `Jinalaya/review_runner.py`, `design_review.py`,

@@ -156,6 +156,19 @@ python run_struds_pipeline.py --project Jinalaya --building jinly2s \
 Equivalent via a step file (`--instructions`) with `ANALYZE MODEL`,
 `DESIGN MEMBERS`, `DESIGN FOOTINGS`, `SAVE AND EXPORT STAAD` lines.
 
+Single-command wrapper (recommended) — `Jinalaya/jinly_pipeline.py` configures
+the Jinalaya building + target `.bld`, runs a preflight (bld size + magic
+`85 EB D1 3F`, STRUDS presence), then the phases; evidence lands in
+`Jinalaya/jinly_pipeline_<stem>.json`:
+```
+python Jinalaya/jinly_pipeline.py                 # dry-run: preflight + phase map
+python Jinalaya/jinly_pipeline.py --execute       # drive phases 3-6 live
+python Jinalaya/jinly_pipeline.py 3s --phase 3    # a different build / one phase
+```
+A running STRUDS is **not** a blocker: the driver attaches to that session and
+opens the target `.bld` in it (confirm no other job is mid-import on the shared
+box before `--execute`).
+
 Phase map:
 - **3 ANALYSE** — SpaceFrame generate → Analysis options → Perform Analysis.
 - **4 DESIGN**  — Mode > RCC Design → Design Parameters → Design All.

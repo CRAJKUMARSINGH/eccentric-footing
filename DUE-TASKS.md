@@ -212,3 +212,37 @@ an infeasible pad raises the strap banner with the pad pre-filled.
     "Canonical-deck import gap" note in IMPORT_RUNBOOK.md): instrumented event
     log, two-stage file-open handling, Correlate-load-cases handled for both
     appearances, idempotent guard if .bld already exists.
+
+---
+
+## CODE-JUNCTION clearing (2026-12-19)
+
+Tree question — **RESOLVED** (see the code-defects entry above): canonical =
+`src/struds/` (distribution `struds`); legacy = `struds-design-automation/src/struds/`
+(distribution `struds-legacy`). No merge/rename; legacy retained but unused by the
+root suite.
+
+CODE-JUNCTION prompt files adjudicated. The seven `Ec *.txt` prompts and
+`TRAE_PROMPT_fix_struds_hangs.md` were parallel STRUDS-hardening + Jinalaya
+dual-workstream briefs from external tools. Every fix they requested is already
+present in the tree (verified 2026-12-19):
+
+| Requested fix | Where it already lives | Status |
+| --- | --- | --- |
+| Assert dialog handled by **label** (`&Ignore`), never numeric id | `Jinalaya/import_jinly.py` L421–445 | applied |
+| `MEMBER INCIDENCE` / `INCIDENCES` prefix match | `Jinalaya/jinalaya_struds.py` L89 | applied |
+| `support_shift()` derived from support joints (no hard-coded `SHIFT_Y`) | `Jinalaya/jinalaya_struds.py` L30 | applied |
+| `.bld` magic `85 EB D1 3F` checked before import | `Jinalaya/jinly_pipeline.py` L45, L74 | applied |
+| Bounded phase timeouts / watchdogs (no indefinite waits) | `run_struds_pipeline.py` (launch 45 s, analyse 180 s, design 600 s, export) | applied |
+| Review/verdict spine (existing-design assessment) | `Jinalaya/review_runner.py`, `review_enrich.py`, `design_review.py` | applied |
+| Fresh `.std`/`.bld` writers + round-trip reader | `JINLY/src/jinly/io/{writer_std,reader}.py` | applied |
+| Phases 3–6 single-command driver for jinly2s | `Jinalaya/jinly_pipeline.py` (+ `IMPORT_RUNBOOK.md`) | applied |
+
+They are therefore **superfluous instruction files and were deleted** (folders kept,
+per standing order 1). `JINALAYA-DUAL-WORKSTREAM.txt` is retained — it is the live
+canonical prompt (refreshed 2026-12-19).
+
+**Remaining open items are user-only or deferred** (cannot be closed from the repo):
+D-03/D-04 STRUDS native export & installed-version record; the live desktop phases
+3–6 run on jinly2s; D-10 Netlify deploy confirmation (needs login); the Astro→FastAPI
+landing (deferred until the AGENTS.md Flask decision changes).
