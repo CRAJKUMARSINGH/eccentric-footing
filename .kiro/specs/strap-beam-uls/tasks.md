@@ -38,8 +38,13 @@ checks with example, edge-case, integration and property-based tests.
 - [x] 4. Integrate into the footing generator
   - [x] 4.1. In `_generate_reports()`, after `strap_design()` for each strap, call `strap_check(sd, D_near, D_far)` using the enclosing and target footing records' `D` values; collect extended dicts; wrap in try/except to capture per-strap errors into `failed_ids`
     _Requirements: 8.1, 8.2, 8.3_
-  - [ ] 4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty
+  - [x] 4.2. Replace the existing `write_strap_html` call (the inline HTML string in the current `_generate_reports`) with calls to the new `write_strap_html()` and `write_strap_csv()`; include `failed_ids` in the summary section if non-empty
     _Requirements: 8.3_
+    — closed 2026-12-17: `_generate_reports()` calls `write_strap_html()` /
+    `write_strap_csv()` (no inline strap HTML string remains) and now derives
+    `failed_ids` from the `check_error` rows emitted by `checked_strap_rows()`;
+    a non-empty set renders an "incomplete strap verification" banner block in
+    `FOOTING_DESIGN_SUMMARY.html`. Verified: generator run + 20 strap tests green.
 
 - [x] 5. Write example and edge-case tests (`tests/test_strap_check.py`)
   - [x] 5.1. Build a fixture dict for each of the 10 RAJAT straps from the AGENTS.md schedule table (Mu, Vu, bw, D, d, aprov, nt, sv, span); include D_pad values from the RAJAT FG records
@@ -96,7 +101,7 @@ checks with example, edge-case, integration and property-based tests.
   - The real `STRAPS` map yields 10 straps with spans 3.81 m / 4.0633 m only — there is NO "FG9→FG2" strap and NO span > `STRAP_SPAN_MAX`, so `torsion_review` is `False` for every real record. Torsion is covered by synthetic records (properties 6.7 and `test_torsion_review_long_span_still_passes_ok_all`).
   - A real `_generate_reports()` run gives `ok_all = True` for only 4 of 10 straps (FG4/FG5/FG6/FG7 → FG2). The six corner/edge-source straps fail anchorage (`Ld_mm` ≈ 1080.7 vs avail 475–800 mm; hook-reduced ≈ 724 mm) and the FG8/FG10 straps also fail shear (`sv` 300 > `sv_max` 286.5). Tests encode this real pattern; spec text expecting "all 10 pass" is stale.
   - Task 5.5: `anch_near_ok = straight OR hook` (Req 3.3), so at `avail = Ld − 1` the hook re-evaluation keeps it `True` with `anch_hook_note` set; `False` only when avail < 0.67·Ld. Both regimes are tested.
-  - Task 5.9 / Req 8.3: there is no `failed_ids` list — `checked_strap_rows()` captures per-strap `TypeError/ValueError/ArithmeticError` into `{ok_all: False, check_error}` rows and the HTML/CSV writers still run ("Incomplete verification" banner).
+  - Task 5.9 / Req 8.3: `checked_strap_rows()` captures per-strap `TypeError/ValueError/ArithmeticError` into `{ok_all: False, check_error}` rows and the HTML/CSV writers still run ("Incomplete verification" banner). Since task 4.2 closed (2026-12-17), those `check_error` rows are also collected as `failed_ids` in `_generate_reports()` and surfaced as a banner block in `FOOTING_DESIGN_SUMMARY.html`.
   - Tasks 7.1/7.2 checked 2026-12-14: suite green (20 tests) and end-to-end run
     regenerates both schedules; the literal "all 10 straps pass" expectation is
     false on real data (see deviations above) — marked done on suite/output

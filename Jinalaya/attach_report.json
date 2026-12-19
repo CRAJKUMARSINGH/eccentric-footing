@@ -1,10 +1,14 @@
 {
   "attempts": 0,
   "floors": [],
-  "note": "sections imported via MEMBER PROPERTIES INDIAN in jinly0s.std; no GUI attach needed",
+  "note": "jinly3s: sections in MEMBER PROPERTIES INDIAN in jinly3s.std \u2014 no GUI attach needed",
   "verify": {
     "ok": true,
     "how": "std-import",
-    "missing": []
+    "missing": [],
+    "found": [
+      "B230X450",
+      "C230X450"
+    ]
   }
 }

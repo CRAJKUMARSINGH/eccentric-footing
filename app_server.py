@@ -318,7 +318,9 @@ def gen_a():
     f = _latest("BINDER_A_CALCULATIONS")
     if r["ok"]:
         return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
-    return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
+    # Bug 11 fix: failure branch returned same body as success — callers could not
+    # distinguish errors.  Now returns HTTP 500 with status "error".
+    return jsonify({"status": "error", "file": f, "size": _size(f), "log": r["log"]}), 500
 
 
 @app.route("/generate/binder_b", methods=["POST"])
@@ -332,7 +334,8 @@ def gen_b():
     f = _latest("BINDER_B")
     if r["ok"]:
         return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
-    return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
+    # Bug 11 fix: same as gen_a — failure was indistinguishable from success.
+    return jsonify({"status": "error", "file": f, "size": _size(f), "log": r["log"]}), 500
 
 
 @app.route("/generate/both", methods=["POST"])

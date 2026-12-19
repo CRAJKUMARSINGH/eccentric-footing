@@ -437,13 +437,24 @@ def test_footing_dialog_is_not_a_completed_native_design(monkeypatch):
 
     posted = []
     inspected = []
-    # phase5_footing snapshots the open dialogs and then looks for the one it
-    # just opened; dialogs() is consumed twice, so the iterator yields both.
-    dialogs = iter([[(8, "Old dialog", None)], [
-        (8, "Old dialog", None), (9, "Unrelated dialog", None), (10, "Footing", None),
-    ]])
+    # phase5_footing snapshots open dialogs once (to record "existing"), then
+    # polls in a loop until it sees a new dialog from the same PID.
+    # Provide: call 0 → pre-command snapshot; calls 1+ → post-command snapshot
+    # (the Footing dialog is now visible).  Using a counter avoids StopIteration
+    # when the production loop polls more than twice.
+    _call_count = [0]
+    _snapshots = [
+        [(8, "Old dialog", None)],
+        [(8, "Old dialog", None), (9, "Unrelated dialog", None), (10, "Footing", None)],
+    ]
+
+    def _dialogs():
+        idx = min(_call_count[0], len(_snapshots) - 1)
+        _call_count[0] += 1
+        return _snapshots[idx]
+
     monkeypatch.setattr(desktop, "rcc_window", lambda timeout=0: 2)
-    monkeypatch.setattr(desktop, "s", SimpleNamespace(dialogs=lambda: next(dialogs)), raising=False)
+    monkeypatch.setattr(desktop, "s", SimpleNamespace(dialogs=_dialogs), raising=False)
     monkeypatch.setattr(desktop, "win32process", SimpleNamespace(
         GetWindowThreadProcessId=lambda handle: (0, {2: 2, 9: 9, 10: 2}[handle]),
     ), raising=False)

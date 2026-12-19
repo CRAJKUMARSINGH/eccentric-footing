@@ -15,10 +15,10 @@ BEAM B1  size=230x450 grade=M25 steel=Fe415 from=A1 to=B1 load=UDL18 support=C1,
 BEAM B2  size=230x450 grade=M25 steel=Fe415 from=B1 to=C1 load=UDL18 support=C2,C3 group=BG-1
 BEAM B3  size=230x300 grade=M25 steel=Fe415 from=A1 to=A2 load=UDL12 support=C1,C4 group=BG-2
 # Slab
-SLAB S1  type=2WAY span=4200x3810 thick=125 grade=M25 steel=Fe415 support=B1,B2,B3,B1 load=DL1.5,LL2.0 group=SG-1
+SLAB S1  type=2WAY span=4200x3810 thick=140 grade=M25 steel=Fe415 support=B1,B2,B3,B1 load=DL1.5,LL2.0 group=SG-1
 # Footings
-FOOTING F1  size=1400x1300x775  grade=M25 steel=Fe415 under=C1 sbc=300 depth=+1.800 group=FG-1
-FOOTING F2  size=2200x1900x600  grade=M25 steel=Fe415 under=C2 sbc=300 depth=+1.800 group=FG-2
+FOOTING F1  size=1400x1300x775  grade=M25 steel=Fe415 under=C1 sbc=250 depth=+0.750 group=FG-1
+FOOTING F2  size=2200x1900x600  grade=M25 steel=Fe415 under=C2 sbc=250 depth=+0.750 group=FG-2
 # Grouping
 @GROUP COLUMNS auto tiers=2 by=load_band drift=0.05 group=CG-*
 @GROUP FOOTINGS auto sbc_band=25 group=FG-*

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 RAJAT VILLA — Complete PDF Binder
-A4 Landscape | IS 456:2000 | M25/Fe415 | SBC=300 kN/m² gross
+A4 Landscape | IS 456:2000 | M25/Fe415 | SBC=250 kN/m² net · Df=750 mm (project_basis)
 
 BINDER CONTENTS (one PDF, tabbed by section):
   Cover         : Title block, project info, revision table
@@ -89,8 +89,15 @@ DRAWING_NO = 'RV-SD-01'
 DATE = '09/12/2026'
 CODE = 'IS 456 : 2000 (LSM)'
 MATERIAL = 'M25 Concrete / Fe415 Steel'
-SBC_VAL = 300   # kN/m² gross
-DF_VAL  = 1800  # mm
+SBC_VAL = None   # kN/m² net — resolved from project_basis below (canonical JSON)
+DF_VAL  = None   # mm   — founding depth, resolved from project_basis below
+try:
+    from project_basis import SBC_NET_KNM2 as _SBC_NET, DF_MM as _DF_MM
+    SBC_VAL = _SBC_NET
+    DF_VAL  = _DF_MM
+except ImportError:
+    SBC_VAL = 250   # kN/m² net  (fallback — canonical: RAJAT VILLA/project_basis.json)
+    DF_VAL  = 750   # mm founding depth (fallback — canonical: project_basis.json)
 
 # ── Design data (from generate_grouped_optimised.py results) ──────────────────
 # Named dict per group for clarity — no index confusion
@@ -175,7 +182,7 @@ def tbl(data, col_widths, style_cmds=None, hdr_rows=1):
 
 def section_heading(text, sub=''):
     items = [HRFlowable(width=CW, thickness=1.2, color=C_NAVY, spaceAfter=1*mm),
-             P(f'<font color="#1a1a8c"><b>{text}</b></font>', H2)]
+             P(f'<font color="#1a1a1a"><b>{text}</b></font>', H2)]
     if sub:
         items.append(P(sub, SML))
     items.append(SP(1))
@@ -560,7 +567,7 @@ class TitleBlock:
         canv.setFillColor(C_WHITE); canv.setFont('Helvetica-Bold', 7)
         canv.drawString(ML+2*mm, MB+1*mm, f'PROJECT: {PROJECT}')
         canv.drawCentredString(PW/2, MB+1*mm,
-            f'{CODE}  |  {MATERIAL}  |  SBC={SBC_VAL} kN/m² gross')
+            f'{CODE}  |  {MATERIAL}  |  SBC={SBC_VAL} kN/m² net | Df={DF_VAL} mm')
         canv.drawRightString(PW-MR-2*mm, MB+1*mm, f'DWG: {DRAWING_NO}  |  Pg {pg}')
         # Top border
         canv.setStrokeColor(C_NAVY); canv.setLineWidth(1.0)
@@ -577,9 +584,9 @@ story = []
 
 # ── COVER PAGE ─────────────────────────────────────────────────────────────────
 story.append(SP(20))
-story.append(P(f'<font color="#1a1a8c" size="22"><b>{PROJECT}</b></font>', H1))
+story.append(P(f'<font color="#1a1a1a" size="22"><b>{PROJECT}</b></font>', H1))
 story.append(SP(4))
-story.append(P('<font size="14" color="#8b0068"><b>STRUCTURAL DESIGN BINDER</b></font>',
+story.append(P('<font size="14" color="#333333"><b>STRUCTURAL DESIGN BINDER</b></font>',
                sty('cv', fontSize=14, textColor=C_PURPLE, alignment=TA_LEFT,
                    fontName='Helvetica-Bold')))
 story.append(SP(6))
@@ -590,7 +597,7 @@ cv_data = [
     ['Drawing No.',   DRAWING_NO,       'Date',        DATE],
     ['Code',          CODE,             'Standard',    'IS 1904:2021 (Foundations)'],
     ['Concrete',      'M25 (fck=25 N/mm²)', 'Steel',  'Fe415 (fy=415 N/mm²)'],
-    ['SBC',           f'{SBC_VAL} kN/m² gross','Df', '1800 mm below GL'],
+    ['SBC',           f'{SBC_VAL} kN/m² net (project_basis)','Df', f'{DF_VAL} mm below GL'],
     ['Footing bars',  'T16 (16 mm dia)', 'Cover',      '50 mm (footing), 40 mm (column)'],
     ['Max col steel', '4.5% (user limit)', 'Min',      '0.80% (IS 456 Cl 26.5.3.1)'],
     ['Groups',        'A: C1,C3  B: C2  C: C4–C7  D: C8,C10  E: C9',
@@ -697,7 +704,7 @@ for floor, Pu_factor in [('GROUND FLOOR (GF)', 1.0), ('FIRST FLOOR (FF)', 0.6)]:
 # ── SECTION 3 — FOOTING SCHEDULE ──────────────────────────────────────────────
 story += section_heading('SECTION 3 — FOOTING SCHEDULE',
                          'IS 456:2000 Cl 34 | IS 1904:2021 | M25/Fe415 | T16 bars | '
-                         f'SBC={SBC_VAL} kN/m² gross | Df={DF_VAL} mm')
+                         f'SBC={SBC_VAL} kN/m² net | Df={DF_VAL} mm')
 
 fhdr = ['Group', 'Footing\nID', 'Columns', 'Position /\nArrangement',
         'Col l×b\n(mm)', 'Footing\nL×B×D (mm)', 'Dmin\n(mm)',
@@ -725,7 +732,7 @@ for gd in GROUPS:
         P(f'{ny}–T16 @ {spy} mm c/c'),
         P(f'{d_eff}'),
         P(f'{Pu_gov:.0f}'),
-        P('<font color="#006600"><b>ALL PASS</b></font>'),
+        P('<font color="#1a1a1a"><b>ALL PASS</b></font>'),
     ])
 
 story.append(tbl(frows, fw))
@@ -836,9 +843,11 @@ story.append(SP(3))
 story += section_heading('Open Items — Required Before Construction Issue')
 open_items = [
     ['#', 'Item', 'Action required'],
-    ['1', 'SBC gross confirmation',
-     'Verify SBC=300 kN/m² is gross (not net) from site soil report. '
-     'If net: gross SBC = 300 + 18×1.8 = 332.4 kN/m² — footings will reduce.'],
+    ['1', 'SBC / Df basis (RESOLVED 2026-12)',
+     'Design basis is SBC = {} kN/m² NET with founding depth Df = {} mm '
+     '(canonical: RAJAT VILLA/project_basis.json via project_basis.py). The '
+     'schedule q values below were computed under the earlier RV-SD-01-R1 '
+     'basis (300 kN/m² gross, 1800 mm) — regenerate before construction issue.'.format(SBC_VAL, DF_VAL)],
     ['2', 'Per-floor column loads',
      'Replace 60/40 GF/FF load split with actual per-floor Pu, Mx, My from STAAD '
      'floor-by-floor output. This may allow smaller FF bar counts.'],

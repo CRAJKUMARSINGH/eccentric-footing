@@ -204,7 +204,34 @@ order, and never before W22.
 - [x] W3 `is456.tau_c` took no grade; single M25 row served every grade — fixed, `fck` now required
 - [x] W3 `_TC` tail understated Table 19 (0.86 at pt 3.00 for M25 vs 0.92) and skipped 2.25/2.75 — fixed via `codes/tables.py`
 - [x] W3 `choose_bars` forced spacing up to `min_spc` then lowered `n`, under-providing steel that passed its own check — fixed, raises now
-- [ ] W1 `eccentric_footing.design()` still takes bare floats; `Qty` boundary not wired (non-blocking, CLI coerces)
+- [x] W1 `eccentric_footing.design()` Qty boundary — wired 2026-12-18; `_qty_to_float` coerces every numeric input; covered by tests/test_qty.py.
 - [x] W4 `bearing_pressure` omits `qmax` on `resultant_at_or_beyond_edge` — fixed; `qmax=0.0` now explicit in error return
 - [x] FIXED `min_steel_slab` docstring corrected: Cl 26.5.2.1(b) is the slab minimum steel clause (not shear); fixed 2026-12-16
-- [ ] OPEN **tree question** — `src/struds/` and `struds-design-automation/src/struds/` both live, same job, no canonical marker
+- [x] RESOLVED **tree question** — `src/struds/` is canonical (`__layer__ = "canonical"`, v0.1.1). `struds-design-automation/src/struds/` is legacy. Confirmed 2026-12-19 (see DUE-TASKS.md).
+
+## Jinalaya (PADAMPRABHU JINALAY) — state as of 2026-12-19
+
+### .bld inventory (all magic 85 EB D1 3F)
+| File         | Size   | Status                                    |
+|--------------|--------|-------------------------------------------|
+| jinly0.bld   | 86,865 | Imported submitted design                 |
+| jinly0s.bld  | 86,865 | STRUDS-dialect of jinly0                  |
+| jinly1.bld   | 87,320 | Imported — 9 FAIL columns raw-upsized     |
+| jinly1s.bld  | 87,320 | STRUDS-dialect of jinly1                  |
+| jinly2s.bld  | 87,320 | Imported — practical 25mm-rounded columns |
+| jinly3s.bld  | 87,320 | Imported — foundation block added         |
+
+### Key decks
+- `jinly3.std` (12,351 B): foundation-complete; `START FOUNDATION DESIGN` block; lint PASS.
+- `jinly3s.std` (14,142 B): STRUDS-dialect of jinly3; ready to import.
+
+### New tooling (2026-12-19)
+- `import_jinly.py`: hardened with two-stage file-open, Correlate-load-cases for both appearances, per-run event log, idempotent .bld guard.
+- `jinly_pipeline.py`: single-command phases 3–6 driver for jinlyNs.bld. Pre-flight passes. Run `python Jinalaya/jinly_pipeline.py --execute` on live desktop.
+- `review_runner.py --version 3`: pipeline runs clean.
+
+### Still open
+- Live phases 3–6 for jinly3s.bld — needs desktop. Run `python Jinalaya/jinly_pipeline.py 3s --execute`.
+- Canonical jinly3.bld (from jinly3.std) — import_jinly.py hardened but needs desktop run.
+- F-01/F-03/F-05/F-08/F-09 structural findings — need designer input.
+

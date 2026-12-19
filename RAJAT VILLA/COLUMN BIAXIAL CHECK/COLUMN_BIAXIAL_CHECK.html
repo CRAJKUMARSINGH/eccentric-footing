@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><title>RAJAT VILLA — Column Biaxial Check</title>
+<style>
+  body { font-family: 'Courier New', Courier, monospace; font-size: 14px;
+         background: #fafafa; color: #1a1a1a; margin: 32px; }
+  h1   { font-size: 16px; letter-spacing: 0.05em; border-bottom: 1px solid #888;
+         padding-bottom: 4px; }
+  h2   { font-size: 14px; border-bottom: 1px dotted #aaa; padding-bottom: 2px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+  th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: right; }
+  th   { background: #e8e8e8; font-weight: bold; text-align: center; }
+  td.lbl { text-align: left; font-weight: bold; }
+  tr.pass td { background: #e6f4ea; }
+  tr.fail td { background: #fce8e6; }
+  tr.skip td { background: #fef3cd; }
+  .banner { padding: 6px 12px; margin: 8px 0; font-weight: bold;
+            border: 1px solid; display: inline-block; }
+  .ok  { border-color: #34a853; color: #34a853; }
+  .err { border-color: #ea4335; color: #ea4335; }
+  .warn { border-color: #fbbc04; color: #856404; }
+</style>
+</head><body><h1>RAJAT VILLA — Column Biaxial Check (IS 456 Annex GG)</h1><div class='banner ok'>Benchmark: closed-form OK (dev 47.54%) | Reference solver: SKIP | OK to use</div><div class='banner err'>PASS: 6 &nbsp; FAIL: 4 &nbsp; SKIP: 0</div><h2>Per-Group Results</h2><table><thead><tr><th>FG</th><th>Section</th><th>Pu kN</th><th>Mux kNm</th><th>Muy kNm</th><th>cap_x</th><th>cap_y</th><th>αn</th><th>CDR_x</th><th>CDR_y</th><th>UI</th><th>Status</th><th>Governing</th></tr></thead><tbody><tr class='pass'><td class='lbl'>FG1</td><td>230×300</td><td>1041.341</td><td>10.995</td><td>8.721</td><td>25.341</td><td>18.854</td><td>2.000</td><td>0.434</td><td>0.463</td><td>0.402</td><td>PASS</td><td>y</td></tr><tr class='pass'><td class='lbl'>FG3</td><td>230×300</td><td>1041.341</td><td>10.995</td><td>8.721</td><td>25.341</td><td>18.854</td><td>2.000</td><td>0.434</td><td>0.463</td><td>0.402</td><td>PASS</td><td>y</td></tr><tr class='fail'><td class='lbl'>FG4</td><td>380×450</td><td>1875.851</td><td>9.916</td><td>53.253</td><td>15.977</td><td>13.119</td><td>2.000</td><td>0.621</td><td>4.059</td><td>16.863</td><td>FAIL</td><td>y</td></tr><tr class='fail'><td class='lbl'>FG5</td><td>380×450</td><td>1875.851</td><td>9.916</td><td>53.253</td><td>15.977</td><td>13.119</td><td>2.000</td><td>0.621</td><td>4.059</td><td>16.863</td><td>FAIL</td><td>y</td></tr><tr class='fail'><td class='lbl'>FG6</td><td>380×450</td><td>1925.822</td><td>4.800</td><td>54.800</td><td>5.102</td><td>4.111</td><td>2.000</td><td>0.941</td><td>13.330</td><td>178.576</td><td>FAIL</td><td>y</td></tr><tr class='fail'><td class='lbl'>FG7</td><td>305×525</td><td>1925.822</td><td>4.800</td><td>54.800</td><td>19.571</td><td>10.861</td><td>2.000</td><td>0.245</td><td>5.046</td><td>25.518</td><td>FAIL</td><td>y</td></tr><tr class='pass'><td class='lbl'>FG8</td><td>230×300</td><td>614.163</td><td>5.149</td><td>8.238</td><td>31.344</td><td>21.957</td><td>1.841</td><td>0.164</td><td>0.375</td><td>0.200</td><td>PASS</td><td>y</td></tr><tr class='pass'><td class='lbl'>FG9</td><td>230×450</td><td>1619.053</td><td>53.526</td><td>0.000</td><td>70.217</td><td>33.928</td><td>2.000</td><td>0.762</td><td>0.000</td><td>0.581</td><td>PASS</td><td>x</td></tr><tr class='pass'><td class='lbl'>FG10</td><td>230×300</td><td>614.163</td><td>5.149</td><td>8.238</td><td>31.344</td><td>21.957</td><td>1.841</td><td>0.164</td><td>0.375</td><td>0.200</td><td>PASS</td><td>y</td></tr><tr class='pass'><td class='lbl'>FG2</td><td>230×300</td><td>1041.341</td><td>0.000</td><td>0.000</td><td>25.341</td><td>18.854</td><td>2.000</td><td>0.000</td><td>0.000</td><td>0.000</td><td>PASS</td><td>x</td></tr></tbody></table><p style='margin-top:16px;font-size:12px;color:#666'>M20 concrete / Fe415 steel &nbsp;|&nbsp; LF=1.5 service→ULS &nbsp;|&nbsp; IS 456 Annex GG load-contour interaction &nbsp;|&nbsp; Benchmark: py_UmomBiax SKIP (pyxll/win32 not available)</p></body></html>

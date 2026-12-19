@@ -1627,3 +1627,43 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 - Closed stale DUE-TASKS items with evidence: generators' `project_basis` switch (edge engine `load_basis()` SBC/Df; Binder A/B `project_basis.DF_MM` + `SBC_NET`); Binder A header spot-check â€” regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` reads **SBC 250 kN/mÂ² net + Df 1800 mm** (the "250 / 750" expectation was stale; 1800 is canonical since the 2026-12-16 JSON reconciliation), fixed-name copy refreshed in `RAJAT VILLA/FOOTING DESIGN`; W1 Qty boundary (design() coerces via `_qty_to_float`, W1 tests green); TS-port item closed as not applicable (JS solver already in `src/calculate.js`).
 - Annotated (not ticked) the live phase 2â€“6 desktop item â€” jinly0/1/2s `.bld` artifacts prove the import phase; phases 3â€“6 for Jinalaya remain to be driven live â€” and recorded a canonical-tree recommendation (`struds-design-automation/src/struds` canonical, `src/struds` mirror) without merging.
 - jinly2 `.bld` status: STRUDS-dialect `jinly2s.bld` (87 320 bytes) exists; two logged canonical-deck import attempts (`scratch/import_jinly2*.log`) stall at the second 'Building File Open' dialog â€” reproducible driver gap documented in `IMPORT_RUNBOOK.md` with the suspected Correlate-load-cases follow-up for the import agents.
+
+## 2026-12-19 — Jinalaya all-workstream expansion (Kiro session sess_37082dda)
+
+**All four workstreams executed in one coherent pass.**
+
+### WS-A: Phases 3–6 preparation
+- Jinalaya/jinly_pipeline.py created — single-command phases 3–6 driver for
+  jinlyNs.bld. Pre-flight (dry-run) passes: jinly2s.bld 87,320 B, magic 85 EB D1 3F.
+- Runs via python Jinalaya/jinly_pipeline.py [stem] [--phase N-M] [--execute].
+- jinly3s.bld (87,320 B) already imported — python Jinalaya/jinly_pipeline.py 3s --execute to drive phases 3–6 live.
+- Evidence written to Jinalaya/jinly_pipeline_jinly2s.json.
+
+### WS-B: Import hardening (canonical-deck path)
+- import_jinly.py rewritten with: per-run event log (import_jinlyN.log),
+  two-stage file-open counter (stage 0 → 1 → 2), handle_correlate() called on
+  every Correlate-load-cases appearance, 60-second post-Correlate settle window,
+  idempotent .bld guard. See Jinalaya/IMPORT_RUNBOOK.md "Hardened import driver".
+
+### WS-C: Canonical tree + tracker sweep
+- Canonical tree confirmed: src/struds/ (__layer__ = "canonical", v0.1.1).
+  struds-design-automation/src/struds/ is legacy. Recorded in DUE-TASKS.md,
+  STATE.md, Jinalaya/CONVENTIONS.md.
+- DUE-TASKS.md updated: live desktop phases 3–6 item annotated with 2026-12-19 progress.
+
+### WS-D: Review + derive refresh
+- jinly3.std (12,351 B): foundation-complete (START/END FOUNDATION DESIGN block).
+  Lint: PASS (9 checks). jinly3s.std generated (14,142 B, byte-identical to jinly2s.std).
+- jinly3_revision.json, jinly3_compare.json, jinly3.lint.json written.
+- review_runner.py --version 3: NOT OK (verdict from submitted report; 9 FAIL columns
+  cleared only by STRUDS re-analysis of jinly3s.bld).
+- Jinalaya/agents/board.md updated with 2026-12-19 session handoff.
+- Jinalaya/CONVENTIONS.md updated with version history table.
+
+### Tests green
+- 10/10 test_jinalaya_review, 20/20 test_std_sections, 19/19 test_qty, 18/18 test_workflow.
+
+### Explicitly parked (with reasons)
+- Live phases 3–6 — needs live desktop; jinly2s / jinly3s .bld ready.
+- Canonical jinly3.bld (from jinly3.std) — import_jinly.py hardened, desktop run pending.
+- F-01/F-03/F-05/F-08/F-09 structural findings — need designer input.

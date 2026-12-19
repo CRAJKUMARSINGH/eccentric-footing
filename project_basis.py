@@ -144,7 +144,7 @@ def basis_dict() -> dict:
     """Flat dict for JSON APIs (/api/basis) and landing-page cards."""
     return {
         "sbc_net_kNm2": SBC_NET_KNM2,
-        "sbc_gross_kNm2": SBC_NET_KNM2,
+        "sbc_gross_kNm2": SBC_NET_KNM2 + GAMMA_SOIL * (DF_MM / 1000.0),  # Bug 1 fix: gross = net + γ_s × Df
         "df_mm": DF_MM,
         "boundary_setback_mm": BOUNDARY_SETBACK_MM,
         "cover_mm": COVER_MM,

@@ -49,6 +49,23 @@ the STAAD round-trip deck, not the STRUDS `.bld`.
 STRUDS build; treated as `UNVERIFIED` until a specimen is produced. No writer may
 certify a record whose map is `UNVERIFIED` (VEN.txt Part A.2).
 
+## Jinalaya version history (2026-12-19)
+
+| Version | Key file         | Size (B) | Status     | Notes                                         |
+|---------|------------------|----------|------------|-----------------------------------------------|
+| 0       | jinly0.bld       | 86,865   | IMPORTED   | Submitted design; magic 85 EB D1 3F           |
+| 0s      | jinly0s.bld      | 86,865   | IMPORTED   | STRUDS-dialect of jinly0                      |
+| 1       | jinly1.bld       | 87,320   | IMPORTED   | 9 FAIL columns upsized (raw ×1.1 factor)      |
+| 1s      | jinly1s.bld      | 87,320   | IMPORTED   | STRUDS-dialect of jinly1                      |
+| 2       | jinly2.bld       | —        | GAP        | Canonical import stalls; jinly2s is the proof |
+| 2s      | jinly2s.bld      | 87,320   | IMPORTED   | STRUDS-dialect of jinly2 (practical sizes)    |
+| 3       | jinly3.std       | 12,351   | READY      | Foundation-complete; START/END FOUNDATION DESIGN block added; lint PASS |
+| 3s      | jinly3s.bld      | 87,320   | IMPORTED   | STRUDS-dialect of jinly3; phases 3–6 pending  |
+
+Canonical tree decision (confirmed 2026-12-19): `src/struds/` is canonical
+(`__layer__ = "canonical"`, v0.1.1). `struds-design-automation/src/struds/` is
+legacy (`__layer__ = "legacy"`, v0.1.0) and serves only the port-8000 console.
+
 ## Revision history
 
 | Rev | File | Generator | Key change | Date |

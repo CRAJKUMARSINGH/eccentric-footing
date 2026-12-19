@@ -82,7 +82,50 @@ FG_NODE: dict[str, tuple[int, int]] = {
 The STRUDS footing number equals the STAAD support node number, so FG1..FG10 map
 to the ten perimeter nodes of the 3 x 4 reference lattice.  ``i`` is the column
 index (0 = left boundary, 2 = right boundary) and ``j`` the row index
-(0 = front, 3 = rear)."""
+(0 = front, 3 = rear).
+
+When ``fg_boundary_map.json`` is present at the repo root, :func:`grid_node`
+uses that artifact instead of this constant (Req 4.2).  This constant is
+retained as a fallback and cross-check reference."""
+
+_FG_NODE_ARTIFACT_CACHE: "dict[str, tuple[int, int]] | None | bool" = False
+"""Cache for the artifact-derived FG_NODE map.
+
+``False`` = not yet loaded; ``None`` = artifact absent/invalid (use fallback);
+``dict`` = loaded map ready for use.  Using ``False`` as sentinel avoids a
+second file-read on repeated calls while ``None`` clearly signals "absent"."""
+
+
+def _load_fg_node_from_artifact() -> "dict[str, tuple[int, int]] | None":
+    """Try to read (i, j) lattice positions from ``fg_boundary_map.json``.
+
+    Returns a ``{fg: (i, j)}`` dict when the artifact is present and valid,
+    or ``None`` when it is absent or cannot be parsed.  The result is cached
+    in :data:`_FG_NODE_ARTIFACT_CACHE` to avoid repeated file I/O.
+    """
+    global _FG_NODE_ARTIFACT_CACHE  # noqa: PLW0603
+    if _FG_NODE_ARTIFACT_CACHE is not False:
+        # Already loaded (dict) or already found absent (None).
+        return _FG_NODE_ARTIFACT_CACHE  # type: ignore[return-value]
+
+    import json as _json
+    from pathlib import Path as _Path
+
+    artifact = _Path(__file__).resolve().parent / "fg_boundary_map.json"
+    if not artifact.exists():
+        _FG_NODE_ARTIFACT_CACHE = None
+        return None
+    try:
+        data = _json.loads(artifact.read_text(encoding="utf-8"))
+        mapping: dict[str, tuple[int, int]] = {
+            entry["fg"]: (entry["lattice_i"], entry["lattice_j"])
+            for entry in data["entries"]
+        }
+        _FG_NODE_ARTIFACT_CACHE = mapping
+        return mapping
+    except (KeyError, ValueError, OSError):
+        _FG_NODE_ARTIFACT_CACHE = None
+        return None
 
 FG_POSITION: dict[str, str] = {
     "FG1": "corner", "FG2": "center", "FG3": "corner",
@@ -245,8 +288,17 @@ def envelope_mm() -> tuple[float, float, float, float]:
 def grid_node(group: str) -> tuple[int, int]:
     """Return the ``(i, j)`` grid indices for a footing group name.
 
-    Raises ``ValueError`` for names outside the verified FG1-FG10 map.
+    Reads from the ``fg_boundary_map.json`` artifact when it is present at the
+    repo root (Req 4.2); falls back to the built-in :data:`FG_NODE` constant
+    when the artifact is absent or the group is not found in it.
+
+    Raises ``ValueError`` for names outside both the artifact and :data:`FG_NODE`.
     """
+    # Try the artifact-derived map first (Req 4.2).
+    artifact_map = _load_fg_node_from_artifact()
+    if artifact_map is not None and group in artifact_map:
+        return artifact_map[group]
+    # Fall back to the built-in constant.
     try:
         return FG_NODE[group]
     except KeyError:

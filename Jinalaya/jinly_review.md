@@ -1,6 +1,6 @@
 # Jinalaya — design review: **NOT OK**
 
-Building `jinly` · deck version 2  
+Building `jinly` · deck version 3  
 Engineering verdict: **NOT OK** · deck lint: **PASS**
 
 - Blocking members: [38, 44, 53, 58, 59, 63, 65, 164, 165]
@@ -29,7 +29,7 @@ Engineering verdict: **NOT OK** · deck lint: **PASS**
 | Role | File |
 |------|------|
 | verdict | `jinly_verdict.json` |
-| deck_lint | `jinly2.lint.json` |
-| compare | `jinly2_compare.json` |
+| deck_lint | `jinly3.lint.json` |
+| compare | `jinly3_compare.json` |
 | import_errors | `jinly0.err.report.json` |
 | enriched | `jinly_verdict_enriched.json` |

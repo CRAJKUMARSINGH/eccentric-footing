@@ -22,8 +22,11 @@ def parse_report(path):
         name = parts[i]
         body = parts[i+1]
 
-        def grab(pattern, default='N/A'):
-            m = re.search(pattern, body)
+        # Bug 12 fix: capture `body` by value via default argument so that any
+        # deferred call to grab() searches the right section, not the last
+        # iteration's body (Python closures capture by reference).
+        def grab(pattern, default='N/A', _body=body):
+            m = re.search(pattern, _body)
             return m.group(1).strip() if m else default
 
         col_size = grab(r'\(b x l\)\s*=\s*([\d\.x ]+m)', 'N/A')

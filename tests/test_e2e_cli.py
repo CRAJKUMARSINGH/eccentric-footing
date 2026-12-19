@@ -33,11 +33,15 @@ def _run(*args):
 def test_parse_then_check_the_rajat_fixture():
     parsed = _run("parse", str(FIXTURE))
     assert parsed.returncode == 0, parsed.stderr
-    # rajat_villa.txt trips E_SPAN_RATIO (pre-existing fixture/rule mismatch),
-    # so the check half of the e2e runs against the fixture that passes.
-    checked = _run("check", str(FIXTURE.parent / "sample_valid.txt"))
+    # rajat_villa.txt now validates clean: the slab thick was raised to 140 mm
+    # (span/thick 30.0, IS 456 Cl 23.2.1) so the fixture no longer trips
+    # E_SPAN_RATIO; check both fixtures directly.
+    checked = _run("check", str(FIXTURE))
     assert checked.returncode == 0, checked.stderr
     assert "0 error" in checked.stdout
+    checked_valid = _run("check", str(FIXTURE.parent / "sample_valid.txt"))
+    assert checked_valid.returncode == 0, checked_valid.stderr
+    assert "0 error" in checked_valid.stdout
 
 
 @pytest.mark.e2e

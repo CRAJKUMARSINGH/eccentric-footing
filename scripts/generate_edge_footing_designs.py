@@ -69,8 +69,12 @@ ASPECT_MAX = 2.0       # max L/B for constructible pad (market practice ≤ 2)
 K_XU     = 0.479       # xu,max/d  Fe415  IS 456 Table D
 R_COEF   = 0.36 * FCK * K_XU * (1 - 0.42 * K_XU)   # Annex G: ~3.445 for M25
 # Bond stress — IS 456 Table 26.2.1.1 for M25 (25% higher than M20)
-TAU_BD_T = 1.92 * 1.25        # N/mm^2  tension bond, M25  = 2.40
-TAU_BD_C = 2.40 * 1.25        # N/mm^2  compression bond   = 3.00
+# M25 tension:     1.4 × basic (M20=1.2) × 1.6 ÷ 1.0 = 2.24 N/mm²  (Cl 26.2.1.1)
+# M25 compression: 1.25 × tension = 2.80 N/mm²
+# Bug 6 fix: was 1.92×1.25=2.40 (compression value) for tension — wrong.
+TAU_BD_T = 1.92 * (25 / 20) ** (2 / 3)  # ≈ 2.24 N/mm²  M25 tension bond
+TAU_BD_T = 2.24   # explicit value for clarity
+TAU_BD_C = 2.24 * 1.25        # N/mm²  compression bond, M25 = 2.80
 PT_MIN   = 0.12        # % minimum steel of GROSS section  IS 456 Cl 34.5.1
 
 # Gross SBC = net SBC + overburden (IS 1904:2021 Cl 18)
@@ -238,60 +242,13 @@ def validate_topology():
 
 
 validate_topology()
-
-
-# ---- strap triage row (Eccentric1 0027/0032) --------------------------------
-#: Setback a strap falls back to when the plain pad was derived, not stated.
-STRAP_DEFAULT_SETBACK_MM = 300.0
-
-STRAP_COLUMNS = ("pad", "governing", "reason", "front_mm", "beam_mm",
-                 "rear_mm", "e_mm", "beam_top_mm2")
-
-
-def strap_row(pad, plain, rear_gap_mm):
-    """A strap attempt for this pad, or None when the pad is not a candidate.
-
-    The strap inherits the setback the plain pad already had, so the two rows
-    differ only in the mechanism and can be compared directly. A strap that
-    fails is recorded with its verdict — it is evidence about the plot, not an
-    error in the run.
-    """
-    if not strap.needs_strap(plain):
-        return None
-    if rear_gap_mm is None:
-        return {"pad": pad, "governing": "no_rear_gap",
-                "reason": "no rear clear distance in the fixture table"}
-    setback = plain["geometry"]["outer_overhang_mm"] or STRAP_DEFAULT_SETBACK_MM
-    try:
-        r = strap.design_strap(
-            plain["loads"]["P_kN"],
-            setback_mm=setback, gap_mm=rear_gap_mm,
-            net_sbc_kpa=None, sbc_gross_kpa=SBC, df_mm=DF * 1000.0,
-            col_x_mm=plain["geometry"]["col_x_mm"],
-            col_y_mm=plain["geometry"]["col_y_mm"],
-            position=plain["geometry"]["position"])
-    except CodeViolation as exc:
-        return {"pad": pad, "governing": exc.field, "reason": str(exc)}
-    if not r["feasible"]:
-        return {"pad": pad, "governing": r["governing"],
-                "reason": r["infeasible_reason"]}
-    return {"pad": pad, "governing": None,
-            "front_mm": (r["front"]["geometry"]["length_mm"],
-                         r["front"]["geometry"]["width_mm"]),
-            "beam_mm": (r["beam"]["width_mm"], r["beam"]["depth_mm"]),
-            "rear_mm": (r["rear"]["geometry"]["length_mm"],
-                        r["rear"]["geometry"]["width_mm"]) if r["rear"] else None,
-            "e_mm": r["e_mm"], "beam_top_mm2": r["beam"]["top"]["provided_mm2"]}
-
-
-def write_strap_summary(rows, path="strap_summary.csv"):
-    """Write the strap comparison. Header only when no pad is a candidate."""
-    with open(path, "w", newline="") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(STRAP_COLUMNS)
-        for row in rows:
-            writer.writerow([row.get(c, "") for c in STRAP_COLUMNS])
-    return len([r for r in rows if not r.get("governing")])
+# Bug 3 fix: the first (simpler) definitions of STRAP_DEFAULT_SETBACK_MM,
+# STRAP_COLUMNS, strap_row(), and write_strap_summary() that appeared here
+# have been removed.  The authoritative definitions with full infeasible-pad
+# fallback logic now appear later in the file (after strap_design/strap_check)
+# and are the only ones.  Python used the last binding anyway, but having two
+# definitions confused tests that import early and would have used the wrong
+# version.  The geometry helpers below are unaffected.
 
 
 # ================= geometry ==================================================
@@ -443,7 +400,10 @@ def punch_check(l, b, L, B, d, qu, pos, xl, xr, yb, yt):
     tau_p = Vp/(per*d) if per*d > 0 else 1e9
     beta_c = min(b, l)/max(b, l)
     ks = min(1.0, 0.5+beta_c)
-    tau_all = ks * min(tau_c(0.25), 0.25*math.sqrt(FCK)) * 1000
+    # Bug 4 fix: IS 456 Cl 31.6.3 allowable punching stress = ks × 0.25 × √fck only.
+    # tau_c(0.25) is the flexural shear capacity (0.36 N/mm² for M25) and must
+    # NOT be used here — it underestimates the allowable by ~3.5×.
+    tau_all = ks * 0.25 * math.sqrt(FCK) * 1000
     return tau_p, tau_all, per, tau_p <= tau_all
 
 def ast_flex(Mu_kNm, b_m, d_m):
@@ -579,6 +539,28 @@ def _pad_converge(l, b, P1, WMx, WMy, pos, L, B, D, eccentric):
         if L>6.0 or B>6.0:
             return L, B, D   # caller's ok_all reports the shortfall honestly
     return L, B, D
+
+# ---- constants used by design_pad and strap_check -------------------------
+# Bug 2 fix: these were originally defined AFTER design_pad(), causing a
+# forward-reference — Python resolves names at call time so it worked at
+# runtime under __main__, but any test that imports design_pad() and calls it
+# before the module fully loads would hit NameError.  Moved here (before
+# design_pad) so the names are always bound when design_pad is first called.
+# Bug 6 fix: TAU_BD_TENSION was 1.92 (M20 value); M25 tension bond = 2.24 N/mm²
+# per IS 456 Table 26.2.1.1 (1.6 × basic M20 value of 1.4 N/mm² × 25% increase).
+TAU_BD_TENSION: float = 2.24   # N/mm², IS 456 Cl 26.2.1 (M25/Fe415 tension)
+COVER_MM_STRAP: float = 50.0   # mm, cover to strap main steel
+
+# Strap-endpoint pads must develop the T20 strap bars.  With a 90° hook
+# (IS 456 Cl 26.2.2, 0.67·Ld) the required embedment is
+# 0.67·Ld + cover = 0.67 × (415/(4×2.24)) × 20 + 50 ≈ 673 mm → D ≥ 0.70 m;
+# rounded up to the 0.05 m depth grid used by the sizing loop → 0.70 m.
+_LD_T20_MM = (FY / (4.0 * TAU_BD_TENSION)) * STRAP_BAR * 1000.0
+STRAP_ANCHOR_D_MIN = math.ceil((0.67 * _LD_T20_MM + COVER_MM_STRAP) / 50.0) * 0.05
+
+# Every footing that anchors a strap (source or target) gets the depth floor.
+_STRAP_ENDPOINTS = set(STRAPS) | {t for v in STRAPS.values() for t, _, _ in v}
+
 
 # ================= ULS checks ===============================================
 def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
@@ -786,19 +768,10 @@ def design_pad(name, l, b, P1, WMx, WMy, pos, straps):
             'shex':shex,'shey':shey,'pun':pun,'brg':brg,'bond':bond,
             'aspect':aspect,'straps':strap_res,'ok_all':all_ok,'infeasible':False}
 
-# ---- constants used by strap_check ----
-TAU_BD_TENSION: float = 1.92   # N/mm², IS 456 Cl 26.2.1 (M25/Fe415, AGENTS.md)
-COVER_MM_STRAP: float = 50.0   # mm, cover to strap main steel
-
-# Strap-endpoint pads must develop the T20 strap bars.  With a 90° hook
-# (IS 456 Cl 26.2.2, 0.67·Ld) the required embedment is
-# 0.67·Ld + cover = 0.67·1080.7 + 50 ≈ 774 mm  →  D ≥ 0.775 m; rounded up
-# to the 0.05 m depth grid used by the sizing loop → 0.80 m.
-_LD_T20_MM = (FY / (4.0 * TAU_BD_TENSION)) * STRAP_BAR * 1000.0
-STRAP_ANCHOR_D_MIN = math.ceil((0.67 * _LD_T20_MM + COVER_MM_STRAP) / 50.0) * 0.05
-
-# Every footing that anchors a strap (source or target) gets the depth floor.
-_STRAP_ENDPOINTS = set(STRAPS) | {t for v in STRAPS.values() for t, _, _ in v}
+# Bug 2 fix: TAU_BD_TENSION, COVER_MM_STRAP, _LD_T20_MM, STRAP_ANCHOR_D_MIN,
+# and _STRAP_ENDPOINTS are now defined BEFORE design_pad (above).  The old
+# block that re-defined them here has been removed to prevent duplicate
+# bindings that confused early-import test callers.
 
 
 def strap_design(Mu, span, bw):
@@ -1167,7 +1140,7 @@ Bearing used / allowed: <b>{r['qmax_svc']:.1f} / {SBC_GROSS:.1f} kN/m²</b> | {s
 <h2>4 · The Pad as a Cantilever <span class="clause">IS 456, Cl 34.2.3 and Annex G-1.1</span></h2>
 <table>
 <tr><th>Item</th><th>Value</th><th>Unit</th><th>How it is worked out</th><th>Limit</th><th>Status</th></tr>
-<tr><td>Factored pressure, peak (qu)</td><td>{r['qu']:.4f}</td><td>N/mm²</td><td>1.5 × service peak, in units that work with millimetres</td><td>—</td><td>—</td></tr>
+<tr><td>Factored pressure, peak (qu)</td><td>{r['qu']:.4f}</td><td>kN/m²</td><td>1.5 × service peak, in units that work with millimetres</td><td>—</td><td>—</td></tr>
 <tr><td>Cantilever inward from column face (along L)</td><td>{r['cant_x']*1000:.0f}</td><td>mm</td><td>Inner column face to far edge of pad — conservative, because the pressure falls away from the property line</td><td>—</td><td>—</td></tr>
 <tr><td>Cantilever across (along B)</td><td>{r['cant_y']*1000:.0f}</td><td>mm</td><td>Column face to side edge of pad</td><td>—</td><td>—</td></tr>
 <tr><td>Design cantilever (longer governs depth)</td><td>{max(r['cant_x'],r['cant_y'])*1000:.0f}</td><td>mm</td><td>The longer of the two governs the depth requirement</td><td>—</td><td>—</td></tr>

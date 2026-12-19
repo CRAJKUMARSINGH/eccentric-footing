@@ -1,36 +1,150 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Eccentric Footing Summary — RAJAT VILLA</title>
-    <style>
-body{font-family:Verdana,Arial,sans-serif;font-size:11px;margin:20px;max-width:1100px}
-h1{font-size:15px;color:#1a1a8c}
-h2{font-size:12px;color:#8b0068;background:#f4eefb;padding:4px 6px;border-radius:3px}
-table{border-collapse:collapse;width:100%;margin:6px 0}
-td,th{border:1px solid #ccc;padding:3px 6px;vertical-align:top}
-th{background:#e8e0f0;text-align:left;font-size:10px}
-.ok{color:#006600;font-weight:bold}
-.fail{color:#cc0000;font-weight:bold}
-.clause{color:#555;font-style:italic;font-size:9px}
-.note{font-size:10px;color:#555}
-.res{background:#fff8ff;border:2px solid #8b0068;padding:8px 12px;border-radius:4px;margin:8px 0}
-.kw{font-weight:bold}
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Footing Design Summary — RAJAT VILLA</title>
+<style>
+body{font-family:Verdana,Arial;font-size:11px;margin:20px}
+h1{font-size:14px;color:#1a1a8c}
+h2{font-size:12px;color:#8b0068}
+table{border-collapse:collapse;width:100%}
+th{background:#e0d0ef;padding:5px 8px;border:1px solid #aaa;font-size:10px}
+td{padding:4px 8px;border:1px solid #ccc;vertical-align:middle}
+tr:nth-child(even){background:#f9f4ff}
+a{color:#5c0092;text-decoration:none;font-weight:bold}
 </style></head><body>
-    <h1>RAJAT VILLA — Eccentric Footing Design Summary (IS 456:2000, fieldReady methodology)</h1>
-    <p>SBC 250 kN/m² <b>net</b> → gross = 282.4 kN/m² |
-    M25/Fe415 | T12 footing bars | Df = 1800 mm | Date: 09/12/2026</p>
-    <p>Boundary projection = 50 mm (column face on property line). Two arrangements:
-    <b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
-    <b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
-    Self weight = RC pad + PCC blinding (150 mm wider all round) + backfill above pad.</p>
-    <p>FG1,FG3,FG8,FG10 = corner | FG2,FG9 = interior (concentric flat pad) | FG4,FG5,FG6,FG7 = edge X boundary.</p>
-    <p style="color:#996600;font-weight:bold">TOPOLOGY REVIEW — strap FG4->FG2: axis x, designed span 3.81 m but the columns are 5.568 m apart centre-to-centre. diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.</p><p style="color:#996600;font-weight:bold">TOPOLOGY REVIEW — strap FG5->FG2: axis x, designed span 3.81 m but the columns are 5.568 m apart centre-to-centre. diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.</p><p style="color:#996600;font-weight:bold">TOPOLOGY REVIEW — strap FG6->FG2: axis x, designed span 3.81 m but the columns are 8.969 m apart centre-to-centre. diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.</p><p style="color:#996600;font-weight:bold">TOPOLOGY REVIEW — strap FG7->FG2: axis x, designed span 3.81 m but the columns are 8.969 m apart centre-to-centre. diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.</p>
-    <p class="note">FG2 is concentric (interior), so its pad projects ~1300 mm past the front grid
-    line — valid provided the front plot line is at least 1300 mm beyond the grid line (the plot is
-    2820 mm longer than the grid). Confirm the front set-back before construction.</p>
-    <p class="note">Code: IS 456:2000 Cl 22, 26.2, 26.5, 31.6, 34.1–34.3, 40, Table 19, Annex G;
-    IS 1904:2021 Cl 15 and 18. NOT a construction document — qualified engineer sign-off required.</p>
-    <table><tr><th>Footing</th><th>Position</th><th>Arrangement</th><th>Pad L×B×D (mm)</th><th>q_max (kN/m²)</th>
-    <th>Bars inward / across</th><th>Strap → target (depth mm)</th><th>Status</th></tr>
-    <tr><td><a href='FG1.html'>FG1</a></td><td>CORNER (two boundary sides)</td><td>Strap / grade beam</td><td>1225×1600×1025</td><td>279.3</td><td>T12–18@88 / T12–14@87</td><td>FG4(y) (650 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG3.html'>FG3</a></td><td>CORNER (two boundary sides)</td><td>Strap / grade beam</td><td>1225×1600×1025</td><td>279.3</td><td>T12–18@88 / T12–14@87</td><td>FG5(y) (650 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG4.html'>FG4</a></td><td>EDGE (boundary normal to X)</td><td>Strap / grade beam</td><td>1650×2125×950</td><td>280.1</td><td>T12–22@96 / T12–17@97</td><td>FG2(x) (750 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG5.html'>FG5</a></td><td>EDGE (boundary normal to X)</td><td>Strap / grade beam</td><td>1650×2125×950</td><td>280.1</td><td>T12–22@96 / T12–17@97</td><td>FG2(x) (750 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG6.html'>FG6</a></td><td>EDGE (boundary normal to X)</td><td>Strap / grade beam</td><td>1550×2325×950</td><td>279.8</td><td>T12–24@97 / T12–16@97</td><td>FG2(x) (750 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG7.html'>FG7</a></td><td>EDGE (boundary normal to X)</td><td>Strap / grade beam</td><td>1550×2325×950</td><td>279.8</td><td>T12–24@97 / T12–16@97</td><td>FG2(x) (750 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG8.html'>FG8</a></td><td>CORNER (two boundary sides)</td><td>Strap / grade beam</td><td>875×1375×800</td><td>268.8</td><td>T12–12@116 / T12–8@111</td><td>FG6(y), FG9(x) (500 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG9.html'>FG9</a></td><td>INTERIOR (concentric)</td><td>Concentric flat pad (interior)</td><td>1475×2500×800</td><td>251.9</td><td>T12–22@114 / T12–13@115</td><td>—</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG10.html'>FG10</a></td><td>CORNER (two boundary sides)</td><td>Strap / grade beam</td><td>875×1375×800</td><td>268.8</td><td>T12–12@116 / T12–8@111</td><td>FG7(y), FG9(x) (500 mm)</td><td style='color:#070;font-weight:bold'>OK</td></tr><tr><td><a href='FG2.html'>FG2</a></td><td>INTERIOR (concentric)</td><td>Concentric flat pad (interior)</td><td>1600×2900×850</td><td>280.5</td><td>T12–27@108 / T12–17@94</td><td>—</td><td style='color:#070;font-weight:bold'>OK</td></tr></table>
-    <p class="note">Self weight = RC pad + PCC + backfill above pad. Min steel 0.12% gross (IS 456 Cl 34.5.1).
-    Punching perimeter: 3-sided for edge columns (Cl 31.6.2), 2-sided for corner columns.
-    τc,allow = ks·0.25·√fck for M25 concrete. Bearing checked against gross SBC = 282.4 kN/m².</p>
-    </body></html>
+<h1>RAJAT VILLA — Isolated Footing Design Summary</h1>
+<p>Project: RAJAT VILLA &nbsp;|&nbsp; Code: IS 456:2000 (LSM) &nbsp;|&nbsp; SBC: 250 kN/m² &nbsp;|&nbsp; M20 / Fe415 &nbsp;|&nbsp; Date: 08/12/2026</p>
+<p><b>FG2</b> is concentric (no resultant moment about Y). All other 9 footings are eccentric (biaxial or uniaxial).</p>
+<table>
+<thead><tr>
+  <th>Footing</th><th>Type</th><th>Col (mm)</th>
+  <th>P₁ (kN)</th><th>Pᵤ₁ (kN)</th>
+  <th>WMx (kN·m)</th><th>WMy (kN·m)</th>
+  <th>L×B (mm)</th><th>D/Dmin (mm)</th>
+  <th>Bars X / Y</th><th>Status</th>
+</tr></thead>
+<tbody><tr>
+      <td><a href="FG1.html">FG1</a></td>
+      <td>Eccentric</td>
+      <td>300×230</td>
+      <td>509.1</td>
+      <td>763.6</td>
+      <td>4.89</td>
+      <td>3.88</td>
+      <td>1475×1500</td>
+      <td>375/150</td>
+      <td>#10-11@139 / #10-13@114</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG2.html">FG2</a></td>
+      <td>Concentric</td>
+      <td>450×380</td>
+      <td>1181.8</td>
+      <td>1772.7</td>
+      <td>16.82</td>
+      <td>0.00</td>
+      <td>2225×2225</td>
+      <td>475/150</td>
+      <td>#10-29@76 / #10-32@68</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG3.html">FG3</a></td>
+      <td>Eccentric</td>
+      <td>300×230</td>
+      <td>509.1</td>
+      <td>763.6</td>
+      <td>4.89</td>
+      <td>3.88</td>
+      <td>1475×1500</td>
+      <td>375/150</td>
+      <td>#10-11@139 / #10-13@114</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG4.html">FG4</a></td>
+      <td>Eccentric</td>
+      <td>450×380</td>
+      <td>917.1</td>
+      <td>1375.6</td>
+      <td>4.86</td>
+      <td>26.09</td>
+      <td>2125×1900</td>
+      <td>425/150</td>
+      <td>#10-25@75 / #10-24@88</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG5.html">FG5</a></td>
+      <td>Eccentric</td>
+      <td>450×380</td>
+      <td>917.1</td>
+      <td>1375.6</td>
+      <td>4.86</td>
+      <td>26.09</td>
+      <td>2125×1900</td>
+      <td>425/150</td>
+      <td>#10-25@75 / #10-24@88</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG6.html">FG6</a></td>
+      <td>Eccentric</td>
+      <td>450×380</td>
+      <td>941.5</td>
+      <td>1412.3</td>
+      <td>2.35</td>
+      <td>26.84</td>
+      <td>2150×1925</td>
+      <td>425/150</td>
+      <td>#10-26@73 / #10-25@85</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG7.html">FG7</a></td>
+      <td>Eccentric</td>
+      <td>525×305</td>
+      <td>941.5</td>
+      <td>1412.3</td>
+      <td>2.35</td>
+      <td>26.84</td>
+      <td>2225×1850</td>
+      <td>425/150</td>
+      <td>#10-25@72 / #10-25@88</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG8.html">FG8</a></td>
+      <td>Eccentric</td>
+      <td>300×230</td>
+      <td>300.3</td>
+      <td>450.4</td>
+      <td>2.52</td>
+      <td>4.02</td>
+      <td>1250×1075</td>
+      <td>375/150</td>
+      <td>#10-8@138 / #10-8@163</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG9.html">FG9</a></td>
+      <td>Eccentric</td>
+      <td>450×230</td>
+      <td>791.5</td>
+      <td>1187.3</td>
+      <td>26.12</td>
+      <td>0.00</td>
+      <td>1900×1850</td>
+      <td>400/150</td>
+      <td>#10-20@92 / #10-26@72</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr><tr>
+      <td><a href="FG10.html">FG10</a></td>
+      <td>Eccentric</td>
+      <td>300×230</td>
+      <td>300.3</td>
+      <td>450.4</td>
+      <td>2.52</td>
+      <td>4.02</td>
+      <td>1250×1075</td>
+      <td>375/150</td>
+      <td>#10-8@138 / #10-8@163</td>
+      <td style="color:red;font-weight:bold">CHECK</td>
+    </tr></tbody>
+</table>
+<br><p class="note" style="font-size:10px;color:#555">
+Bars: #10 mm dia. Bottom cover 50mm. All footings sloped (D at column, Dmin=150mm at toe).<br>
+Bars to be bent and carried to top face with L-hooks. Column starter bars: 16mm dia with standard development length.
+</p>
+</body></html>

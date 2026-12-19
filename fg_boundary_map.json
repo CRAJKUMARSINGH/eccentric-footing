@@ -1,0 +1,151 @@
+{
+  "entries": [
+    {
+      "boundaries": [
+        "left",
+        "front"
+      ],
+      "column": "C1",
+      "fg": "FG1",
+      "lattice_i": 0,
+      "lattice_j": 0,
+      "node": 1,
+      "position": "corner",
+      "x_mm": 0.0,
+      "y_mm": 0.0
+    },
+    {
+      "boundaries": [],
+      "column": "C2",
+      "fg": "FG2",
+      "lattice_i": 1,
+      "lattice_j": 0,
+      "node": 2,
+      "position": "interior",
+      "x_mm": 3810.0,
+      "y_mm": 0.0
+    },
+    {
+      "boundaries": [
+        "right",
+        "front"
+      ],
+      "column": "C3",
+      "fg": "FG3",
+      "lattice_i": 2,
+      "lattice_j": 0,
+      "node": 3,
+      "position": "corner",
+      "x_mm": 7620.0,
+      "y_mm": 0.0
+    },
+    {
+      "boundaries": [
+        "left"
+      ],
+      "column": "C4",
+      "fg": "FG4",
+      "lattice_i": 0,
+      "lattice_j": 1,
+      "node": 4,
+      "position": "edge_x",
+      "x_mm": 0.0,
+      "y_mm": 4060.0
+    },
+    {
+      "boundaries": [
+        "right"
+      ],
+      "column": "C5",
+      "fg": "FG5",
+      "lattice_i": 2,
+      "lattice_j": 1,
+      "node": 5,
+      "position": "edge_x",
+      "x_mm": 7620.0,
+      "y_mm": 4060.0
+    },
+    {
+      "boundaries": [
+        "left"
+      ],
+      "column": "C6",
+      "fg": "FG6",
+      "lattice_i": 0,
+      "lattice_j": 2,
+      "node": 6,
+      "position": "edge_x",
+      "x_mm": 0.0,
+      "y_mm": 8120.0
+    },
+    {
+      "boundaries": [
+        "right"
+      ],
+      "column": "C7",
+      "fg": "FG7",
+      "lattice_i": 2,
+      "lattice_j": 2,
+      "node": 7,
+      "position": "edge_x",
+      "x_mm": 7620.0,
+      "y_mm": 8120.0
+    },
+    {
+      "boundaries": [
+        "left",
+        "rear"
+      ],
+      "column": "C8",
+      "fg": "FG8",
+      "lattice_i": 0,
+      "lattice_j": 3,
+      "node": 8,
+      "position": "corner",
+      "x_mm": 0.0,
+      "y_mm": 12180.0
+    },
+    {
+      "boundaries": [],
+      "column": "C9",
+      "fg": "FG9",
+      "lattice_i": 1,
+      "lattice_j": 3,
+      "node": 9,
+      "position": "interior",
+      "x_mm": 3810.0,
+      "y_mm": 12180.0
+    },
+    {
+      "boundaries": [
+        "right",
+        "rear"
+      ],
+      "column": "C10",
+      "fg": "FG10",
+      "lattice_i": 2,
+      "lattice_j": 3,
+      "node": 10,
+      "position": "corner",
+      "x_mm": 7620.0,
+      "y_mm": 12180.0
+    }
+  ],
+  "sources": {
+    "detail": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\DETAILED FOOTING DESIGN.html",
+    "detail_mtime": "1796701474.9037337",
+    "model": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT_FIXED.std",
+    "model_mtime": "1796732895.707895",
+    "schedule": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATFDR.html",
+    "schedule_mtime": "1796701354.7317314"
+  },
+  "verification": {
+    "cross_check": {
+      "match_count": 10,
+      "mismatches": []
+    },
+    "report_groups_parsed": 10,
+    "schedule_groups_parsed": 10,
+    "supports_parsed": 10
+  }
+}

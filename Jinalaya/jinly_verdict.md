@@ -23,3 +23,5 @@ Verdict: **NOT OK** — 9 member(s) exceed the IS 456 interaction limit (IR > 1.
 ## Corrections already drafted
 
 - `jinly1_revision.json`: 9 member(s) upsized
+- `jinly2_revision.json`: 9 member(s) upsized
+- `jinly3_revision.json`: 0 member(s) upsized

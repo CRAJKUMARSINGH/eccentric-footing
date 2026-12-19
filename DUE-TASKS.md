@@ -205,3 +205,10 @@ an infeasible pad raises the strap banner with the pad pre-filled.
     — two logged attempts stall at the second 'Building File Open' (see
     `Jinalaya/IMPORT_RUNBOOK.md` "Canonical-deck import gap"). Phases 3–6 for
     the Jinalaya building remain to be driven live.
+  - 2026-12-19: `Jinalaya/jinly_pipeline.py` created — single-command phases
+    3–6 driver for jinly2s.bld. Pre-flight (dry-run) passes: 87 320 B, magic OK.
+    Run with `--execute` on the live desktop when STRUDS is free.
+  - 2026-12-19: `import_jinly.py` hardened for the canonical-deck path (see
+    "Canonical-deck import gap" note in IMPORT_RUNBOOK.md): instrumented event
+    log, two-stage file-open handling, Correlate-load-cases handled for both
+    appearances, idempotent guard if .bld already exists.

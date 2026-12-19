@@ -1,7 +1,7 @@
 {
   "source": "F:\\PADAMPRABHU JINALAY\\DESIGN REPORT 01.pdf",
   "assessed": "2026-12-16T13:43:14",
-  "generated": "2026-12-17T07:17:33",
+  "generated": "2026-12-18T22:54:20",
   "status": "NOT OK",
   "reason": "9 member(s) exceed the IS 456 interaction limit (IR > 1.0); the submitted sections are under-strength.",
   "counts": {
@@ -130,7 +130,100 @@
           0.531
         ]
       }
-    }
+    },
+    "jinly2_revision.json": {
+      "38": {
+        "was": [
+          0.531,
+          0.974
+        ],
+        "now": [
+          0.55,
+          0.975
+        ]
+      },
+      "44": {
+        "was": [
+          0.522,
+          0.957
+        ],
+        "now": [
+          0.525,
+          0.975
+        ]
+      },
+      "53": {
+        "was": [
+          0.392,
+          0.392
+        ],
+        "now": [
+          0.4,
+          0.4
+        ]
+      },
+      "58": {
+        "was": [
+          0.513,
+          0.941
+        ],
+        "now": [
+          0.525,
+          0.95
+        ]
+      },
+      "59": {
+        "was": [
+          0.504,
+          0.924
+        ],
+        "now": [
+          0.525,
+          0.925
+        ]
+      },
+      "63": {
+        "was": [
+          0.504,
+          0.924
+        ],
+        "now": [
+          0.525,
+          0.925
+        ]
+      },
+      "65": {
+        "was": [
+          0.504,
+          0.924
+        ],
+        "now": [
+          0.525,
+          0.925
+        ]
+      },
+      "164": {
+        "was": [
+          0.522,
+          0.522
+        ],
+        "now": [
+          0.525,
+          0.525
+        ]
+      },
+      "165": {
+        "was": [
+          0.531,
+          0.531
+        ],
+        "now": [
+          0.55,
+          0.55
+        ]
+      }
+    },
+    "jinly3_revision.json": {}
   },
   "required_actions": [
     "Upsize the 9 FAIL column(s) (38, 44, 53, 58, 59, 63, 65, 164, 165) or raise the concrete grade / add compression steel.",

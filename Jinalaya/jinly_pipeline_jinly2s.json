@@ -1,0 +1,72 @@
+{
+  "preflight": {
+    "stem": "jinly2s",
+    "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld",
+    "generated": "2026-12-18T22:18:12",
+    "ok": false,
+    "checks": [
+      {
+        "name": "bld-exists",
+        "ok": true,
+        "detail": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld"
+      },
+      {
+        "name": "bld-size",
+        "ok": true,
+        "detail": "87320 B \u2014 \u226580 kB OK"
+      },
+      {
+        "name": "bld-magic",
+        "ok": true,
+        "detail": "85 EB D1 3F"
+      },
+      {
+        "name": "struds-free",
+        "ok": false,
+        "detail": "STRUDS already running \u2014 attach mode will be used"
+      },
+      {
+        "name": "struds-exe",
+        "ok": true,
+        "detail": "C:\\STRUDWIN\\strudwin.exe"
+      }
+    ]
+  },
+  "run": {
+    "stem": "jinly2s",
+    "phases_requested": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "results": [
+      {
+        "phase": 3,
+        "status": "DRY-RUN",
+        "fn": "phase3_analyse",
+        "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld"
+      },
+      {
+        "phase": 4,
+        "status": "DRY-RUN",
+        "fn": "phase4_design",
+        "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld"
+      },
+      {
+        "phase": 5,
+        "status": "DRY-RUN",
+        "fn": "phase5_footing",
+        "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld"
+      },
+      {
+        "phase": 6,
+        "status": "DRY-RUN",
+        "fn": "phase6_save",
+        "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly2s.bld"
+      }
+    ],
+    "executed": false
+  },
+  "generated": "2026-12-18T22:18:12"
+}

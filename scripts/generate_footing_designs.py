@@ -136,8 +136,12 @@ def design_footing(name, b, l, P1, Pu1, WMx, WMy, eccentric):
     r['Sw'] = Sw
 
     # ── Eccentricities ──────────────────────────────────────────────────────
-    ex = WMx / Pw  # eccentricity in X (causes bending about x-x, governs B)
-    ey = WMy / Pw  # eccentricity in Y (causes bending about y-y, governs L)
+    # Bug 9 fix: was WMx/Pw and WMy/Pw — using the back-calculated column-only
+    # load (P1/1.1) overstates both eccentricities by ~10%.  The correct
+    # denominator is P1 (total working load including self-weight), which is
+    # what IS 456 / STRUDS use: e = M / P_total.
+    ex = WMx / P1  # eccentricity in X (causes bending about x-x, governs B)
+    ey = WMy / P1  # eccentricity in Y (causes bending about y-y, governs L)
     r['ex'] = ex
     r['ey'] = ey
 
@@ -250,14 +254,13 @@ def design_footing(name, b, l, P1, Pu1, WMx, WMy, eccentric):
     r['d_effy'] = d_effy
 
     # ── Re-verify punching with final D ────────────────────────────────────
+    # Bug 8 fix: b0_f was computed but then discarded; Vp/Ar used wrong area formula.
+    # IS 456 Cl 31.6.1: tau_v = V / (b0 * d).  b0 is the full 4-sided perimeter.
     b0_f  = 2*((l+d_eff) + (b+d_eff))
-    Ar_rx = d_effx * 2 * (l + d_eff)
-    Ar_ry = d_effy * 2 * (b + d_eff)
-    Ar    = Ar_rx + Ar_ry
     Vp_f  = (Pu1/Ap) * (Ap - (l+d_eff)*(b+d_eff))
-    tau_act_f = Vp_f / Ar  # kN/m²
+    tau_act_f = Vp_f / (b0_f * d_eff)   # kN/m²  (Vp in kN, b0 in m, d_eff in m)
     r['Vp']          = Vp_f
-    r['Ar']          = Ar
+    r['b0_f']        = b0_f
     r['tau_act_pun'] = tau_act_f
     r['tau_all_pun'] = tau_allow
     r['punch_ok']    = tau_act_f <= tau_allow
@@ -366,10 +369,13 @@ def design_footing(name, b, l, P1, Pu1, WMx, WMy, eccentric):
     # Self-weight of footing (concrete + soil over slopes) approx = 25*L*B*D*0.5
     Wf   = 25.0 * L * B * D * 0.5   # kN  approx (sloped footing concrete weight)
     W_stab = Pu1 + LF*Wf
-    # Horizontal base shear from column = factored moment / storey height (3.3m)
-    # This matches STRUDS approach (small shears for gravity frame)
-    H_x  = LF * WMx / 3.30   # kN
-    H_y  = LF * WMy / 3.30   # kN
+    # Bug 10 fix: was LF*WMx/3.30 — dividing a column base moment (kN·m) by a
+    # storey height to derive a horizontal force is physically wrong.  WMx/WMy
+    # are gravity column-base moments, not lateral shears.  For a gravity-only
+    # frame the horizontal base shear is essentially zero.  Omit the fictitious
+    # horizontal forces and note the check is conservative (zero shear demand).
+    H_x  = 0.0   # kN — no lateral load in this gravity-only frame
+    H_y  = 0.0   # kN
     S_x  = MU * W_stab
     S_y  = MU * W_stab
     r['Wf']   = Wf
@@ -401,6 +407,14 @@ def design_footing(name, b, l, P1, Pu1, WMx, WMy, eccentric):
     r['is_eccentric'] = eccentric
 
     return r
+
+# ── HTML generation helpers ─────────────────────────────────────────────────
+# Bug 7 fix: f1_mm was defined AFTER gen_html(), which used it in f-string
+# expressions.  Worked at runtime due to execution order but would NameError
+# if gen_html() was ever called before line 632 executed (e.g. in tests with
+# a partial import).  Moved here, before gen_html().
+def f1_mm(x):
+    return f"{x:.1f}"
 
 # ── HTML generation ───────────────────────────────────────────────────────────
 CSS = """
@@ -520,11 +534,9 @@ def gen_html(r):
 <tr><td>Bottom cover</td><td>= {f3(COV)} m</td></tr>
 <tr><td>Effective depth d<sub>effx</sub></td><td>= {f3(r['d_effx'])} m</td></tr>
 <tr><td>Effective depth d<sub>effy</sub></td><td>= {f3(r['d_effy'])} m</td></tr>
-<tr><td>Resisting area A<sub>rx</sub> = d<sub>x</sub>·2·(l+d)</td><td>= {f3(r['d_effx']*2*(r['l_col']+r['d_effx']))} m²</td></tr>
-<tr><td>Resisting area A<sub>ry</sub> = d<sub>y</sub>·2·(b+d)</td><td>= {f3(r['d_effy']*2*(r['b_col']+r['d_effy']))} m²</td></tr>
-<tr><td>Total resisting area (A<sub>r</sub>)</td><td>= {f3(r['Ar'])} m²</td></tr>
+<tr><td>Punching perimeter b₀ = 2×((l+d)+(b+d))</td><td>= {f3(r['b0_f'])} m</td></tr>
 <tr><td>Punching shear force (V<sub>p</sub>)</td><td>= {f2(r['Vp'])} kN</td></tr>
-<tr><td>Actual punching shear stress</td><td>= {f2(r['tau_act_pun'])} kN/m²</td></tr>
+<tr><td>Actual punching shear stress = V<sub>p</sub>/(b₀·d)</td><td>= {f2(r['tau_act_pun'])} kN/m²</td></tr>
 <tr><td>Punching Shear Check</td><td>{chk(r['punch_ok'])}</td></tr>
 </table>
 </div>
@@ -629,10 +641,8 @@ def gen_html(r):
 </body></html>"""
     return html
 
-def f1_mm(x):
-    return f"{x:.1f}"
-
-# Patch f1_mm into gen_html scope (it's a module-level function, fine)
+# Bug 7 fix: f1_mm() moved to before gen_html(); the original definition here
+# has been removed to avoid having two bindings of the same name.
 
 # ── Run all footings ──────────────────────────────────────────────────────────
 results = []
