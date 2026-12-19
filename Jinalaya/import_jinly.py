@@ -78,9 +78,18 @@ STD = str(Path(STD).resolve())
 
 # ---------------------------------------------------------------------------
 # Guard — idempotent: if .bld already exists and is non-zero, skip import
+# unless --redo was passed (import_deck.py always passes it so a stale or
+# half-written .bld can never masquerade as a fresh import).
 # ---------------------------------------------------------------------------
+_redo = "--redo" in sys.argv
 _bld = Path(STD).with_suffix(".bld")
-if _bld.exists() and _bld.stat().st_size > 0:
+if _redo:
+    for _suf in (".bld", ".ctl", ".stb", ".Bld", ".CTL", ".STB"):
+        _p = Path(STD).with_suffix(_suf)
+        if _p.exists():
+            _p.unlink()
+            print(f"REDO: removed stale {_p.name}", flush=True)
+elif _bld.exists() and _bld.stat().st_size > 0:
     print(f"SKIP: {_bld.name} already present ({_bld.stat().st_size} B)",
           flush=True)
     sys.exit(0)
