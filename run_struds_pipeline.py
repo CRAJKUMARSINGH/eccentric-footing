@@ -63,10 +63,16 @@ STD    = os.path.join(PROJ, BUILDING + '.std')
 ESR    = os.path.join(PROJ, BUILDING + '.ESR')
 FDS    = os.path.join(PROJ, BUILDING + 'D.fds')
 LOG    = os.path.join(BASE, 'struds_pipeline_log.txt')
-STRUDS = r'C:\STRUDWIN\strudwin.exe'
+# strudwin.exe location.  STRUDS_EXE overrides the install path so the pipeline
+# is portable across machines (the test lane already honours STRUDS_EXE).
+STRUDS = os.environ.get('STRUDS_EXE') or r'C:\STRUDWIN\strudwin.exe'
 BACKUP_NAMES = (BUILDING + '.bld.before_attach',
                 BUILDING + '.bak', BUILDING + '_before_patch.bak')
 MIN_MODEL_SIZE = 5000
+
+# PID of the strudwin.exe this process launched.  The startup poll loops read
+# it so a dead launch fails fast instead of spinning for the full timeout.
+_STRUDS_PID = None
 
 
 def configure(project=None, building=None, version=None):
@@ -505,6 +511,23 @@ def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
             if ctrl(dh, 1000) and ctrl(dh, 1) and ctrl(dh, 2):
                 click_ctrl(dh, 1000, 0.3)
                 continue
+            # 'Slab to Beam Load Generation may take several minutes' Yes/No
+            # prompt. Its title is the generic main-window title, so
+            # match_dialog cannot key on it — match the Static message text.
+            # Frame models carry explicit member loads and have no slab
+            # elements, so the correct answer is No (Yes would spin for
+            # minutes generating loads that do not exist).
+            if 'slab to beam load generation' in \
+                    ' '.join(_static_texts(dh)).lower():
+                done = False
+                for bh, _cid, cap in _dialog_buttons(dh):
+                    if re.sub(r'[\s&]', '', cap).lower() == 'no':
+                        _click_dialog_button(bh)
+                        done = True
+                        break
+                if not done:
+                    click_ctrl(dh, 7, 0.3)
+                continue
             hit = match_dialog(dt)
             if hit is None:
                 dump_dialog(dh, 'Unknown')
@@ -604,28 +627,54 @@ def phase0_recover():
     return True
 
 # ---- phase 1 : launch + open ------------------------------------------------
+def _launched_struds_dead():
+    """True when we launched strudwin.exe but it is no longer running.
+
+    On a machine with no interactive desktop, a wrong STRUDS path, or a model
+    STRUDS rejects on import (HANG_REPORT Hang 3), strudwin.exe exits 1-2 s
+    after launch.  Without this check the launch/dialog waits keep polling a
+    dead process for the full LAUNCH_TIMEOUT_S and then each phase watchdog
+    burns its 120-900 s budget -- the run looks "stuck at launch".  Testing the
+    launched PID lets every wait fail fast instead.
+    """
+    return _STRUDS_PID is not None and not _pid_alive(_STRUDS_PID)
+
+
 def wait_window(timeout=LAUNCH_TIMEOUT_S):
     """Poll for the STRUDS window instead of sleeping a fixed guess.
 
     A flat 15 s is either wasted on a fast start or short on a cold one; either
-    way the caller cannot tell the difference between slow and dead.
+    way the caller cannot tell the difference between slow and dead.  The poll
+    aborts as soon as the strudwin.exe we launched has exited, so a failed
+    launch fails fast rather than burning the whole timeout.
     """
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             return hwnd()
         except Exception:
-            time.sleep(LAUNCH_POLL_S)
+            pass
+        if _launched_struds_dead():
+            log('  strudwin.exe (pid %s) exited before presenting a window'
+                % _STRUDS_PID)
+            return None
+        time.sleep(LAUNCH_POLL_S)
     return None
 
 
 def ensure_struds():
+    global _STRUDS_PID
     try:
         return hwnd()
     except Exception:
         pass
+    if not os.path.isfile(STRUDS):
+        log('FAIL launch: strudwin.exe not found at %s '
+            '(set STRUDS_EXE to its full path)' % STRUDS)
+        return None
     log('launching strudwin.exe ...')
-    subprocess.Popen([STRUDS], cwd=os.path.dirname(STRUDS), shell=False)
+    proc = subprocess.Popen([STRUDS], cwd=os.path.dirname(STRUDS), shell=False)
+    _STRUDS_PID = proc.pid
     found = wait_window()
     if found is None:
         log('  strudwin.exe did not present a window within %.0fs' % LAUNCH_TIMEOUT_S)
@@ -663,17 +712,32 @@ def find_dialog(sub, timeout=45.0):
         for dh, dt, dr in struds_dialogs():
             if sub.lower() in dt.lower():
                 return dh
+        if _launched_struds_dead():
+            return None
         time.sleep(0.3)
     return None
 
 def _open_file_dialog(dh):
     """Handle a STRUDS 'Building File Open' style dialog: type BLD then OK."""
     dump_dialog(dh, 'FileOpen')
-    edits = []
+    edits, open_btn = [], None
     def _ec(ch, _):
+        nonlocal open_btn
         try:
-            if 'Edit' in win32gui.GetClassName(ch) and win32gui.IsWindowVisible(ch):
+            if not win32gui.IsWindowVisible(ch):
+                return
+            cls = win32gui.GetClassName(ch)
+            if cls == 'Edit':
                 edits.append(ch)
+            elif cls == 'Button':
+                # '&Open' normalises to 'open'; 'Open as &read-only' and
+                # 'Cancel' must NOT match — and ctrl(dh, 1) is useless here
+                # because the folder SysListView32 also carries id=1 and is
+                # enumerated first (a BM_CLICK to it is a silent no-op, which
+                # is what stalled every Jinalaya open).
+                cap = re.sub(r'[\s&]', '', win32gui.GetWindowText(ch)).lower()
+                if cap == 'open':
+                    open_btn = ch
         except Exception:
             pass
     win32gui.EnumChildWindows(dh, _ec, None)
@@ -689,12 +753,12 @@ def _open_file_dialog(dh):
     except Exception as exc:
         log(f"Building File Open: could not set the model path: {exc}")
         return False
-    for button_id in (1, 1000, 0x406F):
-        button = ctrl(dh, button_id)
-        if button and win32gui.IsWindowVisible(button) and win32gui.IsWindowEnabled(button):
-            # Opening a model can create another modal dialog. Never wait inside BM_CLICK.
-            win32gui.PostMessage(button, BM_CLICK, 0, 0)
-            return True
+    if open_btn:
+        # Opening a model can create another modal dialog. Never wait inside
+        # BM_CLICK — but this is a common file dialog, not a design.exe one,
+        # so a posted click is fine and cannot deadlock.
+        win32gui.PostMessage(open_btn, BM_CLICK, 0, 0)
+        return True
     log("Building File Open: no enabled Open button")
     return False
 
@@ -728,6 +792,10 @@ def phase1_launch():
         if DOC_KEY in title.upper():
             log(f'after open: {title!r} -> OK')
             return True
+        if _launched_struds_dead():
+            log('  strudwin.exe (pid %s) exited while opening %s'
+                % (_STRUDS_PID, BUILDING))
+            return False
         try:
             ds = struds_dialogs()
         except RuntimeError:
@@ -1173,6 +1241,7 @@ def confirm_analysis_options(dialog):
 def phase3_analyse():
     sep('PHASE 3  ANALYSE')
     _p3_start = time.monotonic()
+    _p3_start_wall = time.time()
     log_event('PHASE_3_ANALYSE', 'start', esr_bytes=size(ESR))
     t0 = mtime(ESR)
     log('ESR before: %s bytes @ %s' % (size(ESR), time.ctime(t0) if t0 else 'n/a'))
@@ -1211,14 +1280,39 @@ def phase3_analyse():
                 log(f"Spaceframe solver: {diagnostic}")
                 return False
         time.sleep(0.5)
+    # Dismiss trailing info dialogs ('STAAD file generation is complete.') —
+    # a modal left open here blocks the Mode>RCC handoff in phase 4.
+    for _ in range(6):
+        pending = [d for d, _, _ in struds_dialogs()]
+        if not pending:
+            break
+        for dialog in pending:
+            clicked = False
+            for bh, _cid, cap in _dialog_buttons(dialog):
+                if re.sub(r'[\s&]', '', cap).lower() in ('ok', 'yes'):
+                    _click_dialog_button(bh)
+                    clicked = True
+                    break
+            if not clicked:
+                click_ctrl(dialog, 2, 0.3) or click_ctrl(dialog, 1, 0.3)
+        time.sleep(0.5)
     if mtime(ESR) <= t0:
         for dialog, title, _ in struds_dialogs():
             log(f"Analysis ended with dialog {title!r}")
             dump_dialog(dialog, "Analysis pending")
     t1 = mtime(ESR)
-    ok = t1 > t0 and size(ESR) > 0
+    # Jinalaya decks have no .ESR: STRUDS writes analysis results back into
+    # the .bld instead. Accept a .bld mtime advance past phase start as
+    # success evidence (mtime() returns 0 for missing files, so compare
+    # against wall-clock, not t0).
+    bld_t = mtime(BLD)
+    bld_ok = bld_t > _p3_start_wall
+    ok = (t1 > t0 and size(ESR) > 0) or bld_ok
     log('ESR after:  %s bytes @ %s  -> %s' %
         (size(ESR), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
+    if bld_ok and not (t1 > t0):
+        log('BLD after:  %s bytes @ %s  -> UPDATED (no ESR for this model)' %
+            (size(BLD), time.ctime(bld_t)))
     log_event('PHASE_3_ANALYSE', 'end', ok=ok, esr_bytes=size(ESR),
               elapsed_s=round(time.monotonic() - _p3_start, 1))
     return ok
@@ -1591,6 +1685,21 @@ def _foot_state(new):
     global PHASE5_STATE
     log(f'  footing state: {PHASE5_STATE} -> {new}')
     PHASE5_STATE = new
+
+
+def _static_texts(dlg):
+    """Window text of every Static child of ``dlg`` (prompt/message bodies)."""
+    texts = []
+
+    def _cb(ch, _):
+        try:
+            if win32gui.GetClassName(ch) == 'Static':
+                texts.append(win32gui.GetWindowText(ch))
+        except Exception:
+            pass
+
+    win32gui.EnumChildWindows(dlg, _cb, None)
+    return texts
 
 
 def _dialog_buttons(dlg):

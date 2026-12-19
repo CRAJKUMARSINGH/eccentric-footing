@@ -254,11 +254,20 @@ def test_struds_file_open_queues_modal_click_without_focus(monkeypatch, tmp_path
 
     model = tmp_path / "RAJAT.bld"
     calls = []
+    # 13 is the folder SysListView32: it shares ctrl-id 1 with the Open
+    # button and is enumerated first — the old ctrl(dlg, 1) lookup clicked
+    # it and silently did nothing. The fix must pick the Button by class
+    # and caption instead.
+    classes = {11: "Edit", 12: "Button", 13: "SysListView32"}
+    texts = {12: "&Open", 13: ""}
     gui = SimpleNamespace(
-        GetClassName=lambda handle: "Edit",
+        GetClassName=lambda handle: classes.get(handle, ""),
+        GetWindowText=lambda handle: texts.get(handle, ""),
         IsWindowVisible=lambda handle: True,
         IsWindowEnabled=lambda handle: True,
-        EnumChildWindows=lambda handle, callback, data: callback(11, data),
+        EnumChildWindows=lambda handle, callback, data: [
+            callback(c, data) for c in (11, 12, 13)
+        ],
         SendMessageTimeout=lambda *args: calls.append(("set", *args)) or 1,
         PostMessage=lambda *args: calls.append(("post", *args)),
     )
