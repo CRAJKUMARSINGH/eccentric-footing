@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "Jinalaya/REVIEW_DECISION_SCHEMA.json",
+  "title": "Jinalaya design-review decision object",
+  "description": "Output contract for the review engine (CODE-JUNCTION/Ec deepseek.txt Section 3). Emitted by Jinalaya/design_review.py verdict() / review_runner.py. The legacy boolean form {design_ok, reasons, recommended_revisions} is preserved; status adds the repo's OK / CONDITIONAL / NOT OK roll-up.",
+  "type": "object",
+  "required": ["design_ok", "reasons", "recommended_revisions"],
+  "additionalProperties": true,
+  "properties": {
+    "design_ok": {
+      "type": "boolean",
+      "description": "true iff no blocking (FAIL-severity) finding remains."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["OK", "CONDITIONAL", "NOT OK"],
+      "description": "Rolled-up verdict. CONDITIONAL = WARN-only findings."
+    },
+    "version": { "type": "integer", "description": "Revision number reviewed." },
+    "reasons": {
+      "type": "array",
+      "description": "Human-readable blocking reasons (one per finding).",
+      "items": { "type": "string" }
+    },
+    "recommended_revisions": {
+      "type": "array",
+      "description": "Machine-actionable corrections to feed the fresh generator.",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string", "examples": ["member", "column", "footing", "load", "note"] },
+          "member": { "type": "integer" },
+          "was": { "type": "array", "items": { "type": "number" } },
+          "now": { "type": "array", "items": { "type": "number" } },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "Full finding list backing the decision (see design_review._cluster).",
+      "items": {
+        "type": "object",
+        "required": ["severity", "issue"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["FAIL", "WARN", "INFO"] },
+          "member": { "type": "integer" },
+          "kind": { "type": "string" },
+          "issue": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "FAIL": { "type": "integer" },
+        "WARN": { "type": "integer" },
+        "INFO": { "type": "integer" }
+      }
+    }
+  }
+}

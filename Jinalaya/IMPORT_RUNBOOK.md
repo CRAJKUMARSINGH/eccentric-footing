@@ -301,3 +301,27 @@ evise3.py: Ns variant now generated via jinalaya_struds.convert(), not
 python Jinalaya/import_jinly.py E:\Rajkumar\eccentric-footing\Jinalaya\jinly3s.std
 `
 The import should now reach the Correlate Load Cases dialog (same as jinly2s).
+
+
+## Fresh generator + schemas (Ec deepseek.txt Section 4)
+
+A from-spec deck generator joins the existing revise route:
+
+- `Jinalaya/generate_design.py` — `spec.json` → `jinly<N>.std` (+ `jinly<N>.bld.build.json`).
+  Deterministic (same spec → byte-identical `.std`), lint-gated
+  (`jinly_lint.deck_preflight` refuses a zero-member / dangling-node deck),
+  archives any existing `jinly<N>.std` as `jinly<N>.bak.<timestamp>`, and never
+  overwrites the reserved `0`.
+- I/O contracts: `Jinalaya/DESIGN_SPEC_SCHEMA.json` (input) and
+  `Jinalaya/REVIEW_DECISION_SCHEMA.json` (review output).
+- Feature flag `ENABLE_FRESH_DESIGN` (default on) disables the generator without
+  touching the import pipeline. Integration map: `Jinalaya/COORDINATION_NOTES.md`.
+
+**Generate + import a new revision**:
+```
+python Jinalaya/generate_design.py --example > Jinalaya/spec.example.json
+python Jinalaya/generate_design.py --spec Jinalaya/spec.example.json
+python Jinalaya/import_jinly.py <N>          # .std -> .bld on the STRUDWIN box
+```
+Versioning rule (also in CONVENTIONS.md): `0` is the submitted design and is
+read-only; new artefacts take the next monotonic suffix, lower-case stem.
