@@ -84,6 +84,27 @@ def example_spec() -> dict:
 
 # ------------------------------------------------------------------- rendering
 
+def _wrap_ids(ids: list[int], suffix: str, width: int = 76) -> list[str]:
+    """Emit ``<ids> <suffix>`` wrapped to *width* with STAAD '-' continuation.
+
+    The member/joint id list goes first and the keyword suffix (``PRIS YD ...
+    ZD ...`` / ``FIXED``) ends the last line, so multi-line statements stay
+    within ``INPUT WIDTH`` (jinly_lint check 8) and are still re-read correctly
+    by the '-' continuation join in :func:`jinalaya.member_properties`.
+    """
+    out: list[str] = []
+    cur = ""
+    for t in (str(i) for i in ids):
+        cand = (cur + " " + t).strip()
+        if cur and len(cand) + 1 + len(suffix) > width:
+            out.append(cur + " -")
+            cur = t
+        else:
+            cur = cand
+    out.append((cur + " " + suffix).strip())
+    return out
+
+
 def build_deck(spec: dict) -> str:
     """Render a deterministic STAAD/STRUDS deck from *spec*."""
     name = str(spec.get("building", jl.BUILDING)).upper()
@@ -111,8 +132,7 @@ def build_deck(spec: dict) -> str:
         groups.setdefault((round(yd, 3), round(zd, 3)), []).append(int(m["id"]))
     lines.append("MEMBER PROPERTY AMERICAN")
     for (yd, zd), ids in sorted(groups.items()):
-        spec_ids = " ".join(str(i) for i in sorted(ids))
-        lines.append(f"{spec_ids} PRIS YD {yd:.3f} ZD {zd:.3f}")
+        lines.extend(_wrap_ids(sorted(ids), f"PRIS YD {yd:.3f} ZD {zd:.3f}"))
 
     # CONSTANTS / SUPPORTS
     lines.append("CONSTANTS")
@@ -120,8 +140,8 @@ def build_deck(spec: dict) -> str:
     lines.append(f"MATERIAL {material} ALL")
     lines.append("SUPPORTS")
     for s in spec.get("supports", []):
-        ids = " ".join(str(int(i)) for i in s.get("joints", []))
-        lines.append(f"{ids} {str(s.get('type', 'FIXED')).upper()}")
+        lines.extend(_wrap_ids([int(i) for i in s.get("joints", [])],
+                               str(s.get("type", "FIXED")).upper()))
 
     # LOAD cases
     for ld in spec.get("loads", []):

@@ -46,8 +46,14 @@ _SPEC_NUM = re.compile(r"\d+\s+TO\s+\d+|\d+")
 # --------------------------------------------------------------- deck parsing
 
 def _blocks(text: str, start: str) -> list[str]:
-    """Lines of the block that starts at an exact header line, up to the next
-    ALL-CAPS header line."""
+    """Data lines of the block that starts at an exact header line.
+
+    A block runs until the first non-blank, non-comment line that does not
+    begin with a digit (block data lines always lead with a joint/member id).
+    Blank lines and ``$`` comments inside the block are skipped. This stops a
+    following ``DEFINE 1893 LOAD`` / ``LOAD ...`` statement — which is neither
+    all-alpha nor a data line — from being mis-read as part of SUPPORTS.
+    """
     lines = text.splitlines()
     out: list[str] = []
     on = False
@@ -57,8 +63,9 @@ def _blocks(text: str, start: str) -> list[str]:
             on = True
             continue
         if on:
-            if u and not u[0].isdigit() and not u.startswith("_") \
-                    and u.replace(" ", "").isalpha() and len(u) > 3:
+            if not u or u.startswith("$"):
+                continue
+            if not u[0].isdigit():
                 break
             out.append(ln)
     return out

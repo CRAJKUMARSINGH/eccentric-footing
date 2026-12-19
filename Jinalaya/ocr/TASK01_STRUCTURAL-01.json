@@ -1,0 +1,129 @@
+{
+  "source_file": "TASK 01.jpeg",
+  "title_block": {
+    "drawing": "STRUCTURAL-01 (LAYOUT PLAN OF COLUMN)",
+    "label": "HOUSE PLAN 23460",
+    "date": "28.06.2021",
+    "drawn_by": "ER. SANDEEP KUSHWAHA",
+    "project_consultant": "present",
+    "drawing_no": "23460",
+    "scale": "1:50",
+    "sheet": "STRUCTURAL-01"
+  },
+  "structure": "Single-storey (G+0) house \u2014 ground-floor layout plan plus typical column & footing details (NOT a multi-storey frame).",
+  "footprint": "13'5\" x 40' = 4089 mm x 12190 mm (narrow, long)",
+  "rooms": [
+    "BEDROOM 12'x10'",
+    "KITCHEN 8'8\"x8'",
+    "BEDROOM 9'x8'6\"",
+    "TOILET 4'x5'",
+    "TOILET 4'x4'",
+    "TOILET 3'10\"x4'",
+    "Passage",
+    "internal Stair 6'6\"x3'"
+  ],
+  "materials": {
+    "rcc_concrete_grade": "M25",
+    "pcc": "M7.5 with 40 mm graded aggregate",
+    "reinforcement": "HIGH STRENGTH DEFORMED BAR OF GRADE Fe415 conforming to IS:1786-1985"
+  },
+  "cover_mm": {
+    "footing": 50,
+    "column": 40,
+    "beam": 25,
+    "slab": 20
+  },
+  "columns": {
+    "C1": "300x600 mm",
+    "C2": "300x250 mm",
+    "ties": "8mm dia @150 c/c"
+  },
+  "footings": {
+    "F1": {
+      "plan": "1500x1450",
+      "depth_mm": 675,
+      "excavation": "1900x1750"
+    },
+    "F2": {
+      "plan": "1200x1200",
+      "depth_mm": 525,
+      "excavation": "1500x1500"
+    },
+    "steel": "10mm dia @150 c/c both ways (short & long)"
+  },
+  "section_xx": {
+    "levels": [
+      "Plinth level",
+      "Formation/Ground level",
+      "Natural ground level"
+    ],
+    "fill": [
+      "rammed hard soil/moorum filling",
+      "sand filling"
+    ],
+    "offset_mm": 100,
+    "rcc": "RCC M-25 300 mm",
+    "pcc": "PCC M-7.5 with 40 mm graded aggregate",
+    "dimensions": [
+      "150",
+      "100",
+      "B+300"
+    ]
+  },
+  "notes": [
+    "Drawing shall be read in conjunction with relevant architectural drawings and specifications.",
+    "All dimensions are in millimetre unless otherwise stated.",
+    "Only written dimensions are to be followed; drawings are not to be scaled.",
+    "Deviations, if any, to the structural drawings shall be brought to the notice of the structural consultant before execution.",
+    "Grade of R.C.C. shall be M-25.",
+    "Reinforcement shall be high strength deformed bar of grade Fe-415 conforming to IS:1786-1985.",
+    "Clear cover to main reinforcement: footing 50 mm, columns 40 mm, floor/roof beams 25 mm, slabs 20 mm.",
+    "Finished ground level has been considered as 0.00 feet.",
+    "Unless otherwise noted, the minimum lap/development length of bars of diameter 'D' shall be 50D."
+  ],
+  "column_reinforcement_table": [
+    {
+      "col_type": "C1",
+      "size_mm": "600x300",
+      "bars": "4-\u00d812",
+      "stirrup": "8\u00d8",
+      "spacing": "150"
+    }
+  ],
+  "footing_schedule": [
+    {
+      "type": "F1",
+      "excavation": "1900x1750",
+      "dims": "1500x1450x675",
+      "steel_short": "10@150 c/c",
+      "steel_long": "10@150 c/c"
+    },
+    {
+      "type": "F2",
+      "excavation": "1500x1500",
+      "dims": "1200x1200x525",
+      "steel_short": "10@150 c/c",
+      "steel_long": "10@150 c/c"
+    }
+  ],
+  "grid": {
+    "basis": "derived from the room layout (the plan is a house layout, not a dimensioned structural grid)",
+    "x_lines_m": [
+      0.0,
+      4.089
+    ],
+    "z_lines_m": [
+      0.0,
+      3.05,
+      5.49,
+      8.08,
+      12.19
+    ],
+    "note": "X = 13'5\" across; Z = 40' along; interior Z lines taken at the room transitions (10' / 8' / 8'6' depths)."
+  },
+  "assumptions": [
+    "Reference is a single-storey house; the 5-storey design keeps this footprint/grid intent.",
+    "Structural grid derived from room boundaries, to be confirmed by the designer.",
+    "Column sizes C1/C2 taken from the drawing."
+  ]
+}

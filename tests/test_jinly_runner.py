@@ -654,6 +654,7 @@ class TestCLI:
         rc = jr.main(["register-version"])
         assert rc == 2
 
+    @pytest.mark.timeout(60)
     def test_lock_timeout_returns_exit_code_3(self, monkeypatch, tmp_path):
         monkeypatch.setattr(jr, "JINALAYA", tmp_path)
         monkeypatch.setattr(jr, "VERSIONS_PATH", tmp_path / "versions.json")
