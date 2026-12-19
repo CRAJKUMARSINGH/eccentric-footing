@@ -11,7 +11,7 @@ are not duplicated. Governance stays with `OWNERS.md` / `agents/board.md` /
 | Flag | Owner module | Default | Effect when `0` |
 |---|---|---|---|
 | `ENABLE_FRESH_DESIGN` | `Jinalaya/generate_design.py` | `1` (on) | `generate()` raises; the CLI exits 1. The existing pipeline is untouched. |
-| `ENABLE_REVIEW_ENGINE` | `Jinalaya/review_runner.py` (advisory) | `1` (on) | Documents the review stage as switchable. The review spine is read-only over artefacts, so it is safe default-on; disabling it leaves the import/analysis/design path unchanged. |
+| `ENABLE_REVIEW_ENGINE` | `Jinalaya/review_design.py` | `1` (on) | `review()` raises when `0`. The review spine is read-only over artefacts, so it is safe default-on; disabling it leaves the import/analysis/design path unchanged. |
 
 Both flags gate **new** capability only. With them off, `import_jinly.py`,
 `run_struds_pipeline.py` and `Jinalaya/jinly_pipeline.py` run exactly as before.
@@ -21,8 +21,9 @@ Both flags gate **new** capability only. With them off, `import_jinly.py`,
 ```
                     ┌─────────────────────────────┐
    existing design  │  WS-1  review  (read-only)   │  jinly<N>.std/.bld/.fds + report
-   ───────────────► │  design_review.verdict()      │ ─────────────►  REVIEW_DECISION_SCHEMA.json
-                    │  review_runner.review()       │                 {design_ok, reasons, recommended_revisions}
+   ───────────────► │  review_design.review()       │ ─────────────►  REVIEW_DECISION_SCHEMA.json
+                    │   └ design_review.verdict()   │                 {design_ok, reasons, recommended_revisions}
+                    │  review_runner.review()       │
                     └──────────────┬──────────────┘
                                    │ recommended_revisions (only when not OK)
                                    ▼
@@ -51,7 +52,7 @@ Both flags gate **new** capability only. With them off, `import_jinly.py`,
 | Dynamic `support_shift()` (no hard-coded `SHIFT_Y`) | `Jinalaya/jinalaya_struds.py` `support_shift()` |
 | `MEMBER INCIDENCE` + `MEMBER INCIDENCES` prefix match | `Jinalaya/jinalaya_struds.py`, `Jinalaya/jinly_lint.py` |
 | Assert handler clicks **Ignore by label**, not id 5 | `Jinalaya/import_jinly.py`; central watcher `struds_dialogs.py` |
-| Review engine (verdict / cross-check) | `Jinalaya/design_review.py`, `review_runner.py`, `src/jinly/review/` |
+| Review engine (verdict / cross-check) | `Jinalaya/review_design.py` (Section 3.5 decision object), `design_review.py`, `review_runner.py`, `src/jinly/review/` |
 | Naming / versioning (`0` reserved, monotonic) | `Jinalaya/CONVENTIONS.md`, `src/jinly/version.py` |
 | File-truncation guard | atomic writes in `struds_session.py`; `.bak` archival in `run_struds_pipeline.py` + `generate_design.py` |
 
