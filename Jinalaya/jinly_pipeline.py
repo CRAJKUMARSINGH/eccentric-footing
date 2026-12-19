@@ -106,8 +106,10 @@ def preflight(stem: str, bld: Path) -> dict:
     if bld.exists():
         sz = bld.stat().st_size
         ok_magic = _check_magic(bld)
-        _add("bld-size", sz > 80000,
-             f"{sz} B — {'≥80 kB OK' if sz > 80000 else 'suspiciously small'}")
+        # 20 kB floor: small regular buildings (e.g. TASK-01, 10 columns)
+        # legitimately produce ~40 kB .bld files; only near-empty files fail.
+        _add("bld-size", sz > 20000,
+             f"{sz} B — {'OK' if sz > 20000 else 'suspiciously small'}")
         _add("bld-magic", ok_magic,
              "85 EB D1 3F" if ok_magic else
              " ".join(f"{b:02X}" for b in bld.read_bytes()[:4]) + " (mismatch)")

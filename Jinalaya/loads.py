@@ -72,18 +72,19 @@ def beam_loads(brief: dict, params: dict | None = None) -> dict:
 
     grid_x: list[float] = sorted(float(v) for v in brief["grid_x"])
     grid_z: list[float] = sorted(float(v) for v in brief["grid_z"])
-    base_y = float(brief.get("base_y", 0.0))
-    storey_height = float(brief.get("storey_height", p["storey_height_m"]))
-    storeys = int(brief.get("storeys", 1))
+    levels: list[float] = building.level_heights(brief)
+    storeys = len(levels) - 1
 
     beam_depth = float(p["beam_depth_m"])
-    wall_unit = (p["wall_thickness_m"] * (p["storey_height_m"] - beam_depth)
-                 * p["wall_density_kn_m3"])
 
     dl: dict[int, float] = {}
     ll: dict[int, float] = {}
     walls: dict[int, float] = {}
     beams: dict[int, dict] = {}
+
+    def _level_index(y: float) -> int:
+        """Index into ``levels`` for a beam at height *y* (1 = first floor)."""
+        return min(range(len(levels)), key=lambda i: abs(levels[i] - y))
 
     for m in sorted(spec["members"], key=lambda m: int(m["id"])):
         a = joints[int(m["start"])]
@@ -109,8 +110,12 @@ def beam_loads(brief: dict, params: dict | None = None) -> dict:
         trib = 0.5 * (left + right)
         boundary = idx == 0 or idx == len(perp) - 1
 
-        level = round((a["y"] - base_y) / storey_height)
+        level = _level_index(float(a["y"]))
         is_roof = level == storeys
+        # wall of the storey below this beam level bears on these beams
+        storey_h = levels[level] - levels[level - 1] if level >= 1 else 0.0
+        wall_unit = (p["wall_thickness_m"] * (storey_h - beam_depth)
+                     * p["wall_density_kn_m3"])
 
         if is_roof:
             slab_dl = p["roof_finish_kpa"] * trib
@@ -141,7 +146,7 @@ def beam_loads(brief: dict, params: dict | None = None) -> dict:
             "params": p,
             "beams": beams,
             "storeys": storeys,
-            "base_y": base_y,
+            "levels": levels,
             "beam_depth_m": beam_depth,
         },
     }

@@ -35,6 +35,17 @@ from tools.project_paths import project_root
 from tools.std_sections import (advanced, dims_in_std, digest, discover,
                                 sections_in_std, shape as _shape, snapshot)
 
+# GUI-automation imports are also needed when this module is imported as a
+# library (e.g. Jinalaya/jinly_pipeline.py drives phase3-6 directly); main()
+# re-imports them under `global` for the CLI path.
+try:
+    import win32gui
+    import win32process
+    import pyautogui
+    import struds_ui as s
+except Exception:  # non-Windows / missing deps — CLI reports via preflight
+    win32gui = win32process = pyautogui = s = None
+
 
 # ---- paths ------------------------------------------------------------------
 # The project folder is resolved by tools.project_paths (--project > STRUDS_PROJECT

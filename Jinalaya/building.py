@@ -76,13 +76,27 @@ def default_brief() -> dict:
 
 # --------------------------------------------------------------------- builder
 
+def level_heights(brief: dict) -> list[float]:
+    """Absolute Y of every level, base first.
+
+    ``brief["levels"]`` (explicit list, e.g. ``[0.0, 0.6, 3.6, ...]`` for a
+    plinth + uniform storeys) wins; otherwise derived from
+    ``base_y``/``storey_height``/``storeys``. ``levels[0]`` is the support
+    level and should be ``0.0`` for STRUDS import.
+    """
+    if brief.get("levels"):
+        return [float(v) for v in brief["levels"]]
+    base_y = float(brief.get("base_y", 0.0))
+    storey_height = float(brief.get("storey_height", 3.0))
+    storeys = int(brief.get("storeys", 1))
+    return [base_y + k * storey_height for k in range(storeys + 1)]
+
+
 def build_spec(brief: dict) -> dict:
     """Translate a building *brief* into a DESIGN_SPEC_SCHEMA spec dict."""
     grid_x: list[float] = [float(v) for v in brief["grid_x"]]
     grid_z: list[float] = [float(v) for v in brief["grid_z"]]
-    base_y = float(brief.get("base_y", 0.0))
-    storey_height = float(brief.get("storey_height", 3.0))
-    storeys = int(brief.get("storeys", 1))
+    levels = level_heights(brief)
 
     col = brief.get("column", {})
     beam = brief.get("beam", {})
@@ -94,7 +108,8 @@ def build_spec(brief: dict) -> dict:
     nx = len(grid_x)
     nz = len(grid_z)
     n_pts = nx * nz
-    n_levels = storeys + 1  # k = 0 (base) .. storeys (roof)
+    n_levels = len(levels)
+    storeys = n_levels - 1  # column segments between consecutive levels
 
     def jid(k: int, iz: int, ix: int) -> int:
         """Level-major, deterministic joint id."""
@@ -103,7 +118,7 @@ def build_spec(brief: dict) -> dict:
     # JOINT COORDINATES
     joints: list[dict] = []
     for k in range(n_levels):
-        y_k = base_y + k * storey_height
+        y_k = levels[k]
         for iz in range(nz):
             for ix in range(nx):
                 joints.append({"id": jid(k, iz, ix),
