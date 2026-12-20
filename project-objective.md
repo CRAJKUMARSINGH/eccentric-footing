@@ -60,16 +60,29 @@ This run (2026-12-20, HEAD `f8a1f20` — Ven ec patch v2 + tail batches applied)
   RCC Design mode needs valid RCC sections attached first.
 - Open engineer sign-offs: OQ-1 founding depth 1800 mm confirm, OQ-2 seismic
   combination for Jinalaya, OQ-3 SBC test origin; structural findings
-  F-01/F-03/F-05/F-08/F-09 await designer input.
+  F-01/F-03/F-05/F-08/F-09 — **designer sign-off DONE 2026-12-20**.
+- Live run 2026-12-20 (`jinly_pipeline.py 5s --phase 3-6 --execute`):
+  phase 6 SAVE+EXPORT **PASS** (`jinly5s.std` 8,837 B re-exported);
+  phase 3 ANALYSE ran ~3 min but produced **no `.ESR` and `.bld` hash
+  unchanged** — analysis results are not persisted for this imported model;
+  phases 4–5 FAIL — Mode>RCC Design (WM_COMMAND 40207, menu verified
+  enabled) is silently ignored by STRUDS; `design.exe` never spawns.
+  Working hypothesis: the imported `.bld` has **no RCC sections attached**
+  (the .std deck carries none; attach combo offers only auto `Sec1/CSec2/
+  Sec3`), so RCC mode has nothing to design. Needs preliminary sections
+  defined in STRUDS (beam ~300×450, column ~300×600) or a section-attach
+  run (`run_struds_pipeline.py --phase 2` is RAJAT-hardcoded — needs a
+  Jinalaya-aware section map first).
 - Scheduled two-hour review workflow: present, but its approval-only issue was
   **not yet observed posting** — verify next cycle.
 
 ## 4. Open items and next action
 
-1. Live STRUDWIN run on the Windows box: `make struds-live` per
-   `STRUDS-RUNBOOK.md` (open run → dry-run → phase-by-phase live → verify
-   evidence → close). Requires `strudwin.exe` + session lock free.
-2. Jinalaya jinly5s phases 3–6 once RCC sections exist (beam 300×450,
+1. ~~Designer sign-offs~~ DONE 2026-12-20.
+2. Live STRUDWIN run per `STRUDS-RUNBOOK.md`: phase 3 evidence gap — either
+   make STRUDS persist analysis results for imported decks (investate why no
+   `.ESR`/`.bld` delta) or accept the solver-completion signal; phases 4–5
+   need preliminary RCC sections on `jinly5s` before Mode>RCC will engage.
+3. Jinalaya jinly5s phases 3–6 once RCC sections exist (beam 300×450,
    column 300×600; STRUDS Attach Section per floor or RCC module definition).
-3. Designer sign-offs OQ-1/2/3 and F-01/03/05/08/09 before any construction
-   drawing is issued.
+4. No construction drawing until phases 4–5 produce `.fds`/`.cds` evidence.
