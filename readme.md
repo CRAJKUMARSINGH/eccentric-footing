@@ -1895,3 +1895,16 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 
 ### Concurrent session
 - A parallel workstream is actively editing the tree (new `src/struds/components/*`, `tools/run_state.py`, `STRUDS-RUNBOOK.md`, CODE-JUNCTION review docs, etc.). Commit scoped to the VEN 1912 directive files only; unrelated scaffolding left uncommitted for that session.
+
+### Cleanup / delivery (2026-12-20)
+- Committed as `959c40d` (`test(harness): VEN 1912 - lane deselect, strict xfail, deck gate, file-first --redo`) on top of `8276172`/`3fb8a78`.
+- Pushed to `origin/main`: `4bb76ef..959c40d main -> main` (branch now up to date).
+- Consumed directive `CODE-JUNCTION/VEN 1912.txt` deleted after integration; the `CODE-JUNCTION\` folder itself kept, per the standing order (still holds the other addendums).
+
+
+---
+
+# Session action log — CODE-JUNCTION addendums applied (2026-12-20)
+**Last updated:** 2026-12-20
+
+Applied all code addendums from `CODE-JUNCTION\`. See `creat.md` for the full table. Summary: 4 new files created (`tools/preflight.py`, `src/struds/components/lintel.py`, `src/struds/components/sunshade.py`, `src/struds/components/plinth_beam.py`); all other patches (F1–F5, F9–F10, test-harness items) were already present in the repo from prior sessions and were verified in-place.

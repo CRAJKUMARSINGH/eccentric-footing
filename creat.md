@@ -2112,3 +2112,52 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 
 ### Concurrent session
 - A parallel workstream is actively editing the tree (new `src/struds/components/*`, `tools/run_state.py`, `STRUDS-RUNBOOK.md`, CODE-JUNCTION review docs, etc.). Commit scoped to the VEN 1912 directive files only; unrelated scaffolding left uncommitted for that session.
+
+### Cleanup / delivery (2026-12-20)
+- Committed as `959c40d` (`test(harness): VEN 1912 - lane deselect, strict xfail, deck gate, file-first --redo`) on top of `8276172`/`3fb8a78`.
+- Pushed to `origin/main`: `4bb76ef..959c40d main -> main` (branch now up to date).
+- Consumed directive `CODE-JUNCTION/VEN 1912.txt` deleted after integration; the `CODE-JUNCTION\` folder itself kept, per the standing order (still holds the other addendums).
+
+
+---
+
+# Session action log — CODE-JUNCTION addendums applied (2026-12-20)
+**Last updated:** 2026-12-20
+
+### Session goal
+Apply all code addendums from `CODE-JUNCTION\` one by one.
+
+### Files read (12 files in CODE-JUNCTION)
+| File | Content summary |
+|---|---|
+| `VEN 1912.txt` | Test-harness patch: deselection logic, xfail_strict, filterwarnings, promote_xpasses.py, test_harness_contract.py, Makefile phases, verify.yml |
+| `JINALAYA-DUAL-WORKSTREAM.txt` | Jinalaya WS-1/WS-2 dual-workstream prompt; review spine, verdict artefacts, phases 3–6 driver |
+| `Ven ec.txt` | Full eccentric-footing review + patch (F1–F14): struds_ui guard, preflight.py, run_struds_pipeline fail-fast, Makefile targets, AGENTS.md quickstart, lintel/sunshade/plinth_beam components, staad_generators generators, run aggregator |
+| `Zen ec patch guide.txt` / `Zen ec patch guide2.txt` / `Zen ec patch guide2q.txt` / `Zen ec patch guide5.txt` | Review patch zip contents (identical), agent-ambiguity root-cause analysis |
+| `Ec rvw 20.txt` | Recurring design-review run results (2026-12-20), project-objective.md draft, PlanetScale design system recommendation |
+| `jinaly-design-review.md` / `jinaly-design-review 2.md` / `jinaly-design-review 21.md` / `jinaly-design-review4.md` | Prior review cycles (2026-12-19); UI BASELINED→CLEAN migration, Jinalaya NOT OK verdict |
+
+### Patches applied / status verified
+
+| Patch | File | Action | Result |
+|---|---|---|---|
+| F1 | `struds_ui.py` | Guard Windows imports, add `require_windows_automation()` | Already applied — verified |
+| F2 | `tools/preflight.py` | Create new platform/dependency preflight tool | Created — verified (`python tools/preflight.py` runs) |
+| F3 | `run_struds_pipeline.py` | Fail-fast preflight on `--execute` | Already applied — verified |
+| F4 | `Makefile` | Add `preflight`, `struds`, `struds-live`, `struds-list`, `struds-staad`, `aggregate` targets | Already applied — verified |
+| F5 | `AGENTS.md` | Add START HERE agent quickstart section | Already applied — verified |
+| F6 | `src/struds/components/lintel.py` | Create RCC lintel design module (IS 456) | Created — smoke-test passed (feasible=True, Mu=2.62 kNm) |
+| F7 | `src/struds/components/sunshade.py` | Create cantilever sunshade/chhajja module (IS 456) | Created — smoke-test passed (feasible=False default dims, Mu/m=2.0 kNm) |
+| F8 | `src/struds/components/plinth_beam.py` | Create plinth tie beam module (IS 456) | Created — smoke-test passed (feasible=True, Mu=16.88 kNm) |
+| F9 | `src/struds/components/__init__.py` | Register lintel/sunshade/plinth_beam in REGISTRY + `__all__` | Already applied — REGISTRY verified with 11 keys |
+| F10 | `src/struds/staad_generators.py` | Add `member_udl_lines`, `generate_lintel`, `generate_plinth_beam` | Already applied — verified in GENERATORS dict |
+| — | `pyproject.toml` | `xfail_strict`, `filterwarnings`, `timeout`, harness marker, pytest-timeout/xdist | Already applied |
+| — | `tests/conftest.py` | Deselection logic (struds/slow lanes) | Already applied |
+| — | `tests/test_strap_gates.py` | `strict=True`, only G61 in KNOWN_RED | Already applied |
+| — | `scripts/promote_xpasses.py` | Promote XPASS tests utility | Already applied |
+| — | `tests/test_harness_contract.py` | Harness contract test | Already applied |
+
+### Net changes this session
+- **New files:** `tools/preflight.py`, `src/struds/components/lintel.py`, `src/struds/components/sunshade.py`, `src/struds/components/plinth_beam.py`
+- **Modified:** none (all other patches were already in the repo from prior sessions)
+- **REGISTRY now covers:** combined_footing, strap_footing, combined_footing_screen, strap_footing_screen, staircase, lift_well, shear_wall, eccentric_footing, lintel, sunshade, plinth_beam
