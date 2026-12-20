@@ -9,6 +9,7 @@ def test_registry_exposes_named_designers():
         "staircase", "lift_well", "shear_wall", "eccentric_footing",
         "combined_footing_screen", "strap_footing_screen",
         "combined_footing", "strap_footing",
+        "lintel", "sunshade", "plinth_beam",
     }
     for name, (fn, desc) in REGISTRY.items():
         assert callable(fn), name

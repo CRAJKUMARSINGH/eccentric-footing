@@ -2,6 +2,31 @@
 
 Purpose: give any agent a deterministic path for RCC building analysis → footing design → drafting/reporting. The construction issue hold was released 2026-12-11; verify the remaining open inputs before sign-off.
 
+## START HERE — agent quickstart (all agents, read first)
+
+Run the mandated chain on every new run: DECODE shared inputs (prior design
+versions optional, never assumed) → DRAFT StrudWin model → RUN/GENERATE →
+LIST components not covered by StrudWin → DESIGN those in STAAD → aggregate
+multi-folder output → update `project-objective.md`.
+
+```bash
+python tools/preflight.py   # readiness: platform, deps, strudwin.exe
+make struds                 # dry-run demo of the whole chain — ANY platform
+make struds-live            # live GUI run — Windows + STRUDS 2009 ONLY
+make struds-list            # LIST: components StrudWin does not cover
+make struds-staad           # DESIGN: run the due list through STAAD
+make aggregate              # run index over the newest output/runs/<id>
+```
+
+The full procedure — preflight, attestation, elevated launch, resume, staleness
+verification, reporting — is `STRUDS-RUNBOOK.md` and is mandatory. `--execute`
+fails fast with an actionable message on non-Windows machines and when no run
+is open.
+
+Do NOT treat an import error or a dry-run as a completed design: completion is
+judged on verified outputs (fresh `mtime` + a phase receipt under
+`output/runs/<run-id>/receipts/`), never on "a button was clicked".
+
 ## Design system (mandatory for all UI work)
 
 **Always read `DESIGN.md` before any UI, HTML, CSS, report-preview, calculator page, binder viewer, or landing-page work.**
@@ -42,6 +67,7 @@ Reference: https://getdesign.md/planetscale/design-md
 ## Standing orders (never override)
 1. **Keep folders always, even if empty.** Never delete a project folder just because it contains no files. In particular `ATTACHED ASSETS\` and `CODE-JUNCTION\` must always exist. If tidying is needed, delete files inside a folder but leave the folder itself.
 2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
+3. **The runbook is mandatory.** Every agent, every run: open a run with `python tools/run_state.py open --agent "<name>"` and follow `STRUDS-RUNBOOK.md` end to end. `make runbook` enforces that the file exists and stays complete; `make run-status RUN=<id>` enforces that the run actually progressed. A run reported without green `run-status` is an abandoned attempt, not a result.
 
 ## Workspace layout
 - Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)

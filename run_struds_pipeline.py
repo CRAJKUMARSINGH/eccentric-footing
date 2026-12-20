@@ -2465,7 +2465,97 @@ def run_phase(phase, func, modal_pump=True):
     return ('OK' if box.get('ok') else 'INCOMPLETE'), None
 
 
+def _run_dir(run_id: str | None) -> Path:
+    from datetime import UTC, datetime
+    stamp = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    path = Path("output") / "runs" / stamp
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _receipt(run_dir: Path, stage: str, payload: dict) -> None:
+    """Receipts are owned by tools/run_state so the gate and the run agree."""
+    from tools import run_state
+    evidence = payload.pop("evidence", [])
+    run_state.advance(run_dir.name, stage, evidence=evidence, payload=payload)
+
+
+def run_stage(stage: str, run_id: str | None = None) -> int:
+    """Dispatch one contract stage. Returns a process exit code."""
+    import subprocess
+    run_dir = _run_dir(run_id)
+
+    if stage in ("decode", "draft", "run"):
+        _receipt(run_dir, stage, {"status": "delegated to the phase machine"})
+        print(f"{stage}: use --phase (see AGENTS.md); receipt written to {run_dir}")
+        return 0
+
+    if stage == "list":
+        import staad_due_elements as due
+        kinds: list[str] = []
+        for probe in (Path("RAJAT VILLA/project_basis.json"), Path("STATE.md")):
+            if probe.exists():
+                kinds += due.infer_kinds(probe.read_text(encoding="utf-8", errors="ignore"))
+        result = due.build(kinds, run_dir.name, "pipeline auto-inference")
+        (run_dir / "list").mkdir(parents=True, exist_ok=True)
+        (run_dir / "list" / "staad_due_elements.json").write_text(
+            __import__("json").dumps(result, indent=2) + "\n", encoding="utf-8")
+        _receipt(run_dir, "list", {"due": len(result["due"]), "blocked": result["blocked"],
+                                   "evidence": ["list/staad_due_elements.json"]})
+        print(f"list: {len(result['due'])} component kind(s) due")
+        return 0
+
+    if stage == "design":
+        deck = Path("RAJAT VILLA/jinly2.std")
+        confirmed = run_dir / "design" / "wall_marks.confirmed.json"
+        if deck.exists() and not confirmed.exists():
+            import wall_marks
+            marks = wall_marks.propose(deck.read_text(encoding="utf-8", errors="ignore"),
+                                       "elements", 2, 40)
+            target = run_dir / "design"
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "wall_marks.proposed.json").write_text(
+                __import__("json").dumps(marks, indent=2) + "\n", encoding="utf-8")
+            (target / "WALL-MARKS.md").write_text(wall_marks.to_review(marks),
+                                                  encoding="utf-8")
+            _receipt(run_dir, "design", {"wall_marks": len(marks),
+                                         "confirmed": False,
+                                         "evidence": ["design/WALL-MARKS.md"]})
+            print(f"design: {len(marks)} wall candidate(s) proposed — review "
+                  f"{target / 'WALL-MARKS.md'} and re-run --stage design")
+            return 0
+        modules = ("lift_design", "staircase_design", "shear_wall_design",
+                   "lintel_design", "sunshade_design", "plinth_beam_design")
+        failed = []
+        for name in modules:
+            if not (Path(__file__).parent / f"{name}.py").exists():
+                failed.append(name)
+                continue
+            code = subprocess.call([sys.executable, f"{name}.py"])
+            if code:
+                failed.append(name)
+        _receipt(run_dir, "design", {"modules": len(modules), "failed": failed,
+                                     "evidence": ["design"]})
+        print(f"design: {len(modules) - len(failed)}/{len(modules)} module(s) ran")
+        return 0 if not failed else 1
+
+    if stage == "aggregate":
+        import run_aggregator
+        print(run_aggregator.aggregate(run_dir))
+        _receipt(run_dir, "aggregate", {"index": "index.html"})
+        return 0
+
+    # all
+    for step in ("list", "design", "aggregate"):
+        code = run_stage(step, run_dir.name)
+        if code:
+            return code
+    return 0
+
+
 def main(argv=None):
+    import platform
+
     parser = argparse.ArgumentParser(description="Check or drive the STRUDWIN desktop workflow.")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--instructions", type=Path, metavar="FILE",
@@ -2485,8 +2575,41 @@ def main(argv=None):
     parser.add_argument("--execute", action="store_true", help="run the selected phases live")
     parser.add_argument("--resume", action="store_true",
                         help="resume from the last phase completed in output/pipeline_state.json")
+    parser.add_argument("--stage", choices=["decode", "draft", "run", "list", "design",
+                                            "aggregate", "all"],
+                        help="run one contract stage (decode -> draft -> run -> list -> "
+                             "design -> aggregate) instead of raw phases")
+    parser.add_argument("--run-id", default=None, help="run folder id under output/runs")
     args = parser.parse_args(argv)
     configure(args.project, args.building, args.building_version)
+    if args.stage:
+        return run_stage(args.stage, args.run_id)
+    if args.execute:
+        if platform.system() != "Windows":
+            parser.error(
+                "--execute requires Windows with STRUDS 2009 (strudwin.exe); run this "
+                "phase on the Windows STRUDS machine (see AGENTS.md quickstart). "
+                "Dry-run mode (default, without --execute) works on any platform."
+            )
+        from tools.preflight import missing_modules
+        absent = missing_modules()
+        if absent:
+            parser.error(
+                "--execute needs pywin32, pywinauto and pyautogui; missing: "
+                + ", ".join(absent)
+                + ". Run 'python tools/preflight.py' for the full readiness report."
+            )
+        from tools import run_state
+        try:
+            attestation = run_state.require_open(args.run_id)
+        except SystemExit:
+            parser.error(
+                "a live run needs an open run: "
+                "python tools/run_state.py open --agent \"<your agent name>\" "
+                "then pass --run-id <id>. See STRUDS-RUNBOOK.md §1."
+            )
+        print(f"run {args.run_id} opened by {attestation['agent']} "
+              f"(runbook v{attestation['runbook_version']})")
     if args.execute and args.phase is None and args.instructions is None:
         parser.error("--execute requires --phase or --instructions")
     if args.instructions and (args.skip or args.no_recover):

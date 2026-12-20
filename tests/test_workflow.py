@@ -38,6 +38,8 @@ def test_active_hold_stops_desktop_phases_before_live_execution(monkeypatch):
     # Selecting only the held phases leaves nothing runnable, so the run exits
     # before any live phase touches the desktop.
     monkeypatch.setattr(desktop, "ISSUE_HOLD", "surveyed plot-line offsets pending")
+    monkeypatch.setattr("tools.run_state.require_open",
+                        lambda rid: {"agent": "test", "runbook_version": "1"})
 
     def unexpected(*args):
         pytest.fail("Blocked phase reached the live desktop")
@@ -65,6 +67,8 @@ def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):
     Path(desktop.BLD).write_bytes(b"0" * desktop.MIN_MODEL_SIZE)
     monkeypatch.setattr(desktop, "STRUDS", desktop.BLD)
     monkeypatch.setattr(desktop, "log", lambda message: None)
+    monkeypatch.setattr("tools.run_state.require_open",
+                        lambda rid: {"agent": "test", "runbook_version": "1"})
     monkeypatch.setitem(desktop.PHASES, 1, lambda: False)
 
     def unexpected():

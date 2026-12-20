@@ -112,7 +112,8 @@ def test_staad_generator_routes():
 
     listing = client.get("/staad/generators")
     assert listing.status_code == 200
-    assert {"shear-wall", "lift-core", "stair", "sunshade"} <= set(listing.json)
+    assert {"shear-wall", "lift-core", "stair", "sunshade",
+            "lintel", "plinth-beam"} <= set(listing.json)
 
     ok = client.post("/staad/generate/shear-wall", json={
         "wall_length": 4, "wall_height": 3, "thickness": 200, "lateral": 60})

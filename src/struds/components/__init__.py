@@ -14,10 +14,13 @@ from . import (  # noqa: F401
     eccentric_footing,
     is456,
     liftwell,
+    lintel,
+    plinth_beam,
     shear_wall,
     staircase,
     strap_detect,
     strap_footing,
+    sunshade,
     two_column,
 )
 
@@ -35,6 +38,9 @@ REGISTRY = {
     "eccentric_footing": (eccentric_footing.design,
                           "Pad footing, axial + biaxial moment, field-integrated ULS "
                           "demands (IS 456/1904)"),
+    "lintel": (lintel.design, "RCC lintel over an opening (IS 456)"),
+    "sunshade": (sunshade.design, "Cantilever sunshade / chhajja (IS 456)"),
+    "plinth_beam": (plinth_beam.design, "Plinth tie beam between footings (IS 456)"),
 }
 
 
@@ -47,6 +53,7 @@ __all__ = [
     "REGISTRY", "describe",
     "combined_footing", "contact",
     "eccentric_footing", "is456",
-    "liftwell", "shear_wall", "staircase",
-    "strap_detect", "strap_footing", "two_column",
+    "liftwell", "lintel", "plinth_beam",
+    "shear_wall", "staircase", "strap_detect",
+    "strap_footing", "sunshade", "two_column",
 ]

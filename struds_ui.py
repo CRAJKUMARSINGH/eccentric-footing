@@ -1,18 +1,52 @@
 """STRUDS 2009 UI automation helpers (UIA + win32 + pyautogui)."""
 import time, ctypes, threading
 from pathlib import Path
-import win32gui, win32con, win32process
-import pyautogui
-from pywinauto import Desktop
+
+# Windows-only dependencies are imported GUARDED so this module imports
+# cleanly on any platform (Linux sandboxes, CI, non-Windows agent IDEs).
+# Desktop automation stays available only where the dependencies exist;
+# call require_windows_automation() before any live GUI operation.
+WINDOWS_AUTOMATION = True
+_IMPORT_ERROR = ""
+try:
+    import win32gui, win32con, win32process
+    import pyautogui
+    from pywinauto import Desktop
+
+    pyautogui.FAILSAFE = True
+    pyautogui.PAUSE = 0.12
+
+    _uia = Desktop(backend='uia')
+    _win32 = Desktop(backend='win32')
+    _user32 = ctypes.windll.user32
+except (ImportError, OSError, AttributeError) as _exc:  # non-Windows / no pywin32
+    WINDOWS_AUTOMATION = False
+    _IMPORT_ERROR = repr(_exc)
+    win32gui = win32con = win32process = None
+    pyautogui = None
+    Desktop = None
+    _uia = _win32 = None
+    _user32 = None
 
 import struds_dialogs as _dialogs
 
-pyautogui.FAILSAFE = True
-pyautogui.PAUSE = 0.12
 
-_uia = Desktop(backend='uia')
-_win32 = Desktop(backend='win32')
-_user32 = ctypes.windll.user32
+def require_windows_automation():
+    """Raise a clear, actionable error when desktop automation is unavailable.
+
+    Every live GUI entry point calls this first so agents on machines without
+    Windows + pywin32 + STRUDS 2009 get an actionable message instead of an
+    opaque AttributeError deep inside a click.
+    """
+    if WINDOWS_AUTOMATION:
+        return
+    raise RuntimeError(
+        "STRUDS desktop automation requires Windows with pywin32, pywinauto and "
+        "pyautogui installed, and STRUDS 2009 (strudwin.exe) on this machine. "
+        f"Original import error: {_IMPORT_ERROR}. Re-run this phase on the "
+        "Windows STRUDS machine (see AGENTS.md quickstart / project-objective.md); "
+        "dry-run mode works everywhere without these dependencies."
+    )
 
 # Canonical executable name for STRUDS 2009.
 _STRUDS_EXE = "strudwin.exe"

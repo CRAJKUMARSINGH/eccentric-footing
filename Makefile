@@ -1,9 +1,42 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav
+.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-slow test-struds harness promote-xpasses test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav jinly-gate jinly-import preflight struds struds-live struds-list struds-staad aggregate runbook run-open run-status wall-marks wall-confirm
 
 help:  ## List targets
 	@python tools/help.py
+
+preflight:  ## Can this machine run a live phase? (json on request)
+	@python tools/preflight.py
+
+struds:  ## Dry-run demo of the full STRUDWIN chain (any platform, no GUI)
+	python run_struds_pipeline.py --stage all
+
+struds-live:  ## Live STRUDWIN phases 1-3 (Windows + STRUDS 2009 required)
+	python run_struds_pipeline.py --phase 1-3 --execute --resume
+
+struds-list:  ## LIST step: components StrudWin does not cover (design in STAAD)
+	python staad_due_elements.py build --auto
+
+struds-staad:  ## DESIGN step: run every due component through STAAD
+	python run_struds_pipeline.py --stage design
+
+aggregate:  ## Build the run index over the newest run folder
+	python run_aggregator.py --latest
+
+runbook:  ## Enforce the mandatory runbook (file, version, sections, wiring)
+	@python -m tools.runbook_gate
+
+run-open:  ## Open a run with an agent attestation
+	@python tools/run_state.py open --agent "$(AGENT)"
+
+run-status:  ## CLOSED / OPEN / STALE per stage; fails while anything is open
+	@python tools/run_state.py status "$(RUN)"
+
+wall-marks:  ## Propose wall marks, then review by hand
+	@python wall_marks.py propose --deck "RAJAT VILLA/jinly2.std"
+
+wall-confirm:  ## Confirm the proposals you accepted (ACCEPT="W-01 W-03")
+	@python wall_marks.py review $(foreach m,$(ACCEPT),--accept $(m))
 
 docs:  ## Build the clause index
 	python -m tools.gen_clauses
@@ -32,6 +65,24 @@ prosefix:  ## Apply mechanical prose fixes
 test:  ## Test suite only
 	python -m tools.verify --phase test
 
+test-slow:  ## Slow (wall-clock heavy) tests only
+	python -m tools.verify --phase test-slow
+
+test-struds:  ## Desktop STRUDS tests (needs strudwin.exe)
+	python -m tools.verify --phase test-struds
+
+harness:  ## Harness contract: what a default run includes
+	python -m tools.verify --phase harness
+
+promote-xpasses:  ## Strip xfail from tests that now pass (dry run)
+	python scripts/promote_xpasses.py
+
+jinly-gate:  ## Preflight a JINALAYA deck
+	python Jinalaya/deck_gate.py Jinalaya/jinly2s.std
+
+jinly-import:  ## File-first import (one GUI action, file evidence only)
+	python Jinalaya/file_first_import.py Jinalaya/jinly2s.std
+
 test-packaged:  ## Packaged-layer test suite
 	python -m tools.verify --phase packaged-test
 
@@ -51,7 +102,7 @@ e2e:  ## End-to-end CLI tests
 	python -m pytest tests -m e2e -q
 
 verify-fast:  ## Lint, docs, repo gates, tests — what CI runs on a push
-	python -m tools.verify --phase lint --phase docs --phase codes-doc --phase docs-links --phase prose --phase repo --phase changelog --phase test
+	python -m tools.verify --phase lint --phase docs --phase codes-doc --phase docs-links --phase prose --phase repo --phase runbook --phase changelog --phase test
 
 verify:  ## Every phase, packaged layer included
 	python -m tools.verify --all

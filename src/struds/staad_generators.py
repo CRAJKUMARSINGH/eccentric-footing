@@ -129,6 +129,13 @@ def edge_shares(count: int, total: float) -> list[float]:
     return [each / 2.0, *([each] * (count - 2)), each / 2.0]
 
 
+def member_udl_lines(member_ids: list[int], w_kNm: float) -> list[str]:
+    """Uniform member UDL in the global -Y direction (kN/m)."""
+    if not member_ids:
+        return []
+    return ["MEMBER LOAD", f"{range_of(member_ids)} UNI GY {-w_kNm:.3f}"]
+
+
 def joint_load_lines(ids: list[int], shares: list[float], direction: str, sign: int) -> list[str]:
     if not ids:
         return []
@@ -539,6 +546,100 @@ def generate_sunshade(
     )
 
 
+def generate_lintel(
+    clear_span: float,
+    bearing: float,
+    wall_height: float,
+    wall_thickness: float,
+    b_mm: float,
+    D_mm: float,
+    fck: float = 25.0,
+    wall_load: float = 0.0,
+    live_load: float = 0.0,
+) -> StaadFile:
+    """Lintel member line over an opening, fixed into masonry bearings."""
+    mesh = MeshBuilder()
+    span = clear_span / 1000.0
+    brg = bearing / 1000.0
+    n = max(round(span / 0.25), 4)
+    inner = [mesh.node(brg + (span * i) / n, 0, 0) for i in range(n + 1)]
+    left = mesh.node(0, 0, 0)
+    right = mesh.node(span + 2 * brg, 0, 0)
+    chain = [left, *inner, right]
+    members = [mesh.member(a, b) for a, b in zip(chain, chain[1:])]
+    load_height = min(clear_span, wall_height * 1000.0) / 1000.0
+    wall = wall_load * load_height
+
+    dl = LoadCase(1, "Dead", "DL - selfweight + masonry over the opening",
+                  [selfweight_line(), *member_udl_lines(members, wall)])
+    ll = LoadCase(2, "Live", "LL - lintel live", member_udl_lines(members, live_load))
+    text = emit_staad(
+        job_name="LINTEL",
+        fck=fck,
+        joints=mesh.joints_block(),
+        members=mesh.members_block(),
+        member_property=f"1 TO {mesh.member_total} PRI {b_mm / 1000.0:.3f} {D_mm / 1000.0:.3f}",
+        supports=f"{left} {right} FIXED",
+        cases=[dl, ll],
+        include_combos=True,
+    )
+    return StaadFile(
+        "Lintel over an opening — member line",
+        "struds-lintel.std",
+        text,
+        [
+            ("Opening", f"{clear_span} mm clear, {bearing} mm bearings"),
+            ("Section", f"{b_mm} × {D_mm} mm, fck {fck}"),
+            ("Loads", f"masonry {wall:.2f} kN/m over {load_height:.2f} m, live {live_load} kN/m"),
+            ("Note", "bearing restraint is idealised as FIXED — verify masonry quality"),
+        ],
+    )
+
+
+def generate_plinth_beam(
+    span: float,
+    b_mm: float,
+    D_mm: float,
+    wall_height: float,
+    wall_thickness: float,
+    fck: float = 25.0,
+    wall_load: float = 0.0,
+    live_load: float = 0.0,
+) -> StaadFile:
+    """Plinth tie beam between two supports, wall UDL applied."""
+    mesh = MeshBuilder()
+    span_m = span / 1000.0
+    n = max(round(span_m / 0.25), 4)
+    inner = [mesh.node((span_m * i) / n, 0, 0) for i in range(n + 1)]
+    members = [mesh.member(a, b) for a, b in zip(inner, inner[1:])]
+    wall = wall_load * wall_thickness / 1000.0 * wall_height
+
+    dl = LoadCase(1, "Dead", "DL - selfweight + infill wall",
+                  [selfweight_line(), *member_udl_lines(members, wall)])
+    ll = LoadCase(2, "Live", "LL - plinth live", member_udl_lines(members, live_load))
+    text = emit_staad(
+        job_name="PLINTH BEAM",
+        fck=fck,
+        joints=mesh.joints_block(),
+        members=mesh.members_block(),
+        member_property=f"1 TO {mesh.member_total} PRI {b_mm / 1000.0:.3f} {D_mm / 1000.0:.3f}",
+        supports=f"{inner[0]} {inner[-1]} FIXED",
+        cases=[dl, ll],
+        include_combos=True,
+    )
+    return StaadFile(
+        "Plinth tie beam — member line",
+        "struds-plinth-beam.std",
+        text,
+        [
+            ("Span", f"{span} mm between supports"),
+            ("Section", f"{b_mm} × {D_mm} mm, fck {fck}"),
+            ("Loads", f"wall {wall:.2f} kN/m ({wall_height} mm high), live {live_load} kN/m"),
+            ("Note", "settlement is not modelled — check relative displacement separately"),
+        ],
+    )
+
+
 # ── node table + slab (port of import/table.ts, slab.ts) ─────────────────────
 
 
@@ -819,6 +920,8 @@ GENERATORS = {
     "lift-core": generate_lift_core,
     "stair": generate_staircase,
     "sunshade": generate_sunshade,
+    "lintel": generate_lintel,
+    "plinth-beam": generate_plinth_beam,
 }
 
 __all__ = [
@@ -836,6 +939,9 @@ __all__ = [
     "generate_lift_core",
     "generate_staircase",
     "generate_sunshade",
+    "generate_lintel",
+    "generate_plinth_beam",
+    "member_udl_lines",
     "SlabNode",
     "parse_node_table",
     "generate_slab",
