@@ -1,5 +1,16 @@
-"""Make ``src/`` and the repo root importable when running pytest from the repo
-root without a prior ``pip install -e .``."""
+"""Make ``src/``, ``scripts/`` and the repo root importable when running pytest
+from the repo root without a prior ``pip install -e .``.
+
+Also owns the two opt-in lanes:
+
+* ``slow``   -- wall-clock heavy modules. Deselected unless ``--slow``.
+* ``struds`` -- drives ``strudwin.exe``. Deselected unless ``--live-struds``.
+
+Both are *deselected*, not skipped, so a default run reports neither a skip
+count nor dead time. ``-m struds`` and ``-m slow`` still work as aliases.
+"""
+import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -9,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 for _path in (ROOT / "src", ROOT / "scripts", ROOT):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
+
+STRUDS_EXE = "strudwin.exe"
 
 
 @pytest.fixture
@@ -22,17 +35,62 @@ def client(app):
     return app.test_client()
 
 
-def pytest_collection_modifyitems(config, items):
-    """Keep STRUDS desktop automation opt-in.
+def pytest_addoption(parser):
+    group = parser.getgroup("struds")
+    group.addoption("--slow", action="store_true", default=False,
+                    help="include tests marked slow (excluded by default)")
+    group.addoption("--live-struds", action="store_true", default=False,
+                    help=f"include tests that drive {STRUDS_EXE} (excluded by default)")
 
-    ``tests/test_struds_pipeline.py`` drives ``strudwin.exe``. A bare
-    ``pytest tests`` must not launch the desktop app; select it explicitly with
-    ``-m struds``.
+
+def struds_exe():
+    """Path to the STRUDS desktop executable, or ``None``.
+
+    ``STRUDS_EXE`` overrides the lookup for runners where the install is not on
+    ``PATH``.
     """
-    markexpr = str(getattr(config.option, "markexpr", "") or "")
-    if "struds" in markexpr:
+    explicit = os.environ.get("STRUDS_EXE")
+    if explicit:
+        return explicit if Path(explicit).exists() else None
+    return shutil.which(STRUDS_EXE)
+
+
+def _opted_in(config, option, marker):
+    """True when the flag was passed, or the marker is named in ``-m``."""
+    if config.getoption(option):
+        return True
+    return marker in str(getattr(config.option, "markexpr", "") or "")
+
+
+def pytest_collection_modifyitems(config, items):
+    want_struds = _opted_in(config, "live_struds", "struds")
+    want_slow = _opted_in(config, "slow", "slow")
+
+    # Asking for the desktop lane on a host that cannot run it is an error, not
+    # a green run with zero tests.
+    if want_struds and struds_exe() is None:
+        pytest.exit("strudwin.exe not found -- set STRUDS_EXE to its full path "
+                    "or drop --live-struds", returncode=5)
+
+    drop = set()
+    if not want_struds:
+        drop.add("struds")
+    if not want_slow:
+        drop.add("slow")
+    if not drop:
         return
-    skip = pytest.mark.skip(reason="STRUDS desktop tests are opt-in; run with -m struds")
+
+    keep, gone = [], []
     for item in items:
-        if item.get_closest_marker("struds"):
-            item.add_marker(skip)
+        (gone if any(item.get_closest_marker(m) for m in drop) else keep).append(item)
+    config.hook.pytest_deselected(items=gone)
+    items[:] = keep
+
+
+def pytest_report_header(config):
+    header = []
+    if not _opted_in(config, "live_struds", "struds"):
+        header.append(f"{STRUDS_EXE} tests deselected (--live-struds to include)")
+    if not _opted_in(config, "slow", "slow"):
+        header.append("slow tests deselected (--slow to include)")
+    return header

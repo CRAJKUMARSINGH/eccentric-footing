@@ -116,3 +116,22 @@ def test_phases_are_argument_lists_not_shell_strings():
 def test_every_phase_name_is_unique():
     names = [name for name, _, _ in verify.PHASES]
     assert len(names) == len(set(names))
+
+
+def test_optional_phase_exit_five_is_a_skip_only_with_the_desktop_message(monkeypatch):
+    def run(name, cmd, cwd):
+        if name == "test-struds":
+            return name, 5, "strudwin.exe not found -- set STRUDS_EXE"
+        return name, 0, f"{name} output"
+
+    monkeypatch.setattr(verify, "run", run)
+    monkeypatch.setattr(verify, "preflight", lambda: None)
+    assert verify.main(["--phase", "test-struds"]) == 0
+
+
+def test_optional_phase_exit_five_without_the_message_is_a_failure(monkeypatch):
+    # Exit 5 is also pytest's "no tests collected"; a misspelled marker must
+    # not masquerade as a desktop skip.
+    monkeypatch.setattr(verify, "run", lambda name, cmd, cwd: (name, 5, "no tests ran"))
+    monkeypatch.setattr(verify, "preflight", lambda: None)
+    assert verify.main(["--phase", "test-struds"]) == 1

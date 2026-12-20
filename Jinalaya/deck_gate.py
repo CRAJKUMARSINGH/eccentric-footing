@@ -181,9 +181,11 @@ def parse(path: Path) -> Deck:
                 continue
             mid, j1, j2 = int(m.group(1)), int(m.group(2)), int(m.group(3))
             if j1 == j2:
-                deck.issues.append(Finding("member-degenerate", ERROR, f"L{lineno}", f"member {mid}"))
+                deck.issues.append(
+                    Finding("member-degenerate", ERROR, f"L{lineno}", f"member {mid}"))
             if mid in deck.members:
-                deck.issues.append(Finding("member-duplicate", ERROR, f"L{lineno}", f"member {mid}"))
+                deck.issues.append(
+                    Finding("member-duplicate", ERROR, f"L{lineno}", f"member {mid}"))
             deck.members[mid] = (j1, j2)
         elif section == "prop":
             m = IDSPEC.match(body)
@@ -208,7 +210,8 @@ def parse(path: Path) -> Deck:
                 continue
             for jid in expand(m.group(1)):
                 if jid in deck.supports:
-                    deck.issues.append(Finding("support-duplicate", WARN, f"L{lineno}", f"joint {jid}"))
+                    deck.issues.append(
+                        Finding("support-duplicate", WARN, f"L{lineno}", f"joint {jid}"))
                 deck.supports[jid] = m.group(2).strip()
         elif section == "design_beam":
             deck.design_beams.update(int(x) for x in re.findall(r"\d+", body))
@@ -255,7 +258,8 @@ def check(deck: Deck) -> list[Finding]:
 
     for jid in deck.supports:
         if jid not in deck.joints:
-            f.append(Finding("support-unknown-joint", ERROR, f"joint {jid}", "supported but undefined"))
+            f.append(
+                Finding("support-unknown-joint", ERROR, f"joint {jid}", "supported but undefined"))
             continue
         y = deck.joints[jid][1]
         if abs(y) > Y_EPS:
@@ -276,7 +280,8 @@ def check(deck: Deck) -> list[Finding]:
 
     for mid in sorted(deck.design_beams | deck.design_cols):
         if mid not in deck.members:
-            f.append(Finding("design-not-a-member", ERROR, f"member {mid}", "designed, not in incidences"))
+            f.append(Finding(
+                "design-not-a-member", ERROR, f"member {mid}", "designed, not in incidences"))
 
     for lineno in deck.over_width:
         # STRUDS itself emits lines past INPUT WIDTH (jinly2s.std L495 = 85

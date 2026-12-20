@@ -1,4 +1,29 @@
-﻿# Session action log — concrete fixes applied to jinly4 (2026-12-19)
+﻿# Session action log — STRUDS launch fail-fast fix (Hang 4) (2026-12-19)
+**Last updated:** 2026-12-19
+
+### Actions taken (why STRUDS "stuck at a particular point" → fixed)
+
+Root-caused the apparent STRUDS stall: `run_struds_pipeline.py` recorded the PID
+of the `strudwin.exe` it launched but never checked it, so when the exe was
+absent / mis-pathed / exited 1–2 s after launch (an import STRUDS rejects), every
+poll loop (`wait_window`, `find_dialog`, phase-1 open loop) kept polling the dead
+process for the full `LAUNCH_TIMEOUT_S` (45 s) and then each phase watchdog burnt
+120–900 s. The run looked stuck "at launch" with no error.
+
+- `STRUDS = os.environ.get('STRUDS_EXE') or r'C:\STRUDWIN\strudwin.exe'` — portable
+  path (matches `conftest.struds_exe()`).
+- New `_STRUDS_PID` global + `_launched_struds_dead()`; `wait_window`,
+  `find_dialog`, phase-1 open loop now fail fast when the launched PID is gone.
+- `ensure_struds()` reports a clear "not found — set STRUDS_EXE" failure.
+- `docs/HANG_REPORT.md`: corrected the stale Hang 1 note (already label-based, no
+  numeric ID 5); added **Hang 4 — dead-process fail-fast**; summary table updated.
+- New `tests/test_pipeline_hangs.py::TestLaunchFailFast` (6 tests).
+- `pytest tests/test_pipeline_hangs.py tests/test_struds_ui_hardening.py
+  tests/test_workflow.py tests/test_struds_pipeline.py -q` → **69 passed**.
+
+---
+
+# Session action log — concrete fixes applied to jinly4 (2026-12-19)
 **Last updated:** 2026-12-19
 
 ### Actions taken (issue #1 review required-actions → deck fixes)
@@ -2056,3 +2081,34 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 - Live phases 3–6 — needs live desktop; jinly2s / jinly3s .bld ready.
 - Canonical jinly3.bld (from jinly3.std) — import_jinly.py hardened, desktop run pending.
 - F-01/F-03/F-05/F-08/F-09 structural findings — need designer input.
+
+## 2026-12-19 — VEN 1912 integration finished; suite green (this session)
+
+**Goal:** finish applying `CODE-JUNCTION/VEN 1912.txt` and reach a green suite.
+
+### Test harness / Jinalaya file-first
+- `tests/test_harness_contract.py`: dropped `-q` from the collect subprocess (pytest 9 `--collect-only -q` prints `path: count`, not node ids).
+- `tests/test_deck_gate.py`, `tests/test_file_first_import.py`, `tests/test_plan_intake.py`: 41/41 pass; `GOOD_DECK` now carries a real `LOAD 1 DL`; over-width is measured on the raw line and reported WARN; `rasterize` on a zero-page PDF raises.
+- `Jinalaya/deck_gate.py` verified against the real exports (`jinly0s/2s/3s.std`); `unit-kns` and `over-width` are WARN, not ERROR.
+
+### "Other matters, and defects" corrections
+- `tests/test_strap_gates.py`: `KNOWN_RED` reduced to `{G61}` — G35/G39/G43/G48/G49/G58/G59/G65 healed and were promoted out (strict xfail would otherwise go red).
+- `tools/verify.py`: the optional `test-struds` exit-5 remap now also requires the conftest message `strudwin.exe not found`, so a genuine zero-collection is not masked. Regression tests added in `tests/test_verify.py`.
+- `tests/test_file_first_import.py`: added a `SIZE_FLOOR` == `run_struds_pipeline.MIN_MODEL_SIZE` drift guard.
+- `docs/notes/0.1.1.md`: Known-open note updated to match the promoted gates.
+- Already in place (verified): `promote_xpasses` uses `--runxfail`; no unused `GID`; `tomllib` is fine (`requires-python >= 3.11`); `.gitignore` ignores `Jinalaya/.snapshots/` and `Jinalaya/import_ledger.json`; `deck_gate.render` caps findings per code.
+
+### `jinly_pipeline.py --redo` (finished this session)
+- The directive's `--redo` draft assumes `import_deck(std, force=True) -> ImportResult` and a `.bld.bak.<ts>` move, but the committed `Jinalaya/import_deck.py` raises `ImportFailed` and returns a `Path` (which `file_first_import.gui_import` relies on). Adapted to the real API instead of refactoring it.
+- Added `_resolve_target(arg, *, redo)` (std required with `--redo`, bld otherwise), `--redo` CLI flag, and `_run_redo()` which moves any existing `.bld` to `.bld.bak.<ts>` before importing, so a failed re-import never loses the previous build.
+- Evidence JSON now carries a `redo` key; the magic line prints via a name lookup (`by_name['bld-magic']`) instead of positional `checks[2]`.
+- New `tests/test_jinly_pipeline_redo.py` (6 tests, no desktop) — all pass.
+
+### Lint
+- `ruff check` clean on `deck_gate.py`, `tools/verify.py`, `tests/test_verify.py`, `test_strap_gates.py`, `test_file_first_import.py`, `test_jinly_pipeline_redo.py` (wrapped 5 long `Finding(...)` lines, removed a dead `orig`, sorted imports).
+
+### Result
+- `python -m pytest tests -q` → all green (0 failures).
+
+### Concurrent session
+- A parallel workstream is actively editing the tree (new `src/struds/components/*`, `tools/run_state.py`, `STRUDS-RUNBOOK.md`, CODE-JUNCTION review docs, etc.). Commit scoped to the VEN 1912 directive files only; unrelated scaffolding left uncommitted for that session.

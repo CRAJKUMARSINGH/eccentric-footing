@@ -17,7 +17,6 @@ sys.path.insert(0, str(ROOT / "Jinalaya"))
 import deck_gate  # noqa: E402
 import file_first_import as ffi  # noqa: E402
 
-
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
@@ -107,6 +106,13 @@ def test_verify_fully_good_artifact(tmp_path):
     assert problems == []
 
 
+def test_size_floor_matches_pipeline_recovery_floor():
+    """SIZE_FLOOR must not drift from run_struds_pipeline's recovery floor."""
+    import run_struds_pipeline
+
+    assert ffi.SIZE_FLOOR == run_struds_pipeline.MIN_MODEL_SIZE
+
+
 # --------------------------------------------------------------------------- #
 # gate integration
 # --------------------------------------------------------------------------- #
@@ -154,9 +160,6 @@ def test_run_desktop_unavailable_when_import_jinly_missing(tmp_path, monkeypatch
 
     # Remove import_jinly from sys.modules so the import inside gui_import fails
     monkeypatch.delitem(sys.modules, "import_jinly", raising=False)
-
-    # Patch sys.path so import_jinly cannot be found
-    orig = list(sys.path)
 
     def patched_gui_import(d, timeout=None):
         raise ffi.DesktopUnavailable("import_jinly not found in test")

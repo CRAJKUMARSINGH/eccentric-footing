@@ -86,3 +86,7 @@ _*.txt
 scratch/
 # STRUDS workspace backups
 *.bak
+
+# Jinalaya import pipeline state
+Jinalaya/.snapshots/
+Jinalaya/import_ledger.json

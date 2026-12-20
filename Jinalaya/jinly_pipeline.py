@@ -74,6 +74,28 @@ def _check_magic(bld: Path) -> bool:
     return bld.read_bytes()[:4] == BLD_MAGIC
 
 
+def _resolve_target(arg: str | None, *, redo: bool) -> tuple[str, Path, Path]:
+    """Return (stem, bld, std).
+
+    With redo the .std is the required file and the .bld may legitimately be
+    absent; without redo the .bld is required, exactly as before.
+    """
+    if arg:
+        stem = arg if arg.startswith("jinly") else f"jinly{arg}"
+        bld = JINALAYA / f"{stem}.bld"
+        std = JINALAYA / f"{stem}.std"
+        if redo:
+            if not std.exists():
+                raise FileNotFoundError(f"{std} not found — nothing to re-import")
+        elif not bld.exists():
+            raise FileNotFoundError(f"{bld} not found")
+        return stem, bld, std
+    if redo:
+        raise FileNotFoundError("--redo needs an explicit stem (e.g. 2s)")
+    stem, bld = _resolve_stem(None)
+    return stem, bld, bld.with_suffix(".std")
+
+
 def _struds_running() -> bool:
     """True if strudwin.exe is running (any instance)."""
     try:
@@ -152,6 +174,37 @@ def _write_evidence(stem: str, data: dict) -> Path:
     p = JINALAYA / f"jinly_pipeline_{stem}.json"
     p.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return p
+
+
+def _run_redo(stem: str, bld: Path, std: Path) -> dict | None:
+    """Re-import ``std`` (moving any existing .bld aside first).
+
+    Returns an evidence dict on success, or ``None`` after writing a failure
+    evidence file. ``import_jinly --redo`` deletes the old .bld outright, so we
+    move it to ``.bld.bak.<ts>`` first — a failed re-import then never leaves us
+    with less than we started with.
+    """
+    from import_deck import ImportFailed, import_deck
+
+    backup: Path | None = None
+    if bld.exists():
+        backup = bld.with_suffix(f".bld.bak.{int(time.time())}")
+        bld.replace(backup)
+
+    try:
+        out = import_deck(std, redo=True)
+    except (ImportFailed, FileNotFoundError) as exc:
+        info = {"ok": False, "reason": str(exc), "bld": str(bld),
+                "backup": str(backup) if backup else None}
+        _write_evidence(stem, {"redo": info, "preflight": None, "run": None,
+                               "generated": datetime.now().isoformat(timespec="seconds")})
+        print(f"REDO FAILED: {exc}", file=sys.stderr)
+        return None
+
+    out = Path(out)
+    return {"ok": True, "reason": "re-imported", "bld": str(out),
+            "bld_size": out.stat().st_size if out.exists() else 0,
+            "backup": str(backup) if backup else None}
 
 
 # ---------------------------------------------------------------------------
@@ -260,14 +313,32 @@ def main(argv: list[str] | None = None) -> int:
                     help="single phase (3) or range (3-6, default)")
     ap.add_argument("--execute", action="store_true",
                     help="actually drive the STRUDS desktop (default: dry-run)")
+    ap.add_argument("--redo", action="store_true",
+                    help="re-import the .std first (moves any existing .bld to "
+                         ".bld.bak.<ts>); required after a gate promotion, because "
+                         "import_jinly exits 0 on an existing .bld")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
     try:
-        stem, bld = _resolve_stem(args.stem)
+        stem, bld, std = _resolve_target(args.stem, redo=args.redo)
     except FileNotFoundError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
+
+    redo_info = None
+    if args.redo:
+        redo_info = _run_redo(stem, bld, std)
+        if redo_info is None:
+            return 1
+        if not args.execute:
+            out = _write_evidence(stem, {"redo": redo_info, "preflight": None,
+                                         "run": None,
+                                         "generated": datetime.now().isoformat(timespec="seconds")})
+            print(f"REDO  {std.name} -> {redo_info['reason']} "
+                  f"({redo_info['bld_size']} B)")
+            print(f"  re-imported only (no --execute). evidence -> {out}")
+            return 0
 
     pf = preflight(stem, bld)
     phases = _parse_phase_range(args.phase)
@@ -277,12 +348,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"PRE-FLIGHT FAIL — cannot execute. Blocking:", file=sys.stderr)
         for c in blocking:
             print(f"  [{c['name']}] {c['detail']}", file=sys.stderr)
-        evidence = {"preflight": pf, "run": None}
+        evidence = {"redo": redo_info, "preflight": pf, "run": None}
         _write_evidence(stem, evidence)
         return 1
 
     run = run_phases(stem, bld, phases, execute=args.execute)
-    evidence = {"preflight": pf, "run": run,
+    evidence = {"redo": redo_info, "preflight": pf, "run": run,
                 "generated": datetime.now().isoformat(timespec="seconds")}
     out = _write_evidence(stem, evidence)
 
@@ -293,7 +364,8 @@ def main(argv: list[str] | None = None) -> int:
     mode = "EXECUTE" if args.execute else "DRY-RUN"
     print(f"jinly_pipeline  stem={stem}  phases={phases}  mode={mode}")
     print(f"  bld : {bld}  ({bld.stat().st_size if bld.exists() else '?'} B)")
-    print(f"  magic ok: {pf['checks'][2]['ok'] if len(pf['checks']) > 2 else '?'}")
+    by_name = {c["name"]: c["ok"] for c in pf["checks"]}
+    print(f"  magic ok: {by_name.get('bld-magic', '?')}")
     for r in run["results"]:
         ph, status = r.get("phase", "?"), r.get("status", "?")
         label = r.get("label", r.get("fn", ""))

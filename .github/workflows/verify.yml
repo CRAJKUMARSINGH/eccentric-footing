@@ -48,5 +48,25 @@ jobs:
         with: { python-version: "3.11" }
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[ci]"
+      - name: report dir
+        run: python -c "import pathlib; pathlib.Path('reports').mkdir(exist_ok=True)"
       - name: tests
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q --durations=25 --junitxml=reports/tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-${{ matrix.os }}
+          path: reports/tests.xml
+          if-no-files-found: ignore
+
+  slow:
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[ci]"
+      - name: slow batch
+        run: python -m pytest tests -q --slow --durations=25

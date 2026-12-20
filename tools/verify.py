@@ -24,11 +24,15 @@ PHASES = [
     ("docs-links", [sys.executable, "-m", "tools.docs", "--check"], ROOT),
     ("prose", [sys.executable, "-m", "tools.prose", *SCOPES], ROOT),
     ("repo", [sys.executable, "-m", "tools.gate_repo"], ROOT),
+    ("runbook", [sys.executable, "-m", "tools.runbook_gate"], ROOT),
     ("design", [sys.executable, "-m", "tools.design_lint", "--check"], ROOT),
     ("changelog", [sys.executable, "-m", "tools.changelog", "check"], ROOT),
     ("pack-sync", [sys.executable, "-m", "pytest", "tests/test_pack_sync.py", "-q"], ROOT),
     ("nav", [sys.executable, "-m", "pytest", "tests/test_nav_contract.py", "-q"], ROOT),
     ("test", [sys.executable, "-m", "pytest", "tests/", "-q"], ROOT),
+    ("test-slow", [sys.executable, "-m", "pytest", "tests/", "-q", "--slow"], ROOT),
+    ("test-struds", [sys.executable, "-m", "pytest", "tests/", "-q", "--live-struds"], ROOT),
+    ("harness", [sys.executable, "-m", "pytest", "tests/test_harness_contract.py", "-q"], ROOT),
     ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),
     ("gate", [sys.executable, "-m", "tools.gate_repo"], ROOT),
     ("gate-footing", [sys.executable, "-m", "tools.gate_footing"], ROOT),
@@ -37,6 +41,11 @@ PHASES = [
 
 MODULES = {"struds": "struds not importable",
            "struds.cli": "console script missing — reinstall with 'make rebootstrap'"}
+
+#: Phases that need a host capability. Exit code 5 means "no desktop" (conftest
+#: message: "strudwin.exe not found"), which is a skip, not a failure, so a
+#: machine without STRUDS can still run ``verify --all``.
+OPTIONAL = {"test-struds"}
 
 EXIT_PREFLIGHT = 2
 
@@ -95,7 +104,14 @@ def main(argv=None):
     results = []
     for name, cmd, cwd in phases:
         print(f"── {name}", file=sys.stderr, flush=True)
-        results.append(run(name, cmd, cwd))
+        result = run(name, cmd, cwd)
+        # Exit 5 alone is ambiguous: it is also pytest's "no tests collected",
+        # so a misspelled marker would masquerade as a skip. Require the
+        # conftest's wording before downgrading to success.
+        if (name in OPTIONAL and result[1] == 5
+                and "strudwin.exe not found" in result[2]):
+            result = (name, 0, result[2] + f"\n[skipped: {name} needs strudwin.exe]")
+        results.append(result)
     failed = [name for name, code, _ in results if code]
     for name, code, out in results:
         if code:

@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff==0.17.6", "pre-commit"]
+dev = ["pytest>=7", "ruff==0.17.6", "pre-commit", "pytest-timeout>=2.3", "pytest-xdist>=3.5"]
 ci = ["struds[dev,collections]"]
 docs = ["markdown>=3.5"]
 collections = ["openpyxl>=3.1", "ezdxf>=1.3.4", "pymupdf>=1.24.10", "websocket-client>=1.8"]
@@ -22,7 +22,10 @@ desktop = [
     "pywin32; sys_platform == 'win32'",
     "PyAutoGUI; sys_platform == 'win32'",
     "pywinauto; sys_platform == 'win32'",
+    "pytesseract>=0.3.13; sys_platform == 'win32'",
+    "winsdk>=1.0.0b10; sys_platform=='win32'",
 ]
+plan = ["pymupdf>=1.24.10", "pytesseract>=0.3.13"]
 
 [project.scripts]
 struds = "struds.cli:main"
@@ -40,12 +43,19 @@ struds = ["grammar/*.lark"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+timeout = 900
+xfail_strict = true
+filterwarnings = [
+    "ignore::DeprecationWarning:pyparsing.*",
+    "ignore:.*parseString.*:DeprecationWarning",
+]
 markers = [
     "slow: needs the full pipeline",
     "e2e: end-to-end through the console script",
     "desktop: needs a windowed Windows host with STRUDS installed",
     "struds: drives the STRUDS desktop app; opt in with -m struds",
     "timeout: wall-clock timeout via pytest-timeout (install pytest-timeout to enforce)",
+    "harness: asserts the test-harness contract itself",
 ]
 
 [tool.struds]

@@ -1,0 +1,25 @@
+name: struds-desktop
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
+
+concurrency:
+  group: struds-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  struds:
+    runs-on: [self-hosted, windows, struds]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[ci,desktop]"
+      - name: desktop lane
+        env:
+          STRUDS_EXE: ${{ vars.STRUDS_EXE }}
+        run: python -m pytest tests -q --live-struds --durations=25

@@ -11,17 +11,17 @@ import pytest
 
 from tools import gate_footing
 
-
-#: Gates the harness already reports red in the eccentric-footing/generator
-#: domain. Declared out of scope in docs/notes/0.1.1.md; kept in the run as
-#: non-strict xfails so a heal shows up as XPASS instead of vanishing.
+#: Gates the harness still reports red in the eccentric-footing/generator
+#: domain. Strict, so a heal fails the run and forces the entry out of this
+#: set. G35/G39/G43/G48/G49/G58/G59/G65 have since healed and were promoted
+#: out; only G61 (a skip, not a fail) remains here.
 KNOWN_RED = frozenset({
-    "G35", "G39", "G43", "G48", "G49", "G58", "G59", "G61", "G65",
+    "G61",
 })
 
 PARAMS = [
     pytest.param(gate, id=gate.id,
-                 marks=pytest.mark.xfail(strict=False,
+                 marks=pytest.mark.xfail(strict=True,
                                          reason="known red: eccentric-footing/"
                                                 "generator domain"))
     if gate.id in KNOWN_RED else pytest.param(gate, id=gate.id)
