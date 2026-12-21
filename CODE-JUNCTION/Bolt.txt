@@ -1,0 +1,14 @@
+Adding the test suite and a stdlib test runner, then verifying and zipping.
+
+The patch zip is ready: **`eccentric-footing-patch.zip`** (about 80 KB) is in your project's file list, alongside the unzipped `eccentric-footing-patch/` tree.
+
+What's inside — 27 complete files ready to drop onto your repo:
+
+- **Run procedure**: `STRUDS-RUNBOOK.md` (version 1, mandatory), run-state tracking, preflight checker, runbook/report gates, deliverable style lint
+- **STAAD pipeline**: wall-mark proposal/confirmation with tamper-proof digests, force aggregation with governing-case reduction, due-elements coverage, Jinalaya remediation, run aggregator
+- **Design modules**: IS 456 helpers plus lintel, sunshade, plinth beam, and shear wall designers, each with a standalone wrapper that outputs JSON + bar schedule CSV
+- **Tests**: a full test suite with its own runner — everything that can run outside Windows passed here (all 27 files compile, preflight, all four designers, due-elements, report gate)
+
+One known limit, unchanged from the plan: the live STRUDS GUI phase still needs a Windows machine with `strudwin.exe` installed — the preflight checker reports exactly what's missing instead of failing cryptically.
+
+To apply: download the zip, unzip it, and copy the contents of the `eccentric-footing-patch` folder over your repo root. `PATCH-NOTES.md` inside lists every file plus the small Makefile and verify-script additions you merge by hand.
