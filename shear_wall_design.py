@@ -31,7 +31,7 @@ _SRC = str(BASE / "src")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
-from tools.project_paths import project_root  # noqa: E402
+from tools.project_paths import project_output_dir, project_root  # noqa: E402
 from struds.components import shear_wall  # noqa: E402
 import project_components  # noqa: E402
 
@@ -39,7 +39,7 @@ from design_pdf import (View, Footer, build_doc, schedule_table,  # noqa: E402
                         H2, NOTE, GREY, WHT, mm, PageBreak, Paragraph, Spacer)
 
 PROJECT = project_root()
-OUT = PROJECT / "SHEAR WALL DESIGN"
+OUT = project_output_dir() / "SHEAR WALL DESIGN"
 RUN_ROOT = Path("output") / "runs"
 KIND = "shear_wall"
 DWG_PREFIX = "RV-SW-01"
@@ -359,7 +359,7 @@ def due_kinds(path: Path) -> set[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None,
-                        help="output folder (default: RAJAT VILLA/SHEAR WALL "
+                        help="output folder (default: design-projects/rajat-villa/output/SHEAR WALL "
                              "DESIGN, or output/runs/<id>/design with --run-id)")
     parser.add_argument("--mark", action="append", default=[],
                         help="design only this mark; repeatable")

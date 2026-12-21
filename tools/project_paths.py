@@ -63,6 +63,20 @@ def project_root(cli_value: str | None = None) -> Path:
     return _DEFAULT_PROJECT
 
 
+def project_output_dir(cli_value: str | None = None) -> Path:
+    """Return the project's ``output/`` directory for generated deliverables.
+
+    ``project_root()`` resolves to the project's ``input/`` folder in the
+    ``design-projects/<project>/`` layout, so deliverables belong in the
+    sibling ``output/`` directory.  For a custom project root that is not an
+    ``input`` folder, ``<project>/output`` is used.
+    """
+    root = project_root(cli_value)
+    if root.name == "input":
+        return root.parent / "output"
+    return root / "output"
+
+
 def report_path(cli_value: str | None = None) -> Path:
     """Return the path to the STRUDS detailed footing-design HTML report.
 

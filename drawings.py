@@ -14,8 +14,8 @@ layers (:data:`LAYERS`) and rectangles are closed ``LWPOLYLINE``s, so the output
 can be diffed, audited and locked down by tests.
 
 CLI
-    python design-projects/rajat-villa/jinalaya/drawings.py --out out/07_drawings            # default brief
-    python design-projects/rajat-villa/jinalaya/drawings.py --brief brief.json --out dir
+    python drawings.py --out out/07_drawings            # default brief
+    python drawings.py --brief brief.json --out dir
 """
 from __future__ import annotations
 

@@ -30,9 +30,9 @@ Spec shape (see ``DESIGN_SPEC_SCHEMA.json``)::
     }
 
 CLI
-    python design-projects/rajat-villa/jinalaya/generate_design.py --spec spec.json
-    python design-projects/rajat-villa/jinalaya/generate_design.py --spec spec.json --version 4
-    python design-projects/rajat-villa/jinalaya/generate_design.py --example > spec.example.json
+    python generate_design.py --spec spec.json
+    python generate_design.py --spec spec.json --version 4
+    python generate_design.py --example > spec.example.json
 """
 from __future__ import annotations
 

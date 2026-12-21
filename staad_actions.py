@@ -13,7 +13,7 @@ discarded — the wall designer sizes for magnitude.
 Units follow the deck (`UNIT METER KN`): forces kN, moments kN·m.
 
 Usage:
-    python staad_actions.py --out "RAJAT VILLA/jinly2.out" \\
+    python staad_actions.py --out "design-projects/rajat-villa/jinalaya/jinly2.out" \\
         --map output/jinalaya/wall_marks.json -o output/jinalaya
 """
 from __future__ import annotations

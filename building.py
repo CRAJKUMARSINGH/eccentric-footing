@@ -38,10 +38,10 @@ Members: columns at every grid point for every storey (vertical), then beams
 at every floor/roof level along BOTH global directions (X and Z).
 
 CLI
-    python design-projects/rajat-villa/jinalaya/building.py --out spec.json
-    python design-projects/rajat-villa/jinalaya/building.py --brief brief.json --out spec.json
-    python design-projects/rajat-villa/jinalaya/building.py --example
-    python design-projects/rajat-villa/jinalaya/building.py --deck out.std
+    python building.py --out spec.json
+    python building.py --brief brief.json --out spec.json
+    python building.py --example
+    python building.py --deck out.std
 """
 from __future__ import annotations
 

@@ -32,9 +32,9 @@ All output is deterministic (no timestamps) so it can be diffed and locked down
 by tests.
 
 CLI
-    python design-projects/rajat-villa/jinalaya/foundation.py                         # built-in demo table
-    python design-projects/rajat-villa/jinalaya/foundation.py --reactions r.json      # {"rows": [...]}
-    python design-projects/rajat-villa/jinalaya/foundation.py --reactions r.json --json
+    python foundation.py                         # built-in demo table
+    python foundation.py --reactions r.json      # {"rows": [...]}
+    python foundation.py --reactions r.json --json
 """
 from __future__ import annotations
 

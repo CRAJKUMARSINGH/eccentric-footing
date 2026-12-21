@@ -17,8 +17,8 @@ All output is deterministic (no timestamps) so it can be diffed and locked
 down by tests.
 
 CLI
-    python design-projects/rajat-villa/jinalaya/wind.py                     # TASK-01 defaults
-    python design-projects/rajat-villa/jinalaya/wind.py --vb 39.0 --terrain 2
+    python wind.py                     # TASK-01 defaults
+    python wind.py --vb 39.0 --terrain 2
 """
 from __future__ import annotations
 

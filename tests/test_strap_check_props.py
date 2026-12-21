@@ -8,7 +8,7 @@ N/mm^2) unless a property exercises shear directly.
 import math
 
 import pytest
-from hypothesis import assume, given, settings, strategies as st
+from hypothesis import HealthCheck, assume, given, settings, strategies as st
 
 from scripts import generate_edge_footing_designs as g
 
@@ -61,7 +61,8 @@ DEEP_PADS = (2.0, 2.0)   # avail 1950 mm >= Ld 1080.7 -> anchorage PASS
 # ---------------------------------------------------------------------------
 
 @given(st_strap())
-@settings(max_examples=100)
+@settings(max_examples=100,
+          suppress_health_check=[HealthCheck.too_slow])
 def test_ast_req_equals_ast_flex(case):
     sd, dn, df = case
     res = g.strap_check(sd, dn, df)

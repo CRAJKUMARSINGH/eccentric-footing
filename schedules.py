@@ -30,9 +30,9 @@ All output is deterministic (no timestamps) so it can be diffed and locked
 down by tests.
 
 CLI
-    python design-projects/rajat-villa/jinalaya/schedules.py                      # markdown, TASK-01 defaults
-    python design-projects/rajat-villa/jinalaya/schedules.py --out sheets.json --report
-    python design-projects/rajat-villa/jinalaya/schedules.py --brief brief.json --report
+    python schedules.py                      # markdown, TASK-01 defaults
+    python schedules.py --out sheets.json --report
+    python schedules.py --brief brief.json --report
 """
 from __future__ import annotations
 

@@ -9,7 +9,7 @@ generated instead of remembered.
 
 Usage:
     python staad_due_elements.py build --auto -o output/runs/<id>
-    python staad_due_elements.py build --register RAJAT VILLA/components.json
+    python staad_due_elements.py build --register design-projects/rajat-villa/output/components.json
 """
 from __future__ import annotations
 

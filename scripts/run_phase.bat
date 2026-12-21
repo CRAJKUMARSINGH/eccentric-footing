@@ -24,7 +24,7 @@ REM Reject a range argument
 echo %1 | findstr /R "^[0-9]-[0-9]$" >nul 2>&1
 if %errorlevel%==0 (
     echo ERROR: phase range '%1' rejected. Run one phase at a time.
-    echo See Jinalaya\STALL_GUIDE.md for the one-phase discipline.
+    echo See design-projects/rajat-villa\jinalaya\STALL_GUIDE.md for the one-phase discipline.
     exit /b 2
 )
 
@@ -74,7 +74,7 @@ echo.
 echo Next step: review the last 50 lines of struds_pipeline_log.txt
 echo   Get-Content struds_pipeline_log.txt -Tail 50
 echo.
-echo If this phase stalled, see Jinalaya\STALL_GUIDE.md for what to send.
+echo If this phase stalled, see design-projects/rajat-villa\jinalaya\STALL_GUIDE.md for what to send.
 
 endlocal
 exit /b %RC%

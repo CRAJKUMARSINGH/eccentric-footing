@@ -307,7 +307,7 @@ The import should now reach the Correlate Load Cases dialog (same as jinly2s).
 
 A from-spec deck generator joins the existing revise route:
 
-- `design-projects/rajat-villa/jinalaya/generate_design.py` — `spec.json` → `jinly<N>.std` (+ `jinly<N>.bld.build.json`).
+- `generate_design.py` — `spec.json` → `jinly<N>.std` (+ `jinly<N>.bld.build.json`).
   Deterministic (same spec → byte-identical `.std`), lint-gated
   (`jinly_lint.deck_preflight` refuses a zero-member / dangling-node deck),
   archives any existing `jinly<N>.std` as `jinly<N>.bak.<timestamp>`, and never
@@ -319,8 +319,8 @@ A from-spec deck generator joins the existing revise route:
 
 **Generate + import a new revision**:
 ```
-python design-projects/rajat-villa/jinalaya/generate_design.py --example > design-projects/rajat-villa/jinalaya/spec.example.json
-python design-projects/rajat-villa/jinalaya/generate_design.py --spec design-projects/rajat-villa/jinalaya/spec.example.json
+python generate_design.py --example > design-projects/rajat-villa/jinalaya/spec.example.json
+python generate_design.py --spec design-projects/rajat-villa/jinalaya/spec.example.json
 python design-projects/rajat-villa/jinalaya/import_jinly.py <N>          # .std -> .bld on the STRUDWIN box
 ```
 Versioning rule (also in CONVENTIONS.md): `0` is the submitted design and is

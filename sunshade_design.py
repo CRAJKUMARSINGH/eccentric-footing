@@ -10,7 +10,7 @@ sheet because the component cannot check it.
 Modes:
     python sunshade_design.py                     # all variants
     python sunshade_design.py --from-due due.json # only if sunshade is due
-    python sunshade_design.py --run-id <id> --register RAJAT VILLA/components.json
+    python sunshade_design.py --run-id <id> --register design-projects/rajat-villa/output/components.json
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ _SRC = str(BASE / "src")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
-from tools.project_paths import project_root  # noqa: E402
+from tools.project_paths import project_output_dir, project_root  # noqa: E402
 from struds.components import sunshade  # noqa: E402
 import project_components  # noqa: E402
 
@@ -36,7 +36,7 @@ from design_pdf import (View, Footer, build_doc, schedule_table,  # noqa: E402
                         H2, NOTE, GREY, WHT, mm, PageBreak, Paragraph, Spacer)
 
 PROJECT = project_root()
-OUT = PROJECT / "SUNSHADE DESIGN"
+OUT = project_output_dir() / "SUNSHADE DESIGN"
 RUN_ROOT = Path("output") / "runs"
 KIND = "sunshade"
 DWG_PREFIX = "RV-SHADE-01"

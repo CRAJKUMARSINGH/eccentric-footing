@@ -13,8 +13,8 @@ All output is deterministic (no timestamps) so it can be diffed and locked
 down by tests.
 
 CLI
-    python design-projects/rajat-villa/jinalaya/seismic.py                      # TASK-01 defaults
-    python design-projects/rajat-villa/jinalaya/seismic.py --zone 0.16 --rf 5.0 --i 1.2
+    python seismic.py                      # TASK-01 defaults
+    python seismic.py --zone 0.16 --rf 5.0 --i 1.2
 """
 from __future__ import annotations
 

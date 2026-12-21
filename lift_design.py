@@ -27,10 +27,10 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
-from tools.project_paths import project_root  # noqa: E402
+from tools.project_paths import project_output_dir, project_root  # noqa: E402
 
 PROJECT = project_root()
-OUT = PROJECT / "LIFT DESIGN"
+OUT = project_output_dir() / "LIFT DESIGN"
 BASIS_FILE = PROJECT / "project_basis.json"
 
 _SRC = str(BASE / "src")

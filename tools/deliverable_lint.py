@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Design guardrail for generated deliverables: RAJAT VILLA/** and output/**.
+"""Design guardrail for generated deliverables: RAJAT VILLA/**, design-projects/** and output/**.
 
 The served surfaces are covered by tools/design_lint.py. Generated HTML (lift
 sketches, run indexes, binder previews) escaped that net. This scans them
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DESIGN = ROOT / "DESIGN.md"
 BASELINE = ROOT / "tools" / "deliverable_baseline.json"
 
-GLOBS = ("RAJAT VILLA/**/*.html", "output/**/*.html")
+GLOBS = ("RAJAT VILLA/**/*.html", "design-projects/**/*.html", "output/**/*.html")
 SKIP_PARTS = {"_archive", "node_modules", ".venv", "dist"}
 
 HEX = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b")

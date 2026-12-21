@@ -21,9 +21,9 @@ Sections
 6. Summary & status      - PASS / FAIL roll-up derived from row status fields
 
 CLI
-    python design-projects/rajat-villa/jinalaya/report.py --out output/report
-    python design-projects/rajat-villa/jinalaya/report.py --brief brief.json --out output/report
-    python design-projects/rajat-villa/jinalaya/report.py
+    python report.py --out output/report
+    python report.py --brief brief.json --out output/report
+    python report.py
 """
 from __future__ import annotations
 

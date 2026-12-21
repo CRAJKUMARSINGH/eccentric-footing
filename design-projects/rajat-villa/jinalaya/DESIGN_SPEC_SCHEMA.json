@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "design-projects/rajat-villa/jinalaya/DESIGN_SPEC_SCHEMA.json",
   "title": "Jinalaya fresh-design specification",
-  "description": "Input contract for design-projects/rajat-villa/jinalaya/generate_design.py (CODE-JUNCTION/Ec deepseek.txt Section 4). Consumed by generate.build_deck().",
+  "description": "Input contract for generate_design.py (CODE-JUNCTION/Ec deepseek.txt Section 4). Consumed by generate.build_deck().",
   "type": "object",
   "required": ["joints", "members", "supports"],
   "additionalProperties": true,

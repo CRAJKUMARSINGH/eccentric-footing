@@ -22,9 +22,9 @@ value are grouped onto one statement (sorted ids); long statements are split
 with the STAAD ``-`` continuation so no line exceeds ``INPUT WIDTH 79``.
 
 CLI
-    python design-projects/rajat-villa/jinalaya/loads.py --out load_block.txt
-    python design-projects/rajat-villa/jinalaya/loads.py --brief brief.json --out load_block.txt
-    python design-projects/rajat-villa/jinalaya/loads.py --report
+    python loads.py --out load_block.txt
+    python loads.py --brief brief.json --out load_block.txt
+    python loads.py --report
 """
 from __future__ import annotations
 

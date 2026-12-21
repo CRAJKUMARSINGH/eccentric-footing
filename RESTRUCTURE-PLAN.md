@@ -29,6 +29,15 @@ Intake tooling (`deck_gate`, `plan_intake`, `ocr_backend`,
 folder for now — `deck_gate.py` has in-flight edits from the parallel
 session; hoist in a second pass once it settles.
 
+Post-migration output-path fix (same pass): `tools.project_paths` gained
+`project_output_dir()` — `project_root()` resolves to `…/input`, so the six
+design wrappers (`lift/lintel/plinth_beam/shear_wall/staircase/sunshade`),
+`app_server.OUT_DIR`/`NEW_BUILDING_OUT_DIR`, `run_struds_pipeline`'s
+design-stage deck path, `deliverable_lint` globs and runbook examples were
+all still pointing at pre-migration locations. Deliverables now resolve to
+`design-projects/rajat-villa/output/<X> DESIGN`; `deliverable_baseline.json`
+regenerated (75 files) so the widened glob grandfathers existing drift.
+
 | Module | Role | External users |
 |---|---|---|
 | `building.py` | brief → frame spec | build_task01, generate_building_design, tests |

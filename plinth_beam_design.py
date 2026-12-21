@@ -9,7 +9,7 @@ continuous-end moment and for 40 mm buried cover.
 Modes:
     python plinth_beam_design.py                  # all variants
     python plinth_beam_design.py --from-due due.json
-    python plinth_beam_design.py --run-id <id> --register RAJAT VILLA/components.json
+    python plinth_beam_design.py --run-id <id> --register design-projects/rajat-villa/output/components.json
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _SRC = str(BASE / "src")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
-from tools.project_paths import project_root  # noqa: E402
+from tools.project_paths import project_output_dir, project_root  # noqa: E402
 from struds.components import plinth_beam  # noqa: E402
 import project_components  # noqa: E402
 
@@ -35,7 +35,7 @@ from design_pdf import (View, Footer, build_doc, schedule_table,  # noqa: E402
                         H2, NOTE, GREY, WHT, mm, PageBreak, Paragraph, Spacer)
 
 PROJECT = project_root()
-OUT = PROJECT / "PLINTH BEAM DESIGN"
+OUT = project_output_dir() / "PLINTH BEAM DESIGN"
 RUN_ROOT = Path("output") / "runs"
 KIND = "plinth_beam"
 DWG_PREFIX = "RV-PB-01"
@@ -368,7 +368,7 @@ def due_kinds(path: Path) -> set[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None,
-                        help="output folder (default: RAJAT VILLA/PLINTH BEAM "
+                        help="output folder (default: design-projects/rajat-villa/output/PLINTH BEAM "
                              "DESIGN, or output/runs/<id>/design with --run-id)")
     parser.add_argument("--mark", action="append", default=[],
                         help="design only this mark; repeatable")

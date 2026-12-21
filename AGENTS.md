@@ -69,6 +69,14 @@ Reference: https://getdesign.md/planetscale/design-md
 2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
 3. **The runbook is mandatory.** Every agent, every run: open a run with `python tools/run_state.py open --agent "<name>"` and follow `STRUDS-RUNBOOK.md` end to end. `make runbook` enforces that the file exists and stays complete; `make run-status RUN=<id>` enforces that the run actually progressed. A run reported without green `run-status` is an abandoned attempt, not a result.
 
+4. **Beam shear redesign applies to every project in this repository (standing order, 2026-12-21).** A section or stirrup arrangement that worked on one beam can fail on another beam or project. Use this trial order independently for each affected beam. Never copy a PASS or apply changes to a whole grid.
+
+- For a stirrup spacing warning, try the next larger diameter from 10, 12, 16 mm, then the next higher leg count from 4, 6, 8. Select the appropriate active control and verify the value. Stop once the warning clears. Record any unresolved warning.
+- For a maximum shear capacity error on a rectangular beam, keep materials unchanged. Increase widths below 300 mm to 300 mm at the existing depth. Never narrow a wider beam. If the same beam still fails, increase depth by 150 mm, then width by 50 mm, then depth in 100 mm increments. Recheck after each individual change. For a 230 × 450 mm beam the trials are 300 × 450, 300 × 600, 350 × 600, 350 × 700, 350 × 800 mm and so on.
+- Respect project geometry and clearance limits. Stop on unsupported sections, uncertain beam identity, conflicting dimensions, exhausted options or unresolved errors. Never use Ignore for shear failure. Record each trial, update the analysis model for changed sections, rerun analysis and verify all relevant checks before sign-off. A cleared dialog alone establishes no design approval.
+
+5. **Standing beam and column revision order for every project.** Follow [RCC member revision standard](docs/RCC-MEMBER-REVISION.md). Column longitudinal steel has a project ceiling of 4.0% or the stricter applicable limit. Check biaxial interaction independently. For rectangular column resizing use the shared width and depth trial order subject to local axes, seismic requirements and project limits. Never transfer a PASS across groups. Record every trial, reanalyse changed sections and require independent review before issue.
+
 ## Workspace layout
 - Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)
 - **Project data:** `design-projects/rajat-villa/input/` (source files), `design-projects/rajat-villa/output/` (generated deliverables), `design-projects/rajat-villa/jinalaya/` (design-review engine + data). Set `STRUDS_PROJECT=design-projects/rajat-villa/input` or pass `--project` to override.
@@ -79,7 +87,7 @@ Reference: https://getdesign.md/planetscale/design-md
   - `struds-design-automation/` — packaged CLI + binder pipeline + web app (`python -m struds.web.app` → :8000); tests: `pytest` in that dir
   - `site/` + `netlify.toml` — static Netlify deploy (auto-struct); `footing_calculator.html`, `structcalc_landing.html`, `new_project.html`, `pdf_drafting.html`, `components.html`, `index.html` are Flask-served pages at root
   - `src/` — React/Vite footing-resultant calculator source; `dist/` its build
-  - `RAJAT VILLA\`, `ATTACHED ASSETS\`, `CODE-JUNCTION\`, `output\`, `docs\`, `fixtures\`, `tests\` — data, reference, generated output, docs, fixtures, tests
+  - `design-projects/` — per-project data: `rajat-villa/{input,jinalaya,jinly,output}`; `ATTACHED ASSETS\`, `CODE-JUNCTION\`, `output\`, `docs\`, `fixtures\`, `tests\` — reference, generated output, docs, fixtures, tests
 - Building data: `design-projects/rajat-villa/input/`
   - `RAJAT.std` — STAAD coordinates/loads source.
   - `DETAILED FOOTING DESIGN.html` — STRUDS report; **cp1252 encoded** (read with `encoding='windows-1252'`).

@@ -1,6 +1,6 @@
 """End-to-end RCC building design driver (phases A -> F).
 
-Wires the Jinalaya building pipeline into a single command: a *brief* JSON in,
+Wires the common building design pipeline into a single command: a *brief* JSON in,
 and the model deck, member schedules, preliminary foundation schedule and the
 calculation report out.  This is the reusable counterpart of the one-off
 TASK-01 generators: nothing here is case-specific.
@@ -30,9 +30,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-for _p in (str(ROOT), str(ROOT / "design-projects/rajat-villa/jinalaya")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import building  # noqa: E402
 import drawings  # noqa: E402

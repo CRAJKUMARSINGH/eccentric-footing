@@ -8,7 +8,7 @@ those runs, scores confidence by contiguity and section slenderness, and writes
 a review sheet — candidates, not answers.
 
 Usage:
-    python wall_marks.py --deck "RAJAT VILLA/jinly2.std" -o output/jinalaya
+    python wall_marks.py --deck "design-projects/rajat-villa/jinalaya/jinly2.std" -o output/jinalaya
     # review WALL-MARKS.md, edit wall_marks.json, then:
     python staad_actions.py --out ... --map output/jinalaya/wall_marks.json
 """

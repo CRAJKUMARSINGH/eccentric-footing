@@ -10,7 +10,7 @@ are not duplicated. Governance stays with `OWNERS.md` / `agents/board.md` /
 
 | Flag | Owner module | Default | Effect when `0` |
 |---|---|---|---|
-| `ENABLE_FRESH_DESIGN` | `design-projects/rajat-villa/jinalaya/generate_design.py` | `1` (on) | `generate()` raises; the CLI exits 1. The existing pipeline is untouched. |
+| `ENABLE_FRESH_DESIGN` | `generate_design.py` | `1` (on) | `generate()` raises; the CLI exits 1. The existing pipeline is untouched. |
 | `ENABLE_REVIEW_ENGINE` | `design-projects/rajat-villa/jinalaya/review_design.py` | `1` (on) | `review()` raises when `0`. The review spine is read-only over artefacts, so it is safe default-on; disabling it leaves the import/analysis/design path unchanged. |
 
 Both flags gate **new** capability only. With them off, `import_jinly.py`,
