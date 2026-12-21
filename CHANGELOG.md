@@ -5,7 +5,7 @@
 ### Changed
 
 - **Single design basis.** `project_basis.py` wraps
-  `RAJAT VILLA/project_basis.json` — the sole source of truth for SBC
+  `design-projects/rajat-villa/input/project_basis.json` — the sole source of truth for SBC
   (250 kN/m² net) and Df — plus the canonical FG position map.
   Generators, landing cards, binder scripts and AGENTS.md all read from it.
   Legacy 300 kN/m² gross basis strings retired.

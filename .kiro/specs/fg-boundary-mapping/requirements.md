@@ -26,11 +26,11 @@ the hand-coded constants retained only as a cross-check reference.
 
 - **FG Boundary Mapping Module**: the new extraction component (root library
   module plus tests) that derives and validates the FG position map.
-- **Source Model**: `RAJAT VILLA/RAJAT_FIXED.std` — the STAAD export with
+- **Source Model**: `design-projects/rajat-villa/input/RAJAT_FIXED.std` — the STAAD export with
   joints, members and the ten fixed supports.
-- **Footing Schedule**: `RAJAT VILLA/RAJATFDR.html` — UTF-8 STRUDS footing
+- **Footing Schedule**: `design-projects/rajat-villa/input/RAJATFDR.html` — UTF-8 STRUDS footing
   schedule linking footing groups FG1–FG10 to column designations.
-- **Detailed Report**: `RAJAT VILLA/DETAILED FOOTING DESIGN.html` — cp1252
+- **Detailed Report**: `design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html` — cp1252
   STRUDS report with per-group loads and column geometry.
 - **Derived Map**: the extractor's output mapping each FG to its column id,
   node index, grid lattice position (i, j), plan coordinates in millimetres,

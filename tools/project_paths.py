@@ -36,7 +36,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Default example project kept as the fallback so existing scripts continue to
 # work without any change.
-_DEFAULT_PROJECT = _REPO_ROOT / "RAJAT VILLA"
+_DEFAULT_PROJECT = _REPO_ROOT / "design-projects" / "rajat-villa" / "input"
 
 
 def project_root(cli_value: str | None = None) -> Path:

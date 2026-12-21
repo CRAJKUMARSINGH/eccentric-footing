@@ -10,7 +10,7 @@ import csv
 import shutil
 
 ROOT = Path(r"C:\Users\Rajkumar\Downloads\ECCENTRIC FOOTING")
-RAJAT = ROOT / "RAJAT VILLA"
+RAJAT = ROOT / "design-projects/rajat-villa/input"
 SRC = RAJAT / "DETAILED FOOTING DESIGN.html"
 SCHED = RAJAT / "RAJATFDR.html"
 OUT = RAJAT / "FOOTING DESIGN"

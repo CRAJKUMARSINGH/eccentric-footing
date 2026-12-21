@@ -12,7 +12,7 @@ Single-writer per prefix; claims live in `agents/claims/`.
 | `06_diff/`, `07_runs/`, `08_release/` | integrator | — |
 | `schema/`, `src/rjly/review/rules.py`, `CONVENTIONS.md` | integrator only | — |
 | repo `scripts/generate_edge_footing_designs.py` | ws2 agent | integrator |
-| repo `RAJAT VILLA/project_basis.json` | integrator only | — |
+| repo `design-projects/rajat-villa/input/project_basis.json` | integrator only | — |
 
 WS-1 (review) and WS-2 (derive) stay sealed until both publish: WS-2 must not
 read `04_review/RAJT0.REV.json` before its own pad geometry is frozen

@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-folder = ROOT / "RAJAT VILLA" / "FOOTING DESIGN"
+folder = ROOT / "design-projects/rajat-villa/input" / "FOOTING DESIGN"
 pdfs = sorted(folder.glob("BINDER_A_CALCULATIONS_*.pdf"))
 if not pdfs:
     sys.exit("no dated Binder A PDF found")

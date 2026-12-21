@@ -1,8 +1,8 @@
 """
 Generate IS 456:2000 eccentric isolated footing design sheets for all 10 footings
 of RAJAT VILLA. Methodology matches STRUDS RAJATFDT.html output exactly.
-Outputs: RAJAT VILLA/FOOTING DESIGN/FG1.html ... FG10.html
-         RAJAT VILLA/FOOTING DESIGN/FOOTING_DESIGN_SUMMARY.html
+Outputs: design-projects/rajat-villa/output/FOOTING DESIGN/FG1.html ... FG10.html
+         design-projects/rajat-villa/output/FOOTING DESIGN/FOOTING_DESIGN_SUMMARY.html
 """
 
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
-OUT_DIR = str(Path(__file__).resolve().parent.parent / "RAJAT VILLA" / "FOOTING DESIGN")
+OUT_DIR = str(Path(__file__).resolve().parent.parent / "design-projects/rajat-villa/input" / "FOOTING DESIGN")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ── design basis: read from project_basis (single source of truth) ───────────

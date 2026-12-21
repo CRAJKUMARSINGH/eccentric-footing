@@ -124,7 +124,7 @@ receipt — re-run the stage, do not re-touch the receipt.
 Then run the screens the contract requires:
 
 ```bash
-python staad_assess.py "RAJAT VILLA" -o output/runs/$RUN_ID/assess
+python staad_assess.py "design-projects/rajat-villa/input" -o output/runs/$RUN_ID/assess
 python -m tools.verify --phase lint --phase test
 ```
 

@@ -78,10 +78,10 @@ promote-xpasses:  ## Strip xfail from tests that now pass (dry run)
 	python scripts/promote_xpasses.py
 
 jinly-gate:  ## Preflight a JINALAYA deck
-	python Jinalaya/deck_gate.py Jinalaya/jinly2s.std
+	python design-projects/rajat-villa/jinalaya/deck_gate.py design-projects/rajat-villa/jinalaya/jinly2s.std
 
 jinly-import:  ## File-first import (one GUI action, file evidence only)
-	python Jinalaya/file_first_import.py Jinalaya/jinly2s.std
+	python design-projects/rajat-villa/jinalaya/file_first_import.py design-projects/rajat-villa/jinalaya/jinly2s.std
 
 test-packaged:  ## Packaged-layer test suite
 	python -m tools.verify --phase packaged-test

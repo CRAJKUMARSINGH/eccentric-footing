@@ -194,8 +194,8 @@ def floor_loads_for_rajat() -> dict:
         g["Mx_kNm"] = max(d["Mx_kNm"], g.get("Mx_kNm", 0.0))
         g["My_kNm"] = max(d["My_kNm"], g.get("My_kNm", 0.0))
     return {
-        "project": "RAJAT VILLA",
-        "source": "STRUDS footing schedule (RAJAT VILLA/RAJATFDR.html; "
+        "project": "design-projects/rajat-villa/input",
+        "source": "STRUDS footing schedule (design-projects/rajat-villa/input/RAJATFDR.html; "
                   "1.50 DL + 1.50 LL)",
         "load_basis": "STRUDS-verified values — not a 60/40 percentage estimate",
         "ff_basis": "FF column carried at the verified group total Pu "

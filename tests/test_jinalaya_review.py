@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)

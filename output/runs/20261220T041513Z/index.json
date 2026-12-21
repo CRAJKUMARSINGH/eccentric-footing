@@ -1,0 +1,64 @@
+{
+  "run": "20261220T041513Z",
+  "generated": "2026-12-20T04:15:41+00:00",
+  "phases": [
+    {
+      "phase": "decode",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "draft",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "run",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "list",
+      "receipt": true,
+      "files": [
+        {
+          "name": "list\\staad_due_elements.json",
+          "bytes": 746,
+          "mtime": "2026-12-20T04:15:13+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "design",
+      "receipt": true,
+      "files": []
+    },
+    {
+      "phase": "aggregate",
+      "receipt": true,
+      "files": []
+    }
+  ],
+  "other": [
+    {
+      "phase": "receipts",
+      "files": [
+        {
+          "name": "receipts\\aggregate.json",
+          "bytes": 136,
+          "mtime": "2026-12-20T04:15:20+00:00"
+        },
+        {
+          "name": "receipts\\design.json",
+          "bytes": 159,
+          "mtime": "2026-12-20T04:15:20+00:00"
+        },
+        {
+          "name": "receipts\\list.json",
+          "bytes": 176,
+          "mtime": "2026-12-20T04:15:13+00:00"
+        }
+      ]
+    }
+  ]
+}

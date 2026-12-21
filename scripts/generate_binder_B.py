@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 generate_binder_B.py  --  Schedules + Drawings Only (B&W, A4 Landscape)
-Output: RAJAT VILLA/FOOTING DESIGN/BINDER_B_SCHEDULES_DRAWINGS.pdf
+Output: design-projects/rajat-villa/output/FOOTING DESIGN/BINDER_B_SCHEDULES_DRAWINGS.pdf
 Run: python generate_binder_B.py
 Requires: reportlab>=5, design_data.py in same folder
 """
@@ -33,14 +33,14 @@ from design_data import (
 try:
     from project_basis import DF_MM as _DF_MM
 except ImportError:
-    _DF_MM = 1800  # canonical founding depth fallback — matches RAJAT VILLA/project_basis.json
+    _DF_MM = 1800  # canonical founding depth fallback — matches design-projects/rajat-villa/input/project_basis.json
 
 # ---------------------------------------------------------------------------
 # Output path
 # ---------------------------------------------------------------------------
 from tools.project_paths import project_root as _project_root  # canonical RAJAT VILLA root
 _ROOT = _project_root()
-OUT_DIR = os.path.join(str(_ROOT), "FOOTING DESIGN")  # canonical: RAJAT VILLA/FOOTING DESIGN (server alias target)
+OUT_DIR = os.path.join(str(_ROOT), "FOOTING DESIGN")  # canonical: design-projects/rajat-villa/output/FOOTING DESIGN (server alias target)
 os.makedirs(OUT_DIR, exist_ok=True)
 import datetime as _dt
 _stamp  = _dt.datetime.now().strftime("%Y%m%d_%H%M")
@@ -299,7 +299,7 @@ _INDEX = [
 def _p1_cover():
     story = []
     story.append(_sp(10))
-    story.append(_para("RAJAT VILLA", "cov_title"))
+    story.append(_para("design-projects/rajat-villa/input", "cov_title"))
     story.append(_sp(3))
     story.append(_hr())
     story.append(_sp(3))

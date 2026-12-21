@@ -1,0 +1,11 @@
+{
+  "stage": "aggregate",
+  "at": "2026-12-21T03:08:33+00:00",
+  "agent": "Codex",
+  "evidence": [
+    "index.html",
+    "index.json"
+  ],
+  "phase": "run index",
+  "confirmed": true
+}

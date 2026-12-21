@@ -14,11 +14,11 @@ Both automated reviewers defined in [AGENTS.md](file:///workspace/ecc-review/AGE
 |------|---------|--------|
 | UI design-system guardrail | `python -m tools.design_lint --check` | exit 0 — no new drift |
 | UI review artefact | `python -m tools.design_lint --json` | `BASELINED` |
-| Engineering review spine | `python Jinalaya/review_runner.py` | `NOT OK` (verdict NOT OK, deck lint PASS) |
+| Engineering review spine | `python design-projects/rajat-villa/jinalaya/review_runner.py` | `NOT OK` (verdict NOT OK, deck lint PASS) |
 
 The two reference repos were cloned read-only to `/workspace/awesome-design-md`
 (catalog) and `/workspace/ecc-review` (the project). No repo files were edited;
-the only writes were the reviewer's own artefacts (`Jinalaya/jinly_review.*`).
+the only writes were the reviewer's own artefacts (`design-projects/rajat-villa/jinalaya/jinly_review.*`).
 
 ---
 
@@ -55,13 +55,13 @@ Surface status:
 | [structcalc_landing.html](file:///workspace/ecc-review/structcalc_landing.html) | 10 | legacy dark-green landing |
 | [deploy_pack.html](file:///workspace/ecc-review/deploy_pack.html) | 1 | legacy orange |
 | [site/landing.html](file:///workspace/ecc-review/site/landing.html) | 1 | legacy orange |
-| `RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html` | 26 | teal/navy palette (generated sketch) |
+| `design-projects/rajat-villa/output/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html` | 26 | teal/navy palette (generated sketch) |
 | `struds-design-automation/src/struds/web/static/index.html` | 4 | legacy amber (port-8000 console) |
 
 ### 2b. Jinalaya engineering review — **NOT OK**
 
-`python Jinalaya/review_runner.py` → [jinly_review.md](file:///workspace/ecc-review/Jinalaya/jinly_review.md) /
-[jinly_review.json](file:///workspace/ecc-review/Jinalaya/jinly_review.json):
+`python design-projects/rajat-villa/jinalaya/review_runner.py` → [jinly_review.md](file:///workspace/ecc-review/design-projects/rajat-villa/jinalaya/jinly_review.md) /
+[jinly_review.json](file:///workspace/ecc-review/design-projects/rajat-villa/jinalaya/jinly_review.json):
 
 ```
 status: NOT OK   verdict: NOT OK   deck lint: PASS   version: 3
@@ -81,7 +81,7 @@ reconcile the deck grid (~0.84 m short, three bays drifting) against the drawing
 - **UI migration**: 11 legacy surfaces remain; guardrail prevents *new* drift but
   the baseline has not yet burned down (0 cleared).
 - **Jinalaya live runs** (needs a desktop): live phases 3–6 for `jinly3s.bld`
-  (`python Jinalaya/jinly_pipeline.py 3s --execute`) and the canonical
+  (`python design-projects/rajat-villa/jinalaya/jinly_pipeline.py 3s --execute`) and the canonical
   `jinly3.bld` import are not yet done.
 - **Open structural findings**: F-01 / F-03 / F-05 / F-08 / F-09 await designer input.
 
@@ -127,7 +127,7 @@ pattern and re-express it in PlanetScale tokens:
    GitLab is the closest structural sibling (square cards, flat surfaces, no
    shadows; mono only as small bracketed "eyebrow" labels). Adopt its
    `[ FINAL COLUMN SCHEDULE ]`-style mono eyebrow labeling for the schedule and
-   binder HTML in `RAJAT VILLA/FOOTING DESIGN/` and `output/`, and its
+   binder HTML in `design-projects/rajat-villa/output/FOOTING DESIGN/` and `output/`, and its
    edge-sharing square cells — both compose cleanly from the existing
    `section-heading` / `resource-table` tokens. This directly targets the
    deliverable surfaces currently outside the lint scope but inside the product.
@@ -163,7 +163,7 @@ pattern and re-express it in PlanetScale tokens:
    [site/index.html](file:///workspace/ecc-review/site/index.html#L61) and
    [src/style.css](file:///workspace/ecc-review/src/style.css#L38) — replacing them with
    the documented 1 px rule elevation (PlanetScale allows only the `0 1px 2px` field hint).
-3. The generated deliverable HTML (`RAJAT VILLA/FOOTING DESIGN/*`, `output/`) is
+3. The generated deliverable HTML (`design-projects/rajat-villa/output/FOOTING DESIGN/*`, `output/`) is
    intentionally outside the lint `TARGETS`; consider a separate deliverable-lint so
    those stay token-consistent too.
 
@@ -172,7 +172,7 @@ pattern and re-express it in PlanetScale tokens:
    practical sizes, fix column min steel (0.8 %) and beam cover (30 mm).
 5. Confirm the geotechnical net SBC (~174 kPa lower bound) and reconcile the deck
    grid (~0.84 m short) with the drawing grid before re-issue.
-6. Run the pending desktop phases: `python Jinalaya/jinly_pipeline.py 3s --execute`
+6. Run the pending desktop phases: `python design-projects/rajat-villa/jinalaya/jinly_pipeline.py 3s --execute`
    for live phases 3–6.
 
 ---
@@ -181,5 +181,5 @@ pattern and re-express it in PlanetScale tokens:
 
 - `tools/design_lint.py --check` → exit 0 · `--json` → `BASELINED` (73/73, 0 new)
 - [DESIGN-REVIEW.md](file:///workspace/ecc-review/DESIGN-REVIEW.md) · [tools/design_baseline.json](file:///workspace/ecc-review/tools/design_baseline.json)
-- [Jinalaya/jinly_review.json](file:///workspace/ecc-review/Jinalaya/jinly_review.json) · [Jinalaya/jinly_review.md](file:///workspace/ecc-review/Jinalaya/jinly_review.md)
+- [design-projects/rajat-villa/jinalaya/jinly_review.json](file:///workspace/ecc-review/design-projects/rajat-villa/jinalaya/jinly_review.json) · [design-projects/rajat-villa/jinalaya/jinly_review.md](file:///workspace/ecc-review/design-projects/rajat-villa/jinalaya/jinly_review.md)
 - Catalog: `awesome-design-md/design-md/{planetscale,gitlab,ibm,...}/DESIGN.md`

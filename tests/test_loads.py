@@ -1,4 +1,4 @@
-"""Tests for Jinalaya/loads.py (automatic IS 875 load derivation).
+"""Tests for design-projects/rajat-villa/jinalaya/loads.py (automatic IS 875 load derivation).
 
 Verifies the generated STAAD/STRUDS DEAD + LIVE block: correct case headers,
 self-weight, self-contained member ids, INPUT WIDTH compliance, and
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)

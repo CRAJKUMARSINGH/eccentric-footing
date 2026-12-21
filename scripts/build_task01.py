@@ -4,12 +4,12 @@
 Deterministic assembler — reproduces ``02_model/task01_full.std``::
 
     brief (01_brief/building_spec.json)
-      -> Jinalaya/building.build_spec        (grid x levels -> joints/members)
-      -> Jinalaya/generate_design.build_deck (base STAAD/STRUDS deck)
+      -> design-projects/rajat-villa/jinalaya/building.build_spec        (grid x levels -> joints/members)
+      -> design-projects/rajat-villa/jinalaya/generate_design.build_deck (base STAAD/STRUDS deck)
       -> + DEFINE MATERIAL (M25, IS 456 E = 5000√fck)
-      -> + Jinalaya/loads.load_block         (DL/LL per-beam tributary, IS 875)
-      -> + Jinalaya/seismic.seismic_block    (IS 1893-1, Zone III, SMRF)
-      -> + Jinalaya/wind.wind_block          (IS 875-3, 39 m/s Terrain 2)
+      -> + design-projects/rajat-villa/jinalaya/loads.load_block         (DL/LL per-beam tributary, IS 875)
+      -> + design-projects/rajat-villa/jinalaya/seismic.seismic_block    (IS 1893-1, Zone III, SMRF)
+      -> + design-projects/rajat-villa/jinalaya/wind.wind_block          (IS 875-3, 39 m/s Terrain 2)
       -> + gravity combos 3/4 + lateral combos 7-14, 17-20
 
 Outputs (TASK-01 project folder only)::
@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "Jinalaya"))
+sys.path.insert(0, str(REPO / "design-projects/rajat-villa/jinalaya"))
 
 import building as bmod       # noqa: E402
 import loads as loads_mod     # noqa: E402

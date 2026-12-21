@@ -1,0 +1,385 @@
+{
+  "inputs": [
+    {
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\project_basis.json",
+      "sha256": "3f0cdec37fed1d88e885d22c4f41293d6ba326a80ff2e46567e629113579e0db"
+    },
+    {
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT_FIXED.std",
+      "sha256": "8ca69c319d8861ca512c7905a80cc74e88b1693eca055f61d7d9d40b77cb746a"
+    },
+    {
+      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.bld",
+      "sha256": "e0f9463ae9799378d26de1e7364a27788a2883d14ca5efc1d9d040e0c2b38a0a"
+    }
+  ],
+  "reference_review": {
+    "net_sbc_kpa": 250,
+    "founding_depth_mm": 1800,
+    "basis_note": [
+      "Reconciled to reference.founding_depth_mm and the stated 300 kPa gross.",
+      "300 is only reproducible at ~1.8 m of overburden (250 + 18 x 1.8 = 282.4,",
+      "6% under); 750 mm gives 263.5 and sits 12% under the same stated capacity.",
+      "At 750 no pad may exceed 750 deep, so shear and punching capacity would have",
+      "to be bought entirely with plan. At 1800 the reference depths clear the cap",
+      "and stay singly reinforced; d'/d is 0.066 at 950 against 0.081 at 750, so the",
+      "lever arm was never the argument — thinning to 750 makes every pad a shear",
+      "problem. The 750 figure was never exercised: the gross-SBC path was dead",
+      "from W4 until W06, so no result depends on it."
+    ],
+    "plot_mm": [
+      7620,
+      15000
+    ],
+    "grid": {
+      "grid_mm": [
+        7620,
+        12180
+      ],
+      "spacing_x_mm": 3810,
+      "spacing_y_mm": 4060,
+      "source": "RAJAT_FIXED.std support grid verified by rajat_project.project_review()"
+    },
+    "fg_nodes": [
+      {
+        "fg": "FG1",
+        "node": 1,
+        "column": "C1",
+        "x_mm": 0,
+        "from_front_mm": 0,
+        "role": "corner",
+        "boundaries": [
+          "left",
+          "front"
+        ]
+      },
+      {
+        "fg": "FG2",
+        "node": 2,
+        "column": "C2",
+        "x_mm": 3810,
+        "from_front_mm": 0,
+        "role": "interior",
+        "boundaries": [],
+        "note": "front grid line; concentric pad projects into the front plot set-back"
+      },
+      {
+        "fg": "FG3",
+        "node": 3,
+        "column": "C3",
+        "x_mm": 7620,
+        "from_front_mm": 0,
+        "role": "corner",
+        "boundaries": [
+          "right",
+          "front"
+        ]
+      },
+      {
+        "fg": "FG4",
+        "node": 4,
+        "column": "C4",
+        "x_mm": 0,
+        "from_front_mm": 4060,
+        "role": "edge_x",
+        "boundaries": [
+          "left"
+        ]
+      },
+      {
+        "fg": "FG5",
+        "node": 5,
+        "column": "C5",
+        "x_mm": 7620,
+        "from_front_mm": 4060,
+        "role": "edge_x",
+        "boundaries": [
+          "right"
+        ]
+      },
+      {
+        "fg": "FG6",
+        "node": 6,
+        "column": "C6",
+        "x_mm": 0,
+        "from_front_mm": 8120,
+        "role": "edge_x",
+        "boundaries": [
+          "left"
+        ]
+      },
+      {
+        "fg": "FG7",
+        "node": 7,
+        "column": "C7",
+        "x_mm": 7620,
+        "from_front_mm": 8120,
+        "role": "edge_x",
+        "boundaries": [
+          "right"
+        ]
+      },
+      {
+        "fg": "FG8",
+        "node": 8,
+        "column": "C8",
+        "x_mm": 0,
+        "from_front_mm": 12180,
+        "role": "corner",
+        "boundaries": [
+          "left",
+          "rear"
+        ]
+      },
+      {
+        "fg": "FG9",
+        "node": 9,
+        "column": "C9",
+        "x_mm": 3810,
+        "from_front_mm": 12180,
+        "role": "interior",
+        "boundaries": [],
+        "note": "rear grid line; concentric pad projects into the rear plot set-back"
+      },
+      {
+        "fg": "FG10",
+        "node": 10,
+        "column": "C10",
+        "x_mm": 7620,
+        "from_front_mm": 12180,
+        "role": "corner",
+        "boundaries": [
+          "right",
+          "rear"
+        ]
+      }
+    ],
+    "strap_map": {
+      "FG1": [
+        {
+          "target": "FG4",
+          "axis": "y"
+        }
+      ],
+      "FG3": [
+        {
+          "target": "FG5",
+          "axis": "y"
+        }
+      ],
+      "FG4": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG5": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG6": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG7": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG8": [
+        {
+          "target": "FG6",
+          "axis": "y"
+        },
+        {
+          "target": "FG9",
+          "axis": "x"
+        }
+      ],
+      "FG10": [
+        {
+          "target": "FG7",
+          "axis": "y"
+        },
+        {
+          "target": "FG9",
+          "axis": "x"
+        }
+      ]
+    },
+    "reference": {
+      "drawing": "RV-SD-01-R1",
+      "gross_sbc_kpa": 300,
+      "founding_depth_mm": 1800,
+      "pad_depths_mm": [
+        950,
+        1400,
+        950,
+        1175,
+        1175,
+        1150,
+        1150,
+        725,
+        1125,
+        725
+      ]
+    },
+    "lift": {
+      "mark": "LIFT-1",
+      "source_drawing": "Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf",
+      "shaft": "5'-0\" x 5'-0\"",
+      "clear_x_mm": 1524.0,
+      "clear_y_mm": 1524.0,
+      "wall_mm": 200.0,
+      "levels": 2,
+      "floor_height_mm": 3300.0,
+      "rated_load_kg": 544.0,
+      "car_kg": 700.0,
+      "counterweight_kg": 950.0,
+      "machine_kg": 500.0,
+      "seismic_coeff": 0.1,
+      "pit_depth_mm": 1500.0,
+      "base_thickness_mm": 250.0,
+      "fck": 25.0,
+      "fy": 415.0,
+      "assumed": [
+        "wall_mm (200 mm RCC assumed; not dimensioned on the plan)",
+        "floor_height_mm (3300 mm floor-to-floor; not shown on the plan)",
+        "pit_depth_mm / base_thickness_mm (1500 / 250 mm typical residential pit)",
+        "car / counterweight / machine masses (typical 6-8 person villa lift)"
+      ]
+    },
+    "model": "RAJAT_FIXED.std",
+    "grid_mm": [
+      7620,
+      12180
+    ],
+    "plot_minus_grid_mm": [
+      0,
+      2820
+    ],
+    "nodes": [
+      {
+        "node": 1,
+        "column": "C1",
+        "footing": "FG1",
+        "x_mm": 0,
+        "from_front_mm": 0,
+        "position": "Corner",
+        "grid_sides": [
+          "Left",
+          "Front"
+        ]
+      },
+      {
+        "node": 2,
+        "column": "C2",
+        "footing": "FG2",
+        "x_mm": 3810,
+        "from_front_mm": 0,
+        "position": "Edge",
+        "grid_sides": [
+          "Front"
+        ]
+      },
+      {
+        "node": 3,
+        "column": "C3",
+        "footing": "FG3",
+        "x_mm": 7620,
+        "from_front_mm": 0,
+        "position": "Corner",
+        "grid_sides": [
+          "Right",
+          "Front"
+        ]
+      },
+      {
+        "node": 4,
+        "column": "C4",
+        "footing": "FG4",
+        "x_mm": 0,
+        "from_front_mm": 4060,
+        "position": "Edge",
+        "grid_sides": [
+          "Left"
+        ]
+      },
+      {
+        "node": 5,
+        "column": "C5",
+        "footing": "FG5",
+        "x_mm": 7620,
+        "from_front_mm": 4060,
+        "position": "Edge",
+        "grid_sides": [
+          "Right"
+        ]
+      },
+      {
+        "node": 6,
+        "column": "C6",
+        "footing": "FG6",
+        "x_mm": 0,
+        "from_front_mm": 8120,
+        "position": "Edge",
+        "grid_sides": [
+          "Left"
+        ]
+      },
+      {
+        "node": 7,
+        "column": "C7",
+        "footing": "FG7",
+        "x_mm": 7620,
+        "from_front_mm": 8120,
+        "position": "Edge",
+        "grid_sides": [
+          "Right"
+        ]
+      },
+      {
+        "node": 8,
+        "column": "C8",
+        "footing": "FG8",
+        "x_mm": 0,
+        "from_front_mm": 12180,
+        "position": "Corner",
+        "grid_sides": [
+          "Left",
+          "Rear"
+        ]
+      },
+      {
+        "node": 9,
+        "column": "C9",
+        "footing": "FG9",
+        "x_mm": 3810,
+        "from_front_mm": 12180,
+        "position": "Edge",
+        "grid_sides": [
+          "Rear"
+        ]
+      },
+      {
+        "node": 10,
+        "column": "C10",
+        "footing": "FG10",
+        "x_mm": 7620,
+        "from_front_mm": 12180,
+        "position": "Corner",
+        "grid_sides": [
+          "Right",
+          "Rear"
+        ]
+      }
+    ],
+    "reference_pads_deeper_than_founding_level": [],
+    "issue_hold": false
+  }
+}

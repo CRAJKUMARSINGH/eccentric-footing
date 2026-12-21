@@ -1,4 +1,4 @@
-"""Tests for Jinalaya/generate_design.py (spec -> jinly<N>.std).
+"""Tests for design-projects/rajat-villa/jinalaya/generate_design.py (spec -> jinly<N>.std).
 
 Verifies determinism (byte-identical .std), the lint gate, versioning with a
 reserved 0, .bak archival, and the ENABLE_FRESH_DESIGN feature flag.
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)

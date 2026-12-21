@@ -9,7 +9,7 @@ REM
 REM Phase numbers: 0=recover 1=launch 2=attach 3=analyse 4=design 5=footing 6=save
 REM
 REM NEVER pass a range (N-M) here. Run one phase, check the log, then run the next.
-REM See Jinalaya/STALL_GUIDE.md for what to send when a phase stalls.
+REM See design-projects/rajat-villa/jinalaya/STALL_GUIDE.md for what to send when a phase stalls.
 
 setlocal
 

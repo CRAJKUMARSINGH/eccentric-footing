@@ -1,0 +1,256 @@
+{
+  "attempts": [
+    {
+      "deck": "test_deck.std",
+      "sha256": "ff47e608a6cb4b59fd200ed4f94068163c60c3ff856839e2cff5e23409578e06",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:11:38",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "ff47e608a6cb4b59fd200ed4f94068163c60c3ff856839e2cff5e23409578e06",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:28:54",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:50:01",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:50:10",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:50:12",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:51:48",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:52:50",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T20:54:30",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T21:06:14",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T21:08:07",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-19T21:22:36",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T08:40:42",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T08:50:00",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T08:52:21",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T08:59:56",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:08:55",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:15:01",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:24:41",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:29:15",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:30:48",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:40:10",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:49:20",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T09:49:48",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T21:15:47",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T21:20:23",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T21:35:11",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-20T21:40:36",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T07:10:12",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T07:27:07",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T08:25:25",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T08:26:28",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T08:27:19",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T08:30:25",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T08:30:42",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T08:36:58",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-21T09:46:55",
+      "detail": "import_jinly not found in test"
+    }
+  ]
+}

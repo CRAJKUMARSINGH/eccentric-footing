@@ -1,0 +1,21 @@
+Item,Value
+mark,STAIR-3
+type,dog-legged
+floor_to_floor_mm,3600.0
+total_risers,24
+risers_per_flight,12
+treads_per_flight,11
+rise_mm,150.0
+tread_mm,300.0
+going_mm,3300.0
+flight_width_mm,1200.0
+waist_mm,175.0
+landing_thk_mm,150.0
+incline_deg,26.57
+concrete_grade,M25
+steel_grade,Fe415
+flight_main,12 mm dia @ 192 c/c
+flight_dist,8 mm dia @ 240 c/c
+landing_main,12 mm dia @ 192 c/c
+service_load_kNm2,9.67
+design_summary,Feasible per IS 456

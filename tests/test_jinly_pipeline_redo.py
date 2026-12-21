@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[1]
-if str(_ROOT / "Jinalaya") not in sys.path:
-    sys.path.insert(0, str(_ROOT / "Jinalaya"))
+if str(_ROOT / "design-projects/rajat-villa/jinalaya") not in sys.path:
+    sys.path.insert(0, str(_ROOT / "design-projects/rajat-villa/jinalaya"))
 
 jp = importlib.import_module("jinly_pipeline")
 import_deck = importlib.import_module("import_deck")

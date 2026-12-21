@@ -115,10 +115,67 @@ def _dxf_value(text: str, code: str) -> str | None:
 
 # ── JSON parser ───────────────────────────────────────────────────────────────
 def _from_json(p: Path) -> list[dict]:
+    """Parse column data from a JSON file.
+
+    Accepts three shapes that the drawing-intake / geometry-handoff pipeline
+    produces:
+
+    1. **Handoff list** (geometry_handoff / /api/import/dxf output):
+       ``{"columns": [{"mark":"C1","x_mm":5569,"y_mm":9734,"b_mm":230,"l_mm":300}, ...]}``
+       Also accepts the ``x/y/b/l`` short-key aliases.
+
+    2. **Preview map** (Flask /drafting preview response):
+       ``{"columns": {"C1": [cx, cy, w_pts, h_pts], ...}}``
+       The tuple values are PDF-point coordinates; ``w_pts`` and ``h_pts`` are
+       treated as column dimensions in mm when they are in the plausible column
+       range (50–2000 mm).  Coordinates default to 0 because the preview frame
+       has no world-coordinate origin; callers should prefer the handoff format.
+
+    3. **Candidates map** (column_candidates from geometry_handoff):
+       ``{"column_candidates": {"C1": [x_m, z_m], ...}}``
+       Metre coordinates are converted to mm; dimensions default to 230×300.
+       Useful when only position, not section size, is available.
+    """
     data = json.loads(p.read_text(encoding="utf-8"))
-    raw = data.get("columns") or data.get("nodes") or []
+    raw = data.get("columns") or data.get("nodes")
+
+    # Shape 2: preview map — {"columns": {"C1": [cx, cy, w, h], ...}}
+    if isinstance(raw, dict):
+        out = []
+        for mark, val in raw.items():
+            if isinstance(val, (list, tuple)) and len(val) >= 2:
+                # val = (cx, cy, w_pts, h_pts) — treat w/h as mm if plausible
+                b = int(round(float(val[2]))) if len(val) >= 3 and 50 <= float(val[2]) <= 2000 else 230
+                l = int(round(float(val[3]))) if len(val) >= 4 and 50 <= float(val[3]) <= 2000 else 300
+                out.append({"mark": str(mark), "x_mm": 0, "y_mm": 0,
+                            "b_mm": b, "l_mm": l, "source": "json-preview"})
+            else:
+                out.append({"mark": str(mark), "x_mm": 0, "y_mm": 0,
+                            "b_mm": 230, "l_mm": 300, "source": "json-preview"})
+        if out:
+            return out
+        raise ImportError("JSON 'columns' map is empty.")
+
+    # Shape 3: column_candidates fallback — {"column_candidates": {"C1": [x_m, z_m]}}
     if not raw:
-        raise ImportError("JSON must have a 'columns' or 'nodes' array.")
+        candidates = data.get("column_candidates")
+        if isinstance(candidates, dict) and candidates:
+            out = []
+            for mark, coords in candidates.items():
+                if isinstance(coords, (list, tuple)) and len(coords) >= 2:
+                    x_mm = int(round(float(coords[0]) * 1000))
+                    y_mm = int(round(float(coords[1]) * 1000))
+                else:
+                    x_mm = y_mm = 0
+                out.append({"mark": str(mark), "x_mm": x_mm, "y_mm": y_mm,
+                            "b_mm": 230, "l_mm": 300, "source": "json-candidates"})
+            return out
+        raise ImportError(
+            "JSON must have a 'columns' list, a 'columns' map, "
+            "or a 'column_candidates' map."
+        )
+
+    # Shape 1: handoff list — [{"mark","x_mm","y_mm","b_mm","l_mm"}, ...]
     out = []
     for item in raw:
         mark = str(item.get("mark") or item.get("id") or "C?")
@@ -128,7 +185,7 @@ def _from_json(p: Path) -> list[dict]:
         l    = int(float(item.get("l", item.get("l_mm", 300))))
         out.append({"mark": mark, "x_mm": x, "y_mm": y,
                     "b_mm": b, "l_mm": l, "source": "json"})
-    return out
+    return _deduplicate(out)
 
 
 # ── Plain text / CSV parser ───────────────────────────────────────────────────

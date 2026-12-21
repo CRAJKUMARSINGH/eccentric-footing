@@ -60,7 +60,7 @@ def build(variant: dict) -> dict:
     )
     basis = {**variant, "assumed": variant.get("assumed", ASSUMED)}
     return {
-        "project": "RAJAT VILLA",
+        "project": "design-projects/rajat-villa/input",
         "component": variant["mark"],
         "basis": basis,
         "design": result,
@@ -245,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=OUT,
-                        help="output folder (default: RAJAT VILLA/STAIRCASE DESIGN)")
+                        help="output folder (default: design-projects/rajat-villa/output/STAIRCASE DESIGN)")
     parser.add_argument("--stdout", action="store_true",
                         help="print the records instead of writing files")
     args = parser.parse_args(argv)

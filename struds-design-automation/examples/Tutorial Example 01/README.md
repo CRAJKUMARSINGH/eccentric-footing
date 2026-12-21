@@ -43,7 +43,7 @@ the original HTML as received.
 $example = 'struds-design-automation/examples/Tutorial Example 01'
 python (Join-Path $example 'export_html.py')
 python (Join-Path $example 'export_dxf.py')
-python collect_struds_binders.py --html-dir 'RAJAT VILLA' --html-dir (Join-Path $example 'Tutorial 01 HTML') --dxf-dir (Join-Path $example 'DXF') --output 'output/STRUDS Collections'
+python collect_struds_binders.py --html-dir 'design-projects/rajat-villa/input' --html-dir (Join-Path $example 'Tutorial 01 HTML') --dxf-dir (Join-Path $example 'DXF') --output 'output/STRUDS Collections'
 ```
 
 Use `--dxf-dir` with the folder where STRUDS downloads its DXF exports when

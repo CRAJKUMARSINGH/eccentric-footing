@@ -5,9 +5,9 @@
 Derives the footing-group → column-node position map directly from the three
 source files:
 
-* ``RAJAT VILLA/RAJAT_FIXED.std``           — STAAD joints and fixed supports
-* ``RAJAT VILLA/RAJATFDR.html``             — STRUDS footing schedule (UTF-8)
-* ``RAJAT VILLA/DETAILED FOOTING DESIGN.html`` — STRUDS detailed report (cp1252)
+* ``design-projects/rajat-villa/input/RAJAT_FIXED.std``           — STAAD joints and fixed supports
+* ``design-projects/rajat-villa/input/RAJATFDR.html``             — STRUDS footing schedule (UTF-8)
+* ``design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html`` — STRUDS detailed report (cp1252)
 
 The module parses each source, derives the lattice (i, j) for every support
 node, classifies each node's position (corner / edge_x / interior) and boundary
@@ -47,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # ---------------------------------------------------------------------------
 
 _REPO = Path(__file__).resolve().parent
-_VILLA = _REPO / "RAJAT VILLA"
+_VILLA = _REPO / "design-projects/rajat-villa/input"
 
 STAAD_MODEL: Path = _VILLA / "RAJAT_FIXED.std"
 SCHEDULE_HTML: Path = _VILLA / "RAJATFDR.html"

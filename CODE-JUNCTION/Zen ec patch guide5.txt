@@ -1,0 +1,25 @@
+Repo patch ready — eccentric-footing-review-patch.zip
+
+eccentric-footing-review-patch.zip (6.7 KB) — the zip is ready. Upgrade to Plus to download this and every file you make, plus 10,000 credits a month.
+
+Contents
+
+| File | What it is |
+|---|---|
+| repo.patch | Git unified diff against main (HEAD 4bb76ef) — 4 files, +73/−8 lines |
+| project-objective.md | The updated objective doc from this review run (commit to repo root) |
+
+What the patch fixes (applied and verified in a live clone)
+
+1. struds_ui.py — guarded Windows imports (root cause of the Trae/Kiro failures) — win32gui/win32con/win32process, pyautogui and pywinauto are now imported inside a try/except with a WINDOWS_AUTOMATION flag and a require_windows_automation() guard. Verified on Linux: the module now imports cleanly instead of crashing with ModuleNotFoundError, and GUI calls fail with an actionable message naming the missing Windows/STRUDS prerequisites.
+2. run_struds_pipeline.py — fail-fast preflight — --execute now errors immediately on non-Windows with "requires Windows + STRUDS 2009 (strudwin.exe)… dry-run works on any platform" (verified). Dry-run behaviour is unchanged.
+3. Makefile — advertised entry points — three new targets so every agent finds the chain: make struds (dry-run demo, any platform), make struds-live (live with --resume), make struds-staad (list components not covered by StrudWin).
+4. AGENTS.md — START HERE quickstart at the very top: the mandated DECODE → DRAFT → RUN → LIST → STAAD DESIGN → aggregate → update-objective chain with the three commands, plus the "completion is judged on verified outputs, never a button click" rule.
+
+How to apply
+
+cd eccentric-footing
+git apply repo.patch          # from inside the unzipped folder
+git add -A && git commit -m "review: guard Windows imports, fail-fast --execute, Makefile struds targets, agent quickstart"
+
+Then re-run make struds on any machine (should pass dry-run) and make struds-live only on the Windows STRUDS 2009 box. Note this patch fixes the agent-ambiguity layer only — the feature gaps from the review (lintel/sunshade/plinth-beam/shear-wall STAAD modules, auto staad_due_elements.json, run aggregator) are next-cycle work items, not in this diff.

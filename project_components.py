@@ -12,7 +12,7 @@ LOCK = Lock()
 
 def read(path):
     if not path.exists():
-        return {"project": "RAJAT VILLA", "components": []}
+        return {"project": "design-projects/rajat-villa/input", "components": []}
     return json.loads(path.read_text(encoding="utf-8"))
 
 

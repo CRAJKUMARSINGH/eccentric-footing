@@ -121,7 +121,7 @@ def main(argv=None) -> int:
     ap.add_argument("--register", type=Path, default=None,
                     help="component register JSON to read kinds from")
     ap.add_argument("--auto", action="store_true",
-                    help="infer kinds from RAJAT VILLA/project_basis.json + STATE.md")
+                    help="infer kinds from design-projects/rajat-villa/input/project_basis.json + STATE.md")
     ap.add_argument("--run-id", default=None)
     args = ap.parse_args(argv)
 
@@ -131,7 +131,7 @@ def main(argv=None) -> int:
         kinds += _register_kinds(args.register)
         sources.append(str(args.register))
     if args.auto:
-        for probe in (Path("RAJAT VILLA/project_basis.json"), Path("STATE.md")):
+        for probe in (Path("design-projects/rajat-villa/input/project_basis.json"), Path("STATE.md")):
             if probe.exists():
                 kinds += infer_kinds(probe.read_text(encoding="utf-8", errors="ignore"))
                 sources.append(str(probe))

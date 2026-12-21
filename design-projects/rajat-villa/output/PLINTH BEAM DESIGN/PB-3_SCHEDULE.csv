@@ -1,0 +1,19 @@
+Item,Value
+mark,PB-3
+type,plinth_beam
+span_mm,3600.0
+span_source,variant table
+section_mm,250 x 500
+effective_depth_mm,452.0
+wall_height_mm,2700.0
+concrete_grade,M25
+steel_grade,Fe415
+cover_mm,40.0
+main_steel_top,"2 - 16 mm dia, 402 mm2"
+main_steel_bottom,2 - 16 mm dia
+stirrups,2-legged 8 mm @ 200 c/c
+service_load_kNm,15.545
+ultimate_load_kNm,23.318
+Mu_kNm,25.18
+span_depth,8.0 vs 26
+design_summary,Feasible per IS 456

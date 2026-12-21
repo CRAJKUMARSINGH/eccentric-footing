@@ -1,0 +1,10 @@
+{
+  "stage": "list",
+  "at": "2026-12-20T15:40:37+00:00",
+  "agent": "Codex",
+  "evidence": [
+    "list/staad_due_elements.json"
+  ],
+  "due": 3,
+  "blocked": []
+}

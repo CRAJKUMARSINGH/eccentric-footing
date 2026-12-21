@@ -1,0 +1,89 @@
+{
+  "stage": "design",
+  "at": "2026-12-21T03:08:32+00:00",
+  "agent": "Codex",
+  "evidence": [
+    "design/lift/RAJAT_VILLA_LIFT.dxf",
+    "design/lift/RAJAT_VILLA_LIFT_DESIGN.json",
+    "design/lift/RAJAT_VILLA_LIFT_DRAWINGS.pdf",
+    "design/lift/RAJAT_VILLA_LIFT_SCHEDULE.csv",
+    "design/lift/RAJAT_VILLA_LIFT_SKETCH.html",
+    "design/stair/STAIR-1_DESIGN.json",
+    "design/stair/STAIR-1_DRAWINGS.pdf",
+    "design/stair/STAIR-1_SCHEDULE.csv",
+    "design/stair/STAIR-2_DESIGN.json",
+    "design/stair/STAIR-2_DRAWINGS.pdf",
+    "design/stair/STAIR-2_SCHEDULE.csv",
+    "design/stair/STAIR-3_DESIGN.json",
+    "design/stair/STAIR-3_DRAWINGS.pdf",
+    "design/stair/STAIR-3_SCHEDULE.csv",
+    "design/sunshade/SH-1_DESIGN.json",
+    "design/sunshade/SH-1_DRAWINGS.pdf",
+    "design/sunshade/SH-1_SCHEDULE.csv",
+    "design/sunshade/SH-2_DESIGN.json",
+    "design/sunshade/SH-2_DRAWINGS.pdf",
+    "design/sunshade/SH-2_SCHEDULE.csv",
+    "design/sunshade/SH-3_DESIGN.json",
+    "design/sunshade/SH-3_DRAWINGS.pdf",
+    "design/sunshade/SH-3_SCHEDULE.csv"
+  ],
+  "phase": "component designs \u2014 lift well, dog-legged stairs, cantilever sunshades",
+  "confirmed": true,
+  "dry_run": false,
+  "components": {
+    "lift": {
+      "mark": "LIFT-1",
+      "shaft_clear_mm": [
+        1524,
+        1524
+      ],
+      "wall_mm": 200,
+      "levels": 2,
+      "feasible": true
+    },
+    "stairs": [
+      {
+        "mark": "STAIR-1",
+        "floor_to_floor_mm": 3300,
+        "total_risers": 22,
+        "feasible": true
+      },
+      {
+        "mark": "STAIR-2",
+        "floor_to_floor_mm": 3000,
+        "total_risers": 20,
+        "feasible": true
+      },
+      {
+        "mark": "STAIR-3",
+        "floor_to_floor_mm": 3300,
+        "total_risers": 22,
+        "feasible": true
+      }
+    ],
+    "sunshades": [
+      {
+        "mark": "SH-1",
+        "projection_mm": 600,
+        "feasible": true
+      },
+      {
+        "mark": "SH-2",
+        "projection_mm": 750,
+        "feasible": true
+      },
+      {
+        "mark": "SH-3",
+        "projection_mm": 900,
+        "feasible": true,
+        "note": "edge beam recommended if supporting beam torsion not acceptable"
+      }
+    ]
+  },
+  "open_items": [
+    "Confirm floor-to-floor heights against the architectural drawing",
+    "Confirm lift pit depth and base thickness from lift vendor datasheet",
+    "Live STAAD.Pro analysis to replace hand-calc results for the lift core",
+    "Reduced punching perimeter for edge/corner footings not yet implemented"
+  ]
+}

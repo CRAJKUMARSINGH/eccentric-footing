@@ -21,7 +21,7 @@ import pytest
 # Repo root and default source paths
 # ---------------------------------------------------------------------------
 _REPO = Path(__file__).resolve().parent.parent
-_VILLA = _REPO / "RAJAT VILLA"
+_VILLA = _REPO / "design-projects/rajat-villa/input"
 _STAAD = _VILLA / "RAJAT_FIXED.std"
 _SCHEDULE = _VILLA / "RAJATFDR.html"
 _DETAIL = _VILLA / "DETAILED FOOTING DESIGN.html"

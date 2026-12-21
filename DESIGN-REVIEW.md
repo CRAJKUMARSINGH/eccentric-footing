@@ -25,5 +25,5 @@ Baseline `design_baseline.json`: 0 known, **0 new**, 0 cleared since capture.
 - OK — `site/index.html`
 - OK — `site/landing.html`
 - OK — `src/style.css`
-- OK — `RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html`
+- OK — `design-projects/rajat-villa/output/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html`
 - OK — `struds-design-automation/src/struds/web/static/index.html`

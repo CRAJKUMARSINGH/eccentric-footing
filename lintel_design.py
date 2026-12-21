@@ -86,7 +86,7 @@ def build(variant: dict) -> dict:
     )
     basis = {**variant, "assumed": variant.get("assumed", ASSUMED)}
     return {
-        "project": "RAJAT VILLA",
+        "project": "design-projects/rajat-villa/input",
         "component": variant["mark"],
         "kind": KIND,
         "basis": basis,
@@ -353,7 +353,7 @@ def due_kinds(path: Path) -> set[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=None,
-                        help="output folder (default: RAJAT VILLA/LINTEL DESIGN, "
+                        help="output folder (default: design-projects/rajat-villa/output/LINTEL DESIGN, "
                              "or output/runs/<id>/design with --run-id)")
     parser.add_argument("--mark", action="append", default=[],
                         help="design only this mark; repeatable")

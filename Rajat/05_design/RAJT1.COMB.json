@@ -1,5 +1,5 @@
 {
-  "job": "RAJAT VILLA",
+  "job": "design-projects/rajat-villa/input",
   "stem": "RAJT1",
   "register": "controlling_load_combinations",
   "closes": "R-LOD-001",
@@ -21,7 +21,7 @@
       "FG1_WMy_working_kNm": 3.88,
       "WMy_over_working": 1.4985
     },
-    "source": "RAJAT VILLA/FOOTING DESIGN/FG1_DESIGN.html; RAJAT VILLA/RAJATFDR.html"
+    "source": "design-projects/rajat-villa/output/FOOTING DESIGN/FG1_DESIGN.html; design-projects/rajat-villa/input/RAJATFDR.html"
   },
   "combinations": [
     {

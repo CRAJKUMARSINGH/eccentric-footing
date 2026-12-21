@@ -8,10 +8,10 @@ and first floor plans. That fixes the clear shaft at 1524 x 1524 mm.
 
 This module:
 
-* stores the lift basis in the project data (``RAJAT VILLA/project_basis.json``),
+* stores the lift basis in the project data (``design-projects/rajat-villa/input/project_basis.json``),
   which also surfaces it through ``rajat_project.project_review`` and ``GET /project``;
 * runs the IS 456 lift-well designer (:mod:`struds.components.liftwell`);
-* writes the design record, a schedule and a sketch into ``RAJAT VILLA/LIFT DESIGN``.
+* writes the design record, a schedule and a sketch into ``design-projects/rajat-villa/output/LIFT DESIGN``.
 
 AutoCAD geometry is produced separately by :mod:`lift_drafting`.
 """
@@ -110,7 +110,7 @@ def build(basis: dict | None = None) -> dict:
     )
     schedule = _schedule(basis, result)
     record = {
-        "project": "RAJAT VILLA",
+        "project": "design-projects/rajat-villa/input",
         "component": basis["mark"],
         "source": {"drawing": SOURCE_DRAWING, "shaft": basis["shaft"],
                    "status": "drawing-derived geometric basis; structural sizes assumed"},

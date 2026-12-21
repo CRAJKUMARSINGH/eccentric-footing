@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path('.')
 SKIP_DIRS = {'.git','node_modules','dist','__pycache__','_archive','.venv','venv',
              'struds.egg-info','examples','output','auto-struct-pack','site','docs',
-             'fixtures','RAJAT VILLA','ATTACHED ASSETS','CODE-JUNCTION','Jinalaya/ocr',
+             'fixtures','design-projects/rajat-villa/input','ATTACHED ASSETS','CODE-JUNCTION','design-projects/rajat-villa/jinalaya/ocr',
              'struds-design-automation/examples','JINLY'}
 
 def skipped(s):

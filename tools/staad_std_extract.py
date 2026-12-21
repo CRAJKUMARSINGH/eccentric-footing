@@ -37,7 +37,7 @@ def extract_std(text: str) -> str:
         if not started:
             # Capture from the analysis-type command too, so the mandatory
             # 'STAAD SPACE <name>' header is not lost (STRUDS' importer
-            # rejects a deck without it — see Jinalaya/jinly0.err).
+            # rejects a deck without it — see design-projects/rajat-villa/jinalaya/jinly0.err).
             if _HEADER.match(body) or "JOINT COORDINATES" in body \
                     or "START JOB" in body:
                 started = True

@@ -1,0 +1,87 @@
+{
+  "project": "design-projects/rajat-villa/input",
+  "component": "SH-1",
+  "kind": "sunshade",
+  "basis": {
+    "mark": "SH-1",
+    "projection_mm": 600.0,
+    "band_length_mm": 1200.0,
+    "thickness_mm": 125.0,
+    "bar_dia": 10.0,
+    "assumed": [
+      "projections 600 / 750 / 900 mm; the 900 mm case is a deep chhajja and needs an edge beam if the supporting beam torsion is not acceptable",
+      "finish 1.5 kN/m2, live 0.75 kN/m2 (IS 875 Part 2, accessible shade)",
+      "M25 / Fe415, 20 mm mild-exposure cover, 75 mm minimum thickness",
+      "drip groove and 1:50 outward fall detailed on the architectural sheet"
+    ]
+  },
+  "design": {
+    "type": "sunshade",
+    "geometry": {
+      "projection_mm": 600.0,
+      "band_length_mm": 1200.0,
+      "thickness_mm": 125.0,
+      "d_mm": 100.0,
+      "design_strip_mm": 1000.0
+    },
+    "loads": {
+      "self_kNm2": 3.125,
+      "finish_kNm2": 1.5,
+      "live_kNm2": 0.75,
+      "ultimate_kNm2": 8.062
+    },
+    "actions": {
+      "Mu_kNm_per_m": 1.45,
+      "Vu_kN_per_m": 4.84,
+      "Mu_lim_kNm_per_m": 34.49
+    },
+    "main_steel": {
+      "dia_mm": 10.0,
+      "n": 8,
+      "spacing_mm": 137.1,
+      "provided_mm2": 628.0
+    },
+    "Ast_required_mm2": 40.0,
+    "Ast_min_mm2": 150.0,
+    "checks": {
+      "thickness_ok": true,
+      "cover_ok": true,
+      "shear_tv": 0.048,
+      "shear_tc_max": 3.1,
+      "shear_ok": true,
+      "deflection_ok": true,
+      "span_depth_basic": 7.0,
+      "span_depth_actual": 6.0,
+      "doubly_reinforced": false,
+      "flexure_error": null,
+      "beam_torsion_note": "check the supporting floor beam for the shade torsion"
+    },
+    "feasible": true
+  },
+  "schedule": {
+    "mark": "SH-1",
+    "type": "sunshade",
+    "projection_mm": 600.0,
+    "band_length_mm": 1200.0,
+    "thickness_mm": 125.0,
+    "effective_depth_mm": 100.0,
+    "concrete_grade": "M25",
+    "steel_grade": "Fe415",
+    "cover_mm": 20.0,
+    "main_steel": "8 - 10 mm dia @ 137 c/c, top",
+    "distribution": "8 mm dia @ 200 c/c, top, both ways",
+    "finish_kNm2": 1.5,
+    "live_kNm2": 0.75,
+    "Mu_kNm_per_m": 1.45,
+    "span_depth": "6.0 vs 7",
+    "beam_torsion": "check the supporting floor beam for the shade torsion",
+    "design_summary": "Feasible per IS 456"
+  },
+  "quantities": {
+    "concrete_m3": 0.09,
+    "formwork_m2": 0.87,
+    "steel_kg": 4.7,
+    "steel_kg_per_m3": 52.8
+  },
+  "feasible": true
+}

@@ -1,0 +1,90 @@
+{
+  "project": "design-projects/rajat-villa/input",
+  "component": "SW-2",
+  "kind": "shear_wall",
+  "basis": {
+    "mark": "SW-2",
+    "thickness_mm": 200.0,
+    "wall_length_mm": 1800.0,
+    "wall_height_mm": 3300.0,
+    "Pu_kN": 250.0,
+    "Mu_kNm": 120.0,
+    "Vu_kN": 90.0,
+    "bar_dia": 10.0,
+    "assumed": [
+      "wall lengths 1200 / 1800 / 2400 mm; set the real lengths from the lift core and stair-wall layout before issue",
+      "actions are trial values unless --actions supplies the STAAD deck maxima",
+      "M25 / Fe415, 25 mm cover, 150 mm minimum thickness (Cl 32.1.3)",
+      "boundary elements flagged by the component must be detailed if raised"
+    ]
+  },
+  "design": {
+    "type": "shear_wall",
+    "geometry": {
+      "thickness_mm": 200.0,
+      "length_mm": 1800.0,
+      "height_mm": 3300.0,
+      "Ag_mm2": 360000.0,
+      "d_eff_mm": 1440.0
+    },
+    "actions": {
+      "Pu_kN": 250.0,
+      "Mu_kNm": 120.0,
+      "Vu_kN": 90.0
+    },
+    "web_vertical": {
+      "dia_mm": 10.0,
+      "n": 10,
+      "spacing_mm": 194.4,
+      "provided_mm2": 785.0
+    },
+    "web_horizontal": {
+      "dia_mm": 10.0,
+      "n": 18,
+      "spacing_mm": 191.2,
+      "provided_mm2": 1414.0
+    },
+    "Ast_flexure_mm2": 234.0,
+    "Ast_vert_total_mm2": 432.0,
+    "checks": {
+      "thickness_ok": true,
+      "min_ratio_ok": true,
+      "shear_stress_tv": 0.312,
+      "shear_tc": 0.338,
+      "shear_tc_max": 3.1,
+      "shear_ok": true,
+      "axial_stress": 0.694,
+      "boundary_elements_required": false
+    },
+    "feasible": true
+  },
+  "schedule": {
+    "mark": "SW-2",
+    "type": "shear_wall",
+    "length_mm": 1800.0,
+    "thickness_mm": 200.0,
+    "height_mm": 3300.0,
+    "effective_depth_mm": 1440.0,
+    "concrete_grade": "M25",
+    "steel_grade": "Fe415",
+    "cover_mm": 25.0,
+    "web_vertical": "10 mm dia @ 194 c/c, 10 bars each face",
+    "web_horizontal": "10 mm dia @ 191 c/c, 18 bars each face",
+    "Pu_kN": 250.0,
+    "Mu_kNm": 120.0,
+    "Vu_kN": 90.0,
+    "actions_source": "trial values",
+    "govern": "moment",
+    "assessment": "not screened",
+    "shear_stress": "0.312 vs tc,max 3.100",
+    "boundary_elements": "not triggered",
+    "design_summary": "Feasible per IS 456"
+  },
+  "quantities": {
+    "concrete_m3": 1.188,
+    "formwork_m2": 11.88,
+    "steel_kg": 80.6,
+    "steel_kg_per_m3": 67.9
+  },
+  "feasible": true
+}

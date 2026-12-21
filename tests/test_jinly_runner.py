@@ -1,4 +1,4 @@
-"""Unit and integration tests for Jinalaya/jinly_runner.py.
+"""Unit and integration tests for design-projects/rajat-villa/jinalaya/jinly_runner.py.
 
 Coverage
 --------
@@ -38,7 +38,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -592,7 +592,7 @@ class TestTrackB:
         assert "B5" not in result["steps"]
 
     def test_no_bld_found_returns_fail_cleanly(self, tmp_path, monkeypatch):
-        """No .bld in Jinalaya/ → status FAIL with descriptive error."""
+        """No .bld in design-projects/rajat-villa/jinalaya/ → status FAIL with descriptive error."""
         monkeypatch.setattr(jr, "JINALAYA", tmp_path)
         # Empty tmp_path — no .bld files
 

@@ -5,8 +5,8 @@
 > Where "unverified" appears, the assumption must be confirmed against a live export
 > before writing a production file generator.
 
-Derived from: `RAJAT VILLA/RAJAT.std`, `Jinalaya/jinly0.std` through `jinly3s.std`,
-`Jinalaya/jinly0.err` (STRUDS STAAD-importer log), and pipeline code comments.
+Derived from: `design-projects/rajat-villa/input/RAJAT.std`, `design-projects/rajat-villa/jinalaya/jinly0.std` through `jinly3s.std`,
+`design-projects/rajat-villa/jinalaya/jinly0.err` (STRUDS STAAD-importer log), and pipeline code comments.
 
 ---
 

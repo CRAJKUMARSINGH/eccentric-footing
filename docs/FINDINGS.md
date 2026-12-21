@@ -47,7 +47,7 @@ each call site.
 
 ## F-03 — STRUDS .bld binary format unverified
 
-**File:** `run_struds_pipeline.py`, `Jinalaya/jinly_runner.py`, `struds_session.py`
+**File:** `run_struds_pipeline.py`, `design-projects/rajat-villa/jinalaya/jinly_runner.py`, `struds_session.py`
 
 **Finding:** The magic bytes `85 EB D1 3F` for STRUDS 2009 `.bld` files were
 inferred from pipeline code comments, not from an independent binary inspection.
@@ -66,7 +66,7 @@ a known-good export. Add a CRC or length sanity check.
 
 ## F-04 — SBC net vs gross: inconsistency between design basis and historical drawings
 
-**File:** `RAJAT VILLA/project_basis.json`, `scripts/generate_edge_footing_designs.py`
+**File:** `design-projects/rajat-villa/input/project_basis.json`, `scripts/generate_edge_footing_designs.py`
 
 **Finding:** The current design basis uses SBC = 250 kN/m² net (confirmed by user
 per AGENTS.md). The historical drawing RV-SD-01-R1 uses 300 kN/m² gross with 1800 mm

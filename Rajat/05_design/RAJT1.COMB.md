@@ -15,9 +15,9 @@ The STRUDS schedule states a single load combination:
 
 | Evidence | Value | Source |
 |---|---|---|
-| Schedule load-combination column | `1.50 DL + 1.50 LL` | `RAJAT VILLA/RAJATFDR.html` |
+| Schedule load-combination column | `1.50 DL + 1.50 LL` | `design-projects/rajat-villa/input/RAJATFDR.html` |
 | Vendor design cache (CDS) `CLoadCombination` | `1.50 DL + 1.50 LL` (only one present) | `04_review/fds_cds_decode.md` §3 |
-| Design-report header | `Load combination = 1.50DL + 1.50LL` | `RAJAT VILLA/FOOTING DESIGN/FG1_DESIGN.html`, `.../FG4_DESIGN.html` |
+| Design-report header | `Load combination = 1.50DL + 1.50LL` | `design-projects/rajat-villa/output/FOOTING DESIGN/FG1_DESIGN.html`, `.../FG4_DESIGN.html` |
 
 No **seismic (EQ)** and no **wind (WL)** combination is present in the design
 cache. The STRUDS run is **gravity-only**.
@@ -25,7 +25,7 @@ cache. The STRUDS run is **gravity-only**.
 ## 2. LF 1.5 service→ULS reconciliation (verified, not assumed)
 
 The brief states the 1.5 factor was verified on FG1. Confirmed here directly
-from the STRUDS design report `RAJAT VILLA/FOOTING DESIGN/FG1_DESIGN.html`:
+from the STRUDS design report `design-projects/rajat-villa/output/FOOTING DESIGN/FG1_DESIGN.html`:
 
 | Quantity | Value | Basis |
 |---|---|---|
@@ -116,6 +116,6 @@ but not resolvable to numbers**. Machine-readable mirror: `RAJT1.COMB.json`.
 
 ## Sources
 
-- `RAJAT VILLA/RAJATFDR.html`, `RAJAT VILLA/FOOTING DESIGN/FG1_DESIGN.html`
+- `design-projects/rajat-villa/input/RAJATFDR.html`, `design-projects/rajat-villa/output/FOOTING DESIGN/FG1_DESIGN.html`
 - `Rajat/04_review/fds_cds_decode.md`, `Rajat/04_review/seismic_screen.md`
 - IS 456:2000 Table 18 / Cl 36.4; IS 1893 (Part 1):2016 Cl 6.3.1.2; IS 875 Parts 1–3

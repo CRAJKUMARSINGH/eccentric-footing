@@ -105,7 +105,7 @@ numeric control id instead of by caption.
   `struds_ui.handle_mfc_assertion` on the pipeline's 250 ms pump.
 - Every numeric-id assertion click was removed; when the label lookup finds
   nothing the dialog is left open (safe no-op) instead of guessing.
-- `Jinalaya/import_jinly.py` audit: its assert handler built the button list
+- `design-projects/rajat-villa/jinalaya/import_jinly.py` audit: its assert handler built the button list
   and then, when neither *Ignore* nor *Yes* matched by raw substring, fell back
   to `for cid in (2, 1, 5, 1000)` — and **id 5 is `&Abort`** on the affected
   build. That fallback is gone: the handler now calls
@@ -210,13 +210,13 @@ Regression: `TestCommandDeliveryCheck`.
 ## Conversion-regression guards (kept intact)
 
 - `.std` parser accepts both `MEMBER INCIDENCE` and `MEMBER INCIDENCES`
-  (`Jinalaya/jinly_lint.member_ids`); `Jinalaya/jinly2.std` (singular) and
-  `Jinalaya/jinly2s.std` (plural) both yield **308** members. Regression:
+  (`design-projects/rajat-villa/jinalaya/jinly_lint.member_ids`); `design-projects/rajat-villa/jinalaya/jinly2.std` (singular) and
+  `design-projects/rajat-villa/jinalaya/jinly2s.std` (plural) both yield **308** members. Regression:
   `TestConversionRegressionGuards`.
 - `support_shift()` derives the Y-shift from support joints, never a hard-coded
-  `SHIFT_Y` (`Jinalaya/jinalaya_struds.py`).
+  `SHIFT_Y` (`design-projects/rajat-villa/jinalaya/jinalaya_struds.py`).
 - `.bld` magic `85 EB D1 3F` is asserted before any import
-  (`Jinalaya/jinly_pipeline._check_magic`, `jinly_runner`), so a bad file fails
+  (`design-projects/rajat-villa/jinalaya/jinly_pipeline._check_magic`, `jinly_runner`), so a bad file fails
   before strudwin is launched. Regression:
   `TestConversionRegressionGuards::test_bld_magic_check_accepts_valid_and_rejects_invalid`.
 
@@ -224,7 +224,7 @@ Regression: `TestCommandDeliveryCheck`.
 
 ## Live-run status
 
-The directive asks for one live-run transcript on `Jinalaya/jinly2s.bld` through
+The directive asks for one live-run transcript on `design-projects/rajat-villa/jinalaya/jinly2s.bld` through
 phase 6 producing `jinly2D.fds`. This requires the local STRUDS 2009 install
 (`C:\STRUDWIN\strudwin.exe`) driving a desktop session; it is **BLOCKED** in the
 current environment. The offline hardening above is complete and regression-

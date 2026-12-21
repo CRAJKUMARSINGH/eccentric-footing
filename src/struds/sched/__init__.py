@@ -1,0 +1,1 @@
+"""struds package."""

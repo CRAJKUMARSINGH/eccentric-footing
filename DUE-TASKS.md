@@ -147,7 +147,7 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 - [x] `ds/` 21-sheet Excel generator (GENERATE SHEETS 28.txt)
 - [x] Generators fully switched to `project_basis` imports — verified 2026-12-18: edge engine reads `rajat_project.load_basis()` for SBC/Df (`scripts/generate_edge_footing_designs.py` `SBC = BASIS["net_sbc_kpa"]`, `DF = BASIS["founding_depth_mm"]/1000`); Binder A/B import `project_basis.DF_MM` with `design_data.SBC_NET` (both fallbacks retained). No SBC/Df literals remain in the generators.
 - [ ] Live desktop confirmation of phase 2–6 after Range-first + snapshot gate
-- [x] Spot-check one regenerated Binder A PDF header — done 2026-12-18: regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` header reads "SBC = 250 kN/m² net (canonical — RAJAT VILLA/project_basis.json)" and "Df = 1800 mm (canonical via project_basis.json)". The old "should read 250 / 750" expectation is stale: the founding depth was reconciled 750→1800 in project_basis.json on 2026-12-16 (see STATE.md); 1800 is the current canonical. Fixed-name copy refreshed in `RAJAT VILLA/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf`.
+- [x] Spot-check one regenerated Binder A PDF header — done 2026-12-18: regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` header reads "SBC = 250 kN/m² net (canonical — design-projects/rajat-villa/input/project_basis.json)" and "Df = 1800 mm (canonical via project_basis.json)". The old "should read 250 / 750" expectation is stale: the founding depth was reconciled 750→1800 in project_basis.json on 2026-12-16 (see STATE.md); 1800 is the current canonical. Fixed-name copy refreshed in `design-projects/rajat-villa/output/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf`.
 - [x] Push commits to remote — resolved 2026-12-19: `master` was retired
   2026-12-14 and the repo now tracks the single branch `main`; the components
   commit and every later commit are on `origin/main` (single branch confirmed,
@@ -187,7 +187,7 @@ an infeasible pad raises the strap banner with the pad pre-filled.
 
 ## Consistency pass (2026-12-16 — supreme patch)
 
-- [x] `project_basis.py` facade over `RAJAT VILLA/project_basis.json` (SBC / Df / FG map, `basis_dict()`)
+- [x] `project_basis.py` facade over `design-projects/rajat-villa/input/project_basis.json` (SBC / Df / FG map, `basis_dict()`)
 - [x] Landing + Netlify path alignment (`/app`, `/design`, `/new-project`, `/deploy-pack`, `/drafting`, `/lift`, `/api/*`, `/collections/*` fallbacks; `/calculator` without slash in Flask)
 - [x] Landing offline guard: every live-API catch shows "needs the local Flask server" + static-site banner
 - [ ] README.md front-door rewrite — SKIPPED: `README.md`/`readme.md` are the standing-order session-log mirror (same file on case-insensitive FS); session narrative stays there per AGENTS.md order 2
@@ -203,9 +203,9 @@ an infeasible pad raises the strap banner with the pad pre-filled.
     (86 865 / 87 320 bytes, STRUDWIN magic) and jinly2s (87 320), proving the
     import phase completes on the box; canonical-deck `jinly2.bld` still absent
     — two logged attempts stall at the second 'Building File Open' (see
-    `Jinalaya/IMPORT_RUNBOOK.md` "Canonical-deck import gap"). Phases 3–6 for
+    `design-projects/rajat-villa/jinalaya/IMPORT_RUNBOOK.md` "Canonical-deck import gap"). Phases 3–6 for
     the Jinalaya building remain to be driven live.
-  - 2026-12-19: `Jinalaya/jinly_pipeline.py` created — single-command phases
+  - 2026-12-19: `design-projects/rajat-villa/jinalaya/jinly_pipeline.py` created — single-command phases
     3–6 driver for jinly2s.bld. Pre-flight (dry-run) passes: 87 320 B, magic OK.
     Run with `--execute` on the live desktop when STRUDS is free.
   - 2026-12-19: `import_jinly.py` hardened for the canonical-deck path (see
@@ -229,14 +229,14 @@ present in the tree (verified 2026-12-19):
 
 | Requested fix | Where it already lives | Status |
 | --- | --- | --- |
-| Assert dialog handled by **label** (`&Ignore`), never numeric id | `Jinalaya/import_jinly.py` L421–445 | applied |
-| `MEMBER INCIDENCE` / `INCIDENCES` prefix match | `Jinalaya/jinalaya_struds.py` L89 | applied |
-| `support_shift()` derived from support joints (no hard-coded `SHIFT_Y`) | `Jinalaya/jinalaya_struds.py` L30 | applied |
-| `.bld` magic `85 EB D1 3F` checked before import | `Jinalaya/jinly_pipeline.py` L45, L74 | applied |
+| Assert dialog handled by **label** (`&Ignore`), never numeric id | `design-projects/rajat-villa/jinalaya/import_jinly.py` L421–445 | applied |
+| `MEMBER INCIDENCE` / `INCIDENCES` prefix match | `design-projects/rajat-villa/jinalaya/jinalaya_struds.py` L89 | applied |
+| `support_shift()` derived from support joints (no hard-coded `SHIFT_Y`) | `design-projects/rajat-villa/jinalaya/jinalaya_struds.py` L30 | applied |
+| `.bld` magic `85 EB D1 3F` checked before import | `design-projects/rajat-villa/jinalaya/jinly_pipeline.py` L45, L74 | applied |
 | Bounded phase timeouts / watchdogs (no indefinite waits) | `run_struds_pipeline.py` (launch 45 s, analyse 180 s, design 600 s, export) | applied |
-| Review/verdict spine (existing-design assessment) | `Jinalaya/review_runner.py`, `review_enrich.py`, `design_review.py` | applied |
+| Review/verdict spine (existing-design assessment) | `design-projects/rajat-villa/jinalaya/review_runner.py`, `review_enrich.py`, `design_review.py` | applied |
 | Fresh `.std`/`.bld` writers + round-trip reader | `JINLY/src/jinly/io/{writer_std,reader}.py` | applied |
-| Phases 3–6 single-command driver for jinly2s | `Jinalaya/jinly_pipeline.py` (+ `IMPORT_RUNBOOK.md`) | applied |
+| Phases 3–6 single-command driver for jinly2s | `design-projects/rajat-villa/jinalaya/jinly_pipeline.py` (+ `IMPORT_RUNBOOK.md`) | applied |
 
 They are therefore **superfluous instruction files and were deleted** (folders kept,
 per standing order 1). `JINALAYA-DUAL-WORKSTREAM.txt` is retained — it is the live

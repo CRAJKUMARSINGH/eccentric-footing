@@ -76,6 +76,6 @@ far below the footing-section capacity.
 
 ## Sources
 
-- `RAJAT VILLA/RAJATFDR.html`, `RAJAT VILLA/FOOTING DESIGN/FOOTING DESIGN SUMMARY.csv`
-- `RAJAT VILLA/FOOTING DESIGN/edge_corner_summary.csv` (later generator run, referenced)
+- `design-projects/rajat-villa/input/RAJATFDR.html`, `design-projects/rajat-villa/output/FOOTING DESIGN/FOOTING DESIGN SUMMARY.csv`
+- `design-projects/rajat-villa/output/FOOTING DESIGN/edge_corner_summary.csv` (later generator run, referenced)
 - `Rajat/src/rjly/review/biaxial.py`; IS 456:2000 Cl 38.1

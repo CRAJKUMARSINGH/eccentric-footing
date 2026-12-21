@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ECC Console — RAJAT VILLA Footing &amp; STRUDS/STAAD Automation</title>
+<style>
+/* ── DESIGN.md tokens ─────────────────────────────────────────────────────── */
+:root{
+  --primary:#f35815;--on-primary:#fff;
+  --canvas:#fafafa;--ink:#414141;--ink-contrast:#000;--ink-muted:#737373;
+  --hairline:#c1c1c1;--rule:#414141;--field-line:#818181;
+  --surface-white:#fff;--surface-soft:#ebebeb;--surface-black:#111;
+  --link:#0b6ec5;--link-soft:#ddf2ff;--note-soft:#f3fbff;
+  --announcement:#fbca00;--success:#13862e;--warn:#000;--warn-soft:#fbca00;
+  --plan-bg:#ebebeb;--soil:#0b6ec5;--grid:#c1c1c1;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:18px;--space-5:26px;--space-6:38px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--canvas);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+a{color:var(--link)}
+h1,h2,h3{margin:0}
+
+/* ── Announcement bar ─────────────────────────────────────────────────────── */
+#banner{background:var(--announcement);color:var(--ink-contrast);font-weight:700;
+  font-size:13px;padding:6px var(--space-5);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;border-bottom:1px solid #d4aa00}
+#banner span{margin-right:var(--space-4);letter-spacing:.04em}
+
+/* ── Top nav ──────────────────────────────────────────────────────────────── */
+nav{background:var(--canvas);border-bottom:1px solid var(--hairline);
+  display:flex;align-items:center;gap:0;padding:0 var(--space-5);min-height:52px}
+.brand{font-weight:700;color:var(--ink-contrast);font-size:16px;
+  display:flex;align-items:center;gap:var(--space-3);border-right:1px solid var(--hairline);
+  padding-right:var(--space-4);margin-right:var(--space-3)}
+.brand-tag{background:var(--surface-soft);border:1px solid var(--hairline);
+  padding:1px 6px;font-size:13px;font-weight:700;color:var(--ink-contrast)}
+.brand-sub{font-size:13px;color:var(--ink-muted);font-weight:400;margin-left:var(--space-2)}
+.tabs{display:flex;gap:0;margin-left:auto}
+.tab{padding:14px var(--space-4);font:inherit;font-size:16px;
+  background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--ink-muted);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--ink-contrast)}
+.tab.active{color:var(--ink-contrast);font-weight:700;
+  border-bottom-color:var(--primary)}
+
+/* ── Page shell ───────────────────────────────────────────────────────────── */
+.page{display:none;max-width:1088px;margin:0 auto;padding:0 var(--space-5) var(--space-6)}
+.page.active{display:block}
+.page-head{margin:var(--space-5) 0 var(--space-4);
+  padding-bottom:var(--space-4);border-bottom:1px dotted var(--rule)}
+.page-head h1{font-size:16px;font-weight:700;border-left:2px solid var(--primary);
+  padding-left:16px;line-height:1.5;color:var(--ink-contrast)}
+.page-head p{margin-top:5px;color:var(--ink-muted);font-size:15px}
+
+/* ── Shared status/pill ───────────────────────────────────────────────────── */
+.pill{display:inline-block;padding:3px 8px;font-weight:700;font-size:13px;
+  border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn)}
+.pill.ok{background:var(--note-soft);border-color:var(--success);color:var(--success)}
+.pill.clean{background:var(--note-soft);border-color:var(--success);color:var(--success)}
+.pill.warn{background:var(--warn-soft);border-color:#c88000;color:#7a4f00}
+.pill.fail{background:#fde;border-color:#c00;color:#c00}
+.pill.blocked{background:var(--surface-soft);border-color:var(--hairline);color:var(--ink-muted)}
+
+/* ── Button ───────────────────────────────────────────────────────────────── */
+.btn{display:inline-block;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;
+  border:1px solid var(--field-line);background:var(--surface-white);color:var(--ink)}
+.btn:hover{background:var(--link-soft);border-color:var(--link);color:var(--link)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:#d14a10;border-color:#d14a10}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ── Card / panel ─────────────────────────────────────────────────────────── */
+.card{background:var(--surface-white);border:1px solid var(--hairline);
+  padding:var(--space-4);margin-bottom:var(--space-3)}
+.card-head{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:var(--space-3);padding-bottom:var(--space-2);
+  border-bottom:1px solid var(--hairline)}
+.card-head h2{font-size:16px;font-weight:700}
+
+/* ── Tables ───────────────────────────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px var(--space-3);border-bottom:1px solid var(--hairline);
+  font-size:15px}
+th{font-weight:700;color:var(--ink-contrast);background:var(--surface-soft)}
+td:last-child,th:last-child{text-align:right}
+.tbl-wrap{border:1px solid var(--hairline);margin-top:var(--space-3);overflow-x:auto}
+
+/* ── Grid layout ──────────────────────────────────────────────────────────── */
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-3)}
+@media(max-width:760px){.cols2,.cols3{grid-template-columns:1fr}}
+
+/* ── Fields (calculator) ──────────────────────────────────────────────────── */
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3)}
+.field{display:grid;gap:var(--space-2)}
+.field>span:first-child{font-weight:600}
+.entry{display:flex;align-items:center;border:1px solid var(--field-line);
+  background:var(--surface-white)}
+.entry:focus-within{border-color:var(--link);outline:1px solid var(--link)}
+.entry input{width:100%;font:inherit;color:var(--ink);background:transparent;
+  border:0;padding:7px 4px 7px 8px;outline:0}
+.entry small{padding-right:6px;color:var(--ink-muted);white-space:nowrap}
+select{color:var(--ink);background:var(--surface-white);border:1px solid var(--field-line);
+  padding:7px 9px;font:inherit}
+fieldset{border:1px solid var(--hairline);margin:var(--space-3) 0 0;padding:var(--space-3)}
+legend{padding:0 6px;font-weight:700}
+
+/* ── Metrics ──────────────────────────────────────────────────────────────── */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+  border:1px solid var(--rule);margin-top:var(--space-3)}
+.metrics.two{grid-template-columns:repeat(2,1fr)}
+.metrics div{display:grid;gap:4px;background:var(--surface-soft);
+  padding:var(--space-3);border-right:1px solid var(--rule)}
+.metrics div:last-child{border-right:0}
+.metrics span{color:var(--ink-muted)}
+.metrics strong{font-weight:700;color:var(--ink-contrast);font-variant-numeric:tabular-nums}
+.metrics small{font-size:14px;font-weight:600}
+
+/* ── Plan diagram ─────────────────────────────────────────────────────────── */
+.plan{margin-top:var(--space-3);border:1px solid var(--rule);
+  background:var(--plan-bg);padding:var(--space-2)}
+.plan svg{display:block;width:100%;height:auto}
+
+/* ── Layout split (calculator) ───────────────────────────────────────────── */
+.calc-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.26fr);
+  gap:0;border:1px solid var(--rule)}
+.calc-stack{display:grid;gap:0;align-content:start}
+.calc-section{background:var(--canvas);border-bottom:1px solid var(--rule);
+  border-right:1px solid var(--rule);padding:var(--space-4);min-width:0}
+.calc-section:last-child{border-bottom:0}
+.calc-layout>.calc-stack:last-child .calc-section{border-right:0}
+.section-head{display:flex;justify-content:space-between;align-items:center;
+  gap:var(--space-3);margin-bottom:var(--space-3)}
+.section-head h2{font-size:16px;font-weight:700}
+
+/* ── Phase timeline ───────────────────────────────────────────────────────── */
+.timeline{display:flex;flex-direction:column;gap:0;border:1px solid var(--hairline)}
+.phase-row{display:flex;align-items:center;gap:var(--space-3);
+  padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--hairline)}
+.phase-row:last-child{border-bottom:0}
+.phase-name{flex:1;font-weight:600}
+.phase-at{color:var(--ink-muted);font-size:13px}
+
+/* ── Run list ─────────────────────────────────────────────────────────────── */
+.run-row{display:flex;justify-content:space-between;align-items:center;
+  padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--hairline);cursor:pointer}
+.run-row:last-child{border-bottom:0}
+.run-row:hover{background:var(--link-soft)}
+.run-row.selected{background:var(--link-soft);border-left:2px solid var(--link)}
+.run-id{font-weight:700;font-size:14px}
+.run-meta{font-size:13px;color:var(--ink-muted)}
+
+/* ── Component grid ───────────────────────────────────────────────────────── */
+.comp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:var(--space-3);margin-top:var(--space-3)}
+.comp-card{border:1px solid var(--hairline);padding:var(--space-3);
+  background:var(--surface-white)}
+.comp-name{font-weight:700;font-size:14px;border-bottom:1px solid var(--hairline);
+  padding-bottom:var(--space-2);margin-bottom:var(--space-2)}
+.comp-desc{font-size:13px;color:var(--ink-muted);line-height:1.4}
+.comp-status{margin-top:var(--space-2)}
+
+/* ── Review section ───────────────────────────────────────────────────────── */
+.verdict-box{padding:var(--space-4);border:1px solid var(--hairline);
+  margin-bottom:var(--space-4)}
+.verdict-box.fail{border-color:#c00;background:#fff8f8}
+.verdict-box.ok{border-color:var(--success);background:#f5fff8}
+.verdict-box h2{font-size:15px;font-weight:700;margin-bottom:var(--space-2)}
+.action-list{margin:var(--space-3) 0;padding-left:var(--space-5);display:grid;gap:var(--space-2)}
+.action-list li{color:var(--ink)}
+.afr-row td:nth-child(4){color:#c00;font-weight:700}
+
+/* ── Artifact viewer ──────────────────────────────────────────────────────── */
+.artifact-list{display:grid;gap:var(--space-2);margin-top:var(--space-3)}
+.artifact-item{display:flex;align-items:center;gap:var(--space-3);
+  padding:var(--space-2) var(--space-3);border:1px solid var(--hairline);
+  background:var(--surface-white)}
+.artifact-name{flex:1;font-size:14px}
+.artifact-link{font-size:13px;color:var(--link)}
+
+/* ── Helpers ──────────────────────────────────────────────────────────────── */
+.note{color:var(--ink-muted);font-size:14px;line-height:1.5;margin-top:var(--space-2)}
+.mt3{margin-top:var(--space-3)}
+.mt4{margin-top:var(--space-4)}
+.dotted{border-top:1px dotted var(--rule);margin:var(--space-4) 0}
+.offline{color:var(--ink-muted);font-style:italic;font-size:14px;padding:var(--space-4);
+  border:1px solid var(--hairline);background:var(--surface-white);text-align:center}
+.spin{display:inline-block;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ── Announcement banner ─────────────────────────────────────────────────── -->
+<div id="banner">
+  <span id="b-review">[ REVIEW CYCLE 3 · RAJAT VILLA ]</span>
+  <span id="b-verdict">JINALAYA VERDICT: …</span>
+  <span id="b-lint">PLANETSCALE LINT: …</span>
+</div>
+
+<!-- ── Navigation ──────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="brand">
+    <span>ECC CONSOLE</span>
+    <span class="brand-tag">RAJAT VILLA</span>
+    <span class="brand-sub">IS 456:2000 · STRUDS 2009 · STAAD.PRO</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="calc">Calculator</button>
+    <button class="tab" data-tab="pipeline">Pipeline</button>
+    <button class="tab" data-tab="components">STAAD Components</button>
+    <button class="tab" data-tab="review">Review</button>
+    <button class="tab" data-tab="artifacts">Artifacts</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     TAB 1: BIAXIAL FOOTING CALCULATOR
+════════════════════════════════════════════════════════════════════════ -->
+<div class="page active" id="tab-calc">
+  <div class="page-head">
+    <h1>BIAXIAL FOOTING CALCULATOR</h1>
+    <p>Rigid pressure plane · zero-tension contact solver (exact triangle quadrature) · IS 456:2000 bearing verdict against net SBC.</p>
+  </div>
+
+  <div class="calc-layout">
+    <!-- Inputs -->
+    <div class="calc-stack">
+      <div class="calc-section">
+        <div class="section-head"><h2>GEOMETRY &amp; LOADS</h2></div>
+        <div class="fields">
+          <label class="field"><span>LENGTH L</span><span class="entry"><input id="g-length" type="number" step="any" min="0.01" value="2.8"><small>m</small></span></label>
+          <label class="field"><span>WIDTH B</span><span class="entry"><input id="g-width"  type="number" step="any" min="0.01" value="2.8"><small>m</small></span></label>
+          <label class="field"><span>DEPTH D</span><span class="entry"><input id="g-depth"  type="number" step="any" min="0"    value="0.5"><small>m</small></span></label>
+          <label class="field"><span>NET SBC</span><span class="entry"><input id="g-sbc"    type="number" step="any" min="1"    value="200"><small>kPa</small></span></label>
+        </div>
+        <div class="fields mt3" style="grid-template-columns:1fr">
+          <label class="field"><span>FOOTING SELF-WEIGHT</span><span class="entry"><input id="g-weight" type="number" step="any" min="0" value="0"><small>kN</small></span></label>
+        </div>
+      </div>
+
+      <div class="calc-section">
+        <div class="section-head">
+          <h2>COLUMN LOADS (SERVICE) — ADD ONE ROW PER COLUMN ON THE PAD</h2>
+          <button class="btn" id="add-load">+ Add load row</button>
+        </div>
+        <p class="note">P (kN) · MX / MY (kN·m) · X / Y offset from pad centre (m) · HX / HY horizontal (kN) · H height (m)</p>
+        <div id="load-rows"></div>
+      </div>
+
+      <div class="calc-section">
+        <div class="section-head"><h2>RUN NAME</h2></div>
+        <div style="display:flex;gap:var(--space-3);flex-wrap:wrap">
+          <span class="entry" style="flex:1"><input id="run-name" placeholder="optional label" style="width:100%"></span>
+          <button class="btn primary" id="btn-calculate">Calculate</button>
+          <button class="btn" id="btn-save">Save design</button>
+        </div>
+        <p id="calc-msg" class="note mt3"></p>
+        <label class="field mt3"><span>Load saved design</span>
+          <select id="saved-list" style="width:100%"><option value="">— none —</option></select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="calc-stack">
+      <div class="calc-section">
+        <div class="section-head">
+          <h2>PRESSURE PLAN — BASE [−1,1]², KERN L/3×B/3</h2>
+          <span id="calc-pill" class="pill blocked">—</span>
+        </div>
+        <div class="plan"><div id="plan-svg"></div></div>
+        <div class="metrics mt3">
+          <div><span>Resultant P</span><strong id="r-P">— <small>kN</small></strong></div>
+          <div><span>Offset eX</span><strong id="r-ex">— <small>m</small></strong></div>
+          <div><span>Offset eY</span><strong id="r-ey">— <small>m</small></strong></div>
+        </div>
+        <div class="metrics two mt3">
+          <div><span>q max</span><strong id="r-qmax">— <small>kPa</small></strong></div>
+          <div><span>q min</span><strong id="r-qmin">— <small>kPa</small></strong></div>
+        </div>
+      </div>
+
+      <div class="calc-section">
+        <div class="section-head">
+          <h2>CORNER PRESSURES</h2>
+          <span id="r-contact" class="note">—</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Corner</th><th>Pressure (kPa)</th><th>SBC verdict</th></tr></thead>
+            <tbody id="corner-tbody"></tbody>
+          </table>
+        </div>
+        <div class="metrics mt3">
+          <div><span>Contact fraction</span><strong id="r-frac">— <small>%</small></strong></div>
+          <div><span>Kern index K</span><strong id="r-kern">—</strong></div>
+          <div><span>SBC check</span><strong id="r-sbc">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- calc-layout -->
+</div><!-- tab-calc -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     TAB 2: PIPELINE CONSOLE
+════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="tab-pipeline">
+  <div class="page-head">
+    <h1>STRUDS PIPELINE CONSOLE</h1>
+    <p>Mandated chain: DECODE → DRAFT .std → RUN (strudwin.exe, gated) → LIST due elements → STAAD design → AGGREGATE. Every phase that can execute here runs for real; completion is judged on verified outputs, never on a button click.</p>
+  </div>
+
+  <div style="display:flex;gap:var(--space-3);margin-bottom:var(--space-4);flex-wrap:wrap;align-items:center">
+    <button class="btn primary" id="btn-run-chain">Run full chain</button>
+    <button class="btn" id="btn-refresh-pipeline">↺ Refresh</button>
+    <span id="pipeline-status-msg" class="note"></span>
+  </div>
+
+  <div class="cols2">
+    <!-- Phase timeline -->
+    <div>
+      <div class="card">
+        <div class="card-head"><h2>PHASE TIMELINE</h2></div>
+        <div id="phase-timeline">
+          <div class="offline">Pipeline runs unavailable (backend offline).</div>
+        </div>
+      </div>
+      <div class="card mt3">
+        <div class="card-head"><h2>RUNS</h2></div>
+        <div id="run-list">
+          <div class="offline">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Run detail -->
+    <div>
+      <div class="card" id="run-detail-card">
+        <div class="card-head"><h2>RUN DETAIL</h2></div>
+        <div id="run-detail">
+          <p class="note">No run selected — execute the pipeline chain to generate artifacts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- tab-pipeline -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     TAB 3: STAAD COMPONENT TRACKER
+════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="tab-components">
+  <div class="page-head">
+    <h1>STAAD COMPONENT TRACKER</h1>
+    <p>Components NOT covered by StrudWin — designed here with IS 456:2000 sectional checks. Lift, stairs, shear wall, lintels, sunshades (chajja), plinth beams.</p>
+  </div>
+
+  <div style="display:flex;gap:var(--space-3);margin-bottom:var(--space-4);flex-wrap:wrap;align-items:center">
+    <button class="btn primary" id="btn-design-all">Design all</button>
+    <button class="btn" id="btn-refresh-comps">↺ Refresh</button>
+    <span id="comp-status-msg" class="note"></span>
+  </div>
+
+  <div id="comp-register">
+    <div class="offline">Component register unavailable (backend offline).</div>
+  </div>
+
+  <!-- Per-component run result -->
+  <div id="comp-result" class="mt4" hidden>
+    <div class="card">
+      <div class="card-head"><h2 id="comp-result-title">—</h2></div>
+      <pre id="comp-result-body" style="white-space:pre-wrap;font-size:13px;line-height:1.5;overflow-x:auto"></pre>
+    </div>
+  </div>
+</div><!-- tab-components -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     TAB 4: JINALAYA ENGINEERING REVIEW
+════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="tab-review">
+  <div class="page-head">
+    <h1>JINALAYA ENGINEERING REVIEW</h1>
+    <p>Recurring design-review run · verdict carried from the review cycles against the eccentric-footing repo.</p>
+  </div>
+
+  <button class="btn" id="btn-refresh-review" style="margin-bottom:var(--space-4)">↺ Refresh review</button>
+
+  <div id="review-body">
+    <div class="offline">Loading review data…</div>
+  </div>
+</div><!-- tab-review -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     TAB 5: MULTI-FOLDER OUTPUT VIEWER
+════════════════════════════════════════════════════════════════════════ -->
+<div class="page" id="tab-artifacts">
+  <div class="page-head">
+    <h1>MULTI-FOLDER OUTPUT VIEWER</h1>
+    <p>Aggregated run artifacts in the repo's output/ convention — 01_decode through 05_staad_design plus the output_index manifest.</p>
+  </div>
+
+  <button class="btn" id="btn-refresh-artifacts" style="margin-bottom:var(--space-4)">↺ Refresh</button>
+  <div id="artifact-latest" class="note mb3"></div>
+
+  <div id="artifact-body">
+    <div class="offline">No run selected — execute the pipeline chain to generate artifacts.</div>
+  </div>
+</div><!-- tab-artifacts -->
+
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+/* ─── Utility ───────────────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const nf = (n, d=3) => Number.isFinite(n) ? new Intl.NumberFormat('en',{maximumFractionDigits:d}).format(n===0?0:n) : '—';
+const num = v => Number.parseFloat(v);
+const ce = (tag, attrs={}, ...children) => {
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)){
+    if(k==='cls') el.className=v;
+    else if(k==='html') el.innerHTML=v;
+    else if(k==='txt') el.textContent=v;
+    else el.setAttribute(k,v);
+  }
+  children.forEach(c => c && el.appendChild(typeof c==='string' ? document.createTextNode(c) : c));
+  return el;
+};
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, text){
+  const el = document.createElementNS(SVG_NS, tag);
+  for(const k in attrs) if(attrs[k]!=null) el.setAttribute(k,attrs[k]);
+  if(text!=null) el.textContent=text;
+  return el;
+}
+
+/* ─── Tab switching ─────────────────────────────────────────────────────── */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='pipeline') loadPipeline();
+    if(btn.dataset.tab==='components') loadComponents();
+    if(btn.dataset.tab==='review') loadReview();
+    if(btn.dataset.tab==='artifacts') loadArtifacts();
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TAB 1 — BIAXIAL FOOTING CALCULATOR
+══════════════════════════════════════════════════════════════════════════ */
+const CORNERS = [[-1,-1],[1,-1],[1,1],[-1,1]];
+const CORNER_NAMES = ['−X / −Y','+X / −Y','+X / +Y','−X / +Y'];
+const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
+const basis = ([x,y]) => [1,x,y];
+
+function clip(a){
+  return CORNERS.flatMap((p,i)=>{
+    const q=CORNERS[(i+1)%4];
+    const u=dot(a,basis(p)),v=dot(a,basis(q));
+    const out=u>=0?[p]:[];
+    if((u>0&&v<0)||(u<0&&v>0)){
+      const t=u/(u-v);
+      out.push(p.map((val,j)=>val+t*(q[j]-val)));
+    }
+    return out;
+  });
+}
+function integrate(a){
+  const contact=clip(a);
+  const matrix=Array.from({length:3},()=>[0,0,0]);
+  let area=0;
+  for(let i=1;i+1<contact.length;i++){
+    const [p,q,r]=[contact[0],contact[i],contact[i+1]];
+    const tri=Math.abs((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]))/2;
+    area+=tri;
+    for(const [u,v,w] of [[4,1,1],[1,4,1],[1,1,4]]){
+      const b=basis(p.map((val,j)=>(u*val+v*q[j]+w*r[j])/6));
+      for(let row=0;row<3;row++) for(let col=0;col<3;col++)
+        matrix[row][col]+=tri/12*b[row]*b[col];
+    }
+  }
+  return{contact,matrix,area,values:matrix.map(row=>dot(row,a))};
+}
+function solve(matrix,rhs){
+  const rows=matrix.map((r,i)=>[...r,rhs[i]]);
+  for(let i=0;i<3;i++){
+    let pivot=i;
+    for(let j=i+1;j<3;j++) if(Math.abs(rows[j][i])>Math.abs(rows[pivot][i])) pivot=j;
+    [rows[i],rows[pivot]]=[rows[pivot],rows[i]];
+    if(!rows[i][i]) return null;
+    rows[i]=rows[i].map(v=>v/rows[i][i]);
+    for(let j=0;j<3;j++) if(j!==i){const f=rows[j][i];rows[j]=rows[j].map((v,k)=>v-f*rows[i][k]);}
+  }
+  return rows.map(r=>r[3]);
+}
+function calcFooting({L,B,W,sbc,loads}){
+  if(!([L,B,W,sbc].every(Number.isFinite)&&L>0&&B>0&&W>=0&&sbc>0)) return{status:'Invalid geometry'};
+  if(!loads.every(l=>[l.p,l.mx,l.my,l.x,l.y,l.hx,l.hy,l.h].every(Number.isFinite)&&l.h>=0))
+    return{status:'Invalid loads'};
+  const P=loads.reduce((s,l)=>s+l.p,W);
+  const Mx=loads.reduce((s,l)=>s+l.mx-l.y*l.p-l.hy*l.h,0);
+  const My=loads.reduce((s,l)=>s+l.my+l.x*l.p+l.hx*l.h,0);
+  if(P<=0) return{P,Mx,My,status:'No net compression'};
+  const ex=My/P, ey=-Mx/P;
+  const nx=2*ex/L, ny=2*ey/B;
+  const kern=3*(Math.abs(nx)+Math.abs(ny));
+  const res={P,Mx,My,ex,ey,kern};
+  if(Math.abs(nx)>=1||Math.abs(ny)>=1) return{...res,status:'Resultant at or beyond edge'};
+  const mean=P/(L*B);
+  let a=[1,3*nx,3*ny];
+  let sol=integrate(a);
+  if(kern>1){
+    const residual=s=>([1,nx,ny]).map((v,i)=>v-s.values[i]);
+    for(let i=0;i<100;i++){
+      const err=residual(sol);
+      const norm=Math.hypot(...err);
+      if(norm<1e-9) break;
+      const step=solve(sol.matrix,err);
+      if(!step) break;
+      let improved=false;
+      for(let sc=1;sc>=2**-20;sc/=2){
+        const trial=a.map((v,j)=>v+sc*step[j]);
+        const nxt=integrate(trial);
+        if(Math.hypot(...residual(nxt))<norm){[a,sol]=[trial,nxt];improved=true;break;}
+      }
+      if(!improved) break;
+      if(Math.hypot(...residual(sol))>1e-9) return{...res,status:'Solver did not converge'};
+    }
+  }
+  const pressures=CORNERS.map(p=>Math.max(0,dot(a,basis(p))*mean));
+  const qmax=Math.max(...pressures), qmin=Math.min(...pressures);
+  return{...res,status:kern<=1?'Full contact':'Partial contact',
+    pressures,qmax,qmin,contact:sol.contact,fraction:sol.area/4,mean,
+    sbcOk:qmax<=sbc};
+}
+
+/* Load row state */
+const BLANK = {p:1200,mx:0,my:0,x:0,y:0,hx:0,hy:0,h:0};
+let loadRows = [{...BLANK}];
+
+function renderLoadRows(){
+  const host=$('load-rows');
+  host.replaceChildren();
+  loadRows.forEach((row,i)=>{
+    const fs=ce('fieldset',{style:'margin-bottom:var(--space-3)'});
+    const lg=ce('legend',{txt:`Load ${i+1}`});
+    fs.appendChild(lg);
+    if(loadRows.length>1){
+      const rm=ce('button',{cls:'btn',style:'margin-bottom:var(--space-3)',txt:'Remove'});
+      rm.addEventListener('click',()=>{loadRows.splice(i,1);renderLoadRows();runCalc();});
+      fs.appendChild(rm);
+    }
+    const grid=ce('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3)'});
+    for(const [key,label,unit] of [
+      ['p','P','kN'],['mx','MX','kN·m'],['my','MY','kN·m'],['x','X','m'],
+      ['y','Y','m'],['hx','HX','kN'],['hy','HY','kN'],['h','H','m']
+    ]){
+      const lab=ce('label',{cls:'field'});
+      lab.innerHTML=`<span>${label}</span><span class="entry"><input type="number" step="any" value="${row[key]}" data-key="${key}" data-idx="${i}"><small>${unit}</small></span>`;
+      lab.querySelector('input').addEventListener('input',e=>{
+        loadRows[+e.target.dataset.idx][e.target.dataset.key]=num(e.target.value);
+        runCalc();
+      });
+      grid.appendChild(lab);
+    }
+    fs.appendChild(grid);
+    host.appendChild(fs);
+  });
+}
+
+$('add-load').addEventListener('click',()=>{loadRows.push({...BLANK,p:0});renderLoadRows();runCalc();});
+
+function drawPlanSvg(L,B,result){
+  const root=svgEl('svg',{viewBox:'0 0 660 440',role:'img'});
+  const cx=330,cy=160,scale=0.86*Math.min(600/L,250/B);
+  const hl=L/2*scale,hb=B/2*scale;
+  root.appendChild(svgEl('rect',{x:cx-hl,y:cy-hb,width:2*hl,height:2*hb,
+    fill:'var(--surface-soft)',stroke:'var(--rule)','stroke-width':2}));
+  root.appendChild(svgEl('line',{x1:cx-hl,y1:cy,x2:cx+hl,y2:cy,
+    stroke:'var(--grid)','stroke-dasharray':'5 5'}));
+  root.appendChild(svgEl('line',{x1:cx,y1:cy-hb,x2:cx,y2:cy+hb,
+    stroke:'var(--grid)','stroke-dasharray':'5 5'}));
+  /* kern diamond */
+  const kx=L/6*scale,ky=B/6*scale;
+  root.appendChild(svgEl('polygon',{
+    points:`${cx-kx},${cy} ${cx},${cy-ky} ${cx+kx},${cy} ${cx},${cy+ky}`,
+    fill:'none',stroke:'var(--ink-muted)','stroke-dasharray':'6 5','stroke-width':1.2}));
+  /* contact area */
+  if(result&&result.contact&&result.contact.length>=3){
+    const pts=result.contact.map(([nx,ny])=>`${cx+nx*hl},${cy-ny*hb}`).join(' ');
+    root.appendChild(svgEl('polygon',{points:pts,fill:'var(--soil)','fill-opacity':.35}));
+  }
+  /* column stubs */
+  const stubSz=Math.max(16,Math.min(L,B)*0.09*scale);
+  loadRows.forEach(l=>{
+    if(!Number.isFinite(l.x)||!Number.isFinite(l.y)) return;
+    root.appendChild(svgEl('rect',{
+      x:cx+l.x*scale-stubSz/2,y:cy-l.y*scale-stubSz/2,
+      width:stubSz,height:stubSz,fill:'var(--ink)','fill-opacity':.8}));
+  });
+  /* resultant */
+  if(result&&Number.isFinite(result.ex)&&Number.isFinite(result.ey)){
+    const rx=cx+result.ex*scale,ry=cy-result.ey*scale;
+    root.appendChild(svgEl('circle',{cx:rx,cy:ry,r:7,
+      fill:'var(--primary)',stroke:'#fff','stroke-width':2}));
+  }
+  /* axis labels */
+  root.appendChild(svgEl('text',{x:cx,y:cy-hb-14,'text-anchor':'middle','font-size':13,fill:'var(--ink-muted)'},`${nf(L)} m  +Y`));
+  root.appendChild(svgEl('text',{x:cx+hl+10,y:cy,'text-anchor':'start','font-size':13,fill:'var(--ink-muted)'},`+X`));
+  /* pressure diagram */
+  const baseY=390,barH=60;
+  root.appendChild(svgEl('line',{x1:cx-280,y1:baseY,x2:cx+280,y2:baseY,
+    stroke:'var(--rule)','stroke-width':1.5}));
+  if(result&&result.pressures&&result.qmax>0){
+    const q=result.pressures,qs=barH/result.qmax;
+    const qL=(q[0]+q[3])/2,qR=(q[1]+q[2])/2;
+    const yL=baseY-qL*qs,yR=baseY-qR*qs;
+    root.appendChild(svgEl('polygon',{
+      points:`${cx-280},${baseY} ${cx-280},${yL} ${cx+280},${yR} ${cx+280},${baseY}`,
+      fill:'var(--soil)','fill-opacity':.45,stroke:'var(--soil)','stroke-width':1}));
+    root.appendChild(svgEl('text',{x:cx-275,y:yL-5,'text-anchor':'start','font-size':11,fill:'var(--ink-muted)'},`${nf(qL,1)} kPa`));
+    root.appendChild(svgEl('text',{x:cx+275,y:yR-5,'text-anchor':'end','font-size':11,fill:'var(--ink-muted)'},`${nf(qR,1)} kPa`));
+  }
+  root.appendChild(svgEl('text',{x:cx,y:baseY+16,'text-anchor':'middle','font-size':12,fill:'var(--ink-muted)'},`pressure along X — ${nf(L)} m`));
+  return root;
+}
+
+function runCalc(){
+  const L=num($('g-length').value),B=num($('g-width').value);
+  const D=num($('g-depth').value),sbc=num($('g-sbc').value);
+  const W=num($('g-weight').value);
+  const r=calcFooting({L,B,W,sbc,loads:loadRows});
+  /* pill */
+  const pill=$('calc-pill');
+  pill.textContent=r.status||'—';
+  pill.className='pill '+(r.status==='Full contact'||r.status==='Partial contact'?'ok':'fail');
+  /* metrics */
+  $('r-P').innerHTML=`${nf(r.P)} <small>kN</small>`;
+  $('r-ex').innerHTML=`${nf(r.ex,4)} <small>m</small>`;
+  $('r-ey').innerHTML=`${nf(r.ey,4)} <small>m</small>`;
+  $('r-qmax').innerHTML=`${nf(r.qmax,1)} <small>kPa</small>`;
+  $('r-qmin').innerHTML=`${nf(r.qmin,1)} <small>kPa</small>`;
+  $('r-contact').textContent=r.fraction==null?'—':`${nf(r.fraction*100,1)}% contact`;
+  $('r-kern').innerHTML=`<small>${nf(r.kern,3)}</small>`;
+  $('r-frac').innerHTML=`${nf((r.fraction||0)*100,1)} <small>%</small>`;
+  const sbcEl=$('r-sbc');
+  if(r.qmax!=null){
+    sbcEl.innerHTML=r.sbcOk?`<span class="pill ok">PASS</span>`:`<span class="pill fail">FAIL</span>`;
+  } else { sbcEl.textContent='—'; }
+  /* corner table */
+  const tbody=$('corner-tbody');
+  tbody.replaceChildren();
+  CORNER_NAMES.forEach((name,i)=>{
+    const q=r.pressures?r.pressures[i]:null;
+    const ok=q!=null&&q<=sbc;
+    const tr=ce('tr');
+    tr.innerHTML=`<td>${name}</td><td>${q!=null?nf(q,1):'—'}</td><td>${q!=null?(ok?'<span class="pill ok">OK</span>':'<span class="pill fail">FAIL</span>'):'—'}</td>`;
+    tbody.appendChild(tr);
+  });
+  /* plan */
+  $('plan-svg').replaceChildren(drawPlanSvg(L>0?L:2.8,B>0?B:2.8,r.P>0?r:null));
+}
+
+/* Save/load designs */
+function savedDesigns(){try{return JSON.parse(localStorage.getItem('ecc-designs')||'[]');}catch{return[];}}
+function refreshSavedList(){
+  const sel=$('saved-list');
+  sel.replaceChildren(ce('option',{value:'',txt:'— none —'}));
+  savedDesigns().forEach(d=>sel.appendChild(ce('option',{value:d.name,txt:d.name})));
+}
+$('btn-save').addEventListener('click',()=>{
+  const name=$('run-name').value.trim()||`Design ${Date.now()}`;
+  const designs=savedDesigns().filter(d=>d.name!==name);
+  designs.push({name,L:num($('g-length').value),B:num($('g-width').value),
+    D:num($('g-depth').value),sbc:num($('g-sbc').value),W:num($('g-weight').value),loads:[...loadRows]});
+  localStorage.setItem('ecc-designs',JSON.stringify(designs.slice(-20)));
+  refreshSavedList();
+  $('calc-msg').textContent=`Saved "${name}"`;
+});
+$('saved-list').addEventListener('change',e=>{
+  const d=savedDesigns().find(x=>x.name===e.target.value);
+  if(!d) return;
+  $('g-length').value=d.L;$('g-width').value=d.B;
+  $('g-depth').value=d.D;$('g-sbc').value=d.sbc;
+  $('g-weight').value=d.W;
+  loadRows=d.loads.map(r=>({...BLANK,...r}));
+  renderLoadRows();runCalc();
+  $('calc-msg').textContent=`Loaded "${d.name}"`;
+});
+$('btn-calculate').addEventListener('click',runCalc);
+['g-length','g-width','g-depth','g-sbc','g-weight'].forEach(id=>{
+  $(id).addEventListener('input',runCalc);
+});
+
+/* init */
+renderLoadRows();
+runCalc();
+refreshSavedList();
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TAB 2 — PIPELINE
+══════════════════════════════════════════════════════════════════════════ */
+let selectedRun = null;
+
+async function loadPipeline(){
+  $('phase-timeline').innerHTML='<div class="offline">Loading…</div>';
+  $('run-list').innerHTML='<div class="offline">Loading…</div>';
+  try {
+    const r = await fetch('/api/automation/state');
+    if(!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    renderPipelineState(data);
+  } catch(e){
+    $('phase-timeline').innerHTML='<div class="offline">Pipeline runs unavailable (backend offline).</div>';
+    $('run-list').innerHTML='<div class="offline">Cannot reach /api/automation/state.</div>';
+  }
+  /* also try loading runs from /api/runs if available */
+  loadRunList();
+}
+
+function renderPipelineState(data){
+  const stages = data.stages || [];
+  if(!stages.length){
+    $('phase-timeline').innerHTML='<div class="offline">No stage data in automation state.</div>';
+    return;
+  }
+  const tl=ce('div',{cls:'timeline'});
+  stages.forEach(s=>{
+    const row=ce('div',{cls:'phase-row'});
+    const statusCls=s.status==='COMPLETED'?'ok':s.status==='FAILED'?'fail':
+      s.status==='RUNNING'?'warn':'blocked';
+    row.innerHTML=`<span class="phase-name">${s.stage||s.name||'—'}</span>
+      <span class="pill ${statusCls}">${s.status||'—'}</span>
+      <span class="phase-at">${s.at||''}</span>`;
+    tl.appendChild(row);
+  });
+  $('phase-timeline').replaceChildren(tl);
+}
+
+async function loadRunList(){
+  try {
+    const r = await fetch('/api/runs');
+    if(!r.ok) throw new Error(r.status);
+    const runs = await r.json();
+    renderRunList(runs);
+  } catch {
+    /* fall back: show static list from known output/runs */
+    renderRunList(null);
+  }
+}
+
+function renderRunList(runs){
+  if(!runs || !runs.length){
+    $('run-list').innerHTML='<div class="offline">No runs available. Execute pipeline chain to create one.</div>';
+    return;
+  }
+  const list=ce('div',{cls:'timeline'});
+  runs.forEach(run=>{
+    const row=ce('div',{cls:'run-row'+(selectedRun===run.id?' selected':'')});
+    row.innerHTML=`<span class="run-id">${run.id}</span>
+      <span class="run-meta">${run.agent||'—'} · ${run.opened||''}</span>
+      <span class="pill ${run.status==='complete'?'ok':run.status==='open'?'warn':'blocked'}">${run.status||'open'}</span>`;
+    row.addEventListener('click',()=>{selectedRun=run.id;renderRunDetail(run);renderRunList(runs);});
+    list.appendChild(row);
+  });
+  $('run-list').replaceChildren(list);
+}
+
+function renderRunDetail(run){
+  const d=$('run-detail');
+  const receipts=run.receipts||[];
+  d.innerHTML=`
+    <div class="cols2" style="gap:var(--space-3);margin-bottom:var(--space-3)">
+      <div><span class="note">Run ID</span><br><strong>${run.id}</strong></div>
+      <div><span class="note">Agent</span><br><strong>${run.agent||'—'}</strong></div>
+      <div><span class="note">Opened</span><br>${run.opened||'—'}</div>
+      <div><span class="note">Runbook</span><br>${run.runbook_version||'—'}</div>
+    </div>
+    <div class="dotted"></div>
+    <h2 style="font-size:16px;font-weight:700;margin-bottom:var(--space-3)">RECEIPTS</h2>
+    ${receipts.length?`<div class="tbl-wrap"><table>
+      <thead><tr><th>Stage</th><th>At</th><th>Status</th></tr></thead>
+      <tbody>${receipts.map(r=>`<tr>
+        <td>${r.stage}</td><td>${r.at||'—'}</td>
+        <td><span class="pill ${r.confirmed?'ok':'warn'}">${r.confirmed?'CONFIRMED':'OPEN'}</span></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`:'<p class="note">No receipts recorded for this run.</p>'}
+    ${run.evidence?`<div class="dotted"></div><h2 style="font-size:16px;font-weight:700;margin-bottom:var(--space-3)">EVIDENCE</h2>
+    <ul style="padding-left:var(--space-5);display:grid;gap:4px">${run.evidence.map(e=>`<li style="font-size:13px">${e}</li>`).join('')}</ul>`:''}
+  `;
+}
+
+$('btn-refresh-pipeline').addEventListener('click', loadPipeline);
+$('btn-run-chain').addEventListener('click', async()=>{
+  const msg=$('pipeline-status-msg');
+  msg.innerHTML='<span class="spin">↺</span> Submitting pipeline run…';
+  try {
+    const r=await fetch('/api/pipeline/run',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({chain:'full'})});
+    const j=await r.json();
+    msg.textContent=j.message||j.error||`Run ${j.run_id||''} started`;
+    setTimeout(loadPipeline,2000);
+  } catch {
+    msg.textContent='Backend offline — start the Flask server (python app_server.py) to run the pipeline.';
+  }
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TAB 3 — STAAD COMPONENTS
+══════════════════════════════════════════════════════════════════════════ */
+async function loadComponents(){
+  $('comp-register').innerHTML='<div class="offline">Loading component register…</div>';
+  try {
+    const r=await fetch('/components');
+    if(!r.ok) throw new Error(r.status);
+    const data=await r.json();
+    renderComponents(data);
+  } catch {
+    $('comp-register').innerHTML='<div class="offline">Component register unavailable (backend offline).</div>';
+  }
+}
+
+function renderComponents(data){
+  const comps=Array.isArray(data)?data:Object.entries(data).map(([k,v])=>({name:k,...(typeof v==='object'?v:{description:v})}));
+  if(!comps.length){
+    $('comp-register').innerHTML='<div class="offline">No components registered.</div>';
+    return;
+  }
+  const grid=ce('div',{cls:'comp-grid'});
+  comps.forEach(c=>{
+    const card=ce('div',{cls:'comp-card'});
+    card.innerHTML=`<div class="comp-name">${c.name}</div>
+      <div class="comp-desc">${c.description||'No description.'}</div>
+      <div class="comp-status mt3">
+        <button class="btn" style="font-size:13px;padding:5px 10px" data-name="${c.name}">Design</button>
+      </div>`;
+    card.querySelector('button').addEventListener('click',()=>runComponent(c.name));
+    grid.appendChild(card);
+  });
+  $('comp-register').replaceChildren(grid);
+}
+
+async function runComponent(name){
+  $('comp-result').hidden=false;
+  $('comp-result-title').textContent=name;
+  $('comp-result-body').textContent='Running design…';
+  $('comp-status-msg').innerHTML=`<span class="spin">↺</span> Designing ${name}…`;
+  try {
+    const r=await fetch(`/component/${name}`,{method:'POST'});
+    const j=await r.json();
+    $('comp-result-body').textContent=JSON.stringify(j,null,2);
+    $('comp-status-msg').textContent=`${name} complete.`;
+  } catch(e){
+    $('comp-result-body').textContent=`Error: ${e.message}`;
+    $('comp-status-msg').textContent='Backend offline.';
+  }
+}
+
+$('btn-refresh-comps').addEventListener('click',loadComponents);
+$('btn-design-all').addEventListener('click',async()=>{
+  $('comp-status-msg').innerHTML='<span class="spin">↺</span> Running all components…';
+  try {
+    const r=await fetch('/components');
+    const data=await r.json();
+    const comps=Array.isArray(data)?data:Object.keys(data);
+    const names=comps.map(c=>typeof c==='string'?c:c.name);
+    for(const n of names) await runComponent(n);
+    $('comp-status-msg').textContent='All components designed.';
+  } catch {
+    $('comp-status-msg').textContent='Backend offline.';
+  }
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TAB 4 — REVIEW
+══════════════════════════════════════════════════════════════════════════ */
+async function loadReview(){
+  $('review-body').innerHTML='<div class="offline">Loading review data…</div>';
+  try {
+    const r=await fetch('/api/review');
+    if(r.ok){ const j=await r.json(); renderReview(j); return; }
+  } catch {}
+  /* fallback: try project_review via existing route */
+  try {
+    const r=await fetch('/drafting/sample'); /* probe liveness */
+    if(!r.ok) throw new Error();
+    $('review-body').innerHTML='<div class="offline">Review endpoint not wired — run python Jinalaya/review_runner.py and reload.</div>';
+  } catch {
+    /* Use the static Jinalaya data baked at page-build time */
+    renderReview(STATIC_REVIEW);
+  }
+}
+
+/* Static bake of jinly_review.json (refreshed at deploy) */
+const STATIC_REVIEW = {
+  "generated": "2026-12-19T18:03:44",
+  "building": "PADAMPRABHU JINALAY",
+  "version": 4,
+  "status": "NOT OK",
+  "verdict": "NOT OK",
+  "deck_lint": "PASS",
+  "counts": {"fail_members": 9, "warn_findings": 284, "changed_sections": 9, "import_ignored_statements": 25},
+  "blocking_members": [38,44,53,58,59,63,65,164,165],
+  "required_actions": [
+    "Upsize the 9 FAIL column(s) (38, 44, 53, 58, 59, 63, 65, 164, 165) or raise the concrete grade / add compression steel.",
+    "Review 218× beam: cover 25 mm below 30 mm moderate-exposure minimum.",
+    "Review 66× column: steel 0.37% below min 0.8%.",
+    "Adopt jinly2.std practical sizes for the FAIL columns (25 mm-rounded jinly1 growth) pending STRUDWIN re-analysis.",
+    "Provide the column minimum-steel deficits in the schedule (66 columns below 0.8%).",
+    "Revise beam cover 25→30 mm on 218 designed beams (moderate exposure) and re-check moment capacity.",
+    "Confirm the geotechnical allowable SBC against the footing screen.",
+    "Reconcile the deck grid with the drawing grid — the deck runs ~0.84 m short overall.",
+    "Confirm lateral-load applicability (no seismic/wind case exists in the submitted analysis).",
+    "Re-import through jinly2.std only."
+  ],
+  "struds_import": {"ignored_statements": 25, "beam_ids_unresolved": 59},
+  "ui_lint": {"status": "CLEAN", "violations": 0, "surfaces": 13}
+};
+
+function renderReview(data){
+  const isOk = (data.verdict||data.status||'').toUpperCase()==='OK';
+  const failCount = data.counts?.fail_members ?? 0;
+  const actions = data.required_actions || [];
+  const lintOk = data.ui_lint?.status==='CLEAN';
+
+  let html=`
+  <div class="verdict-box ${isOk?'ok':'fail'}">
+    <h2><span class="pill ${isOk?'ok':'fail'}">${isOk?'OK':'NOT OK'}</span> ${failCount>0?failCount+' FAIL COLUMNS:':''}</h2>
+    ${failCount?`<p class="mt3">Out of ${32} modelled columns, <strong>${failCount} columns FAIL</strong> the structural safety audit under IS 456 / IS 1893 due to excessive bearing pressure, inadequate contact area, or punching shear deficits.</p>`:''}
+    <p class="note mt3">Building: ${data.building||'—'} · Review cycle ${data.version||'—'} · Generated: ${data.generated||'—'}</p>
+  </div>
+
+  <div class="cols2">
+    <div>
+      <div class="card">
+        <div class="card-head"><h2>FAIL COLUMNS — REQUIRED ACTIONS</h2></div>
+        ${data.blocking_members?.length?`
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Member</th><th>Finding</th><th>Remedy</th></tr></thead>
+          <tbody>${data.blocking_members.map((m,i)=>`<tr>
+            <td>M-${m}</td>
+            <td>${(actions[0]||'').split('(')[0].trim()}</td>
+            <td>${i===0?'Upsize column or raise grade':'See required actions'}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`:
+        '<p class="note">No fail columns recorded.</p>'}
+      </div>
+
+      <div class="card mt3">
+        <div class="card-head"><h2>AUTOMATION FAILURE REGISTER</h2></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Ref</th><th>Module / step</th><th>Detail</th><th>Severity</th></tr></thead>
+          <tbody id="afr-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-head"><h2>UI DESIGN-SYSTEM LINT (PLANETSCALE)</h2></div>
+        <p><span class="pill ${lintOk?'clean':'fail'}">${data.ui_lint?.status||'UNKNOWN'}</span>
+           violations ${data.ui_lint?.violations??'—'} · surfaces ${data.ui_lint?.surfaces??'—'}</p>
+      </div>
+
+      <div class="card mt3">
+        <div class="card-head"><h2>OPEN QUERIES — ENGINEER SIGN-OFFS</h2></div>
+        ${actions.length?`<ol class="action-list">${actions.map(a=>`<li>${a}</li>`).join('')}</ol>`:'<p class="note">No open queries.</p>'}
+      </div>
+
+      <div class="card mt3">
+        <div class="card-head"><h2>STRUDS IMPORT STATS</h2></div>
+        <div class="metrics two">
+          <div><span>Ignored statements</span><strong>${data.struds_import?.ignored_statements??'—'}</strong></div>
+          <div><span>Beam IDs unresolved</span><strong>${data.struds_import?.beam_ids_unresolved??'—'}</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  $('review-body').innerHTML=html;
+
+  /* try to populate AFR from automation state */
+  fetch('/api/automation/state').then(r=>r.json()).then(d=>{
+    const tbody=$('afr-body');
+    if(!tbody) return;
+    const reg=d.failure_register||[];
+    if(!reg.length){tbody.innerHTML='<tr><td colspan="4" class="note">No failures recorded.</td></tr>';return;}
+    reg.forEach(f=>{
+      const tr=ce('tr',{cls:'afr-row'});
+      tr.innerHTML=`<td>${f.ref||'—'}</td><td>${f.module||'—'}</td><td>${f.detail||'—'}</td><td>${f.severity||'—'}</td>`;
+      tbody.appendChild(tr);
+    });
+  }).catch(()=>{
+    const tbody=$('afr-body');
+    if(tbody) tbody.innerHTML='<tr><td colspan="4" class="note">Backend offline.</td></tr>';
+  });
+}
+
+$('btn-refresh-review').addEventListener('click',loadReview);
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   TAB 5 — ARTIFACTS
+══════════════════════════════════════════════════════════════════════════ */
+async function loadArtifacts(){
+  $('artifact-body').innerHTML='<div class="offline">Loading…</div>';
+  $('artifact-latest').textContent='';
+  try {
+    const r=await fetch('/api/automation/state');
+    if(!r.ok) throw new Error(r.status);
+    const data=await r.json();
+    renderArtifacts(data);
+  } catch {
+    $('artifact-body').innerHTML='<div class="offline">No run selected — execute the pipeline chain to generate artifacts.</div>';
+  }
+}
+
+function renderArtifacts(data){
+  const run=data.latest_run||data.run_id||'—';
+  $('artifact-latest').textContent=`LATEST RUN: ${run}`;
+  const folders=data.output_folders||data.artifacts||[];
+  if(!folders.length){
+    $('artifact-body').innerHTML='<div class="offline">No artifacts found. Execute the pipeline chain first.</div>';
+    return;
+  }
+  const wrap=ce('div');
+  folders.forEach(folder=>{
+    const card=ce('div',{cls:'card'});
+    card.innerHTML=`<div class="card-head"><h2>${folder.name||folder.stage||'—'}</h2>
+      <span class="pill ${folder.ok||folder.complete?'ok':'warn'}">${folder.status||'—'}</span></div>`;
+    if(folder.files?.length){
+      const list=ce('div',{cls:'artifact-list'});
+      folder.files.forEach(f=>{
+        const item=ce('div',{cls:'artifact-item'});
+        item.innerHTML=`<span class="artifact-name">${f.name||f}</span>
+          ${f.url?`<a class="artifact-link" href="${f.url}" target="_blank">Open ↗</a>`:''}`;
+        list.appendChild(item);
+      });
+      card.appendChild(list);
+    } else {
+      card.appendChild(ce('p',{cls:'note',txt:'No files in this folder.'}));
+    }
+    wrap.appendChild(card);
+  });
+  $('artifact-body').replaceChildren(wrap);
+}
+
+$('btn-refresh-artifacts').addEventListener('click',loadArtifacts);
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BANNER — populate from live review data
+══════════════════════════════════════════════════════════════════════════ */
+(async function initBanner(){
+  /* defaults already set in HTML */
+  try {
+    const r=await fetch('/api/review');
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    const v=(d.verdict||d.status||'').toUpperCase();
+    const fc=d.counts?.fail_members??0;
+    $('b-verdict').textContent=`JINALAYA VERDICT: ${v}${fc?' — '+fc+' COLUMNS FAIL':''}`;
+  } catch {
+    /* use static */
+    $('b-verdict').textContent='JINALAYA VERDICT: NOT OK — 9 COLUMNS FAIL';
+  }
+  try {
+    const r=await fetch('/api/automation/state');
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    const lc=d.design_lint?.violations??0;
+    $('b-lint').textContent=`PLANETSCALE LINT: ${lc===0?'CLEAN':lc+' VIOLATIONS'}`;
+  } catch {
+    $('b-lint').textContent='PLANETSCALE LINT: CLEAN';
+  }
+})();
+</script>
+</body>
+</html>

@@ -170,7 +170,7 @@ def cmd_review() -> dict:
     conf_floor = min(ir["basis"]["confidence"], ir["geometry"]["confidence"],
                      ir["loads"]["confidence"])
     verdict = decide(findings, conf_floor)
-    verdict = {"job": "RAJAT VILLA", "rev": 0, "stem": "RAJT0",
+    verdict = {"job": "design-projects/rajat-villa/input", "rev": 0, "stem": "RAJT0",
                "generated": datetime.now().isoformat(timespec="seconds"),
                "config": cfg, **verdict}
 

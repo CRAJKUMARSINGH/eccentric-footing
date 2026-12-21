@@ -1,0 +1,18 @@
+Item,Value
+mark,SH-1
+type,sunshade
+projection_mm,600.0
+band_length_mm,1200.0
+thickness_mm,125.0
+effective_depth_mm,100.0
+concrete_grade,M25
+steel_grade,Fe415
+cover_mm,20.0
+main_steel,"8 - 10 mm dia @ 137 c/c, top"
+distribution,"8 mm dia @ 200 c/c, top, both ways"
+finish_kNm2,1.5
+live_kNm2,0.75
+Mu_kNm_per_m,1.45
+span_depth,6.0 vs 7
+beam_torsion,check the supporting floor beam for the shade torsion
+design_summary,Feasible per IS 456

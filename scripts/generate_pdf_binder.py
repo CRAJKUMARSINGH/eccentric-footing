@@ -34,7 +34,7 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 
 # ── Output path ────────────────────────────────────────────────────────────────
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(BASE, 'RAJAT VILLA', 'FOOTING DESIGN')
+OUT_DIR = os.path.join(BASE, 'design-projects/rajat-villa/input', 'FOOTING DESIGN')
 os.makedirs(OUT_DIR, exist_ok=True)
 PDF_PATH = os.path.join(OUT_DIR, 'RAJAT_VILLA_DESIGN_BINDER.pdf')
 
@@ -84,7 +84,7 @@ def P(txt, style=NRM): return Paragraph(txt, style)
 def SP(h=3): return Spacer(1, h*mm)
 
 # ── Project data ───────────────────────────────────────────────────────────────
-PROJECT = 'RAJAT VILLA'
+PROJECT = 'design-projects/rajat-villa/input'
 DRAWING_NO = 'RV-SD-01'
 DATE = '09/12/2026'
 CODE = 'IS 456 : 2000 (LSM)'
@@ -96,7 +96,7 @@ try:
     SBC_VAL = _SBC_NET
     DF_VAL  = _DF_MM
 except ImportError:
-    SBC_VAL = 250   # kN/m² net  (fallback — canonical: RAJAT VILLA/project_basis.json)
+    SBC_VAL = 250   # kN/m² net  (fallback — canonical: design-projects/rajat-villa/input/project_basis.json)
     DF_VAL  = 750   # mm founding depth (fallback — canonical: project_basis.json)
 
 # ── Design data (from generate_grouped_optimised.py results) ──────────────────
@@ -845,7 +845,7 @@ open_items = [
     ['#', 'Item', 'Action required'],
     ['1', 'SBC / Df basis (RESOLVED 2026-12)',
      'Design basis is SBC = {} kN/m² NET with founding depth Df = {} mm '
-     '(canonical: RAJAT VILLA/project_basis.json via project_basis.py). The '
+     '(canonical: design-projects/rajat-villa/input/project_basis.json via project_basis.py). The '
      'schedule q values below were computed under the earlier RV-SD-01-R1 '
      'basis (300 kN/m² gross, 1800 mm) — regenerate before construction issue.'.format(SBC_VAL, DF_VAL)],
     ['2', 'Per-floor column loads',

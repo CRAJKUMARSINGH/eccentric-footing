@@ -1,10 +1,10 @@
 """Build the RAJT IR from parsed project artefacts — never from raw memory.
 
 Sources (all read-only):
-  * ``RAJAT VILLA/project_basis.json``  — canonical design basis + fg_nodes map
-  * ``RAJAT VILLA/FOOTING DESIGN/edge_corner_summary.csv`` — pad schedule
-  * ``RAJAT VILLA/FOOTING DESIGN/STRAP_BEAM_DESIGN.csv`` — strap ULS schedule
-  * ``RAJAT VILLA/RAJATFDR.html`` / ``DETAILED FOOTING DESIGN.html`` — load
+  * ``design-projects/rajat-villa/input/project_basis.json``  — canonical design basis + fg_nodes map
+  * ``design-projects/rajat-villa/output/FOOTING DESIGN/edge_corner_summary.csv`` — pad schedule
+  * ``design-projects/rajat-villa/output/FOOTING DESIGN/STRAP_BEAM_DESIGN.csv`` — strap ULS schedule
+  * ``design-projects/rajat-villa/input/RAJATFDR.html`` / ``DETAILED FOOTING DESIGN.html`` — load
     schedule provenance (presence-checked here; parsed by ``parse_footings``)
 
 Every block carries a ``confidence`` in 0..1.  Blocks below 0.85 are
@@ -18,7 +18,7 @@ import math
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-PROJECT = REPO / "RAJAT VILLA"
+PROJECT = REPO / "design-projects/rajat-villa/input"
 FOOT_DIR = PROJECT / "FOOTING DESIGN"
 
 _SOURCES = {
@@ -124,7 +124,7 @@ def build_ir() -> dict:
         }
 
     ir = {
-        "job": {"name": "RAJAT VILLA", "rev": 0, "stem": "RAJT0",
+        "job": {"name": "design-projects/rajat-villa/input", "rev": 0, "stem": "RAJT0",
                 "sources": {k: str(v) for k, v in _SOURCES.items()}},
         "codes": {"design": "IS 456:2000", "foundation": "IS 1904:2021",
                   "loads": "IS 875", "materials": f"M25/Fe415"},

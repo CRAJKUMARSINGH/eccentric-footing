@@ -1,4 +1,4 @@
-"""Tests for Jinalaya/building.py (building brief -> frame spec -> deck).
+"""Tests for design-projects/rajat-villa/jinalaya/building.py (building brief -> frame spec -> deck).
 
 Verifies the default brief expands to a deterministic, lint-clean frame:
 60 joints / 115 members / 10 supports, with every member and support node
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)

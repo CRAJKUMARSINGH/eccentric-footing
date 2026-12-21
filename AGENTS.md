@@ -71,7 +71,8 @@ Reference: https://getdesign.md/planetscale/design-md
 
 ## Workspace layout
 - Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)
-- **Skeleton (restructured 2026-12-13):**
+- **Project data:** `design-projects/rajat-villa/input/` (source files), `design-projects/rajat-villa/output/` (generated deliverables), `design-projects/rajat-villa/jinalaya/` (design-review engine + data). Set `STRUDS_PROJECT=design-projects/rajat-villa/input` or pass `--project` to override.
+- **Skeleton (restructured 2026-12-13, project-data split 2026-12-21):**
   - `app_server.py` + root `*.py` LIB modules (`rajat_project`, `pdf_drafting`, `project_intake`, `footing_dxf`, `parse_footings`, `design_data`, `struds_ui`, `lift_design`, `lift_drafting`) — Flask app + shared libraries; run `python app_server.py` → :5000
   - `run_struds_pipeline.py` — STRUDWIN/STAAD desktop automation entry (tests import it; keep at root)
   - `scripts/` — ~50 one-off generators, patchers, probes and .bat helpers (each has a repo-root `sys.path` shim; run from repo root)
@@ -79,7 +80,7 @@ Reference: https://getdesign.md/planetscale/design-md
   - `site/` + `netlify.toml` — static Netlify deploy (auto-struct); `footing_calculator.html`, `structcalc_landing.html`, `new_project.html`, `pdf_drafting.html`, `components.html`, `index.html` are Flask-served pages at root
   - `src/` — React/Vite footing-resultant calculator source; `dist/` its build
   - `RAJAT VILLA\`, `ATTACHED ASSETS\`, `CODE-JUNCTION\`, `output\`, `docs\`, `fixtures\`, `tests\` — data, reference, generated output, docs, fixtures, tests
-- Building data: `RAJAT VILLA\`
+- Building data: `design-projects/rajat-villa/input/`
   - `RAJAT.std` — STAAD coordinates/loads source.
   - `DETAILED FOOTING DESIGN.html` — STRUDS report; **cp1252 encoded** (read with `encoding='windows-1252'`).
   - `RAJATFDR.html` — UTF-8 footing schedule table.
@@ -110,12 +111,12 @@ Schedule from `RAJATFDR.html` / STRUDS report (P1 = service incl. self-weight, P
 Geometry: `RAJAT.std` nodes X∈{5.569,9.379,13.189}, Y∈{-9.734,-13.794,-17.854,-21.914}; 10 perimeter columns. STRUDS coords differ (front-left = 5.569,+9.734). **FG→column node/edge-direction map is still not extracted.**
 
 ## Design constants currently used
-M20/Fe415; SBC = 250 kN/m² net (canonical — `RAJAT VILLA/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
+M20/Fe415; SBC = 250 kN/m² net (canonical — `design-projects/rajat-villa/input/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
 - Position map (single source: `project_basis.FG_POSITION`, resolved 2026-12-11): FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X (left/right boundary); FG2/FG9 = interior (concentric flat pad).
-> **Source of truth for numbers and FG roles:** `RAJAT VILLA/project_basis.json` via `project_basis.py`. Do not hard-code SBC, Df, setback or FG classifications in generators or reports.
+> **Source of truth for numbers and FG roles:** `design-projects/rajat-villa/input/project_basis.json` via `project_basis.py`. Do not hard-code SBC, Df, setback or FG classifications in generators or reports.
 - Include footing concrete + soil self-weight in pressure equilibrium; otherwise edge/corner resultants have no stable bearing solution.
 - Use rigid-footing biaxial pressure with partial contact (port of `src/calculate.js` or the root `.xls`) for qmax/qmin/contact fraction.
 - Constrain plan aspect ratio and projections to constructible/bay/plot limits; if required isolated pad is impractical, recommend combined footing/raft instead of oversized isolated pad.
@@ -147,7 +148,7 @@ M20/Fe415; SBC = 250 kN/m² net (canonical — `RAJAT VILLA/project_basis.json`,
 ## Useful commands
 - Read STRUDS HTML safely: `python - <<'PY'
 from pathlib import Path
-print(Path('RAJAT VILLA/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
+print(Path('design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
 PY`
 - Regenerate centered reports (not edge/corner): `python scripts/generate_footing_designs.py`
 - Edge/corner generator (compact pads; construction issue released): `python scripts/generate_edge_footing_designs.py`
@@ -188,4 +189,4 @@ Domain rules for this repo (technical civil/structural tool — IS 456 footing d
 Two one-command reviewers enforce the rules above:
 
 - **UI guardrail** — `python -m tools.design_lint --check` (the `design` phase of `tools/verify.py`, and a step in `.github/workflows/verify.yml`). It reads the palette out of `DESIGN.md`, scans the served HTML/CSS surfaces for drift (off-palette/legacy colours, rounded corners, shadows, gradients, non-monospace type) and fails only on **new** drift not listed in `tools/design_baseline.json` (ratchet). Re-capture the baseline with `--update-baseline` as surfaces are migrated; emit the per-branch report with `--report DESIGN-REVIEW.md`.
-- **Engineering review** — `python Jinalaya/review_runner.py [--version N]`. Runs the offline Jinalaya spine in order (submitted verdict → STRUDS import-loss → deck lint → section compare → enrich) and writes one consolidated `Jinalaya/jinly_review.{json,md}` with the rolled-up OK / CONDITIONAL / NOT OK status and action list.
+- **Engineering review** — `python design-projects/rajat-villa/jinalaya/review_runner.py [--version N]`. Runs the offline Jinalaya spine in order (submitted verdict → STRUDS import-loss → deck lint → section compare → enrich) and writes one consolidated `design-projects/rajat-villa/jinalaya/jinly_review.{json,md}` with the rolled-up OK / CONDITIONAL / NOT OK status and action list.

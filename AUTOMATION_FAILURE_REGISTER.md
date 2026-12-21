@@ -18,7 +18,7 @@ Stage 1 defect register + section-3 recommendation). Keep this file current:
 > Native-execution status: no live desktop STRUDS run was performed while
 > producing this register. Live rows are marked `PARTIAL` / `UNVERIFIED`; the
 > Windows-side procedure to confirm them is in `docs/HANG_REPORT.md` and
-> `Jinalaya/STALL_GUIDE.md`.
+> `design-projects/rajat-villa/jinalaya/STALL_GUIDE.md`.
 
 ---
 
@@ -38,7 +38,7 @@ row cites the mechanism(s) it exercises.
 | M7 | Fixed sleep wrong | bounded polling + `struds_dialogs.PHASE_TIMEOUTS` deadlines |
 | M8 | Success detected by window existence only | output-verification gate (fresh mtime) per phase |
 | M9 | Compute still running when next command issued | phase deadline + `PipelineStage` heartbeat |
-| M10 | Retry repeats a partially completed op | idempotent recovery / checkpoints (`scripts/repro_hang.py`, `Jinalaya/jinly_runner.py`) |
+| M10 | Retry repeats a partially completed op | idempotent recovery / checkpoints (`scripts/repro_hang.py`, `design-projects/rajat-villa/jinalaya/jinly_runner.py`) |
 | M11 | Concurrent writers corrupt a shared BLD/STD | `struds_session.SessionLock` + `atomic_write_bytes` |
 | M12 | Swallowed exception looks like success | phase returns explicit bool/status; `Never silently ignore` (rule L.5) |
 

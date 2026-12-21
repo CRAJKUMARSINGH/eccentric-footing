@@ -1,0 +1,93 @@
+{
+  "project": "design-projects/rajat-villa/input",
+  "component": "PB-3",
+  "kind": "plinth_beam",
+  "basis": {
+    "mark": "PB-3",
+    "span_mm": 3600.0,
+    "b_mm": 250.0,
+    "D_mm": 500.0,
+    "wall_height_mm": 2700.0,
+    "wall_thickness_mm": 230.0,
+    "bar_dia": 16.0,
+    "assumed": [
+      "spans taken between footing faces on the decoded grid; confirm against fg_boundary_map.json before issue",
+      "infill wall 230 mm at 20 kN/m3 full height over the beam",
+      "M25 / Fe415, 40 mm buried cover, 200 mm minimum width, 230 mm minimum depth",
+      "relative footing settlement is not modelled — check separately"
+    ]
+  },
+  "design": {
+    "type": "plinth_beam",
+    "geometry": {
+      "span_mm": 3600.0,
+      "b_mm": 250.0,
+      "D_mm": 500.0,
+      "d_mm": 452.0,
+      "wall_height_mm": 2700.0
+    },
+    "loads": {
+      "wall_kNm": 12.42,
+      "self_kNm": 3.125,
+      "live_kNm": 0.0,
+      "service_kNm": 15.545,
+      "ultimate_kNm": 23.318
+    },
+    "actions": {
+      "Mu_kNm": 25.18,
+      "Vu_kN": 41.97,
+      "Mu_lim_kNm": 176.17
+    },
+    "main_steel": {
+      "dia_mm": 16.0,
+      "n": 2,
+      "spacing_mm": 170.0,
+      "provided_mm2": 402.0
+    },
+    "Ast_required_mm2": 158.0,
+    "Ast_min_mm2": 231.0,
+    "checks": {
+      "width_ok": true,
+      "depth_ok": true,
+      "cover_ok": true,
+      "shear_tv": 0.371,
+      "shear_tc": 0.415,
+      "shear_tc_max": 3.1,
+      "shear_ok": true,
+      "stirrups_required": false,
+      "deflection_ok": true,
+      "span_depth_basic": 26.0,
+      "span_depth_actual": 8.0,
+      "doubly_reinforced": false,
+      "flexure_error": null
+    },
+    "feasible": true
+  },
+  "schedule": {
+    "mark": "PB-3",
+    "type": "plinth_beam",
+    "span_mm": 3600.0,
+    "span_source": "variant table",
+    "section_mm": "250 x 500",
+    "effective_depth_mm": 452.0,
+    "wall_height_mm": 2700.0,
+    "concrete_grade": "M25",
+    "steel_grade": "Fe415",
+    "cover_mm": 40.0,
+    "main_steel_top": "2 - 16 mm dia, 402 mm2",
+    "main_steel_bottom": "2 - 16 mm dia",
+    "stirrups": "2-legged 8 mm @ 200 c/c",
+    "service_load_kNm": 15.545,
+    "ultimate_load_kNm": 23.318,
+    "Mu_kNm": 25.18,
+    "span_depth": "8.0 vs 26",
+    "design_summary": "Feasible per IS 456"
+  },
+  "quantities": {
+    "concrete_m3": 0.525,
+    "formwork_m2": 5.25,
+    "steel_kg": 24.9,
+    "steel_kg_per_m3": 47.4
+  },
+  "feasible": true
+}

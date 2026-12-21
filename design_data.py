@@ -16,7 +16,7 @@ from pathlib import Path
 try:
     from project_basis import SBC_NET_KNM2 as SBC_NET
 except ImportError:
-    SBC_NET = 250.0  # fallback — keep numerically identical to RAJAT VILLA/project_basis.json net_sbc_kpa
+    SBC_NET = 250.0  # fallback — keep numerically identical to design-projects/rajat-villa/input/project_basis.json net_sbc_kpa
 
 # ---------------------------------------------------------------------------
 # 1.txt Fix 3 — validate the DSL fixture at import time
@@ -441,14 +441,14 @@ SLAB = {
 # Project data
 # ---------------------------------------------------------------------------
 PROJECT = {
-    "name": "RAJAT VILLA",
+    "name": "design-projects/rajat-villa/input",
     "location": "Jodhpur, Rajasthan",
     "drawing_no": "RV-SD-01",
     "revision": "R1",
     "date": __import__('datetime').date.today().strftime("%d/%m/%Y"),
     "codes": ["IS 456:2000", "IS 13920:2016", "IS 875 Part 1&2", "IS 1904:2021"],
     "engineer": "[Structural Engineer — sign & stamp]",
-    "SBC_note": f"SBC = {SBC_NET:g} kN/m² net (canonical — RAJAT VILLA/project_basis.json)",
+    "SBC_note": f"SBC = {SBC_NET:g} kN/m² net (canonical — design-projects/rajat-villa/input/project_basis.json)",
     "concrete_col": "M25",
     "concrete_fdn": "M25",
     "steel": "Fe415",

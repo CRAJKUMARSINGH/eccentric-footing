@@ -8,8 +8,8 @@ Output: Rajat/04_review/fds_cds_decode.md
 import pathlib, struct, re, datetime, json
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FDS  = ROOT / "RAJAT VILLA" / "RAJATD.fds"
-CDS  = ROOT / "RAJAT VILLA" / "RAJATD.cds"
+FDS  = ROOT / "design-projects/rajat-villa/input" / "RAJATD.fds"
+CDS  = ROOT / "design-projects/rajat-villa/input" / "RAJATD.cds"
 
 fds_data = FDS.read_bytes()
 cds_data = CDS.read_bytes()

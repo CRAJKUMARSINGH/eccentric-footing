@@ -1,0 +1,11 @@
+{
+  "stage": "decode",
+  "at": "2026-12-21T03:08:32+00:00",
+  "agent": "Codex",
+  "evidence": [
+    "decode/inputs.json"
+  ],
+  "phase": "shared input record",
+  "confirmed": true,
+  "source": "pipeline auto-inference"
+}

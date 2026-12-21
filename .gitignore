@@ -18,9 +18,9 @@ node_modules/
 dist/
 
 # ReportLab / output PDFs (large generated files — regenerate from scripts)
-RAJAT VILLA/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf
-RAJAT VILLA/FOOTING DESIGN/BINDER_B_SCHEDULES_DRAWINGS.pdf
-RAJAT VILLA/FOOTING DESIGN/RAJAT_VILLA_DESIGN_BINDER.pdf
+design-projects/rajat-villa/output/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf
+design-projects/rajat-villa/output/FOOTING DESIGN/BINDER_B_SCHEDULES_DRAWINGS.pdf
+design-projects/rajat-villa/output/FOOTING DESIGN/RAJAT_VILLA_DESIGN_BINDER.pdf
 
 # SQLite database (local state)
 struds.db
@@ -88,5 +88,5 @@ scratch/
 *.bak
 
 # Jinalaya import pipeline state
-Jinalaya/.snapshots/
-Jinalaya/import_ledger.json
+design-projects/rajat-villa/jinalaya/.snapshots/
+design-projects/rajat-villa/jinalaya/import_ledger.json

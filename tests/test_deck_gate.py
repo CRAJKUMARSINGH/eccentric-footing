@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "Jinalaya"))
+sys.path.insert(0, str(ROOT / "design-projects/rajat-villa/jinalaya"))
 
 import deck_gate  # noqa: E402
 
@@ -116,7 +116,7 @@ def test_duplicate_member_property_is_warn_not_error(tmp_path):
 
 def test_real_jinly_decks_pass_if_present():
     for name in ("jinly2s.std", "jinly3s.std", "jinly0s.std"):
-        deck = ROOT / "Jinalaya" / name
+        deck = ROOT / "design-projects/rajat-villa/jinalaya" / name
         if not deck.exists():
             pytest.skip(f"{name} not present")
         findings = deck_gate.gate(deck)

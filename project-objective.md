@@ -31,7 +31,7 @@ never on "a button was clicked".
 | DESIGN (lift, stairs, shear wall, lintels, sunshades, plinth beam) | `lift_design.py`, `staircase_design.py`, `shear_wall_design.py`, `lintel_design.py`, `sunshade_design.py`, `plinth_beam_design.py` | DONE (this patch) |
 | OUTPUT aggregation | `run_aggregator.py` run-level index over `output/` | DONE (this patch) |
 | UI design-system lint | `tools/design_lint.py --check` | CLEAN — 13 surfaces, 0 violations |
-| Engineering review (Jinalaya) | `Jinalaya/review_runner.py` → `jinly_review.{json,md}` | NOT OK — see §3 |
+| Engineering review (Jinalaya) | `design-projects/rajat-villa/jinalaya/review_runner.py` → `jinly_review.{json,md}` | NOT OK — see §3 |
 | REVIEW | `DESIGN-REVIEW.md`, `AUTOMATION_FAILURE_REGISTER.md`, this file | ACTIVE |
 
 ## 3. Current review status (2026-12-20) — delta vs previous reviews
@@ -56,7 +56,7 @@ This run (2026-12-20, HEAD `f8a1f20` — Ven ec patch v2 + tail batches applied)
 - Native STRUDS live run remains **BLOCKED/PENDING** on the Windows STRUDS 2009
   machine (offline-verified fixes awaiting live confirmation: AFR-01/02/03
   marked FIXED/PARTIAL "live re-run pending"). Live Jinalaya phases 3–6
-  (`python Jinalaya/jinly_pipeline.py 5s --phase 3-6 --execute`) also pending —
+  (`python design-projects/rajat-villa/jinalaya/jinly_pipeline.py 5s --phase 3-6 --execute`) also pending —
   RCC Design mode needs valid RCC sections attached first.
 - Open engineer sign-offs: OQ-1 founding depth 1800 mm confirm, OQ-2 seismic
   combination for Jinalaya, OQ-3 SBC test origin; structural findings

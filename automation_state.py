@@ -7,7 +7,7 @@ JSON snapshot that ``GET /api/automation/state`` serves and the
   * ``output/pipeline_run.jsonl`` — structured phase events (``struds_ui.log_event``)
   * ``struds_pipeline_log.txt``   — the timestamped per-phase desktop log
   * ``output/debug/``             — failure diagnostics written by ``struds_ui.dump_debug``
-  * ``Jinalaya/versions.json``    — the revision manifest
+  * ``design-projects/rajat-villa/jinalaya/versions.json``    — the revision manifest
 
 It is a **view**, not the controller. The authoritative state machine lives in
 ``run_struds_pipeline.py`` (owner: kiro-main); until its transition records land
@@ -172,10 +172,10 @@ def _debug_dirs(root: Path) -> list[dict]:
 def _deliverables(root: Path, limit: int = 40) -> list[dict]:
     """Curated engineering deliverables with sizes — a browser, not a file server."""
     patterns = (
-        ("report", root / "RAJAT VILLA" / "FOOTING DESIGN", "*.html"),
+        ("report", root / "design-projects/rajat-villa/output" / "FOOTING DESIGN", "*.html"),
         ("binder", root / "output", "*.pdf"),
-        ("model", root / "Jinalaya", "*.std"),
-        ("model", root / "Jinalaya", "*.bld"),
+        ("model", root / "design-projects/rajat-villa/jinalaya", "*.std"),
+        ("model", root / "design-projects/rajat-villa/jinalaya", "*.bld"),
     )
     found: list[dict] = []
     for kind, folder, glob in patterns:
@@ -197,7 +197,7 @@ def _deliverables(root: Path, limit: int = 40) -> list[dict]:
 
 def _revisions(root: Path) -> list[dict]:
     try:
-        data = json.loads((root / "Jinalaya" / "versions.json").read_text(encoding="utf-8"))
+        data = json.loads((root / "design-projects/rajat-villa/jinalaya" / "versions.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
     return data.get("versions", []) if isinstance(data, dict) else []
@@ -259,7 +259,7 @@ def diagnostics_zip(repo_root: str | Path | None = None) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel in ("output/pipeline_run.jsonl", "struds_pipeline_log.txt",
-                    "Jinalaya/versions.json"):
+                    "design-projects/rajat-villa/jinalaya/versions.json"):
             p = root / rel
             if p.is_file():
                 zf.write(p, rel)

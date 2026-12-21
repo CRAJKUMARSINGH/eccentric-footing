@@ -1,0 +1,16 @@
+Item,Value
+mark,LIFT-1
+shaft_clear_mm,1524.0 x 1524.0
+shaft_outer_mm,1924.0 x 1924.0
+wall_thickness_mm,200.0
+levels,2
+floor_height_mm,3300.0
+shaft_height_mm,6600
+pit_depth_mm,1500.0
+base_thickness_mm,250.0
+concrete_grade,M25
+steel_grade,Fe415
+wall_vertical,"10 mm dia @ 186 c/c, 10 bars each face"
+wall_horizontal,"10 mm dia @ 198 c/c, 34 bars each face"
+base_mesh,"10 mm dia @ 190 c/c, both ways"
+design_summary,Feasible per IS 456

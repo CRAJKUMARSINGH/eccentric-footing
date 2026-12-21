@@ -1,0 +1,201 @@
+{
+  "run": "20261220T154254Z",
+  "generated": "2026-12-20T15:44:57+00:00",
+  "phases": [
+    {
+      "phase": "decode",
+      "receipt": true,
+      "files": [
+        {
+          "name": "decode\\inputs.json",
+          "bytes": 8906,
+          "mtime": "2026-12-20T15:44:33+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "draft",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "run",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "list",
+      "receipt": true,
+      "files": [
+        {
+          "name": "list\\staad_due_elements.json",
+          "bytes": 746,
+          "mtime": "2026-12-20T15:43:17+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "design",
+      "receipt": true,
+      "files": [
+        {
+          "name": "design\\lift\\RAJAT_VILLA_LIFT.dxf",
+          "bytes": 56220,
+          "mtime": "2026-12-20T15:44:11+00:00"
+        },
+        {
+          "name": "design\\lift\\RAJAT_VILLA_LIFT_DESIGN.json",
+          "bytes": 4162,
+          "mtime": "2026-12-20T15:43:44+00:00"
+        },
+        {
+          "name": "design\\lift\\RAJAT_VILLA_LIFT_DRAWINGS.pdf",
+          "bytes": 9025,
+          "mtime": "2026-12-20T15:43:44+00:00"
+        },
+        {
+          "name": "design\\lift\\RAJAT_VILLA_LIFT_SCHEDULE.csv",
+          "bytes": 449,
+          "mtime": "2026-12-20T15:43:44+00:00"
+        },
+        {
+          "name": "design\\lift\\RAJAT_VILLA_LIFT_SKETCH.html",
+          "bytes": 5531,
+          "mtime": "2026-12-20T15:43:44+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-1_DESIGN.json",
+          "bytes": 2852,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-1_DRAWINGS.pdf",
+          "bytes": 6319,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-1_SCHEDULE.csv",
+          "bytes": 457,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-2_DESIGN.json",
+          "bytes": 2850,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-2_DRAWINGS.pdf",
+          "bytes": 6250,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-2_SCHEDULE.csv",
+          "bytes": 456,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-3_DESIGN.json",
+          "bytes": 2852,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-3_DRAWINGS.pdf",
+          "bytes": 6399,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\stair\\STAIR-3_SCHEDULE.csv",
+          "bytes": 457,
+          "mtime": "2026-12-20T15:44:12+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-1_DESIGN.json",
+          "bytes": 2476,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-1_DRAWINGS.pdf",
+          "bytes": 7090,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-1_SCHEDULE.csv",
+          "bytes": 453,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-2_DESIGN.json",
+          "bytes": 2474,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-2_DRAWINGS.pdf",
+          "bytes": 7222,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-2_SCHEDULE.csv",
+          "bytes": 453,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-3_DESIGN.json",
+          "bytes": 2477,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-3_DRAWINGS.pdf",
+          "bytes": 7339,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "design\\sunshade\\SH-3_SCHEDULE.csv",
+          "bytes": 453,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "aggregate",
+      "receipt": true,
+      "files": []
+    }
+  ],
+  "other": [
+    {
+      "phase": "root",
+      "files": [
+        {
+          "name": "AGENT.json",
+          "bytes": 110,
+          "mtime": "2026-12-20T15:42:54+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "receipts",
+      "files": [
+        {
+          "name": "receipts\\aggregate.json",
+          "bytes": 156,
+          "mtime": "2026-12-20T15:44:14+00:00"
+        },
+        {
+          "name": "receipts\\decode.json",
+          "bytes": 135,
+          "mtime": "2026-12-20T15:44:33+00:00"
+        },
+        {
+          "name": "receipts\\design.json",
+          "bytes": 1166,
+          "mtime": "2026-12-20T15:44:13+00:00"
+        },
+        {
+          "name": "receipts\\list.json",
+          "bytes": 174,
+          "mtime": "2026-12-20T15:43:17+00:00"
+        }
+      ]
+    }
+  ]
+}

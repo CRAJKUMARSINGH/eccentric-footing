@@ -118,7 +118,7 @@ def build(variant: dict) -> dict:
     )
     basis = {**variant, "assumed": variant.get("assumed", ASSUMED)}
     return {
-        "project": "RAJAT VILLA",
+        "project": "design-projects/rajat-villa/input",
         "component": variant["mark"],
         "kind": KIND,
         "basis": basis,

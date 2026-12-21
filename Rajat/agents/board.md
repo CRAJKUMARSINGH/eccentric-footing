@@ -5,7 +5,7 @@
 - WS-2 (derive): pad/strap generator changes under repo `scripts/`, brief
   `05_design/RAJT1.CBR.md`. Owner: ws2. Must not read the WS-1 verdict before
   `agents/freeze/ws2_geometry` exists.
-- Shared and hot: `RAJAT VILLA/project_basis.json` (integrator only),
+- Shared and hot: `design-projects/rajat-villa/input/project_basis.json` (integrator only),
   `scripts/generate_edge_footing_designs.py` topology tables.
 
 ## Published findings (visible to every agent)

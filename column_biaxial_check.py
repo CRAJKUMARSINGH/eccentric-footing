@@ -31,7 +31,7 @@ ECU     = 0.0035     # IS 456 ultimate concrete strain
 LF      = 1.5        # service → ULS load factor
 COVER_MM  = 50.0
 BAR_DIA_MM = 16.0
-OUTPUT_DIR = _ROOT / "RAJAT VILLA" / "COLUMN BIAXIAL CHECK"
+OUTPUT_DIR = _ROOT / "design-projects/rajat-villa/input" / "COLUMN BIAXIAL CHECK"
 
 
 # ============================================================================

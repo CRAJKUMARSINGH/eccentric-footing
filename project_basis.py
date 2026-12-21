@@ -1,6 +1,6 @@
 """Canonical design-basis facade for the RAJAT VILLA eccentric-footing project.
 
-Single source of truth: ``RAJAT VILLA/project_basis.json`` (already consumed by
+Single source of truth: ``design-projects/rajat-villa/input/project_basis.json`` (already consumed by
 ``rajat_project.load_basis()``).  This module wraps that JSON so that every
 generator, binder, landing card and doc note can do::
 

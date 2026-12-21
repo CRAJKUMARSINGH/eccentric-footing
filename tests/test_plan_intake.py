@@ -8,7 +8,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "Jinalaya"))
+sys.path.insert(0, str(ROOT / "design-projects/rajat-villa/jinalaya"))
 
 from ocr_backend import Word, NoBackend  # noqa: E402
 from plan_intake import (  # noqa: E402

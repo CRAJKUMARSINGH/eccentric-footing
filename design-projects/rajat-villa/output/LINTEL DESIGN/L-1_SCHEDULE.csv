@@ -1,0 +1,21 @@
+Item,Value
+mark,L-1
+type,lintel
+clear_span_mm,900.0
+effective_span_mm,1130.0
+bearing_mm,230.0
+section_mm,230 x 230
+effective_depth_mm,194.0
+opening_height_mm,2100.0
+wall_height_above_mm,2400.0
+load_height_used_mm,900.0
+concrete_grade,M25
+steel_grade,Fe415
+cover_mm,30.0
+main_steel,"2 - 12 mm dia, 226 mm2 provided"
+stirrups,2-legged 8 mm @ 200 c/c (nominal)
+service_load_kNm,5.463
+ultimate_load_kNm,8.194
+Mu_kNm,1.31
+span_depth,5.8 vs 20
+design_summary,Feasible per IS 456

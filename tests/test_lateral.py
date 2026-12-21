@@ -1,8 +1,8 @@
 """Phase C (TASK-01) — IS 1893 seismic + IS 875-3 wind lateral-load blocks.
 
 Checks the statement syntax, the case numbering and the deterministic,
-INPUT-WIDTH-safe formatting of ``Jinalaya/seismic.py`` and
-``Jinalaya/wind.py``.
+INPUT-WIDTH-safe formatting of ``design-projects/rajat-villa/jinalaya/seismic.py`` and
+``design-projects/rajat-villa/jinalaya/wind.py``.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)

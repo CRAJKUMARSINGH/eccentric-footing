@@ -42,7 +42,7 @@ from pathlib import Path
 PROG_ID = "StaadPro.OpenSTAAD"
 STAAD_ROOT = Path(r"C:\Program Files\Bentley\Engineering\STAAD.Pro CONNECT Edition")
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_MODEL = REPO / "RAJAT VILLA" / "RAJAT_FIXED.std"
+DEFAULT_MODEL = REPO / "design-projects/rajat-villa/input" / "RAJAT_FIXED.std"
 
 # OpenSTAAD unit codes (NewSTAADFile): 4 = metre, 5 = kiloNewton.
 LENGTH_UNIT_M = 4

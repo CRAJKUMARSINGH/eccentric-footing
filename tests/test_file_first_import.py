@@ -1,4 +1,4 @@
-"""Tests for Jinalaya/file_first_import.py — no desktop required.
+"""Tests for design-projects/rajat-villa/jinalaya/file_first_import.py — no desktop required.
 
 All tests use ``--verify-only`` or mock out ``gui_import`` so the STRUDS
 desktop is never touched.
@@ -12,7 +12,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "Jinalaya"))
+sys.path.insert(0, str(ROOT / "design-projects/rajat-villa/jinalaya"))
 
 import deck_gate  # noqa: E402
 import file_first_import as ffi  # noqa: E402
@@ -215,7 +215,7 @@ def test_restore_replaces_truncated(tmp_path, monkeypatch):
 # deck_gate integration: jinly2s.std must pass
 # --------------------------------------------------------------------------- #
 def test_jinly2s_passes_gate():
-    deck = ROOT / "Jinalaya" / "jinly2s.std"
+    deck = ROOT / "design-projects/rajat-villa/jinalaya" / "jinly2s.std"
     if not deck.exists():
         pytest.skip("jinly2s.std not present")
     findings = deck_gate.gate(deck)

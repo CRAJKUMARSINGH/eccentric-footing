@@ -33,18 +33,18 @@ marked. For the gate wrapper (`struds.checks` `KNOWN_RED`) it drops the id.
 Order matters — never open the GUI before the file evidence is clean:
 
 ```sh
-make jinly-gate    # python Jinalaya/deck_gate.py Jinalaya/jinly2s.std
-make jinly-import  # python Jinalaya/file_first_import.py Jinalaya/jinly2s.std
+make jinly-gate    # python design-projects/rajat-villa/jinalaya/deck_gate.py design-projects/rajat-villa/jinalaya/jinly2s.std
+make jinly-import  # python design-projects/rajat-villa/jinalaya/file_first_import.py design-projects/rajat-villa/jinalaya/jinly2s.std
 ```
 
-1. **Gate** — `Jinalaya/deck_gate.py` parses the deck in the real STRUDS
+1. **Gate** — `design-projects/rajat-villa/jinalaya/deck_gate.py` parses the deck in the real STRUDS
    export dialect (`MEMBER INCIDENCES`, `JOINT COORDINATES`,
    `MEMBER PROPERTIES INDIAN` `YD`/`ZD`, `-` continuations, `LOAD n NAME`,
    `LOAD COMBINATION`). ERROR findings block the import; WARNs are reported.
    Known tolerated WARNs: `over-width` (STRUDS itself exceeds `INPUT WIDTH`),
    `unit-kns` (round-trip exports re-import fine), `load-list-missing`,
    `member-prop-duplicate` (last wins).
-2. **Import** — `Jinalaya/import_deck.py` runs `import_jinly.py <deck>
+2. **Import** — `design-projects/rajat-villa/jinalaya/import_deck.py` runs `import_jinly.py <deck>
    --redo` as a subprocess (never in-process: `import_jinly` resolves its
    target from `sys.argv` at import time and exits early on an existing
    .bld). It refuses while `struds_session.lock` is held by a live session,

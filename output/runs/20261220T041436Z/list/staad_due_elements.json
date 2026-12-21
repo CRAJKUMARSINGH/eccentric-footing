@@ -1,0 +1,30 @@
+{
+  "run_id": "20261220T041436Z",
+  "generated": "2026-12-20T04:14:36+00:00",
+  "source": "pipeline auto-inference",
+  "due": [
+    {
+      "kind": "lift",
+      "covered_by": "staad",
+      "design_module": "lift_design",
+      "staad_generator": "lift-core",
+      "note": "lift shaft walls + pit"
+    },
+    {
+      "kind": "stair",
+      "covered_by": "staad",
+      "design_module": "staircase_design",
+      "staad_generator": "stair",
+      "note": "dog-legged flight"
+    },
+    {
+      "kind": "sunshade",
+      "covered_by": "staad",
+      "design_module": "sunshade_design",
+      "staad_generator": "sunshade",
+      "note": "cantilever chhajja"
+    }
+  ],
+  "blocked": [],
+  "covered_by_strudwin": []
+}

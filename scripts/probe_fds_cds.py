@@ -6,8 +6,8 @@ Writes Rajat/04_review/fds_cds_probe.md with findings.
 import pathlib, struct, collections, re, datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FDS  = ROOT / "RAJAT VILLA" / "RAJATD.fds"
-CDS  = ROOT / "RAJAT VILLA" / "RAJATD.cds"
+FDS  = ROOT / "design-projects/rajat-villa/input" / "RAJATD.fds"
+CDS  = ROOT / "design-projects/rajat-villa/input" / "RAJATD.cds"
 
 def hexdump(data, offset=0, n=256):
     lines = []

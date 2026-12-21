@@ -261,11 +261,20 @@ order, and never before W22.
 
 ### New tooling (2026-12-19)
 - `import_jinly.py`: hardened with two-stage file-open, Correlate-load-cases for both appearances, per-run event log, idempotent .bld guard.
-- `jinly_pipeline.py`: single-command phases 3–6 driver for jinlyNs.bld. Pre-flight passes. Run `python Jinalaya/jinly_pipeline.py --execute` on live desktop.
+- `jinly_pipeline.py`: single-command phases 3–6 driver for jinlyNs.bld. Pre-flight passes. Run `python design-projects/rajat-villa/jinalaya/jinly_pipeline.py --execute` on live desktop.
 - `review_runner.py --version 3`: pipeline runs clean.
 
 ### Still open
-- Live phases 3–6 for jinly3s.bld — needs desktop. Run `python Jinalaya/jinly_pipeline.py 3s --execute`.
+- Live phases 3–6 for jinly3s.bld — needs desktop. Run `python design-projects/rajat-villa/jinalaya/jinly_pipeline.py 3s --execute`.
 - Canonical jinly3.bld (from jinly3.std) — import_jinly.py hardened but needs desktop run.
 - F-01/F-03/F-05/F-08/F-09 structural findings — need designer input.
 
+
+## Run log
+
+<!-- RUN-LOG:START -->
+| Run | Stage | Status | Agent | At | Note |
+|---|---|---|---|---|---|
+| 20261220T154254Z | run | done | Codex | 2026-12-21T03:06:42+00:00 | receipts-updated |
+| 20261220T154254Z | run | done | Codex | 2026-12-21T03:11:32+00:00 | receipts-reissued-all-CLOSED |
+<!-- RUN-LOG:END -->

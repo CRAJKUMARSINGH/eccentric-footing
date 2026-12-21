@@ -7,10 +7,10 @@ This folder contains the reference files needed to run and verify Tutorial 16
 
 | File | Source | Description |
 |------|--------|-------------|
-| `RAJATFDR.html` | `RAJAT VILLA/RAJATFDR.html` | STRUDS footing schedule table (UTF-8). Lists all 10 footing groups (FG1–FG10) with service loads P1, ultimate loads Pu1, and moments WMx/WMy. Use this as the primary load input for strap design checks. |
-| `RAJAT_FIXED.std` | `RAJAT VILLA/RAJAT_FIXED.std` | STAAD.Pro input file with the corrected column grid. Nodes 1–10 are the support positions. X∈{5.569, 9.379, 13.189} m, Z∈{−9.734, −13.794, −17.854, −21.914} m. This confirms the column layout used in all designs. |
-| `STRAP_BEAM_DESIGN.html` | `RAJAT VILLA/FOOTING DESIGN/STRAP_BEAM_DESIGN.html` | Full strap beam design output from the repo generator. Contains 11 strap entries, section capacities, reinforcement details, and the FG9→FG2 REVIEW flag. |
-| `RAJAT_VILLA_FINAL_BINDER_reference.pdf` | `RAJAT VILLA/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf` | Reference binder PDF showing the footing schedule, column schedule, layout plans, and individual footing details. Use this to verify that Tutorial 16 conclusions match the binder. |
+| `RAJATFDR.html` | `design-projects/rajat-villa/input/RAJATFDR.html` | STRUDS footing schedule table (UTF-8). Lists all 10 footing groups (FG1–FG10) with service loads P1, ultimate loads Pu1, and moments WMx/WMy. Use this as the primary load input for strap design checks. |
+| `RAJAT_FIXED.std` | `design-projects/rajat-villa/input/RAJAT_FIXED.std` | STAAD.Pro input file with the corrected column grid. Nodes 1–10 are the support positions. X∈{5.569, 9.379, 13.189} m, Z∈{−9.734, −13.794, −17.854, −21.914} m. This confirms the column layout used in all designs. |
+| `STRAP_BEAM_DESIGN.html` | `design-projects/rajat-villa/output/FOOTING DESIGN/STRAP_BEAM_DESIGN.html` | Full strap beam design output from the repo generator. Contains 11 strap entries, section capacities, reinforcement details, and the FG9→FG2 REVIEW flag. |
+| `RAJAT_VILLA_FINAL_BINDER_reference.pdf` | `design-projects/rajat-villa/output/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf` | Reference binder PDF showing the footing schedule, column schedule, layout plans, and individual footing details. Use this to verify that Tutorial 16 conclusions match the binder. |
 
 ## How to Run Tutorial 16
 

@@ -129,4 +129,4 @@ rem Tail the stall log
 Get-Content struds_pipeline_log.txt -Tail 100 -Wait
 ```
 
-See `Jinalaya/STALL_GUIDE.md` for the four-item stall report format.
+See `design-projects/rajat-villa/jinalaya/STALL_GUIDE.md` for the four-item stall report format.

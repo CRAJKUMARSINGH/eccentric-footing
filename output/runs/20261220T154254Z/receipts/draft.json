@@ -1,0 +1,18 @@
+{
+  "stage": "draft",
+  "at": "2026-12-21T03:08:32+00:00",
+  "agent": "Codex",
+  "evidence": [
+    "draft/LIFT_CORE.std",
+    "draft/manifest.json",
+    "draft/STAIR-1.std",
+    "draft/STAIR-2.std",
+    "draft/STAIR-3.std",
+    "draft/SUNSHADE-SH1.std",
+    "draft/SUNSHADE-SH2.std",
+    "draft/SUNSHADE-SH3.std"
+  ],
+  "phase": "STAAD .std command files generated from design JSON parameters",
+  "confirmed": true,
+  "note": "Parametric STAAD.Pro command files produced by src/struds/staad_generators.py. Element thickness TH 0.000 is a placeholder \u2014 analyst patches before live run. Live execution requires STRUDWIN/STAAD desktop (elevated session, Windows only)."
+}

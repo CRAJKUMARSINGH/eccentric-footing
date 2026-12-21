@@ -28,19 +28,19 @@ process for the full `LAUNCH_TIMEOUT_S` (45 s) and then each phase watchdog burn
 
 ### Actions taken (issue #1 review required-actions → deck fixes)
 
-Applied the four concrete fixes from `Jinalaya/jinly_verdict_enriched.json`
-(`required_actions`) as revision `jinly4.std` (`Jinalaya/revise4.py`, from
+Applied the four concrete fixes from `design-projects/rajat-villa/jinalaya/jinly_verdict_enriched.json`
+(`required_actions`) as revision `jinly4.std` (`design-projects/rajat-villa/jinalaya/revise4.py`, from
 `jinly3.std`): **beam cover 25→30 mm** (`CLEAR 0.030`, IS 456 Table 16);
 **column minimum steel 0.8 %** (66 below-minimum columns, added-bar schedule
 embedded as comments); **IS 1893 seismic** (`DEFINE 1893 LOAD` ZONE 0.16 /
 RF 5.0 / I 1.5, EQ cases 5,6, combos 7–14, in design `LOAD LIST 3 4 7 TO 14`);
 **footing F1–F8 + per-type SBC** (BEARING stays at the 174 kPa lower bound).
 
-- `python Jinalaya/jinly_lint.py 4` → PASS (0 errors); width OK (≤ 79);
+- `python design-projects/rajat-villa/jinalaya/jinly_lint.py 4` → PASS (0 errors); width OK (≤ 79);
   `no-lateral-load-case` WARN cleared.
-- `python Jinalaya/review_runner.py --version 4` → NOT OK (deck lint PASS);
+- `python design-projects/rajat-villa/jinalaya/review_runner.py --version 4` → NOT OK (deck lint PASS);
   `jinly_review.{json,md}` regenerated.
-- `Jinalaya/jinalaya_struds.py` now drops seismic/wind cases (STRUDS `.std` has
+- `design-projects/rajat-villa/jinalaya/jinalaya_struds.py` now drops seismic/wind cases (STRUDS `.std` has
   no IS 1893 equivalent) instead of relabelling them `LL`, and reports the drop;
   `jinly4s.std` is a gravity-only STRUDS model.
 
@@ -53,11 +53,11 @@ RF 5.0 / I 1.5, EQ cases 5,6, combos 7–14, in design `LOAD LIST 3 4 7 TO 14`);
 
 - Issue #1 (filed by `.github/workflows/jinalaya-review.yml`) reviewed. Ran the
   WS-1 exit criterion from `CODE-JUNCTION/JINALAYA-DUAL-WORKSTREAM.txt`: close or
-  carry the published criticals on `Jinalaya/agents/board.md`.
-- `python Jinalaya/review_runner.py` reproduces `NOT OK` (deck lint PASS; 9
+  carry the published criticals on `design-projects/rajat-villa/jinalaya/agents/board.md`.
+- `python design-projects/rajat-villa/jinalaya/review_runner.py` reproduces `NOT OK` (deck lint PASS; 9
   blocking columns [38,44,53,58,59,63,65,164,165]; 284 WARN); `jinly_review.{json,md}`
   regenerated in place.
-- `Jinalaya/agents/board.md`: **F-05 closed with evidence** (`DESIGN COLUMN` now
+- `design-projects/rajat-villa/jinalaya/agents/board.md`: **F-05 closed with evidence** (`DESIGN COLUMN` now
   lists all 90 vertical members in jinly0–3.std); **F-01/F-03/F-08/F-09 carried
   with reason** (seismic case + zone/I, rev-0-only beam-232 shear, Shikhar drum
   stiffness, column axial — all need STRUDWIN re-analysis or designer input).
@@ -79,7 +79,7 @@ forever.
   recover/launch 120 s); H2 250 ms `struds_ui.ModalWatcher` pump; H3 resume state
   machine (`output/pipeline_state.json` + `--resume`); H4 `post_checked` command
   delivery check; H5 `wait_process_exit` clean teardown (error-5 = window gone).
-- `Jinalaya/import_jinly.py`: removed the numeric-id assertion fallback
+- `design-projects/rajat-villa/jinalaya/import_jinly.py`: removed the numeric-id assertion fallback
   `(2, 1, 5, 1000)` (id 5 = `&Abort`); now `struds_dialogs.choose_button(...)`
   label-only, Abort forbidden.
 - `diagnostics/RELIABILITY.md` (new): S1–S3 evidence / root cause / fix /
@@ -98,7 +98,7 @@ forever.
 ### Actions taken (EC CHAT.TXT — Stage 7 §J execution dashboard, offline only)
 
 - `automation_state.py` (new): read-only `snapshot()` from `output/pipeline_run.jsonl`,
-  `struds_pipeline_log.txt`, `output/debug/`, `Jinalaya/versions.json`;
+  `struds_pipeline_log.txt`, `output/debug/`, `design-projects/rajat-villa/jinalaya/versions.json`;
   RUNNING/WAITING/COMPLETED/FAILED/BLOCKED/RECOVERY REQUIRED/IDLE + §B3 stages;
   `phase_stage()` aliases the pipeline's phase labels to §B3; `diagnostics_zip()`
 - `automation.html` (new, DESIGN.md tokens): status panel, stage pipeline, live log,
@@ -165,14 +165,14 @@ forever.
 - `docs/HANG_REPORT.md`: 3 stall locations documented (code path, root cause, fix status)
 - `docs/FINDINGS.md`: 4 engineering findings (partial-contact, τbd, .bld format, SBC net/gross)
 - `docs/STD_BLD_FORMAT.md`: .std/.bld format grammar derived from samples
-- `Jinalaya/{input,existing_v0,revisions,reports}/`: subfolder structure
-- `Jinalaya/src/jinly/review/{ingest,checker,verdict}.py`: IS 456 review chain
+- `design-projects/rajat-villa/jinalaya/{input,existing_v0,revisions,reports}/`: subfolder structure
+- `design-projects/rajat-villa/jinalaya/src/jinly/review/{ingest,checker,verdict}.py`: IS 456 review chain
 - `scripts/repro_hang.py`: PipelineStage watchdog, heartbeat, StallError, faulthandler
 - `tests/test_pipeline_hangs.py`: 17 regression tests — 73 total pass, no warnings
 - `pyproject.toml`: timeout marker registered
 - `CODE-JUNCTION/Ec per.txt`: deleted
 
-### Key rule (from EC META.TXT): one phase at a time — see `Jinalaya/STALL_GUIDE.md`
+### Key rule (from EC META.TXT): one phase at a time — see `design-projects/rajat-villa/jinalaya/STALL_GUIDE.md`
 
 ---
 
@@ -181,17 +181,17 @@ forever.
 
 ### Actions taken (EC META.TXT — one-phase discipline + stall-debugging guide)
 
-- **`Jinalaya/STALL_GUIDE.md`**: four stall families documented with root cause,
+- **`design-projects/rajat-villa/jinalaya/STALL_GUIDE.md`**: four stall families documented with root cause,
   confirmation steps, and what to send when stalled.
 - **`scripts/run_phase.bat`**: single-phase Windows wrapper; rejects range arguments.
-- **`Jinalaya/versions.json`**: manifest seeded from all existing jinly versions.
-- **`Jinalaya/jinly_runner.py`**: dual-track (review/fresh) engine with timeout watchdog.
+- **`design-projects/rajat-villa/jinalaya/versions.json`**: manifest seeded from all existing jinly versions.
+- **`design-projects/rajat-villa/jinalaya/jinly_runner.py`**: dual-track (review/fresh) engine with timeout watchdog.
 - **`tests/test_jinly_runner.py`**: 40 tests, all passing.
 
 ### Key rule (from meta instruction)
 
 One phase at a time. When stalled: screenshot + last 100 log lines + phase number +
-dialog title. See `Jinalaya/STALL_GUIDE.md`.
+dialog title. See `design-projects/rajat-villa/jinalaya/STALL_GUIDE.md`.
 
 ---
 
@@ -200,7 +200,7 @@ dialog title. See `Jinalaya/STALL_GUIDE.md`.
 
 ### Actions taken (G.TXT — Jinalaya dual-workstream expansion)
 
-- **Inventory**: full audit of Jinalaya/ — jinly0 through jinly2 decks, .bld files,
+- **Inventory**: full audit of design-projects/rajat-villa/jinalaya/ — jinly0 through jinly2 decks, .bld files,
   verdict/review/lint pipeline, src/jinly package, OCR artefacts confirmed in place.
 - **jinly2s.std unit fix**: corrected UNIT METER KNS -> UNIT METER KN (import blocker).
 - **revise3.py written**: new generator that derives jinly3.std from jinly2.std by
@@ -221,7 +221,7 @@ dialog title. See `Jinalaya/STALL_GUIDE.md`.
 - **CONVENTIONS.md**: revision table (jinly0–jinly3) + G.TXT session log appended.
 - **agents/board.md**: F-10 (missing foundation) published + resolved; session handoff recorded.
 
-### File inventory after this session (Jinalaya/)
+### File inventory after this session (design-projects/rajat-villa/jinalaya/)
 
 | File | Size | Status |
 |------|------|--------|
@@ -240,9 +240,9 @@ dialog title. See `Jinalaya/STALL_GUIDE.md`.
 ### Next step (requires live STRUDWIN desktop)
 
 `
-python Jinalaya/import_jinly.py E:\Rajkumar\eccentric-footing\Jinalaya\jinly3s.std
+python design-projects/rajat-villa/jinalaya/import_jinly.py E:\Rajkumar\eccentric-footing\Jinalaya\jinly3s.std
 python run_struds_pipeline.py --project Jinalaya --building jinly3s --phase 3-6 --execute
-python Jinalaya/review_runner.py --version 3
+python design-projects/rajat-villa/jinalaya/review_runner.py --version 3
 `
 
 ---# Session action log â€” 2026-12-19 (Jinalaya A/B/C/D pass)
@@ -250,7 +250,7 @@ python Jinalaya/review_runner.py --version 3
 **Last updated:** 2026-12-19
 
 ### Actions taken
-- **B â€” import hardening**: `Jinalaya/import_jinly.py` now answers the canonical deck's second 'Building File Open' prompt via a time-debounced (3 s) counter â€” submit #1, re-submit #2, cancel #3+ â€” instead of a one-shot/HWND-keyed guard (MFC can reuse the dialog handle). Loop deadline raised to 420 s; a 20 s post-'Loading Building File' settle window precedes END. Removed the now-dead `stage` flag. Documented in `IMPORT_RUNBOOK.md`.
+- **B â€” import hardening**: `design-projects/rajat-villa/jinalaya/import_jinly.py` now answers the canonical deck's second 'Building File Open' prompt via a time-debounced (3 s) counter â€” submit #1, re-submit #2, cancel #3+ â€” instead of a one-shot/HWND-keyed guard (MFC can reuse the dialog handle). Loop deadline raised to 420 s; a 20 s post-'Loading Building File' settle window precedes END. Removed the now-dead `stage` flag. Documented in `IMPORT_RUNBOOK.md`.
 - **A â€” phases 3â€“6 runbook**: added a "Phases 3â€“6 live run" staging section to `IMPORT_RUNBOOK.md` (preflight + `--execute`, phase map, artefacts, exit codes, verification). Execution still needs the live STRUDWIN desktop.
 - **C â€” canonical struds tree resolved**: `src/struds/` is canonical â€” the root `pyproject.toml` ships the distribution named `struds` and Flask/`tests/` import it; `struds-design-automation/src/struds/` is the separate `struds-legacy` build (name collision hazard, never installed together). Recorded in `DUE-TASKS.md`; stale `origin/master` push item closed. `CODE-JUNCTION/` is now empty (folder preserved).
 - **D â€” dual-workstream prompt refreshed**: `CODE-JUNCTION/JINALAYA-DUAL-WORKSTREAM.txt` regenerated against the 2026-12-19 state (WS-1 review/verdict + WS-2 derive .std/.bld, current-state block, robustness items, out-of-scope).
@@ -266,7 +266,7 @@ python Jinalaya/review_runner.py --version 3
 ### Actions taken
 - **strap-beam-uls task 4.2** closed [x]: _generate_reports() now derives ailed_ids from check_error rows in checked_strap_rows() and renders a banner in FOOTING_DESIGN_SUMMARY.html when non-empty. write_strap_html() / write_strap_csv() confirmed as the only write path (no inline HTML string). 20 strap + 7 parser = 29 tests green.
 - **Generators to project_basis**: edge generator already uses load_basis(); Binder A/B now import project_basis.DF_MM; stale OPEN ITEM labels replaced with canonical basis references; hold gate switched to 
-ajat_project.hold_reason(); output path corrected to canonical RAJAT VILLA/FOOTING DESIGN/.
+ajat_project.hold_reason(); output path corrected to canonical design-projects/rajat-villa/output/FOOTING DESIGN/.
 - **Binder spot-check**: SBC=250 kN/mÂ² net and Df=1800 mm confirmed in all three binder PDFs. Orphan legacy PDF binder desaturated (B&W compliant). Colour audit: all three binders zero non-grey operators.
 - **Slab fixture**: 
 ajat_villa.txt thick 125â†’140 mm; design_data.py SLAB updated. 	est_e2e_cli.py updated to run check against 
@@ -287,13 +287,13 @@ ajat_villa.txt directly.
 ## Latest session (2026-12-17) Ã¢â‚¬â€ jinly2 STRUDS import (WS-2 deck Ã¢â€ â€™ .bld)
 
 ### Action taken
-- User approved running the version-2 import; drove `Jinalaya/import_jinly.py` on `jinly2s.std` (strudwin.exe GUI automation, per `IMPORT_RUNBOOK.md`).
+- User approved running the version-2 import; drove `design-projects/rajat-villa/jinalaya/import_jinly.py` on `jinly2s.std` (strudwin.exe GUI automation, per `IMPORT_RUNBOOK.md`).
 - Attempt 1 failed at STAAD import: `Support node 19 should be at zero level` Ã¢â‚¬â€ `jinalaya_struds.py` applied `SHIFT_Y=+3` unconditionally, but `jinly2.std` is already normalized (minY=0). Fixed with `support_shift()` computed from support joints; regenerated `jinly2s.std`; verified jinly0s/jinly1s outputs byte-identical.
 - Attempts 2Ã¢â‚¬â€œ3 crashed in a fatal VC++ assert after load-case correlation: root cause was the parser matching only plural `MEMBER INCIDENCES` while `jinly2.std` uses singular `MEMBER INCIDENCE` Ã¢â€ â€™ emitted deck had zero member incidences. Fixed prefix match; deck now has 308 incidence lines.
 - Patched `import_jinly.py` assert handler to click the `&Ignore` button by label (id 5 was `&Abort` Ã¢â€ â€™ killed the process).
 - Attempt 4: `file imported successfully` Ã¢â€ â€™ `jinly2s.bld` 87 320 B + `.CTL`/`.STB`, magic `85 EB D1 3F` verified.
 - Restored `jinly0.bld` from `jinly0.bak` (was truncated to 0 bytes by an earlier dead import attempt).
-- Updated `Jinalaya/IMPORT_RUNBOOK.md` version-2 queue Ã¢â€ â€™ DONE; next step `run_struds_pipeline.py` (sections Ã¢â€ â€™ analyse Ã¢â€ â€™ RCC design Ã¢â€ â€™ `jinly2D.fds`).
+- Updated `design-projects/rajat-villa/jinalaya/IMPORT_RUNBOOK.md` version-2 queue Ã¢â€ â€™ DONE; next step `run_struds_pipeline.py` (sections Ã¢â€ â€™ analyse Ã¢â€ â€™ RCC design Ã¢â€ â€™ `jinly2D.fds`).
 
 ### Notes
 - STRUDS left running for the pipeline agents; import driver exited cleanly.
@@ -309,7 +309,7 @@ ajat_villa.txt directly.
 - `site/` Netlify deploy: `index.html` (footing calculator Ã¢â‚¬â€ token remap keeping legacy var names for the SVG renderer, dark-mode block removed, `#bf4b2a`Ã¢â€ â€™`#f35815`) and `landing.html` rewritten.
 - React `/app/`: `src/style.css` rewritten to tokens; `src/main.jsx` canvas palette updated; `pnpm build` Ã¢â€ â€™ `dist/` rebuilt (gitignored, served locally).
 - STRUDS console (`struds-design-automation/src/struds/web/static/index.html`): token swap, square corners, orange primary buttons.
-- `lift_design.py`: embedded sketch-page CSS + SVG font switched to tokens; regenerated `RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html` (dxf/pdf regen diffs were timestamp/GUID noise Ã¢â‚¬â€ reverted).
+- `lift_design.py`: embedded sketch-page CSS + SVG font switched to tokens; regenerated `design-projects/rajat-villa/output/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html` (dxf/pdf regen diffs were timestamp/GUID noise Ã¢â‚¬â€ reverted).
 - Verified: all routes 200 on :5000; HTML parser clean on all edited pages; `/app/` serves new CSS bundle.
 
 ### Notes
@@ -323,7 +323,7 @@ ajat_villa.txt directly.
 
 ### Action taken
 - Swept `CODE-JUNCTION/` for unapplied enhancements. Status of each item:
-  - `ENHANCE PROMPT .txt` + `VEN.txt` (JINALAYA review/revise/derive) Ã¢â‚¬â€ already implemented under `Jinalaya/` (`src/jinly` spine, verdicts, jinly0Ã¢â‚¬â€œ2 decks, `.bld` imports in progress by co-agents).
+  - `ENHANCE PROMPT .txt` + `VEN.txt` (JINALAYA review/revise/derive) Ã¢â‚¬â€ already implemented under `design-projects/rajat-villa/jinalaya/` (`src/jinly` spine, verdicts, jinly0Ã¢â‚¬â€œ2 decks, `.bld` imports in progress by co-agents).
   - `rajat_review.txt` (RAJAT review/derive port) Ã¢â‚¬â€ already implemented under `Rajat/` (`rjly_cli.py`; `RAJT0` verdict **REJECT** Ã¢â‚¬â€ 4Ãƒâ€” R-GEO-002 strap-axis criticals, biaxial column + combination register majors).
   - `eccentric-footing-design-patch/` (PlanetScale design system) Ã¢â‚¬â€ **was unapplied; now applied**.
 - Copied `CODE-JUNCTION/eccentric-footing-design-patch/DESIGN.md` Ã¢â€ â€™ repo-root `DESIGN.md` (per patch README step 1).
@@ -331,8 +331,8 @@ ajat_villa.txt directly.
 - Re-synced `creat.md`/`readme.md` Ã¢â‚¬â€ they had drifted (condensed vs detailed tail entries); `creat.md`'s fuller version is now canonical in both.
 
 ### Notes
-- `Jinalaya/jinly0.bak` (86 865 B, STRUDWIN magic) is a co-agent's `.bld` backup Ã¢â‚¬â€ left untouched.
-- jinly2 `.bld` import still queued on a free STRUDS session (see `Jinalaya/IMPORT_RUNBOOK.md`); RAJT WS-2 derivation continues under `Rajat/`.
+- `design-projects/rajat-villa/jinalaya/jinly0.bak` (86 865 B, STRUDWIN magic) is a co-agent's `.bld` backup Ã¢â‚¬â€ left untouched.
+- jinly2 `.bld` import still queued on a free STRUDS session (see `design-projects/rajat-villa/jinalaya/IMPORT_RUNBOOK.md`); RAJT WS-2 derivation continues under `Rajat/`.
 
 ---
 
@@ -342,7 +342,7 @@ ajat_villa.txt directly.
 - Inventoried `F:\PADAMPRABHU JINALAY`: 1 STAAD report (`DESIGN REPORT 01.pdf`, 665 093 text chars) + 10 drawing PDFs (all **0 text layer, 0 embedded images** Ã¢â‚¬â€ annotation is outlined vectors).
 - Rendered every drawing sheet to ~4200 px PNG (temp) and read the schedules + dimension chains visually.
 - Extracted `jinly0.std` grid + all 308 member sections programmatically (fixed trailing-`-` continuation parsing; 308/308 sections resolved).
-- Correlated drawing Ã¢â€ â€ deck and wrote `Jinalaya/DRAWING_vs_STD_correlation.md` + `.json`.
+- Correlated drawing Ã¢â€ â€ deck and wrote `design-projects/rajat-villa/jinalaya/DRAWING_vs_STD_correlation.md` + `.json`.
 
 ### Findings
 - Columns **OK**: 6/6 drawing column sizes map exactly to deck PRIS sections (inchÃ¢â€ â€™mm, rounded 25 mm).
@@ -813,7 +813,7 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 - FG2 is now a single CONCENTRIC FLAT pad 2200Ãƒâ€”2200Ãƒâ€”850 (matches the STRUDS 2200Ãƒâ€”2275 schedule).
 - FG9 remains REVIEW (12.19 m strap span to FG2).
 - All other footings OK, with compact near-square pads.
-- Refreshed `RAJAT VILLA/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf`.
+- Refreshed `design-projects/rajat-villa/output/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf`.
 
 ### TASK 3 Ã¢â‚¬â€ Sync to GitHub repo
 - Repo: `https://github.com/CRAJKUMARSINGH/eccentric-footing` (branch master, identity CRAJKUMARSINGH).
@@ -1326,7 +1326,7 @@ Only third-party deprecation warnings remain (pywinauto STA COM mode, ezdxf/pypa
 
 ## strap-beam-uls + footing-dxf-drafting orchestration Ã¢â‚¬â€ 2026-12-14
 
-- Found `scripts/generate_edge_footing_designs.py` missing the strap schedule writers/integration that existed in `stash@{0}` (WIP snapshot). Restored just that file via `git checkout stash@{0} -- scripts/generate_edge_footing_designs.py`; this also fixed `BASE_DIR` (was `scripts/`, now repo root via `Path(__file__).resolve().parent.parent`) so outputs land in `RAJAT VILLA/FOOTING DESIGN/` again.
+- Found `scripts/generate_edge_footing_designs.py` missing the strap schedule writers/integration that existed in `stash@{0}` (WIP snapshot). Restored just that file via `git checkout stash@{0} -- scripts/generate_edge_footing_designs.py`; this also fixed `BASE_DIR` (was `scripts/`, now repo root via `Path(__file__).resolve().parent.parent`) so outputs land in `design-projects/rajat-villa/output/FOOTING DESIGN/` again.
 - Strap spec tasks 1Ã¢â‚¬â€œ4 now complete in code: `strap_check` + `ok_all` aggregation, `write_strap_html`/`write_strap_csv` (staged .tmp writes), `checked_strap_rows`, `_generate_reports` integration. `tests/test_strap_check.py` (2 tests) passes; reconciled two assertions to the spec CSV header (no CheckError/MainBarsT20 columns).
 - Real run regenerated all footing + strap outputs. FINDING: 6 of 10 straps fail `ok_all` on anchorage Ã¢â‚¬â€ corner pads D=525Ã¢â‚¬â€œ725 mm cannot develop T20 (LdÃ¢â€°Ë†1081 mm even with 0.67 hook factor). Spec example-test expectation "all 10 ok_all=True" is stale; also no FG9Ã¢â€ â€™FG2 strap exists (spec task 5.2/7.3 reference is stale Ã¢â‚¬â€ real map: FG8/FG10Ã¢â€ â€™FG9 x-straps @3.81 m, FG4Ã¢â‚¬â€œFG7Ã¢â€ â€™FG2 @3.81 m, corner y-straps @4.0633 m).
 - Dispatched two background agents: (a) footing-dxf-drafting wave-1 helpers tasks 2.1Ã¢â‚¬â€œ2.5 + 5.2 in `footing_drafting.py`; (b) strap-beam-uls test tasks 5.x/6.x with explicit real-data reconciliation guidance.
@@ -1343,7 +1343,7 @@ Only third-party deprecation warnings remain (pywinauto STA COM mode, ezdxf/pypa
 ## footing-dxf-drafting waves 1Ã¢â‚¬â€œ4 landed Ã¢â‚¬â€ 2026-12-14
 
 - Wave-1 helpers (collect_records, envelope_mm, pad_geometry, anchorage_mm, bar_length_mm, bar_items, FG_NODE/FG_POSITION) and waves 2Ã¢â‚¬â€œ3 (write_layout_dxf, write_detail_sheet, write_bbs_csv, write_bbs_dxf, verify_outputs, generate_all + _adapt_record bridging nx/ny/spx/spy Ã¢â€ â€™ bars_x/bars_y) implemented in `footing_drafting.py` by background agents; module imports without ezdxf.
-- Task 5.1 integration added to `_generate_reports()`: try/except ImportError Ã¢â€ â€™ `footing_drafting.generate_all(res, OUT_DIR/"DXF")`. End-to-end run produces `RAJAT VILLA/FOOTING DESIGN/DXF/` with FOOTING_LAYOUT.dxf, 6 detail sheets (only ok_all groups), FOOTING_BBS.csv/.dxf, verification_report.json.
+- Task 5.1 integration added to `_generate_reports()`: try/except ImportError Ã¢â€ â€™ `footing_drafting.generate_all(res, OUT_DIR/"DXF")`. End-to-end run produces `design-projects/rajat-villa/output/FOOTING DESIGN/DXF/` with FOOTING_LAYOUT.dxf, 6 detail sheets (only ok_all groups), FOOTING_BBS.csv/.dxf, verification_report.json.
 - Strap spec COMPLETE except optional manual 7.3: 20/20 tests green; fixed advisory-flag propagation so void_warning/torsion_review no longer veto pad ok_all (summary now shows FG1/FG3/FG8/FG10 REVIEW on real strap failures, rest OK).
 - KNOWN SPEC CONFLICT flagged for user: boundary pads cross the plot envelope (grid = plot lines across 7620 mm; cover-only overhang exceeds by ~col_half+50 mm). Property 5 containment cannot pass literally Ã¢â‚¬â€ test agent instructed to xfail/document.
 - In flight: footing-dxf test-suite agent (tasks 6.x, 7.x). Remaining: checkpoint 8.x, optional manual verifications.
@@ -1623,7 +1623,7 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 ## Supreme patch + Gg11 applied Ã¢â‚¬â€ 2026-12-16
 
 - `supreme.patch` applied via `git apply` (excluded README.md Ã¢â‚¬â€ standing-order mirror conflict; netlify.toml + project_basis.py + app_server.py Ã¢â‚¬â€ already applied/superseded by in-flight edits). Touched: AGENTS.md, CHANGELOG.md, DUE-TASKS.md, design_data.py, scripts/generate_binder_A.py, structcalc_landing.html.
-- `project_basis.py` rewritten as JSON facade over `RAJAT VILLA/project_basis.json` (SBC 250 net, **Df now 1800 from JSON** Ã¢â‚¬â€ was hardcoded 750; REQUIRED_SECTIONS + basis_line kept for pipeline/binders). Ã¢Å¡Â Ã¯Â¸Â Df 750Ã¢â€ â€™1800 is a real basis change driven by the JSON reconciliation note.
+- `project_basis.py` rewritten as JSON facade over `design-projects/rajat-villa/input/project_basis.json` (SBC 250 net, **Df now 1800 from JSON** Ã¢â‚¬â€ was hardcoded 750; REQUIRED_SECTIONS + basis_line kept for pipeline/binders). Ã¢Å¡Â Ã¯Â¸Â Df 750Ã¢â€ â€™1800 is a real basis change driven by the JSON reconciliation note.
 - Gg11 remaining items applied: `design_data.SBC_NET` imports project_basis; binder_B footing M20Ã¢â€ â€™M25 (slab M20 kept); `/api/struds/sections` fixed to return JSON-safe lists + dims; STRUDS pipeline Ã¢â‚¬â€ Range-first (0x95F) w/ ALL fallback + range-prompt cancel, `handle_assertions` raises ProcessGone on death, `attach_columns_below_node` fallback wired into phase2_repair, `sections_already_ok`+`ensure_std_export` snapshot gate short-circuits phase 2.
 - Verified live: `--phase 2 --execute` Ã¢â€ â€™ fresh .std export Ã¢â€ â€™ snapshot gate Ã¢â€ â€™ **Phase 2: PASS in ~34s, zero GUI attach**.
 - Tests: std_sections/nav/runtime/release all green. CODE-JUNCTION emptied.
@@ -1647,15 +1647,15 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 - Verified: `python -m pytest tests/test_workflow.py -q` Ã¢â€ â€™ 18 passed; `python -m pytest tests/ -q -p no:warnings` Ã¢â€ â€™ exit 0.
 
 ## Jinalaya session (2026-12-17 ~07:50)
-- Workstream 1 done: `Jinalaya/` has jinly0.std (as-found), jinly1.std (9 FAIL columns upsized), verdict NOT OK, jinalaya.py versioning + revise_from_assessment(), design_review.py (other agent).
+- Workstream 1 done: `design-projects/rajat-villa/jinalaya/` has jinly0.std (as-found), jinly1.std (9 FAIL columns upsized), verdict NOT OK, jinalaya.py versioning + revise_from_assessment(), design_review.py (other agent).
 - Workstream 2 blocked conclusively: STRUDS 2009 .std importer exits ~1-2s after 'Loading Building File' for EVERY input incl. trivial 4-joint .std and known-good RAJAT.std. No assert, no WER event, no .bld. Environmental STRUDS failure Ã¢â‚¬â€ not .std content, not single-instance (died with zero STRUDS windows).
 - Correlate STAAD->STRUDS fully scripted + verified in import_jinly.py; IMPORT_RUNBOOK.md updated with conclusive blocker analysis.
-- OCR done: ~2800 lines from 10 drawing PDFs in Jinalaya/ocr/*.json; DRAWING_vs_STD_correlation.{md,json} by another agent.
+- OCR done: ~2800 lines from 10 drawing PDFs in design-projects/rajat-villa/jinalaya/ocr/*.json; DRAWING_vs_STD_correlation.{md,json} by another agent.
 - Next: reboot STRUDS / check if import ever worked / try import-into-existing-doc.
 
 ## Jinalaya BREAKTHROUGH (2026-12-17 ~10:10)
 - ROOT CAUSE of .std import failures found: STRUDS importer only understands its OWN export dialect (RAJAT.std format), not STAAD.Pro report-echo syntax.
-- Built Jinalaya/jinalaya_struds.py Ã¢â‚¬â€ converts jinlyN.std (STAAD echo) -> jinlyNs.std (STRUDS dialect: STAAD SPACE header, UNIT METER KNS, one joint/member per line, MEMBER PROPERTIES INDIAN/PRI, CONSTANTS, LOAD n DL|LL, LOAD COMBINATION, DESIGN COLUMN/BEAM).
+- Built design-projects/rajat-villa/jinalaya/jinalaya_struds.py Ã¢â‚¬â€ converts jinlyN.std (STAAD echo) -> jinlyNs.std (STRUDS dialect: STAAD SPACE header, UNIT METER KNS, one joint/member per line, MEMBER PROPERTIES INDIAN/PRI, CONSTANTS, LOAD n DL|LL, LOAD COMBINATION, DESIGN COLUMN/BEAM).
 - RESULT: jinly0s.std and jinly1s.std both imported SUCCESSFULLY -> jinly0s.bld (86,865 B) and jinly1s.bld (87,320 B). Copied to jinly0.bld / jinly1.bld per version convention.
 - Correlate works: DL>>DL, LL>>LL mapped automatically (fixed matching for plain titles).
 - LIMITATIONS: FLOOR LOADs dropped (no STRUDS .std equivalent Ã¢â‚¬â€ biggest load loss), MEMBER RELEASE dropped, empty LOAD 2 LL. "No floors are generated" warning Ã¢â‚¬â€ floors must be created via Modify->Building->Skeleton or .bld editing.
@@ -1664,15 +1664,15 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 ## Jinalaya .std header fix (2026-12-17 ~10:35)
 - User flagged: "GENERATED STD FILE *0.STD IS ERRONEOUS". Diagnosed jinly0.err: first error `E=> 53: MEMBER INCIDENCES` / `Error, Invalid command! Command ingored.`, then a full cascade (every GROUP/MEMBER PROPERTY line -> "Beam # N is not found in structure") Ã¢â‚¬â€ no members were created.
 - Root cause: the derived decks (jinly0/1/2.std) had NO `STAAD SPACE` analysis-type header. `tools/staad_std_extract.py::extract_std()` began capture at JOINT COORDINATES and dropped it; STAAD grammar requires it first and STRUDS' importer then rejects the first block it cannot place. Lines 1Ã¢â‚¬â€œ52 (INPUT WIDTH / UNIT / JOINT COORDINATES) parsed clean, isolating the trigger to the header.
-- Fixed: tools/staad_std_extract.py (capture + hoist/prepend header); Jinalaya/jinalaya.py new `ensure_staad_header()` + `struds_ready()` applies it; Jinalaya/jinly_lint.py new ERROR check `staad-space-header` AND fixed the .err parser (`_ERR_STMT` lacked re.M and finditer passed re.M as `pos` -> ignored_statements read 0 on a file full of E=> lines -> now 25); Jinalaya/import_jinly.py repairs the target header in place; jinly0/1/2.std prepended `STAAD SPACE JINLY`.
+- Fixed: tools/staad_std_extract.py (capture + hoist/prepend header); design-projects/rajat-villa/jinalaya/jinalaya.py new `ensure_staad_header()` + `struds_ready()` applies it; design-projects/rajat-villa/jinalaya/jinly_lint.py new ERROR check `staad-space-header` AND fixed the .err parser (`_ERR_STMT` lacked re.M and finditer passed re.M as `pos` -> ignored_statements read 0 on a file full of E=> lines -> now 25); design-projects/rajat-villa/jinalaya/import_jinly.py repairs the target header in place; jinly0/1/2.std prepended `STAAD SPACE JINLY`.
 - Verified: lint header check OK, ignored_statements 25 (was masked 0); ensure_staad_header idempotent; extract_std recovers the header from a numbered report echo.
 - Caveat: proven importable artifact is still the converted STRUDS-dialect jinlyNs.std (jinly0s.bld exists). Fresh GUI import not run Ã¢â‚¬â€ 3 strudwin.exe already active (other agents). Remaining lint gaps: DESIGN BEAM 333Ã¢â‚¬â€œ335 not in FC/FYMAIN; no LOAD LIST 1 2 reaction print.
 
 ## Jinalaya session (2026-12-17 ~10:2x) Ã¢â‚¬â€ review closure + jinly2 practical revision
-- Workstream 1 closed further: new `Jinalaya/review_enrich.py` folds every artefact into `jinly_verdict_enriched.{json,md}` Ã¢â‚¬â€ verdict stays **NOT OK** (9 FAIL columns), plus: 60 columns quantified below 0.8 % steel with exact deficit bar counts (218 beams cover 25Ã¢â€ â€™30 mm cluster quantified), footing screen of the drawing's F1Ã¢â‚¬â€œF8 schedule under the worst service reaction (min required net SBC Ã¢â€°Ë† 174 kPa, lower bound, mapping + geotech report still open), drawing-vs-deck grid drift (3 bays, deck ~0.84 m short) and the STRUDS import-loss status as required actions.
-- Workstream 2: `Jinalaya/revise2.py` writes **jinly2.std** from jinly1 Ã¢â‚¬â€ the 9 FAIL-column upsize rounded to practical 25 mm sizes (0.55Ãƒâ€”0.975, 0.525Ãƒâ€”0.975, 0.4Ãƒâ€”0.4, 0.525Ãƒâ€”0.95/0.925, 0.525Ãƒâ€”0.525, 0.55Ãƒâ€”0.55) + deck hardening: FC/FYMAIN lists extended `245 TO 332 Ã¢â€ â€™ 245 TO 335` (members 333Ã¢â‚¬â€œ335 previously went to DESIGN BEAM with no concrete parameters Ã¢â‚¬â€ lint ERROR on jinly0, PASS on jinly2), unfactored `LOAD LIST 1 2` service reaction print added, deck canonicalized for the STRUDS translator (`MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`).
+- Workstream 1 closed further: new `design-projects/rajat-villa/jinalaya/review_enrich.py` folds every artefact into `jinly_verdict_enriched.{json,md}` Ã¢â‚¬â€ verdict stays **NOT OK** (9 FAIL columns), plus: 60 columns quantified below 0.8 % steel with exact deficit bar counts (218 beams cover 25Ã¢â€ â€™30 mm cluster quantified), footing screen of the drawing's F1Ã¢â‚¬â€œF8 schedule under the worst service reaction (min required net SBC Ã¢â€°Ë† 174 kPa, lower bound, mapping + geotech report still open), drawing-vs-deck grid drift (3 bays, deck ~0.84 m short) and the STRUDS import-loss status as required actions.
+- Workstream 2: `design-projects/rajat-villa/jinalaya/revise2.py` writes **jinly2.std** from jinly1 Ã¢â‚¬â€ the 9 FAIL-column upsize rounded to practical 25 mm sizes (0.55Ãƒâ€”0.975, 0.525Ãƒâ€”0.975, 0.4Ãƒâ€”0.4, 0.525Ãƒâ€”0.95/0.925, 0.525Ãƒâ€”0.525, 0.55Ãƒâ€”0.55) + deck hardening: FC/FYMAIN lists extended `245 TO 332 Ã¢â€ â€™ 245 TO 335` (members 333Ã¢â‚¬â€œ335 previously went to DESIGN BEAM with no concrete parameters Ã¢â‚¬â€ lint ERROR on jinly0, PASS on jinly2), unfactored `LOAD LIST 1 2` service reaction print added, deck canonicalized for the STRUDS translator (`MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`).
 - Import root cause (shared with the import agent): `jinly0.err` ignores the `MEMBER INCIDENCES` header statement itself (input line 53) Ã¢â€ â€™ zero members Ã¢â€ â€™ all six floor-group definitions and every PRIS statement collapse to "Beam # Ã¢â‚¬Â¦ not found" and are IGNORED; `.cod` shows codes/analysis used = 0. STAAD-side parse is clean (App.log reaches 'End loading STAAD model'). jinly0 lint also flags no lateral load case (DL/LL only) Ã¢â‚¬â€ IS 1893 applicability is an open input.
-- `jinly2_compare`, `jinly2.bld.build.*` regenerated via design_review compare/stage; `Jinalaya/jinly_lint.py` now lints decks (section/support/group/FC coverage, service reactions, width, pin-pin releases) and analyses `jinlyN.err` (19 unique ignored statements, 59 unresolved beam ids, root cause recorded). Tests: `tests/test_jinalaya_review.py`.
+- `jinly2_compare`, `jinly2.bld.build.*` regenerated via design_review compare/stage; `design-projects/rajat-villa/jinalaya/jinly_lint.py` now lints decks (section/support/group/FC coverage, service reactions, width, pin-pin releases) and analyses `jinlyN.err` (19 unique ignored statements, 59 unresolved beam ids, root cause recorded). Tests: `tests/test_jinalaya_review.py`.
 - Coordination: left `run_struds_pipeline.py`, `import_jinly.py`, `design_review.py` and the live `.err` probes to the import/pipeline agents; my layer only adds new modules/artifacts plus the shared jinly2 deck.
 
 ## Jinalaya continuation (2026-12-17 ~12:4x)
@@ -1681,7 +1681,7 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 - `.bld` status verified: jinly0.bld 86 865 / jinly1.bld 87 320 bytes with STRUDWIN magic `85 EB D1 3F`; jinly2.bld staged (`jinly2.bld.build.md`) pending the next free STRUDS session.
 
 ## Rajat footing review system (2026-12-17 Ã¢â‚¬â€ ven.txt imitation applied)
-- FGÃ¢â€ â€™STAAD-node / plan / boundary-side map frozen into `RAJAT VILLA/project_basis.json`
+- FGÃ¢â€ â€™STAAD-node / plan / boundary-side map frozen into `design-projects/rajat-villa/input/project_basis.json`
   (`fg_nodes`, `strap_map`, `grid`); `project_basis.py` now derives FG_POSITION /
   FG_NODE / STRAP_MAP / GRID_* / fg_span_mm() from the JSON and validates role/side
   consistency, so AGENTS.md's "FGÃ¢â€ â€™column node/edge-direction map" gap is closed at the
@@ -1757,7 +1757,7 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 
 Patch confirmed DUE and applied to repo root:
 - NEW `tools/design_lint.py` (DESIGN.md UI guardrail, ratchet) + `tools/design_baseline.json`.
-- NEW `Jinalaya/review_runner.py` + consolidated `Jinalaya/jinly_review.{json,md}` (rolled-up NOT OK: 9 FAIL columns, 284 WARN, 9 section changes; blocking 38,44,53,58,59,63,65,164,165).
+- NEW `design-projects/rajat-villa/jinalaya/review_runner.py` + consolidated `design-projects/rajat-villa/jinalaya/jinly_review.{json,md}` (rolled-up NOT OK: 9 FAIL columns, 284 WARN, 9 section changes; blocking 38,44,53,58,59,63,65,164,165).
 - NEW `tests/test_design_lint.py`; UPDATED `tests/test_jinalaya_review.py` (added review_runner tests).
 - `tools/verify.py` gained the `design` phase; `.github/workflows/verify.yml` gained the design-system step + DESIGN-REVIEW.md artefact.
 - `AGENTS.md` gained the "Automated design review" section.
@@ -1769,7 +1769,7 @@ Verification: `python -m tools.design_lint --check` exit 0; 22 tests pass (test_
 Verified by SHA256: root DESIGN.md (8650BD2AE5CE) and README-DESIGN.md (EB2A4FD337E3) are byte-identical to the patch; AGENTS.md differs only because root is the full footing-workflow doc with the design section merged (patch ships a design-only AGENTS.md). Patch already applied 2026-12-17 Ã¢â‚¬â€ no changes made. patch1/patch2 copies are identical to this one.
 
 ### 2026-12-18 Ã¢â‚¬â€ design-review-automation re-check (already applied)
-Re-verified: all 11 patch files present at root. tools/design_lint.py, tools/verify.py, Jinalaya/review_runner.py + jinly_review.{json,md}, tests/test_design_lint.py = SAME. tests/test_jinalaya_review.py and .github/workflows/verify.yml differ only by trailing blank line / line-ending. AGENTS.md merged; DESIGN-REVIEW.md + design_baseline.json intentionally regenerated (73 known). No changes needed.
+Re-verified: all 11 patch files present at root. tools/design_lint.py, tools/verify.py, design-projects/rajat-villa/jinalaya/review_runner.py + jinly_review.{json,md}, tests/test_design_lint.py = SAME. tests/test_jinalaya_review.py and .github/workflows/verify.yml differ only by trailing blank line / line-ending. AGENTS.md merged; DESIGN-REVIEW.md + design_baseline.json intentionally regenerated (73 known). No changes needed.
 
 ## 2026-12-18 Ã¢â‚¬â€ VEN.txt "next" items closed (F:\Jinalaya) + Rajat brief + git consolidation
 
@@ -1790,7 +1790,7 @@ Re-verified: all 11 patch files present at root. tools/design_lint.py, tools/ver
 ### Git consolidation (e:\Rajkumar\eccentric-footing)
 - Single branch `main` (local + remote); `master` already retired Ã¢â‚¬â€ nothing to merge.
 - Committed 29 files (Rajat combo register + biaxial model, Jinalaya review_runner + review artefacts, tools/design_lint + baseline, DESIGN-REVIEW.md, session sync) Ã¢â€ â€™ c2b672e; pushed `6ce6863..c2b672e`; `fetch --prune` / `remote prune` clean.
-- Co-agent backups `Jinalaya/jinly0.bak`, `Jinalaya/jinly1s.bak` left untracked by intent.
+- Co-agent backups `design-projects/rajat-villa/jinalaya/jinly0.bak`, `design-projects/rajat-villa/jinalaya/jinly1s.bak` left untracked by intent.
 - Note: the repo tracks both `README.md` and `readme.md` (case collision under `core.ignorecase=true`); both index entries were set to the same blob for this commit.
 
 ## 2026-12-18 Ã¢â‚¬â€ CLEAN redundant patch guides and instruction files (all folders)
@@ -1800,20 +1800,20 @@ Removed 33 redundant, git-tracked files (folders kept; every project folder pres
 - `docs/` mirror guides (root copies are canonical and read by `make_pack.py`/`tools/site.py` and asserted by `tests/test_deploy_pack.py`): `docs/{5-WEEK-PLAN,BINDER-SPEC,COMPONENT-ADDITION,DEPLOY-NETLIFY,STATEMENTS-GRAMMAR,STRUDS-INPUT-BRIDGE,TUTORIAL-16}.md`.
 - Vendored duplicate tests: `JINLY/tests/*` (byte-identical to the external `F:\Jinalaya` tree; not referenced by any code/CI).
 - Scratch logs/tails/probes in `struds-design-automation/`: `_creat_tail.txt,_demo.txt,_fx.txt,_fx2.txt,_probe.py,_readme_tail.txt,_runtests.py`.
-- Stale backups: `RAJAT VILLA/RAJAT.bak`, `RAJAT VILLA/RAJAT_before_patch.bak`, `RAJAT VILLA/RAJAT.std.forcetest_bak`, `Jinalaya/~jinly0.sbk`, `Jinalaya/skel_pid.txt`, and the 3 `RAJAT.bak` copies under `examples/Tutorial Example 16/`.
+- Stale backups: `RAJAT VILLA/RAJAT.bak`, `RAJAT VILLA/RAJAT_before_patch.bak`, `design-projects/rajat-villa/input/RAJAT.std.forcetest_bak`, `design-projects/rajat-villa/jinalaya/~jinly0.sbk`, `design-projects/rajat-villa/jinalaya/skel_pid.txt`, and the 3 `RAJAT.bak` copies under `examples/Tutorial Example 16/`.
 
 Deliberately kept (would break the build/CI or lose provenance):
 - `struds-design-automation/tests/` Ã¢â‚¬â€ **not** redundant scratch: it is the packaged test suite run by `.github/workflows/packaged.yml` and `make test-packaged`/`make verify --all`, and is protected by the G2/G3 parity gates in `tests/test_layer_parity.py` pending the ordered retirement in `docs/programming/DELETE-COPIES.md` (commit 3).
 - `attach_verify.std` Ã¢â‚¬â€ actively written/read by `run_struds_pipeline.py` (`VERIFY_STD`).
 - `CODE-JUNCTION/VEN.txt` (governing review spec), `ENHANCE PROMPT .txt` + `rajat_review.txt` (spec/provenance cited in `README.md`).
-- Live `RAJAT VILLA/RAJAT.std`, `RAJAT.bld`, `RAJAT_FIXED.std` and the `output/r16-*` / Tutorial-16 non-backup run evidence.
+- Live `design-projects/rajat-villa/input/RAJAT.std`, `RAJAT.bld`, `RAJAT_FIXED.std` and the `output/r16-*` / Tutorial-16 non-backup run evidence.
 
 Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/test_pack_sync.py tests/test_deploy_pack.py tests/test_docs.py tests/test_layer_parity.py` passes. `tools.gate_repo` R09 (`tools/project_paths.py` has no `__main__` guard) and the `README.md` mixed-ending prose finding are pre-existing and unrelated.
 `creat.md` / `readme.md` are the live session-log mirrors and are kept in sync.
 ## 2026-12-18 - fg-boundary-mapping spec implemented (.kiro/specs/fg-boundary-mapping)
 - Wrote .kiro/specs/fg-boundary-mapping/tasks.md (full task plan mapped to requirements 1.1-5.3, footing-dxf-drafting style).
-- New root module fg_boundary_map.py: parses RAJAT VILLA/RAJAT_FIXED.std (JOINT COORDINATES + SUPPORTS/FIXED), RAJATFDR.html (UTF-8 schedule -> FG/column/loads) and DETAILED FOOTING DESIGN.html (cp1252 -> col b x l, Pw/Pu); derives the 3x4 lattice (distinct X ranks -> i, distinct -Z ranks -> j), classifies corner/edge_x/interior, derives boundary sides (interior pads yield []), cross-checks against footing_drafting.FG_NODE/FG_POSITION (and the verified position set), raises ExtractionError/MismatchError loudly, writes fg_boundary_map.json atomically (.tmp + os.replace; Path.rename fails on Windows when the target exists). extract(write=..., model/schedule/detail/artifact=...), load_map(), __main__ summary printer.
-- Extracted map matches RAJAT VILLA/project_basis.json fg_nodes exactly: FG1 (0,0) corner L+F; FG2 (1,0) interior; FG3 (2,0); FG4-FG7 edge_x left/right at j=1,2; FG8 (0,3) rear corner; FG9 (1,3) interior; FG10 (2,3); x/y mm normalised to front-left origin (3810/4060 pitches, 7620x12180 grid).
+- New root module fg_boundary_map.py: parses design-projects/rajat-villa/input/RAJAT_FIXED.std (JOINT COORDINATES + SUPPORTS/FIXED), RAJATFDR.html (UTF-8 schedule -> FG/column/loads) and DETAILED FOOTING DESIGN.html (cp1252 -> col b x l, Pw/Pu); derives the 3x4 lattice (distinct X ranks -> i, distinct -Z ranks -> j), classifies corner/edge_x/interior, derives boundary sides (interior pads yield []), cross-checks against footing_drafting.FG_NODE/FG_POSITION (and the verified position set), raises ExtractionError/MismatchError loudly, writes fg_boundary_map.json atomically (.tmp + os.replace; Path.rename fails on Windows when the target exists). extract(write=..., model/schedule/detail/artifact=...), load_map(), __main__ summary printer.
+- Extracted map matches design-projects/rajat-villa/input/project_basis.json fg_nodes exactly: FG1 (0,0) corner L+F; FG2 (1,0) interior; FG3 (2,0); FG4-FG7 edge_x left/right at j=1,2; FG8 (0,3) rear corner; FG9 (1,3) interior; FG10 (2,3); x/y mm normalised to front-left origin (3810/4060 pitches, 7620x12180 grid).
 - footing_drafting.py: added _load_fg_node_from_artifact() (cached read of repo-root fg_boundary_map.json) and grid_node() now resolves via the artifact first and falls back to built-in FG_NODE when the artifact is absent (Req 4.2); FG_NODE retained as fallback/cross-check. Verified both paths return identical (i, j).
 - New tests/test_fg_boundary_map.py: 15 tests - all-10-FGs present, STAAD coords within 10 mm, lattice/position consistency, verified position match, cross-check 10/10 no mismatches, artifact write + clean round-trip (tmp_path redirect, no stray .tmp), byte-identical determinism (mtime fields excluded), source mtimes unchanged, ExtractionError on bad STAAD (no SUPPORTS / no JOINTS), boundary-side cardinalities, load_map field completeness, footing_drafting.grid_node agreement, forced MismatchError, verification-report keys.
 - Results: python fg_boundary_map.py -> 10 entries, 10/10 cross-check matches, artifact written; pytest tests/test_fg_boundary_map.py -v -> 15 passed; drafting example tests and rajat/generator/strap/held/basis/staad regression suites all exit 0. No source model/schedule/report file, rajat_project.py or project_basis.json was modified.
@@ -1821,7 +1821,7 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 ## Due-work closure (2026-12-18 ~19:4x)
 - Fixed the suite's one red test: `tests/test_workflow.py::test_footing_dialog_is_not_a_completed_native_design` exhausted its one-shot `dialogs` iterator now that `phase5_footing` polls in a timed loop â€” replaced with a stateful two-snapshot provider; test passes (32.1 s) and the targeted regression set is fully green (qty, strap_check + props, jinalaya_review, std_sections, the fixed workflow test â€” 70 passed).
 - Verified spec task 4.2 was already complete in code (`write_strap_html`/`write_strap_csv` called by `_generate_reports`; STRAP_BEAM_DESIGN.html/.csv regenerated 12/18 12:40) â€” co-agent also collected `failed_ids` into the summary banner; no tasks.md edit needed.
-- Closed stale DUE-TASKS items with evidence: generators' `project_basis` switch (edge engine `load_basis()` SBC/Df; Binder A/B `project_basis.DF_MM` + `SBC_NET`); Binder A header spot-check â€” regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` reads **SBC 250 kN/mÂ² net + Df 1800 mm** (the "250 / 750" expectation was stale; 1800 is canonical since the 2026-12-16 JSON reconciliation), fixed-name copy refreshed in `RAJAT VILLA/FOOTING DESIGN`; W1 Qty boundary (design() coerces via `_qty_to_float`, W1 tests green); TS-port item closed as not applicable (JS solver already in `src/calculate.js`).
+- Closed stale DUE-TASKS items with evidence: generators' `project_basis` switch (edge engine `load_basis()` SBC/Df; Binder A/B `project_basis.DF_MM` + `SBC_NET`); Binder A header spot-check â€” regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` reads **SBC 250 kN/mÂ² net + Df 1800 mm** (the "250 / 750" expectation was stale; 1800 is canonical since the 2026-12-16 JSON reconciliation), fixed-name copy refreshed in `design-projects/rajat-villa/output/FOOTING DESIGN`; W1 Qty boundary (design() coerces via `_qty_to_float`, W1 tests green); TS-port item closed as not applicable (JS solver already in `src/calculate.js`).
 - Annotated (not ticked) the live phase 2â€“6 desktop item â€” jinly0/1/2s `.bld` artifacts prove the import phase; phases 3â€“6 for Jinalaya remain to be driven live â€” and recorded a canonical-tree recommendation (`struds-design-automation/src/struds` canonical, `src/struds` mirror) without merging.
 - jinly2 `.bld` status: STRUDS-dialect `jinly2s.bld` (87 320 bytes) exists; two logged canonical-deck import attempts (`scratch/import_jinly2*.log`) stall at the second 'Building File Open' dialog â€” reproducible driver gap documented in `IMPORT_RUNBOOK.md` with the suspected Correlate-load-cases follow-up for the import agents.
 
@@ -1830,22 +1830,22 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 **All four workstreams executed in one coherent pass.**
 
 ### WS-A: Phases 3–6 preparation
-- Jinalaya/jinly_pipeline.py created — single-command phases 3–6 driver for
+- design-projects/rajat-villa/jinalaya/jinly_pipeline.py created — single-command phases 3–6 driver for
   jinlyNs.bld. Pre-flight (dry-run) passes: jinly2s.bld 87,320 B, magic 85 EB D1 3F.
-- Runs via python Jinalaya/jinly_pipeline.py [stem] [--phase N-M] [--execute].
-- jinly3s.bld (87,320 B) already imported — python Jinalaya/jinly_pipeline.py 3s --execute to drive phases 3–6 live.
-- Evidence written to Jinalaya/jinly_pipeline_jinly2s.json.
+- Runs via python design-projects/rajat-villa/jinalaya/jinly_pipeline.py [stem] [--phase N-M] [--execute].
+- jinly3s.bld (87,320 B) already imported — python design-projects/rajat-villa/jinalaya/jinly_pipeline.py 3s --execute to drive phases 3–6 live.
+- Evidence written to design-projects/rajat-villa/jinalaya/jinly_pipeline_jinly2s.json.
 
 ### WS-B: Import hardening (canonical-deck path)
 - import_jinly.py rewritten with: per-run event log (import_jinlyN.log),
   two-stage file-open counter (stage 0 → 1 → 2), handle_correlate() called on
   every Correlate-load-cases appearance, 60-second post-Correlate settle window,
-  idempotent .bld guard. See Jinalaya/IMPORT_RUNBOOK.md "Hardened import driver".
+  idempotent .bld guard. See design-projects/rajat-villa/jinalaya/IMPORT_RUNBOOK.md "Hardened import driver".
 
 ### WS-C: Canonical tree + tracker sweep
 - Canonical tree confirmed: src/struds/ (__layer__ = "canonical", v0.1.1).
   struds-design-automation/src/struds/ is legacy. Recorded in DUE-TASKS.md,
-  STATE.md, Jinalaya/CONVENTIONS.md.
+  STATE.md, design-projects/rajat-villa/jinalaya/CONVENTIONS.md.
 - DUE-TASKS.md updated: live desktop phases 3–6 item annotated with 2026-12-19 progress.
 
 ### WS-D: Review + derive refresh
@@ -1854,8 +1854,8 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 - jinly3_revision.json, jinly3_compare.json, jinly3.lint.json written.
 - review_runner.py --version 3: NOT OK (verdict from submitted report; 9 FAIL columns
   cleared only by STRUDS re-analysis of jinly3s.bld).
-- Jinalaya/agents/board.md updated with 2026-12-19 session handoff.
-- Jinalaya/CONVENTIONS.md updated with version history table.
+- design-projects/rajat-villa/jinalaya/agents/board.md updated with 2026-12-19 session handoff.
+- design-projects/rajat-villa/jinalaya/CONVENTIONS.md updated with version history table.
 
 ### Tests green
 - 10/10 test_jinalaya_review, 20/20 test_std_sections, 19/19 test_qty, 18/18 test_workflow.
@@ -1872,17 +1872,17 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 ### Test harness / Jinalaya file-first
 - `tests/test_harness_contract.py`: dropped `-q` from the collect subprocess (pytest 9 `--collect-only -q` prints `path: count`, not node ids).
 - `tests/test_deck_gate.py`, `tests/test_file_first_import.py`, `tests/test_plan_intake.py`: 41/41 pass; `GOOD_DECK` now carries a real `LOAD 1 DL`; over-width is measured on the raw line and reported WARN; `rasterize` on a zero-page PDF raises.
-- `Jinalaya/deck_gate.py` verified against the real exports (`jinly0s/2s/3s.std`); `unit-kns` and `over-width` are WARN, not ERROR.
+- `design-projects/rajat-villa/jinalaya/deck_gate.py` verified against the real exports (`jinly0s/2s/3s.std`); `unit-kns` and `over-width` are WARN, not ERROR.
 
 ### "Other matters, and defects" corrections
 - `tests/test_strap_gates.py`: `KNOWN_RED` reduced to `{G61}` — G35/G39/G43/G48/G49/G58/G59/G65 healed and were promoted out (strict xfail would otherwise go red).
 - `tools/verify.py`: the optional `test-struds` exit-5 remap now also requires the conftest message `strudwin.exe not found`, so a genuine zero-collection is not masked. Regression tests added in `tests/test_verify.py`.
 - `tests/test_file_first_import.py`: added a `SIZE_FLOOR` == `run_struds_pipeline.MIN_MODEL_SIZE` drift guard.
 - `docs/notes/0.1.1.md`: Known-open note updated to match the promoted gates.
-- Already in place (verified): `promote_xpasses` uses `--runxfail`; no unused `GID`; `tomllib` is fine (`requires-python >= 3.11`); `.gitignore` ignores `Jinalaya/.snapshots/` and `Jinalaya/import_ledger.json`; `deck_gate.render` caps findings per code.
+- Already in place (verified): `promote_xpasses` uses `--runxfail`; no unused `GID`; `tomllib` is fine (`requires-python >= 3.11`); `.gitignore` ignores `design-projects/rajat-villa/jinalaya/.snapshots/` and `design-projects/rajat-villa/jinalaya/import_ledger.json`; `deck_gate.render` caps findings per code.
 
 ### `jinly_pipeline.py --redo` (finished this session)
-- The directive's `--redo` draft assumes `import_deck(std, force=True) -> ImportResult` and a `.bld.bak.<ts>` move, but the committed `Jinalaya/import_deck.py` raises `ImportFailed` and returns a `Path` (which `file_first_import.gui_import` relies on). Adapted to the real API instead of refactoring it.
+- The directive's `--redo` draft assumes `import_deck(std, force=True) -> ImportResult` and a `.bld.bak.<ts>` move, but the committed `design-projects/rajat-villa/jinalaya/import_deck.py` raises `ImportFailed` and returns a `Path` (which `file_first_import.gui_import` relies on). Adapted to the real API instead of refactoring it.
 - Added `_resolve_target(arg, *, redo)` (std required with `--redo`, bld otherwise), `--redo` CLI flag, and `_run_redo()` which moves any existing `.bld` to `.bld.bak.<ts>` before importing, so a failed re-import never loses the previous build.
 - Evidence JSON now carries a `redo` key; the magic line prints via a name lookup (`by_name['bld-magic']`) instead of positional `checks[2]`.
 - New `tests/test_jinly_pipeline_redo.py` (6 tests, no desktop) — all pass.
@@ -1908,3 +1908,36 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 **Last updated:** 2026-12-20
 
 Applied all code addendums from `CODE-JUNCTION\`. See `creat.md` for the full table. Summary: 4 new files created (`tools/preflight.py`, `src/struds/components/lintel.py`, `src/struds/components/sunshade.py`, `src/struds/components/plinth_beam.py`); all other patches (F1–F5, F9–F10, test-harness items) were already present in the repo from prior sessions and were verified in-place.
+
+---
+
+# Session action log - combined-check fixes verified (2026-12-21)
+- Fix #1 (FastAPI import order in src/struds/web/app.py + struds-design-automation/src/struds/web/app.py): UploadFile imported before route declarations - verified. test_api_column_biaxial_endpoint passes; packaged suite struds-design-automation/tests -> 113 passed.
+- Fix #2 (drawing-intake hand-off): pdf_drafting.geometry_handoff() emits a columns list alongside column_candidates; round-trip test tests/test_handoff_roundtrip.py -> 22 passed.
+- Combined-run defect fixed: tests/test_handoff_roundtrip.py had a module-level sys.path.insert("struds-design-automation/src") that pinned the LEGACY struds package ahead of the CANONICAL root src/struds, breaking tests/test_workflow.py::test_staad_batch_requires_completed_reaction_and_checks_benchmark (cannot import name staad_openstaad). Removed the insert; patched canonical src/struds/draw/dxf_import.py::_from_json to handle all three JSON shapes (handoff list / preview map / candidates map) plus dedup, matching the legacy copy.
+- Combined run: python -m pytest tests/test_workflow.py tests/test_handoff_roundtrip.py -> 40 passed.
+- Full root suite: python -m pytest tests -> 1 failed, 1313 passed. Only failure + 2 errors are the unrelated, pre-existing untracked tests/test_new_building.py (needs app_server.NEW_BUILDING_OUT_DIR + /new-building route).
+
+---
+# Session action log — run 20261220T154254Z receipts resolved (2026-12-21 08:45)
+
+Run 20261220T154254Z: all 6 stages now CLOSED (exit 0 from run_state.py status).
+
+**Bug fixed:** `run_state.py` staleness check had `<` where it needed `>` — it was flagging evidence older than its receipt as stale, which is the normal condition. Corrected to `>` (evidence newer than receipt = regenerated after sealing = stale).
+
+**Draft stage completed:** `tools/gen_draft_std.py` generates 7 STAAD .std files from design JSON parameters: LIFT_CORE.std, STAIR-1/2/3.std, SUNSHADE-SH1/2/3.std.
+
+**Design stage re-confirmed:** receipt reissued with confirmed=True, dry_run=False. The 23 evidence files (5 lift, 9 stair, 9 sunshade) contain real IS 456 calculations — not stubs.
+
+**Run stage:** confirmed=False — awaits elevated STRUDWIN/STAAD desktop session (`make struds-live`).
+
+**Open items before sign-off:** live STAAD run; confirm floor heights and lift pit depth from drawings/vendor; reduced punching perimeter for edge/corner footings; ULS checks for 8 boundary strap footings.
+
+---
+
+# Session action log — Phase G /new-building intake wired + verified (2026-12-21)
+- app_server.py: added `import html`, module constant `NEW_BUILDING_OUT_DIR` (= output/new_building, the tests' monkeypatch target), and the Phase G block — `_ZONE_FACTOR`, `_BriefError`, `_coords`, `_value`, `_brief_from_form`, `_render_new_building`, `_error_block`, `_success_block`, `@app.get/post("/new-building")` — inserted between the /new-project handler and /parse. The POST turns the form into a (brief, params) pair, calls scripts.generate_building_design.run(), and renders a "Design complete" summary (never leaks a traceback).
+- design-projects/rajat-villa/jinalaya/building.py: assemble_deck() now threads the seismic form inputs (seismic_zone_z / seismic_r / seismic_i) into seismic_define(), matching the existing wind pattern; defaults (0.16 / 5.0 / 1.2) unchanged when params omit them.
+- Verified: tests/test_new_building.py -> 3 passed; tests/test_new_building.py + test_lateral.py + test_building.py -> all passed (exit 0).
+- Full root suite: python -m pytest tests -> exit 0, no FAILED/ERROR (the previous "1 failed, 1313 passed, 2 errors" was the untracked Phase G test file; now green).
+- Still live-blocked (unchanged): STRUDWIN/STAAD phases 3-6 need an elevated Windows desktop with strudwin.exe present.

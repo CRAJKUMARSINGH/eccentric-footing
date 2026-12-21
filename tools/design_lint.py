@@ -49,7 +49,7 @@ TARGETS = (
     "site/index.html",
     "site/landing.html",
     "src/style.css",
-    "RAJAT VILLA/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
+    "design-projects/rajat-villa/output/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
     "struds-design-automation/src/struds/web/static/index.html",
 )
 

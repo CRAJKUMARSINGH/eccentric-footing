@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 SUMMARY = Path("edge_corner_summary.csv")
-BASIS = Path("RAJAT VILLA/project_basis.json")
+BASIS = Path("design-projects/rajat-villa/input/project_basis.json")
 
 # (upper limit inclusive, label). Reject bands are the plot talking, not the code.
 OVERHANG_BANDS = ((450.0, "ok"), (600.0, "watch"), (math.inf, "reject"))

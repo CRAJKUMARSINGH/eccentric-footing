@@ -132,7 +132,7 @@ def status(run_id: str) -> int:
             print(f"{stage:10s} STALE (missing {missing[0].name})")
             worst = 1
             continue
-        stale = [e for e in evidence if e.stat().st_mtime < receipt.stat().st_mtime]
+        stale = [e for e in evidence if e.stat().st_mtime > receipt.stat().st_mtime]
         if stale:
             print(f"{stage:10s} STALE (regenerated after receipt: {stale[0].name})")
             worst = 1

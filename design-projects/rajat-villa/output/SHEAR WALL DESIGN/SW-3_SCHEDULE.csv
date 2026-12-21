@@ -1,0 +1,21 @@
+Item,Value
+mark,SW-3
+type,shear_wall
+length_mm,2400.0
+thickness_mm,200.0
+height_mm,3300.0
+effective_depth_mm,1920.0
+concrete_grade,M25
+steel_grade,Fe415
+cover_mm,25.0
+web_vertical,"12 mm dia @ 196 c/c, 13 bars each face"
+web_horizontal,"12 mm dia @ 191 c/c, 18 bars each face"
+Pu_kN,320.0
+Mu_kNm,190.0
+Vu_kN,130.0
+actions_source,trial values
+govern,moment
+assessment,not screened
+shear_stress,"0.339 vs tc,max 3.100"
+boundary_elements,not triggered
+design_summary,Feasible per IS 456

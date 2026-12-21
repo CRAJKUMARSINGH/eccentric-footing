@@ -1,0 +1,103 @@
+{
+  "project": "design-projects/rajat-villa/input",
+  "component": "L-3",
+  "kind": "lintel",
+  "basis": {
+    "mark": "L-3",
+    "clear_span_mm": 1800.0,
+    "bearing_mm": 300.0,
+    "opening_height_mm": 1500.0,
+    "wall_height_above_mm": 2700.0,
+    "wall_thickness_mm": 230.0,
+    "b_mm": 230.0,
+    "D_mm": 450.0,
+    "bar_dia": 16.0,
+    "assumed": [
+      "opening widths/heights from the architectural schedule; bearings 230 mm into 230 mm masonry, 300 mm for the 1800 mm opening",
+      "masonry 20 kN/m3 over a 60-degree load triangle, capped at the clear span",
+      "live load 0 on lintels (no floor loads delivered to the lintel)",
+      "M25 / Fe415, 30 mm moderate-exposure cover, 150 mm minimum bearing"
+    ]
+  },
+  "design": {
+    "type": "lintel",
+    "geometry": {
+      "clear_span_mm": 1800.0,
+      "effective_span_mm": 2100.0,
+      "bearing_mm": 300.0,
+      "b_mm": 230.0,
+      "D_mm": 450.0,
+      "d_mm": 412.0,
+      "wall_height_above_mm": 2700.0,
+      "load_height_used_mm": 1800.0
+    },
+    "loads": {
+      "masonry_kNm": 8.28,
+      "self_kNm": 2.587,
+      "live_kNm": 0.0,
+      "service_kNm": 10.868,
+      "ultimate_kNm": 16.301
+    },
+    "actions": {
+      "Mu_kNm": 8.99,
+      "Vu_kN": 17.12,
+      "Mu_lim_kNm": 134.66
+    },
+    "main_steel": {
+      "dia_mm": 16.0,
+      "n": 2,
+      "spacing_mm": 170.0,
+      "provided_mm2": 402.0
+    },
+    "Ast_required_mm2": 61.0,
+    "Ast_min_mm2": 194.0,
+    "stirrups": "2-legged 8 mm @ 200 c/c (nominal)",
+    "checks": {
+      "depth_ok": true,
+      "bearing_ok": true,
+      "bearing_stress": 0.248,
+      "bearing_stress_ok": true,
+      "cover_ok": true,
+      "shear_tv": 0.181,
+      "shear_tc": 0.451,
+      "shear_tc_max": 3.1,
+      "shear_ok": true,
+      "stirrups_required": false,
+      "deflection_ok": true,
+      "span_depth_basic": 20.0,
+      "span_depth_actual": 5.1,
+      "doubly_reinforced": false,
+      "flexure_error": null
+    },
+    "feasible": true
+  },
+  "schedule": {
+    "mark": "L-3",
+    "type": "lintel",
+    "clear_span_mm": 1800.0,
+    "effective_span_mm": 2100.0,
+    "bearing_mm": 300.0,
+    "section_mm": "230 x 450",
+    "effective_depth_mm": 412.0,
+    "opening_height_mm": 1500.0,
+    "wall_height_above_mm": 2700.0,
+    "load_height_used_mm": 1800.0,
+    "concrete_grade": "M25",
+    "steel_grade": "Fe415",
+    "cover_mm": 30.0,
+    "main_steel": "2 - 16 mm dia, 402 mm2 provided",
+    "stirrups": "2-legged 8 mm @ 200 c/c (nominal)",
+    "service_load_kNm": 10.868,
+    "ultimate_load_kNm": 16.301,
+    "Mu_kNm": 8.99,
+    "span_depth": "5.1 vs 20",
+    "design_summary": "Feasible per IS 456"
+  },
+  "quantities": {
+    "concrete_m3": 0.259,
+    "formwork_m2": 2.82,
+    "steel_kg": 14.5,
+    "steel_kg_per_m3": 56.1
+  },
+  "feasible": true
+}

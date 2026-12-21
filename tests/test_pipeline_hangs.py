@@ -24,10 +24,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 # ---------------------------------------------------------------------------
-# Path setup — repo root and Jinalaya/src must be importable
+# Path setup — repo root and design-projects/rajat-villa/jinalaya/src must be importable
 # ---------------------------------------------------------------------------
 _ROOT = Path(__file__).resolve().parents[1]
-_JINLY_SRC = _ROOT / "Jinalaya" / "src"
+_JINLY_SRC = _ROOT / "design-projects/rajat-villa/jinalaya" / "src"
 _SCRIPTS = _ROOT / "scripts"
 
 for _p in (_ROOT, _JINLY_SRC, _SCRIPTS):
@@ -134,7 +134,7 @@ class TestStaadImportPreprocess:
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "jinalaya_mod",
-            str(_ROOT / "Jinalaya" / "jinalaya.py"),
+            str(_ROOT / "design-projects/rajat-villa/jinalaya" / "jinalaya.py"),
         )
         mod = importlib.util.load_from_spec = getattr(importlib.util, "module_from_spec")(spec)
         spec.loader.exec_module(mod)
@@ -159,7 +159,7 @@ class TestStaadImportPreprocess:
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "_jinalaya_header",
-            str(_ROOT / "Jinalaya" / "jinalaya.py"),
+            str(_ROOT / "design-projects/rajat-villa/jinalaya" / "jinalaya.py"),
         )
         jinmod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(jinmod)
@@ -181,7 +181,7 @@ class TestStaadImportPreprocess:
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "_jinalaya_units",
-            str(_ROOT / "Jinalaya" / "jinalaya.py"),
+            str(_ROOT / "design-projects/rajat-villa/jinalaya" / "jinalaya.py"),
         )
         jinmod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(jinmod)
@@ -204,7 +204,7 @@ class TestStaadImportPreprocess:
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "_jinalaya_yshift",
-            str(_ROOT / "Jinalaya" / "jinalaya.py"),
+            str(_ROOT / "design-projects/rajat-villa/jinalaya" / "jinalaya.py"),
         )
         jinmod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(jinmod)
@@ -816,15 +816,15 @@ class TestConversionRegressionGuards:
 
     @staticmethod
     def _jinalaya():
-        if str(_ROOT / "Jinalaya") not in sys.path:
-            sys.path.insert(0, str(_ROOT / "Jinalaya"))
+        if str(_ROOT / "design-projects/rajat-villa/jinalaya") not in sys.path:
+            sys.path.insert(0, str(_ROOT / "design-projects/rajat-villa/jinalaya"))
         import importlib
         return importlib.import_module("jinly_lint")
 
     def test_member_ids_accepts_singular_header(self):
         """A singular-form deck (jinly2.std) must yield all 308 members."""
         jl = self._jinalaya()
-        text = (_ROOT / "Jinalaya" / "jinly2.std").read_text(
+        text = (_ROOT / "design-projects/rajat-villa/jinalaya" / "jinly2.std").read_text(
             encoding="utf-8", errors="replace")
         assert "MEMBER INCIDENCE" in text.upper(), (
             "fixture jinly2.std no longer uses the singular header"
@@ -836,7 +836,7 @@ class TestConversionRegressionGuards:
     def test_member_ids_accepts_plural_header(self):
         """The plural-form deck (jinly2s.std) must also yield 308 members."""
         jl = self._jinalaya()
-        text = (_ROOT / "Jinalaya" / "jinly2s.std").read_text(
+        text = (_ROOT / "design-projects/rajat-villa/jinalaya" / "jinly2s.std").read_text(
             encoding="utf-8", errors="replace")
         assert len(jl.member_ids(text)) == 308
 
@@ -855,8 +855,8 @@ class TestConversionRegressionGuards:
 
     def test_bld_magic_check_accepts_valid_and_rejects_invalid(self, tmp_path):
         """_check_magic passes only for the 85 EB D1 3F header."""
-        if str(_ROOT / "Jinalaya") not in sys.path:
-            sys.path.insert(0, str(_ROOT / "Jinalaya"))
+        if str(_ROOT / "design-projects/rajat-villa/jinalaya") not in sys.path:
+            sys.path.insert(0, str(_ROOT / "design-projects/rajat-villa/jinalaya"))
         import importlib
         jp = importlib.import_module("jinly_pipeline")
 

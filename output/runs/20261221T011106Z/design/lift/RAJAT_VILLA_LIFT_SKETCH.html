@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAJAT VILLA — Lift sketch &amp; schedule</title>
+<style>
+body{margin:0;background:#fafafa;color:#414141;font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+header{background:#fafafa;border-bottom:1px solid #c1c1c1;padding:0}
+header .bar{max-width:1088px;margin:auto;height:96px;display:flex;align-items:center;gap:16px;padding:0 24px}
+header h1{font-size:16px;font-weight:700;color:#000;border-left:2px solid #f35815;padding-left:16px;margin:0}
+header small{color:#737373}
+main{max-width:1088px;margin:0 auto;padding:48px 24px 96px}
+h2{font-size:16px;font-weight:700;color:#000;margin:48px 0 16px}
+svg{width:100%;height:auto;border:1px solid #414141;background:#fafafa;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #c1c1c1}
+th{width:42%;color:#737373;font-weight:700}td{font-variant-numeric:tabular-nums}
+.feas{display:inline-block;background:#fafafa;color:#13862e;border:1px solid #c1c1c1;padding:0 8px;font-weight:600}
+.warn{background:#fafafa;border:1px solid #414141;padding:16px 24px;margin-top:24px}
+</style></head><body>
+<header><div class="bar"><h1>RAJAT VILLA — LIFT-1</h1>
+<small>Lift shaft from Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf &middot; IS 456:2000</small></div></header>
+<main>
+<p><span class="feas">Feasible per IS 456</span></p>
+<div class="warn"><strong>Assumptions to confirm:</strong> wall_mm (200 mm RCC assumed; not dimensioned on the plan); floor_height_mm (3300 mm floor-to-floor; not shown on the plan); pit_depth_mm / base_thickness_mm (1500 / 250 mm typical residential pit); car / counterweight / machine masses (typical 6-8 person villa lift).</div>
+<h2>Plan</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3324 3324" role="img"
+     aria-label="Lift shaft plan" font-family="ui-monospace, Consolas, monospace">
+  <rect x="0" y="0" width="3324" height="3324" fill="#fafafa"/>
+  <rect x="700" y="700" width="1924" height="1924" fill="#ffffff" stroke="#000000" stroke-width="10"/>
+  <rect x="900" y="900" width="1524" height="1524" fill="#fafafa" stroke="#0b6ec5" stroke-width="8"/>
+  <line x1="900" y1="1662" x2="1800" y2="1662" stroke="#f35815" stroke-width="14"/>
+  <text x="1350" y="1572" font-size="140" fill="#f35815" text-anchor="middle">LIFT DOOR 900</text>
+  <text x="1662" y="350" font-size="170" fill="#000000" text-anchor="middle">LIFT SHAFT — PLAN</text>
+  <text x="800" y="2924" font-size="130" fill="#737373" text-anchor="middle">wall 200</text>
+  <text x="1662" y="1662" font-size="150" fill="#0b6ec5" text-anchor="middle">CLEAR 1524 x 1524</text>
+  <text x="1662" y="3184" font-size="150" fill="#000000" text-anchor="middle">outer 1924 x 1924 mm</text>
+</svg>
+<h2>Section A-A</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3324 9750" role="img"
+     aria-label="Lift shaft section" font-family="ui-monospace, Consolas, monospace">
+  <rect x="0" y="0" width="3324" height="9750" fill="#fafafa"/>
+  <rect x="700" y="700" width="200" height="6600" fill="#fafafa" stroke="#000000" stroke-width="7"/>
+  <rect x="2424" y="700" width="200" height="6600" fill="#fafafa" stroke="#000000" stroke-width="7"/>
+  <rect x="700" y="7300" width="1924" height="250" fill="#fafafa" stroke="#000000" stroke-width="7"/>
+  <path d="M700 7550 L700 9050 L2624 9050 L2624 7550" fill="none" stroke="#f35815" stroke-width="7"/>
+  <line x1="580" y1="4000" x2="2744" y2="4000" stroke="#737373" stroke-width="6" stroke-dasharray="40 30"/><text x="2774" y="3960" font-size="130" fill="#737373">LEVEL +3.30 m</text><line x1="580" y1="7300" x2="2744" y2="7300" stroke="#737373" stroke-width="6" stroke-dasharray="40 30"/><text x="2774" y="7260" font-size="130" fill="#737373">LEVEL +6.60 m</text>
+  <text x="1662" y="350" font-size="170" fill="#000000" text-anchor="middle">LIFT SHAFT — SECTION A-A</text>
+  <text x="800" y="10600" font-size="130" fill="#0b6ec5" text-anchor="middle" transform="rotate(-90 800 10600)">wall 200 thick</text>
+  <text x="1662" y="7465" font-size="140" fill="#000000" text-anchor="middle">BASE SLAB 250</text>
+  <text x="1662" y="8300" font-size="140" fill="#f35815" text-anchor="middle">PIT 1500</text>
+</svg>
+<h2>Schedule</h2>
+<table><tr><th>Mark</th><td>LIFT-1</td></tr><tr><th>Shaft Clear Mm</th><td>[1524.0, 1524.0]</td></tr><tr><th>Shaft Outer Mm</th><td>[1924.0, 1924.0]</td></tr><tr><th>Wall Thickness Mm</th><td>200.0</td></tr><tr><th>Levels</th><td>2</td></tr><tr><th>Floor Height Mm</th><td>3300.0</td></tr><tr><th>Shaft Height Mm</th><td>6600</td></tr><tr><th>Pit Depth Mm</th><td>1500.0</td></tr><tr><th>Base Thickness Mm</th><td>250.0</td></tr><tr><th>Concrete Grade</th><td>M25</td></tr><tr><th>Steel Grade</th><td>Fe415</td></tr><tr><th>Wall Vertical</th><td>10 mm dia @ 186 c/c, 10 bars each face</td></tr><tr><th>Wall Horizontal</th><td>10 mm dia @ 198 c/c, 34 bars each face</td></tr><tr><th>Base Mesh</th><td>10 mm dia @ 190 c/c, both ways</td></tr><tr><th>Design Summary</th><td>Feasible per IS 456</td></tr></table>
+<h2>Quantities</h2>
+<table><tr><th>Concrete M3</th><td>10.03</td></tr><tr><th>Concrete Walls M3</th><td>9.11</td></tr><tr><th>Concrete Base M3</th><td>0.93</td></tr><tr><th>Steel Kg</th><td>629.0</td></tr><tr><th>Steel Kg Per M3</th><td>62.7</td></tr><tr><th>Plan Area M2</th><td>3.7</td></tr></table>
+</main></body></html>

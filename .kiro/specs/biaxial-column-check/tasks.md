@@ -9,7 +9,7 @@ SP-16 parabolic-rectangular stress block), benchmarks the solver against a
 closed-form case and against `py_UmomBiax` (skipped when the reference package
 cannot be imported), runs biaxial interaction checks using IS 456 Annex GG for
 all FG groups, and writes an HTML schedule plus CSV to
-`RAJAT VILLA/COLUMN BIAXIAL CHECK/` using atomic staged writes.
+`design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK/` using atomic staged writes.
 
 ## Tasks
 
@@ -48,7 +48,7 @@ all FG groups, and writes an HTML schedule plus CSV to
 - [x] 5. Main check runner and I/O
   - [x] 5.1. Implement `_fg_demand_table()` — table of all 10 FG groups with column section dimensions, Pu, WMx, WMy from AGENTS.md schedule; apply LF=1.5; bar counts curated per group to satisfy the 0.8% minimum (FG4/5/6/7 → 7-T16, FG9 → 4-T20, others 4-T16; design_data bar data consulted but its import currently aborts on a stale DSL fixture — see Notes)
     _Requirements: 4.4_
-  - [x] 5.2. Implement `run_all_checks()` — create `RAJAT VILLA/COLUMN BIAXIAL CHECK/` if absent; call `run_benchmark()`; build section and run `biaxial_check` for every FG entry in the demand table; collect results; write HTML and CSV; return dict keyed by FG id
+  - [x] 5.2. Implement `run_all_checks()` — create `design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK/` if absent; call `run_benchmark()`; build section and run `biaxial_check` for every FG entry in the demand table; collect results; write HTML and CSV; return dict keyed by FG id
     _Requirements: 4.1, 4.2, 4.3, 4.4_
   - [x] 5.3. Implement `write_html(results, benchmark, path)` — staged `.tmp` → atomic rename; table columns: FG, Section, Pu_kN, Mux, Muy, cap_x, cap_y, αn, CDR_x, CDR_y, UI, Status, Governing; benchmark banner; PASS/FAIL/SKIP row tinting with hairline borders and monospace styling (design-lint clean)
     _Requirements: 4.3_
@@ -84,7 +84,7 @@ all FG groups, and writes an HTML schedule plus CSV to
     _Requirements: 2.1, 5.1_
 
 - [x] 8. Checkpoint — run, verify, mark complete
-  - [x] 8.1. Run `python column_biaxial_check.py` — exit 0; all 10 FG rows computed; HTML (4.1 kB) and CSV (0.9 kB) written to `RAJAT VILLA/COLUMN BIAXIAL CHECK/`
+  - [x] 8.1. Run `python column_biaxial_check.py` — exit 0; all 10 FG rows computed; HTML (4.1 kB) and CSV (0.9 kB) written to `design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK/`
     _Requirements: 4.3, 4.4_
   - [x] 8.2. Run `python -m pytest tests/test_column_biaxial.py -v` — **36 passed, 0 failed** (2026-12-17)
     _Requirements: 5.1_
@@ -130,7 +130,7 @@ all FG groups, and writes an HTML schedule plus CSV to
   code-valid so the `assume()` filter never starves a property.
 - Files touched: `column_biaxial_check.py` (new root module),
   `tests/test_column_biaxial.py` (new, 36 tests),
-  `RAJAT VILLA/COLUMN BIAXIAL CHECK/COLUMN_BIAXIAL_CHECK.{html,csv}`
+  `design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK/COLUMN_BIAXIAL_CHECK.{html,csv}`
   (generated), plus this tasks.md. Session log mirrors `creat.md`/`readme.md`
   refreshed with the same findings.
 

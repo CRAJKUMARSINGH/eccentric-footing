@@ -4,7 +4,7 @@
 
 ## The conflict, in the file
 
-`RAJAT VILLA/project_basis.json`:
+`design-projects/rajat-villa/input/project_basis.json`:
 
 ```json
 "net_sbc_kpa": 250,

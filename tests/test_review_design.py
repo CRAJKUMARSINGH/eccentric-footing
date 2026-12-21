@@ -1,4 +1,4 @@
-"""Tests for Jinalaya/review_design.py (Section 3 decision object + flag).
+"""Tests for design-projects/rajat-villa/jinalaya/review_design.py (Section 3 decision object + flag).
 
 Cross-check is exercised against the real parsed report only when it is present;
 the review spine's outputs are redirected to a temp dir so the repo stays clean.
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-JIN = ROOT / "Jinalaya"
+JIN = ROOT / "design-projects/rajat-villa/jinalaya"
 for p in (str(JIN), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)

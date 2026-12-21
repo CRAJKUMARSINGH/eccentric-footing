@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 generate_binder_A.py  --  Full Calculation Binder (B&W, A4 Landscape)
-Output: RAJAT VILLA/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf
+Output: design-projects/rajat-villa/output/FOOTING DESIGN/BINDER_A_CALCULATIONS.pdf
 Run: python generate_binder_A.py
 Requires: reportlab>=5, design_data.py in same folder
 """
@@ -31,7 +31,7 @@ from design_data import DESIGN_DATA, GROUPS, FOOTINGS, FOOTING_CHECKS, BEAMS, SL
 try:
     from project_basis import DF_MM as _DF_MM
 except ImportError:
-    _DF_MM = 1800  # canonical founding depth fallback — matches RAJAT VILLA/project_basis.json
+    _DF_MM = 1800  # canonical founding depth fallback — matches design-projects/rajat-villa/input/project_basis.json
 
 # ---------------------------------------------------------------------------
 # Output path — dated filename avoids ambiguity; fixed name kept for server download
@@ -39,7 +39,7 @@ except ImportError:
 import datetime as _dt
 from tools.project_paths import project_root as _project_root  # canonical RAJAT VILLA root
 _ROOT = _project_root()
-OUT_DIR = os.path.join(str(_ROOT), "FOOTING DESIGN")  # canonical: RAJAT VILLA/FOOTING DESIGN (server alias target)
+OUT_DIR = os.path.join(str(_ROOT), "FOOTING DESIGN")  # canonical: design-projects/rajat-villa/output/FOOTING DESIGN (server alias target)
 os.makedirs(OUT_DIR, exist_ok=True)
 _stamp  = _dt.datetime.now().strftime("%Y%m%d_%H%M")
 OUT_PDF = os.path.join(OUT_DIR, f"BINDER_A_CALCULATIONS_{_stamp}.pdf")
@@ -514,7 +514,7 @@ def _s4_footing_sched():
 
     story.append(_sp(3))
     story.append(_para(
-        "Basis resolved (canonical — RAJAT VILLA/project_basis.json via project_basis.py): "
+        "Basis resolved (canonical — design-projects/rajat-villa/input/project_basis.json via project_basis.py): "
         f"SBC = {SBC_NET:g} kN/m² net; founding depth Df = {_DF_MM:g} mm; M25/Fe415. "
         "Remaining open items before construction issue are listed in Section 13.",
         "small"))

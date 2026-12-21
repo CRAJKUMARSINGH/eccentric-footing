@@ -81,5 +81,5 @@ strap soffit (IS 456 Cl 22.2) must be verified on site.
 ## Related inputs
 
 Recorded analysis: `docs/tutorial_16_strap_analysis.md` · Schedule:
-`RAJAT VILLA/FOOTING DESIGN/STRAP_BEAM_DESIGN.html` · Grid:
-`RAJAT VILLA/RAJAT_FIXED.std` · Footing schedule: `RAJAT VILLA/RAJATFDR.html`.
+`design-projects/rajat-villa/output/FOOTING DESIGN/STRAP_BEAM_DESIGN.html` · Grid:
+`design-projects/rajat-villa/input/RAJAT_FIXED.std` · Footing schedule: `design-projects/rajat-villa/input/RAJATFDR.html`.

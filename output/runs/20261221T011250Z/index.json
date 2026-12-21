@@ -1,0 +1,48 @@
+{
+  "run": "20261221T011250Z",
+  "generated": "2026-12-21T03:01:50+00:00",
+  "phases": [
+    {
+      "phase": "decode",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "draft",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "run",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "list",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "design",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "aggregate",
+      "receipt": false,
+      "files": []
+    }
+  ],
+  "other": [
+    {
+      "phase": "root",
+      "files": [
+        {
+          "name": "AGENT.json",
+          "bytes": 110,
+          "mtime": "2026-12-21T01:12:50+00:00"
+        }
+      ]
+    }
+  ]
+}

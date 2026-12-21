@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJ = ROOT / "RAJAT VILLA"
+PROJ = ROOT / "design-projects/rajat-villa/input"
 BLD  = PROJ / "RAJAT.bld"
 STD  = PROJ / "RAJAT.std"
 ESR  = PROJ / "RAJAT.ESR"

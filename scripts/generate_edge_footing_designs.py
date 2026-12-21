@@ -48,7 +48,7 @@ from struds.errors import CodeViolation, GeometryError, InputError
 BASIS = load_basis()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-OUT_DIR  = os.path.join(BASE_DIR, 'RAJAT VILLA', 'FOOTING DESIGN')
+OUT_DIR  = os.path.join(BASE_DIR, 'design-projects/rajat-villa/input', 'FOOTING DESIGN')
 
 # ---- constants (IS 456:2000, M25 / Fe415) — aligned to fieldReady sheet -----
 FCK      = 25.0        # N/mm^2  — M25 concrete (fieldReady input: 25 N/mm²)
@@ -177,7 +177,7 @@ TOPOLOGY_FINDINGS: list[dict] = []
 def validate_topology():
     """Fail loudly if FOOTINGS/STRAPS drift from the canonical basis map.
 
-    ``RAJAT VILLA/project_basis.json`` carries the FG→STAAD node, plan
+    ``design-projects/rajat-villa/input/project_basis.json`` carries the FG→STAAD node, plan
     coordinates, boundary sides and strap topology extracted from
     ``RAJAT_FIXED.std``. The literal tables above stay (tests import them),
     but they are re-derived, not trusted: a role, strap link or span that no

@@ -1,0 +1,411 @@
+﻿=== DRY RUN ΓÇö no files will be moved or changed ===
+
+-- Step 0: create design-projects skeleton --
+  design-projects/rajat-villa/input/
+  design-projects/rajat-villa/output/
+  design-projects/rajat-villa/jinalaya/
+
+-- Step 1: move RAJAT VILLA --
+  [dry] RAJAT VILLA/$$STRANA.SOL  ΓåÆ  design-projects/rajat-villa/input/$$STRANA.SOL
+  [dry] RAJAT VILLA/.BND  ΓåÆ  design-projects/rajat-villa/input/.BND
+  [dry] RAJAT VILLA/.CGM  ΓåÆ  design-projects/rajat-villa/input/.CGM
+  [dry] RAJAT VILLA/.CTL  ΓåÆ  design-projects/rajat-villa/input/.CTL
+  [dry] RAJAT VILLA/.FLG  ΓåÆ  design-projects/rajat-villa/input/.FLG
+  [dry] RAJAT VILLA/.GLB  ΓåÆ  design-projects/rajat-villa/input/.GLB
+  [dry] RAJAT VILLA/.LDF  ΓåÆ  design-projects/rajat-villa/input/.LDF
+  [dry] RAJAT VILLA/.MTS  ΓåÆ  design-projects/rajat-villa/input/.MTS
+  [dry] RAJAT VILLA/.OPF  ΓåÆ  design-projects/rajat-villa/input/.OPF
+  [dry] RAJAT VILLA/.std  ΓåÆ  design-projects/rajat-villa/input/.std
+  [dry] RAJAT VILLA/attach_report.json  ΓåÆ  design-projects/rajat-villa/input/attach_report.json
+  [dry] RAJAT VILLA/attach_verify.std  ΓåÆ  design-projects/rajat-villa/input/attach_verify.std
+  [dry] RAJAT VILLA/COLUMN BIAXIAL CHECK  ΓåÆ  design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK
+  [dry] RAJAT VILLA/DETAILED FOOTING DESIGN.html  ΓåÆ  design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html
+  [dry] RAJAT VILLA/DETAILED FOOTING DESIGN_files  ΓåÆ  design-projects/rajat-villa/input/DETAILED FOOTING DESIGN_files
+  [dry] RAJAT VILLA/FOOTING DESIGN  ΓåÆ  design-projects/rajat-villa/output/FOOTING DESIGN
+  [dry] RAJAT VILLA/FOOTING LOADS.xlsx  ΓåÆ  design-projects/rajat-villa/input/FOOTING LOADS.xlsx
+  [dry] RAJAT VILLA/LIFT DESIGN  ΓåÆ  design-projects/rajat-villa/output/LIFT DESIGN
+  [dry] RAJAT VILLA/LINTEL DESIGN  ΓåÆ  design-projects/rajat-villa/output/LINTEL DESIGN
+  [dry] RAJAT VILLA/phase6_export.json  ΓåÆ  design-projects/rajat-villa/input/phase6_export.json
+  [dry] RAJAT VILLA/PLINTH BEAM DESIGN  ΓåÆ  design-projects/rajat-villa/output/PLINTH BEAM DESIGN
+  [dry] RAJAT VILLA/project_basis.json  ΓåÆ  design-projects/rajat-villa/input/project_basis.json
+  [dry] RAJAT VILLA/RAJA011D.bms  ΓåÆ  design-projects/rajat-villa/input/RAJA011D.bms
+  [dry] RAJAT VILLA/RAJA011D.slb  ΓåÆ  design-projects/rajat-villa/input/RAJA011D.slb
+  [dry] RAJAT VILLA/RAJA021D.bms  ΓåÆ  design-projects/rajat-villa/input/RAJA021D.bms
+  [dry] RAJAT VILLA/RAJA021D.slb  ΓåÆ  design-projects/rajat-villa/input/RAJA021D.slb
+  [dry] RAJAT VILLA/RAJA031D.bms  ΓåÆ  design-projects/rajat-villa/input/RAJA031D.bms
+  [dry] RAJAT VILLA/RAJA031D.slb  ΓåÆ  design-projects/rajat-villa/input/RAJA031D.slb
+  [dry] RAJAT VILLA/RAJA041D.bms  ΓåÆ  design-projects/rajat-villa/input/RAJA041D.bms
+  [dry] RAJAT VILLA/RAJA041D.slb  ΓåÆ  design-projects/rajat-villa/input/RAJA041D.slb
+  [dry] RAJAT VILLA/RAJAT.bld  ΓåÆ  design-projects/rajat-villa/input/RAJAT.bld
+  [dry] RAJAT VILLA/RAJAT.bld.before_attach  ΓåÆ  design-projects/rajat-villa/input/RAJAT.bld.before_attach
+  [dry] RAJAT VILLA/RAJAT.bld.truncated_20261209_125815  ΓåÆ  design-projects/rajat-villa/input/RAJAT.bld.truncated_20261209_125815
+  [dry] RAJAT VILLA/RAJAT.BND  ΓåÆ  design-projects/rajat-villa/input/RAJAT.BND
+  [dry] RAJAT VILLA/RAJAT.CGM  ΓåÆ  design-projects/rajat-villa/input/RAJAT.CGM
+  [dry] RAJAT VILLA/RAJAT.CTL  ΓåÆ  design-projects/rajat-villa/input/RAJAT.CTL
+  [dry] RAJAT VILLA/RAJAT.DSP  ΓåÆ  design-projects/rajat-villa/input/RAJAT.DSP
+  [dry] RAJAT VILLA/RAJAT.eea  ΓåÆ  design-projects/rajat-villa/input/RAJAT.eea
+  [dry] RAJAT VILLA/RAJAT.ESR  ΓåÆ  design-projects/rajat-villa/input/RAJAT.ESR
+  [dry] RAJAT VILLA/RAJAT.FLG  ΓåÆ  design-projects/rajat-villa/input/RAJAT.FLG
+  [dry] RAJAT VILLA/RAJAT.GLB  ΓåÆ  design-projects/rajat-villa/input/RAJAT.GLB
+  [dry] RAJAT VILLA/RAJAT.LDF  ΓåÆ  design-projects/rajat-villa/input/RAJAT.LDF
+  [dry] RAJAT VILLA/RAJAT.MTS  ΓåÆ  design-projects/rajat-villa/input/RAJAT.MTS
+  [dry] RAJAT VILLA/RAJAT.NDP  ΓåÆ  design-projects/rajat-villa/input/RAJAT.NDP
+  [dry] RAJAT VILLA/RAJAT.OPF  ΓåÆ  design-projects/rajat-villa/input/RAJAT.OPF
+  [dry] RAJAT VILLA/RAJAT.OTR  ΓåÆ  design-projects/rajat-villa/input/RAJAT.OTR
+  [dry] RAJAT VILLA/RAJAT.REA  ΓåÆ  design-projects/rajat-villa/input/RAJAT.REA
+  [dry] RAJAT VILLA/RAJAT.STB  ΓåÆ  design-projects/rajat-villa/input/RAJAT.STB
+  [dry] RAJAT VILLA/RAJAT.std  ΓåÆ  design-projects/rajat-villa/input/RAJAT.std
+  [dry] RAJAT VILLA/RAJATD.cds  ΓåÆ  design-projects/rajat-villa/input/RAJATD.cds
+  [dry] RAJAT VILLA/RAJATD.fds  ΓåÆ  design-projects/rajat-villa/input/RAJATD.fds
+  [dry] RAJAT VILLA/RAJATFCSH.html  ΓåÆ  design-projects/rajat-villa/input/RAJATFCSH.html
+  [dry] RAJAT VILLA/RAJATFDR.html  ΓåÆ  design-projects/rajat-villa/input/RAJATFDR.html
+  [dry] RAJAT VILLA/RAJATFDT.html  ΓåÆ  design-projects/rajat-villa/input/RAJATFDT.html
+  [dry] RAJAT VILLA/RAJATFSH.html  ΓåÆ  design-projects/rajat-villa/input/RAJATFSH.html
+  [dry] RAJAT VILLA/RAJAT_FIXED.std  ΓåÆ  design-projects/rajat-villa/input/RAJAT_FIXED.std
+  [dry] RAJAT VILLA/Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf  ΓåÆ  design-projects/rajat-villa/input/Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf
+  [dry] RAJAT VILLA/SHEAR WALL DESIGN  ΓåÆ  design-projects/rajat-villa/output/SHEAR WALL DESIGN
+  [dry] RAJAT VILLA/STAIRCASE DESIGN  ΓåÆ  design-projects/rajat-villa/output/STAIRCASE DESIGN
+  [dry] RAJAT VILLA/SUNSHADE DESIGN  ΓåÆ  design-projects/rajat-villa/output/SUNSHADE DESIGN
+
+-- Step 2: move Jinalaya --
+  [dry] Jinalaya/.snapshots  ΓåÆ  design-projects/rajat-villa/jinalaya/.snapshots
+  [dry] Jinalaya/agents  ΓåÆ  design-projects/rajat-villa/jinalaya/agents
+  [dry] Jinalaya/attach_report.json  ΓåÆ  design-projects/rajat-villa/jinalaya/attach_report.json
+  [dry] Jinalaya/building.py  ΓåÆ  design-projects/rajat-villa/jinalaya/building.py
+  [dry] Jinalaya/CONVENTIONS.md  ΓåÆ  design-projects/rajat-villa/jinalaya/CONVENTIONS.md
+  [dry] Jinalaya/COORDINATION_NOTES.md  ΓåÆ  design-projects/rajat-villa/jinalaya/COORDINATION_NOTES.md
+  [dry] Jinalaya/deck_gate.py  ΓåÆ  design-projects/rajat-villa/jinalaya/deck_gate.py
+  [dry] Jinalaya/DESIGN_REPORT_01.assessment.json  ΓåÆ  design-projects/rajat-villa/jinalaya/DESIGN_REPORT_01.assessment.json
+  [dry] Jinalaya/DESIGN_REPORT_01.assessment.md  ΓåÆ  design-projects/rajat-villa/jinalaya/DESIGN_REPORT_01.assessment.md
+  [dry] Jinalaya/design_review.py  ΓåÆ  design-projects/rajat-villa/jinalaya/design_review.py
+  [dry] Jinalaya/DESIGN_SPEC_SCHEMA.json  ΓåÆ  design-projects/rajat-villa/jinalaya/DESIGN_SPEC_SCHEMA.json
+  [dry] Jinalaya/drawings.py  ΓåÆ  design-projects/rajat-villa/jinalaya/drawings.py
+  [dry] Jinalaya/DRAWING_vs_STD_correlation.json  ΓåÆ  design-projects/rajat-villa/jinalaya/DRAWING_vs_STD_correlation.json
+  [dry] Jinalaya/DRAWING_vs_STD_correlation.md  ΓåÆ  design-projects/rajat-villa/jinalaya/DRAWING_vs_STD_correlation.md
+  [dry] Jinalaya/existing_v0  ΓåÆ  design-projects/rajat-villa/jinalaya/existing_v0
+  [dry] Jinalaya/file_first_import.py  ΓåÆ  design-projects/rajat-villa/jinalaya/file_first_import.py
+  [dry] Jinalaya/foundation.py  ΓåÆ  design-projects/rajat-villa/jinalaya/foundation.py
+  [dry] Jinalaya/gate_report.py  ΓåÆ  design-projects/rajat-villa/jinalaya/gate_report.py
+  [dry] Jinalaya/generate_design.py  ΓåÆ  design-projects/rajat-villa/jinalaya/generate_design.py
+  [dry] Jinalaya/import_capture.py  ΓåÆ  design-projects/rajat-villa/jinalaya/import_capture.py
+  [dry] Jinalaya/import_deck.py  ΓåÆ  design-projects/rajat-villa/jinalaya/import_deck.py
+  [dry] Jinalaya/import_diag.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_diag.log
+  [dry] Jinalaya/import_diag2.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_diag2.log
+  [dry] Jinalaya/import_final.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_final.log
+  [dry] Jinalaya/import_jinly.py  ΓåÆ  design-projects/rajat-villa/jinalaya/import_jinly.py
+  [dry] Jinalaya/import_jinly3s.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_jinly3s.log
+  [dry] Jinalaya/import_jinly5s.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_jinly5s.log
+  [dry] Jinalaya/import_ledger.json  ΓåÆ  design-projects/rajat-villa/jinalaya/import_ledger.json
+  [dry] Jinalaya/import_min.py  ΓåÆ  design-projects/rajat-villa/jinalaya/import_min.py
+  [dry] Jinalaya/import_rajat_test.py  ΓåÆ  design-projects/rajat-villa/jinalaya/import_rajat_test.py
+  [dry] Jinalaya/IMPORT_RUNBOOK.md  ΓåÆ  design-projects/rajat-villa/jinalaya/IMPORT_RUNBOOK.md
+  [dry] Jinalaya/import_trace.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_trace.log
+  [dry] Jinalaya/import_trace2.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_trace2.log
+  [dry] Jinalaya/import_trace3.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_trace3.log
+  [dry] Jinalaya/import_trace4.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_trace4.log
+  [dry] Jinalaya/import_trace5.log  ΓåÆ  design-projects/rajat-villa/jinalaya/import_trace5.log
+  [dry] Jinalaya/input  ΓåÆ  design-projects/rajat-villa/jinalaya/input
+  [dry] Jinalaya/intake  ΓåÆ  design-projects/rajat-villa/jinalaya/intake
+  [dry] Jinalaya/jinalaya.py  ΓåÆ  design-projects/rajat-villa/jinalaya/jinalaya.py
+  [dry] Jinalaya/jinalaya_struds.py  ΓåÆ  design-projects/rajat-villa/jinalaya/jinalaya_struds.py
+  [dry] Jinalaya/jinly0.App.log  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.App.log
+  [dry] Jinalaya/jinly0.bak  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.bak
+  [dry] Jinalaya/jinly0.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.bld
+  [dry] Jinalaya/jinly0.bld.build.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.bld.build.json
+  [dry] Jinalaya/jinly0.bld.build.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.bld.build.md
+  [dry] Jinalaya/jinly0.cod  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.cod
+  [dry] Jinalaya/jinly0.err  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.err
+  [dry] Jinalaya/jinly0.err.report.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.err.report.json
+  [dry] Jinalaya/jinly0.err.report.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.err.report.md
+  [dry] Jinalaya/jinly0.lint.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.lint.json
+  [dry] Jinalaya/jinly0.lint.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.lint.md
+  [dry] Jinalaya/jinly0.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0.std
+  [dry] Jinalaya/jinly0f.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0f.std
+  [dry] Jinalaya/jinly0s.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0s.bld
+  [dry] Jinalaya/jinly0s.CTL  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0s.CTL
+  [dry] Jinalaya/jinly0s.STB  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0s.STB
+  [dry] Jinalaya/jinly0s.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0s.std
+  [dry] Jinalaya/jinly0s_new.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0s_new.std
+  [dry] Jinalaya/jinly0_compare.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0_compare.json
+  [dry] Jinalaya/jinly0_compare.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly0_compare.md
+  [dry] Jinalaya/jinly1.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1.bld
+  [dry] Jinalaya/jinly1.bld.build.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1.bld.build.json
+  [dry] Jinalaya/jinly1.bld.build.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1.bld.build.md
+  [dry] Jinalaya/jinly1.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1.std
+  [dry] Jinalaya/jinly1s.bak  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1s.bak
+  [dry] Jinalaya/jinly1s.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1s.bld
+  [dry] Jinalaya/jinly1s.CTL  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1s.CTL
+  [dry] Jinalaya/jinly1s.STB  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1s.STB
+  [dry] Jinalaya/jinly1s.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1s.std
+  [dry] Jinalaya/jinly1_compare.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1_compare.json
+  [dry] Jinalaya/jinly1_compare.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1_compare.md
+  [dry] Jinalaya/jinly1_revision.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly1_revision.json
+  [dry] Jinalaya/jinly2.bld.build.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2.bld.build.json
+  [dry] Jinalaya/jinly2.bld.build.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2.bld.build.md
+  [dry] Jinalaya/jinly2.lint.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2.lint.json
+  [dry] Jinalaya/jinly2.lint.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2.lint.md
+  [dry] Jinalaya/jinly2.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2.std
+  [dry] Jinalaya/jinly2s.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2s.bld
+  [dry] Jinalaya/jinly2s.CTL  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2s.CTL
+  [dry] Jinalaya/jinly2s.STB  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2s.STB
+  [dry] Jinalaya/jinly2s.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2s.std
+  [dry] Jinalaya/jinly2_compare.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2_compare.json
+  [dry] Jinalaya/jinly2_compare.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2_compare.md
+  [dry] Jinalaya/jinly2_revision.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly2_revision.json
+  [dry] Jinalaya/jinly3.bld.build.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3.bld.build.json
+  [dry] Jinalaya/jinly3.bld.build.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3.bld.build.md
+  [dry] Jinalaya/jinly3.lint.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3.lint.json
+  [dry] Jinalaya/jinly3.lint.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3.lint.md
+  [dry] Jinalaya/jinly3.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3.std
+  [dry] Jinalaya/jinly3s.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3s.bld
+  [dry] Jinalaya/jinly3s.bld.build.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3s.bld.build.json
+  [dry] Jinalaya/jinly3s.bld.build.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3s.bld.build.md
+  [dry] Jinalaya/jinly3s.CTL  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3s.CTL
+  [dry] Jinalaya/jinly3s.STB  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3s.STB
+  [dry] Jinalaya/jinly3s.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3s.std
+  [dry] Jinalaya/jinly3_compare.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3_compare.json
+  [dry] Jinalaya/jinly3_compare.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3_compare.md
+  [dry] Jinalaya/jinly3_revision.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly3_revision.json
+  [dry] Jinalaya/jinly4.lint.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4.lint.json
+  [dry] Jinalaya/jinly4.lint.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4.lint.md
+  [dry] Jinalaya/jinly4.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4.std
+  [dry] Jinalaya/jinly4s.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4s.std
+  [dry] Jinalaya/jinly4_compare.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4_compare.json
+  [dry] Jinalaya/jinly4_compare.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4_compare.md
+  [dry] Jinalaya/jinly4_revision.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly4_revision.json
+  [dry] Jinalaya/jinly5s.bak  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.bak
+  [dry] Jinalaya/jinly5s.bld  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.bld
+  [dry] Jinalaya/jinly5s.bld.bak.1797739406  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.bld.bak.1797739406
+  [dry] Jinalaya/jinly5s.bld.bak.1797816998  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.bld.bak.1797816998
+  [dry] Jinalaya/jinly5s.bld.bak.1797821904  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.bld.bak.1797821904
+  [dry] Jinalaya/jinly5s.CTL  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.CTL
+  [dry] Jinalaya/jinly5s.STB  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.STB
+  [dry] Jinalaya/jinly5s.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.std
+  [dry] Jinalaya/jinly5s.std.bak  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s.std.bak
+  [dry] Jinalaya/jinly5s_flat.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly5s_flat.std
+  [dry] Jinalaya/jinly_diag.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_diag.std
+  [dry] Jinalaya/jinly_diag2.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_diag2.std
+  [dry] Jinalaya/jinly_lint.py  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_lint.py
+  [dry] Jinalaya/jinly_min.std  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_min.std
+  [dry] Jinalaya/jinly_pipeline.py  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_pipeline.py
+  [dry] Jinalaya/jinly_pipeline_jinly2s.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_pipeline_jinly2s.json
+  [dry] Jinalaya/jinly_pipeline_jinly5s.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_pipeline_jinly5s.json
+  [dry] Jinalaya/jinly_review.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_review.json
+  [dry] Jinalaya/jinly_review.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_review.md
+  [dry] Jinalaya/jinly_runner.py  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_runner.py
+  [dry] Jinalaya/jinly_verdict.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_verdict.json
+  [dry] Jinalaya/jinly_verdict.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_verdict.md
+  [dry] Jinalaya/jinly_verdict_enriched.json  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_verdict_enriched.json
+  [dry] Jinalaya/jinly_verdict_enriched.md  ΓåÆ  design-projects/rajat-villa/jinalaya/jinly_verdict_enriched.md
+  [dry] Jinalaya/loads.py  ΓåÆ  design-projects/rajat-villa/jinalaya/loads.py
+  [dry] Jinalaya/ocr  ΓåÆ  design-projects/rajat-villa/jinalaya/ocr
+  [dry] Jinalaya/ocr_backend.py  ΓåÆ  design-projects/rajat-villa/jinalaya/ocr_backend.py
+  [dry] Jinalaya/OWNERS.md  ΓåÆ  design-projects/rajat-villa/jinalaya/OWNERS.md
+  [dry] Jinalaya/pdj_report.json  ΓåÆ  design-projects/rajat-villa/jinalaya/pdj_report.json
+  [dry] Jinalaya/phase6_export.json  ΓåÆ  design-projects/rajat-villa/jinalaya/phase6_export.json
+  [dry] Jinalaya/plan_intake.py  ΓåÆ  design-projects/rajat-villa/jinalaya/plan_intake.py
+  [dry] Jinalaya/report.py  ΓåÆ  design-projects/rajat-villa/jinalaya/report.py
+  [dry] Jinalaya/reports  ΓåÆ  design-projects/rajat-villa/jinalaya/reports
+  [dry] Jinalaya/REVIEW_DECISION_SCHEMA.json  ΓåÆ  design-projects/rajat-villa/jinalaya/REVIEW_DECISION_SCHEMA.json
+  [dry] Jinalaya/review_design.py  ΓåÆ  design-projects/rajat-villa/jinalaya/review_design.py
+  [dry] Jinalaya/review_enrich.py  ΓåÆ  design-projects/rajat-villa/jinalaya/review_enrich.py
+  [dry] Jinalaya/review_runner.py  ΓåÆ  design-projects/rajat-villa/jinalaya/review_runner.py
+  [dry] Jinalaya/revise2.py  ΓåÆ  design-projects/rajat-villa/jinalaya/revise2.py
+  [dry] Jinalaya/revise3.py  ΓåÆ  design-projects/rajat-villa/jinalaya/revise3.py
+  [dry] Jinalaya/revise4.py  ΓåÆ  design-projects/rajat-villa/jinalaya/revise4.py
+  [dry] Jinalaya/revisions  ΓåÆ  design-projects/rajat-villa/jinalaya/revisions
+  [dry] Jinalaya/schedules.py  ΓåÆ  design-projects/rajat-villa/jinalaya/schedules.py
+  [dry] Jinalaya/schema  ΓåÆ  design-projects/rajat-villa/jinalaya/schema
+  [dry] Jinalaya/seismic.py  ΓåÆ  design-projects/rajat-villa/jinalaya/seismic.py
+  [dry] Jinalaya/src  ΓåÆ  design-projects/rajat-villa/jinalaya/src
+  [dry] Jinalaya/STALL_GUIDE.md  ΓåÆ  design-projects/rajat-villa/jinalaya/STALL_GUIDE.md
+  [dry] Jinalaya/versions.json  ΓåÆ  design-projects/rajat-villa/jinalaya/versions.json
+  [dry] Jinalaya/wind.py  ΓåÆ  design-projects/rajat-villa/jinalaya/wind.py
+  [dry] Jinalaya/__pycache__  ΓåÆ  design-projects/rajat-villa/jinalaya/__pycache__
+
+-- Step 3: patch path references --
+  [dry] would patch .kiro\specs\biaxial-column-check\tasks.md: 'RAJAT VILLA/COLUMN BIAXIAL CHECK'
+  [dry] would patch .kiro\specs\fg-boundary-mapping\requirements.md: 'RAJAT VILLA/RAJAT_FIXED.std'
+  [dry] would patch AGENTS.md: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch AGENTS_COORDINATION.md: 'Jinalaya/'
+  [dry] would patch app_server.py: '"Jinalaya"'
+  [dry] would patch auto-struct-pack\code\lift_design.py: 'RAJAT VILLA/LIFT DESIGN'
+  [dry] would patch auto-struct-pack\code\make_pack.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch auto-struct-pack\code\src\struds\staad_openstaad.py: '"RAJAT VILLA"'
+  [dry] would patch auto-struct-pack\code\staircase_design.py: 'RAJAT VILLA/STAIRCASE DESIGN'
+  [dry] would patch auto-struct-pack\lift\RAJAT_VILLA_LIFT_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch auto-struct-pack\staircase\STAIR-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch auto-struct-pack\staircase\STAIR-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch auto-struct-pack\staircase\STAIR-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch auto-struct-pack\TUTORIAL-16.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch AUTOMATION_FAILURE_REGISTER.md: 'Jinalaya/'
+  [dry] would patch automation_state.py: '"RAJAT VILLA"'
+  [dry] would patch CHANGELOG.md: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch CODE-JUNCTION\jinaly-design-review 2.md: 'Jinalaya/'
+  [dry] would patch CODE-JUNCTION\jinaly-design-review 21.md: 'Jinalaya/'
+  [dry] would patch CODE-JUNCTION\jinaly-design-review.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch CODE-JUNCTION\jinaly-design-review4.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch column_biaxial_check.py: '"RAJAT VILLA"'
+  [dry] would patch creat.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch DESIGN-REVIEW.md: 'RAJAT VILLA/LIFT DESIGN'
+  [dry] would patch design_data.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch diagnostics\RELIABILITY.md: 'Jinalaya/'
+  [dry] would patch docs\FINDINGS.md: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch docs\HANG_REPORT.md: 'Jinalaya/'
+  [dry] would patch docs\programme\fixtures.md: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch docs\STD_BLD_FORMAT.md: 'RAJAT VILLA/RAJAT.std'
+  [dry] would patch docs\testing.md: 'Jinalaya/'
+  [dry] would patch docs\tutorial_16_test\README.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch DUE-TASKS.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch fg_boundary_map.py: 'RAJAT VILLA/RAJAT_FIXED.std'
+  [dry] would patch HANDOFF.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\agents\board.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\building.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\COORDINATION_NOTES.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\design_review.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\DESIGN_SPEC_SCHEMA.json: 'Jinalaya/'
+  [dry] would patch Jinalaya\DRAWING_vs_STD_correlation.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\drawings.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\foundation.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\generate_design.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\import_capture.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\import_jinly.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\import_min.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\import_rajat_test.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\IMPORT_RUNBOOK.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\jinalaya.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\jinalaya_struds.py: 'RAJAT VILLA/RAJAT.std'
+  [dry] would patch Jinalaya\jinly_lint.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\jinly_pipeline.py: '"Jinalaya"'
+  [dry] would patch Jinalaya\jinly_runner.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\loads.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\OWNERS.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\plan_intake.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\report.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\REVIEW_DECISION_SCHEMA.json: 'Jinalaya/'
+  [dry] would patch Jinalaya\review_design.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\review_enrich.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\review_runner.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\revise3.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\revise4.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\schedules.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\seismic.py: 'Jinalaya/'
+  [dry] would patch Jinalaya\STALL_GUIDE.md: 'Jinalaya/'
+  [dry] would patch Jinalaya\wind.py: 'Jinalaya/'
+  [dry] would patch jinalaya_sizes.py: '"RAJAT VILLA"'
+  [dry] would patch lift_design.py: 'RAJAT VILLA/LIFT DESIGN'
+  [dry] would patch lintel_design.py: 'RAJAT VILLA/LINTEL DESIGN'
+  [dry] would patch make_pack.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch Makefile: 'Jinalaya/'
+  [dry] would patch output\runs\20261220T153753Z\design\lift\RAJAT_VILLA_LIFT_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T153753Z\design\stair\STAIR-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T153753Z\design\stair\STAIR-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T153753Z\design\stair\STAIR-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T153753Z\design\sunshade\SH-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T153753Z\design\sunshade\SH-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T153753Z\design\sunshade\SH-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\lift\RAJAT_VILLA_LIFT_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\stair\STAIR-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\stair\STAIR-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\stair\STAIR-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\sunshade\SH-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\sunshade\SH-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261220T154254Z\design\sunshade\SH-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\lift\RAJAT_VILLA_LIFT_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\stair\STAIR-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\stair\STAIR-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\stair\STAIR-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\sunshade\SH-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\sunshade\SH-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\runs\20261221T011106Z\design\sunshade\SH-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch output\STRUDS Collections\HTML Report Inventory.json: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch output\STRUDS Collections\HTML Report Inventory.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch plinth_beam_design.py: '"RAJAT VILLA"'
+  [dry] would patch project-objective.md: 'Jinalaya/'
+  [dry] would patch project_basis.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch project_components.py: '"RAJAT VILLA"'
+  [dry] would patch Rajat\02_ir\RAJT0.json: '"RAJAT VILLA"'
+  [dry] would patch Rajat\04_review\biaxial_fg4_fg7.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch Rajat\04_review\RAJT0.REV.json: '"RAJAT VILLA"'
+  [dry] would patch Rajat\05_design\RAJT1.COMB.json: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch Rajat\05_design\RAJT1.COMB.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch Rajat\agents\board.md: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch Rajat\OWNERS.md: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch Rajat\rjly_cli.py: '"RAJAT VILLA"'
+  [dry] would patch Rajat\src\rjly\io\reader.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch RAJAT VILLA\LIFT DESIGN\RAJAT_VILLA_LIFT_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\LINTEL DESIGN\L-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\LINTEL DESIGN\L-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\LINTEL DESIGN\L-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\PLINTH BEAM DESIGN\PB-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\PLINTH BEAM DESIGN\PB-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\PLINTH BEAM DESIGN\PB-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\SHEAR WALL DESIGN\SW-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\SHEAR WALL DESIGN\SW-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\SHEAR WALL DESIGN\SW-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\STAIRCASE DESIGN\STAIR-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\STAIRCASE DESIGN\STAIR-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\STAIRCASE DESIGN\STAIR-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\SUNSHADE DESIGN\SH-1_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\SUNSHADE DESIGN\SH-2_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch RAJAT VILLA\SUNSHADE DESIGN\SH-3_DESIGN.json: '"RAJAT VILLA"'
+  [dry] would patch readme.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch run_struds_pipeline.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch scratch\binder_spotcheck.py: "'RAJAT VILLA'"
+  [dry] would patch scratch\run_jinly2.py: "'Jinalaya'"
+  [dry] would patch scratch\run_jinly3.py: 'Jinalaya/'
+  [dry] would patch scratch\run_jinly4.py: "'Jinalaya'"
+  [dry] would patch scratch\zz_commit.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch scratch\zz_do_commit.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch scratch\zz_final_commit.py: 'Jinalaya/'
+  [dry] would patch scratch\zz_stage.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch scratch\zz_sync_logs.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch scripts\_binder_spotcheck.py: '"RAJAT VILLA"'
+  [dry] would patch scripts\_orphan_scan.py: "'RAJAT VILLA'"
+  [dry] would patch scripts\build_task01.py: '"Jinalaya"'
+  [dry] would patch scripts\decode_fds_cds.py: '"RAJAT VILLA"'
+  [dry] would patch scripts\generate_binder_A.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch scripts\generate_binder_B.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch scripts\generate_building_design.py: '"Jinalaya"'
+  [dry] would patch scripts\generate_edge_footing_designs.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch scripts\generate_footing_design.py: '"RAJAT VILLA"'
+  [dry] would patch scripts\generate_footing_designs.py: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch scripts\generate_pdf_binder.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch scripts\probe_fds_cds.py: '"RAJAT VILLA"'
+  [dry] would patch scripts\run_phase.bat: 'Jinalaya/'
+  [dry] would patch scripts\run_struds_robot.py: '"RAJAT VILLA"'
+  [dry] would patch shear_wall_design.py: '"RAJAT VILLA"'
+  [dry] would patch src\struds\design\per_floor_loads.py: 'RAJAT VILLA/RAJATFDR.html'
+  [dry] would patch src\struds\staad_openstaad.py: '"RAJAT VILLA"'
+  [dry] would patch staad_due_elements.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch staircase_design.py: 'RAJAT VILLA/STAIRCASE DESIGN'
+  [dry] would patch STATE.md: 'Jinalaya/'
+  [dry] would patch struds-design-automation\examples\Tutorial Example 01\README.md: "'RAJAT VILLA'"
+  [dry] would patch struds-design-automation\src\struds\design\per_floor_loads.py: 'RAJAT VILLA/RAJATFDR.html'
+  [dry] would patch STRUDS-RUNBOOK.md: '"RAJAT VILLA"'
+  [dry] would patch sunshade_design.py: 'RAJAT VILLA/SUNSHADE DESIGN'
+  [dry] would patch tests\test_building.py: '"Jinalaya"'
+  [dry] would patch tests\test_deck_gate.py: '"Jinalaya"'
+  [dry] would patch tests\test_drawings.py: '"Jinalaya"'
+  [dry] would patch tests\test_fg_boundary_map.py: '"RAJAT VILLA"'
+  [dry] would patch tests\test_file_first_import.py: '"Jinalaya"'
+  [dry] would patch tests\test_foundation.py: '"Jinalaya"'
+  [dry] would patch tests\test_generate_design.py: '"Jinalaya"'
+  [dry] would patch tests\test_jinalaya_review.py: '"Jinalaya"'
+  [dry] would patch tests\test_jinly_pipeline_redo.py: '"Jinalaya"'
+  [dry] would patch tests\test_jinly_runner.py: '"Jinalaya"'
+  [dry] would patch tests\test_lateral.py: '"Jinalaya"'
+  [dry] would patch tests\test_loads.py: '"Jinalaya"'
+  [dry] would patch tests\test_pipeline_hangs.py: '"Jinalaya"'
+  [dry] would patch tests\test_plan_intake.py: '"Jinalaya"'
+  [dry] would patch tests\test_report.py: '"Jinalaya"'
+  [dry] would patch tests\test_review_design.py: '"Jinalaya"'
+  [dry] would patch tests\test_schedules.py: '"Jinalaya"'
+  [dry] would patch tests\test_struds_pipeline.py: '"RAJAT VILLA"'
+  [dry] would patch tools\design_lint.py: 'RAJAT VILLA/LIFT DESIGN'
+  [dry] would patch tools\make_jinly5s_flat.py: '"Jinalaya"'
+  [dry] would patch tools\project_paths.py: '"RAJAT VILLA"'
+  [dry] would patch tools\staad_std_extract.py: 'Jinalaya/'
+  [dry] would patch tools\triage_run.py: 'RAJAT VILLA/project_basis.json'
+  [dry] would patch TUTORIAL-16.md: 'RAJAT VILLA/FOOTING DESIGN'
+  [dry] would patch tools/project_paths.py: default project path

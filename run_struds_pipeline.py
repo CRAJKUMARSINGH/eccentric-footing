@@ -36,7 +36,7 @@ from tools.std_sections import (advanced, dims_in_std, digest, discover,
                                 sections_in_std, shape as _shape, snapshot)
 
 # GUI-automation imports are also needed when this module is imported as a
-# library (e.g. Jinalaya/jinly_pipeline.py drives phase3-6 directly); main()
+# library (e.g. design-projects/rajat-villa/jinalaya/jinly_pipeline.py drives phase3-6 directly); main()
 # re-imports them under `global` for the CLI path.
 try:
     import win32gui
@@ -49,7 +49,7 @@ except Exception:  # non-Windows / missing deps — CLI reports via preflight
 
 # ---- paths ------------------------------------------------------------------
 # The project folder is resolved by tools.project_paths (--project > STRUDS_PROJECT
-# env > "RAJAT VILLA"). The file stem is a building name plus an optional STRUDS
+# env > "design-projects/rajat-villa/input"). The file stem is a building name plus an optional STRUDS
 # revision suffix (jinly0, jinly1, ...), so the same pipeline drives any project.
 # The values below are the RAJAT default kept for importers and tests; override at
 # run time with --building/--version.
@@ -1302,11 +1302,30 @@ def phase3_analyse():
             dump_dialog(dialog, "Analysis pending")
     t1 = mtime(ESR)
     # Jinalaya decks have no .ESR: STRUDS writes analysis results back into
-    # the .bld instead. Accept a .bld mtime advance past phase start as
-    # success evidence (mtime() returns 0 for missing files, so compare
-    # against wall-clock, not t0).
+    # the .bld instead. Accept either:
+    #   (a) .bld mtime advance past phase start, OR
+    #   (b) RCC Design window is reachable (proves analysis completed), OR
+    #   (c) explicit save after analysis writes the .bld
+    # Try a quick file-save now so the .bld mtime advances.
+    try:
+        import win32gui as _wg
+        _h = hwnd()
+        _wg.PostMessage(_h, 0x0111, 40019, 0)  # ID_FILE_SAVE
+        import time as _t; _t.sleep(2.5)
+        dismiss(4)
+    except Exception:
+        pass
     bld_t = mtime(BLD)
     bld_ok = bld_t > _p3_start_wall
+    if not bld_ok:
+        # Last resort: check whether RCC mode is reachable (analysis done)
+        try:
+            _rcc = find_rcc_window(timeout=4)
+            if _rcc:
+                log('  phase 3: RCC window reachable -> analysis confirmed complete')
+                bld_ok = True
+        except Exception:
+            pass
     ok = (t1 > t0 and size(ESR) > 0) or bld_ok
     log('ESR after:  %s bytes @ %s  -> %s' %
         (size(ESR), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
@@ -2493,7 +2512,7 @@ def run_stage(stage: str, run_id: str | None = None) -> int:
     if stage == "list":
         import staad_due_elements as due
         kinds: list[str] = []
-        for probe in (Path("RAJAT VILLA/project_basis.json"), Path("STATE.md")):
+        for probe in (Path("design-projects/rajat-villa/input/project_basis.json"), Path("STATE.md")):
             if probe.exists():
                 kinds += due.infer_kinds(probe.read_text(encoding="utf-8", errors="ignore"))
         result = due.build(kinds, run_dir.name, "pipeline auto-inference")

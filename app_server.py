@@ -28,6 +28,7 @@ Page geometry enforced in generate_final_binder.py:
   A4 landscape 297×210 mm | 15 mm margins | B&W vector
   Drawing fit: actual content extents, keep_proportion=True
 """
+import html
 import io
 import json
 import os
@@ -53,6 +54,9 @@ OUT_DIR = project_root() / "FOOTING DESIGN"
 DIST    = BASE / "dist"           # React build output
 SRC_DIR = BASE / "src"            # React src/ for reference
 OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# Base directory for the Phase G new-building pipeline (monkeypatch target for tests).
+NEW_BUILDING_OUT_DIR = project_root() / "output" / "new_building"
 
 # ── Module-level names patchable by tests ─────────────────────────────────────
 OUT         = OUT_DIR          # monkeypatch target for tests
@@ -161,6 +165,128 @@ def import_project():
         return jsonify(error="Install workbook support with pip install -e .[collections]."), 503
     except ValueError as exc:
         return jsonify(error=str(exc)), 422
+
+
+# ── Phase G: new-building intake (brief -> model/schedules/foundation/report) ──
+_ZONE_FACTOR = {"II": 0.10, "III": 0.16, "IV": 0.24, "V": 0.36}
+
+
+class _BriefError(ValueError):
+    """A submitted form value that cannot be turned into a design brief."""
+
+
+def _coords(text, label):
+    tokens = str(text or "").replace(",", " ").split()
+    try:
+        values = [float(t) for t in tokens]
+    except ValueError:
+        raise _BriefError(f"{label}: could not read numbers from {text!r}.")
+    if len(values) < 2:
+        raise _BriefError(f"{label}: expected at least two coordinates.")
+    return values
+
+
+def _value(text, label, minimum=None):
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        raise _BriefError(f"{label}: {text!r} is not a number.")
+    if minimum is not None and value < minimum:
+        raise _BriefError(f"{label}: must be at least {minimum:g}.")
+    return value
+
+
+def _brief_from_form(form):
+    """Turn the /new-building form into (brief, params) for the pipeline."""
+    name = (form.get("name") or "").strip() or "building"
+    grid_x = _coords(form.get("grid_x"), "Grid X")
+    grid_z = _coords(form.get("grid_z"), "Grid Z")
+    storeys = int(_value(form.get("storeys"), "Storeys", minimum=1))
+    storey_height = _value(form.get("storey_height"), "Storey height", minimum=1e-6)
+    plinth = _value(form.get("plinth_height") or "0", "Plinth height", minimum=0.0)
+
+    # A plinth adds one short storey between the support and the uniform storeys.
+    levels = [0.0]
+    base = 0.0
+    if plinth > 0:
+        levels.append(plinth)
+        base = plinth
+    levels.extend(base + k * storey_height for k in range(1, storeys + 1))
+
+    brief = {
+        "name": name,
+        "grid_x": grid_x,
+        "grid_z": grid_z,
+        "levels": levels,
+        "storeys": len(levels) - 1,
+        "column": {"yd": _value(form.get("column_yd"), "Column yd", minimum=1e-6),
+                   "zd": _value(form.get("column_zd"), "Column zd", minimum=1e-6)},
+        "beam": {"yd": _value(form.get("beam_yd"), "Beam yd", minimum=1e-6),
+                 "zd": _value(form.get("beam_zd"), "Beam zd", minimum=1e-6)},
+    }
+
+    floor_ll = _value(form.get("floor_ll"), "Floor live load", minimum=0.0)
+    params = {
+        "floor_ll_kpa": floor_ll,
+        "ll_kpa": floor_ll,                      # schedules name the same load ll_kpa
+        "floor_finish_kpa": _value(form.get("floor_finish"), "Floor finish", minimum=0.0),
+        "partition_kpa": _value(form.get("partition"), "Partition load", minimum=0.0),
+        "storey_height_m": storey_height,
+        "sbc_net_kpa": _value(form.get("sbc_net"), "Net SBC", minimum=0.0),
+        "founding_depth_m": _value(form.get("founding_depth"), "Founding depth", minimum=0.0),
+        "seismic_zone_z": _ZONE_FACTOR.get((form.get("seismic_zone") or "III").upper(), 0.16),
+        "seismic_r": _value(form.get("seismic_r"), "Response reduction factor R", minimum=1e-6),
+        "seismic_i": _value(form.get("seismic_i"), "Importance factor I", minimum=1e-6),
+    }
+    return brief, params
+
+
+def _render_new_building(block: str) -> str:
+    page = (BASE / "new_building.html").read_text(encoding="utf-8")
+    return page.replace("<!--NEW-BUILDING-ERROR-->", block)
+
+
+def _error_block(message: str) -> str:
+    return ('<div class="error"><strong>Could not run the design.</strong> '
+            f'<span>{html.escape(message)}</span></div>')
+
+
+def _success_block(summary: dict) -> str:
+    model = summary.get("model", {}) or {}
+    items = [
+        ("Deck", summary.get("deck", "")),
+        ("Report", summary.get("report", "")),
+        ("Joints / members / supports",
+         f'{model.get("joints")} / {model.get("members")} / {model.get("supports")}'),
+        ("Beams / columns / slabs",
+         f'{summary.get("beams")} / {summary.get("columns")} / {summary.get("slabs")}'),
+        ("Footings OK / total",
+         f'{summary.get("footings_ok")} / {summary.get("footings")}'),
+    ]
+    rows = "".join(
+        f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>"
+        for k, v in items)
+    return ('<section><h2>Design complete</h2>'
+            f'<table>{rows}</table></section>')
+
+
+@app.get("/new-building")
+def new_building_form():
+    return _render_new_building("")
+
+
+@app.post("/new-building")
+def new_building_run():
+    try:
+        brief, params = _brief_from_form(request.form)
+        from scripts.generate_building_design import run as run_building
+        outdir = Path(NEW_BUILDING_OUT_DIR) / brief["name"]
+        summary = run_building(brief, outdir, params=params)
+    except _BriefError as exc:
+        return _render_new_building(_error_block(str(exc)))
+    except Exception as exc:            # report the failure, never leak a traceback
+        return _render_new_building(_error_block(f"{type(exc).__name__}: {exc}"))
+    return _render_new_building(_success_block(summary))
 
 
 @app.route("/parse", methods=["POST"])
@@ -767,6 +893,103 @@ def _patch(data: dict) -> None:
         return
     with open(BASE / "_project_override.json", "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+
+
+# ── ECC Console ───────────────────────────────────────────────────────────────
+@app.get("/console")
+@app.get("/console/")
+def ecc_console():
+    """ECC Console — unified 5-tab SPA: Calculator, Pipeline, Components, Review, Artifacts."""
+    return send_from_directory(str(BASE), "ecc_console.html")
+
+
+# ── ECC Console API: review data ───────────────────────────────────────────────
+@app.get("/api/review")
+def api_review():
+    """Latest Jinalaya review JSON (from design-projects/rajat-villa/jinalaya/jinly_review.json if present)."""
+    jinly = BASE / "design-projects/rajat-villa/jinalaya" / "jinly_review.json"
+    if jinly.exists():
+        try:
+            return jsonify(json.loads(jinly.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    # fall back to project_review() from rajat_project
+    try:
+        from rajat_project import project_review
+        return jsonify(project_review())
+    except Exception as exc:
+        return jsonify({"error": str(exc), "status": "UNKNOWN"}), 500
+
+
+# ── ECC Console API: run list ──────────────────────────────────────────────────
+@app.get("/api/runs")
+def api_runs():
+    """List runs from output/runs/ as JSON, newest first."""
+    runs_dir = BASE / "output" / "runs"
+    if not runs_dir.exists():
+        return jsonify([])
+    result = []
+    for run_path in sorted(runs_dir.iterdir(), reverse=True):
+        if not run_path.is_dir():
+            continue
+        agent_file = run_path / "AGENT.json"
+        try:
+            agent = json.loads(agent_file.read_text(encoding="utf-8")) if agent_file.exists() else {}
+        except Exception:
+            agent = {}
+        receipts = []
+        receipts_dir = run_path / "receipts"
+        if receipts_dir.exists():
+            for rf in sorted(receipts_dir.glob("*.json")):
+                try:
+                    rd = json.loads(rf.read_text(encoding="utf-8"))
+                    receipts.append(rd)
+                except Exception:
+                    receipts.append({"stage": rf.stem})
+        # collect evidence from design receipt if present
+        evidence = []
+        for rec in receipts:
+            if isinstance(rec.get("evidence"), list):
+                evidence.extend(rec["evidence"])
+        # derive status
+        stage_names = {r.get("stage") for r in receipts}
+        if "aggregate" in stage_names:
+            status = "complete"
+        elif stage_names:
+            status = "open"
+        else:
+            status = "open"
+        result.append({
+            "id": run_path.name,
+            "agent": agent.get("agent", "—"),
+            "opened": agent.get("opened", ""),
+            "runbook_version": agent.get("runbook_version", ""),
+            "status": status,
+            "receipts": receipts,
+            "evidence": evidence[:20],  # first 20 to keep payload small
+        })
+    return jsonify(result)
+
+
+# ── ECC Console API: pipeline trigger ─────────────────────────────────────────
+@app.post("/api/pipeline/run")
+def api_pipeline_run():
+    """Non-blocking pipeline trigger. Opens a run record; actual STRUDS phases
+    require the elevated desktop session and are gated by tools/run_state.py."""
+    import subprocess as _sp
+    chain = (request.get_json(silent=True) or {}).get("chain", "dry")
+    args = [sys.executable, "-B", str(BASE / "run_aggregator.py"), "--latest"]
+    try:
+        proc = _sp.Popen(args, cwd=str(BASE),
+                         stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+        return jsonify({
+            "message": f"Aggregator started (pid {proc.pid}). "
+                       "Refresh Pipeline tab in a few seconds.",
+            "run_id": "pending",
+            "chain": chain,
+        })
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
 
 
 # ── Launch ─────────────────────────────────────────────────────────────────────
