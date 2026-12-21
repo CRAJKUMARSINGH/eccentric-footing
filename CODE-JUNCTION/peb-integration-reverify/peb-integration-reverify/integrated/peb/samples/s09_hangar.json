@@ -1,0 +1,48 @@
+{
+  "_note": "ILLUSTRATIVE SAMPLE DATA - not a real project",
+  "name": "s09_hangar",
+  "title": "Nagpur Aircraft Maintenance Hangar",
+  "location": "Nagpur, Maharashtra",
+  "span": 40,
+  "n_bays": 4,
+  "bay_spacing": 8.0,
+  "eave_height": 12,
+  "roof_slope_deg": 5.71,
+  "loads": {
+    "dead": 0.25,
+    "live": 0.57,
+    "wind_vb": 44
+  },
+  "seismic": {
+    "zone_factor": 0.1,
+    "soil": "hard"
+  },
+  "optimization": {
+    "columns": [
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ],
+    "rafters": [
+      "ISMB350",
+      "ISMB400",
+      "ISMB450",
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ]
+  },
+  "crane": {
+    "capacity_kn": 100,
+    "bracket_height": 7.0,
+    "vertical_kn": 130,
+    "min_vertical_kn": 45,
+    "lateral_kn": 9
+  }
+}

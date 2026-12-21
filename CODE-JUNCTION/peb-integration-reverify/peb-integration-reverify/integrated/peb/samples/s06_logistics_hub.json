@@ -1,0 +1,48 @@
+{
+  "_note": "ILLUSTRATIVE SAMPLE DATA - not a real project",
+  "name": "s06_logistics_hub",
+  "title": "Gurugram Logistics Hub",
+  "location": "Gurugram, Haryana",
+  "span": 36,
+  "n_bays": 10,
+  "bay_spacing": 8.0,
+  "eave_height": 10,
+  "roof_slope_deg": 5.71,
+  "loads": {
+    "dead": 0.15,
+    "live": 0.57,
+    "wind_vb": 47
+  },
+  "seismic": {
+    "zone_factor": 0.24,
+    "soil": "medium"
+  },
+  "optimization": {
+    "columns": [
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ],
+    "rafters": [
+      "ISMB350",
+      "ISMB400",
+      "ISMB450",
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ]
+  },
+  "crane": {
+    "capacity_kn": 10,
+    "bracket_height": 4.0,
+    "vertical_kn": 12,
+    "min_vertical_kn": 4,
+    "lateral_kn": 1
+  }
+}

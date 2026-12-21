@@ -1,0 +1,48 @@
+{
+  "_note": "ILLUSTRATIVE SAMPLE DATA - not a real project",
+  "name": "s05_showroom",
+  "title": "Ahmedabad Auto Showroom",
+  "location": "Ahmedabad, Gujarat",
+  "span": 15,
+  "n_bays": 5,
+  "bay_spacing": 6.0,
+  "eave_height": 6,
+  "roof_slope_deg": 5.71,
+  "loads": {
+    "dead": 0.25,
+    "live": 0.75,
+    "wind_vb": 39
+  },
+  "seismic": {
+    "zone_factor": 0.16,
+    "soil": "hard"
+  },
+  "optimization": {
+    "columns": [
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ],
+    "rafters": [
+      "ISMB350",
+      "ISMB400",
+      "ISMB450",
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ]
+  },
+  "crane": {
+    "capacity_kn": 10,
+    "bracket_height": 4.0,
+    "vertical_kn": 12,
+    "min_vertical_kn": 4,
+    "lateral_kn": 1
+  }
+}
