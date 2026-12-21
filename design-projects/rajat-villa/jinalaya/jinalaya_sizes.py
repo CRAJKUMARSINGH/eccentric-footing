@@ -6,7 +6,7 @@ Both already exist in the parsed report and the assessor output, so this module
 joins them into the two files the remediation consumes. No hand transcription.
 
 Usage:
-    python jinalaya_sizes.py "RAJAT VILLA" -o output/jinalaya
+    python jinalaya_sizes.py "design-projects/rajat-villa/input" -o output/jinalaya
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tools.staad_report import find_staad_report, parse_report  # noqa: E402
 import staad_assess  # noqa: E402
 

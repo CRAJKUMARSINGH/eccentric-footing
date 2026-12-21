@@ -1,5 +1,10 @@
 """Remediation ladder, cover rule and deck patching."""
-import jinalaya_remediate as rem
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]
+                     / "design-projects" / "rajat-villa" / "jinalaya"))
+import jinalaya_remediate as rem  # noqa: E402
 
 
 def test_next_size_moves_up_the_ladder():

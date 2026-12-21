@@ -1,5 +1,10 @@
 """Report -> sizes/findings join."""
-import jinalaya_sizes as sizes_mod
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]
+                     / "design-projects" / "rajat-villa" / "jinalaya"))
+import jinalaya_sizes as sizes_mod  # noqa: E402
 
 REPORT = {"columns": [
     {"member": "44", "b_mm": 230.0, "d_mm": 450.0, "steel_pct": 0.37, "cover_mm": 25.0},
