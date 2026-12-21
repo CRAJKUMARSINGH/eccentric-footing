@@ -23,6 +23,32 @@ verification, reporting — is `STRUDS-RUNBOOK.md` and is mandatory. `--execute`
 fails fast with an actionable message on non-Windows machines and when no run
 is open.
 
+## PEB (pre-engineered steel buildings) — companion entrypoint
+
+Steel portal-frame sheds/warehouses/factories are covered by a second,
+self-contained engine in `peb/` (not STRUDWIN). One command:
+
+```bash
+python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--optimize] [--staad-cmd STAAD_CMD]
+```
+
+Exit codes: **0** ok · **2** bad input · **3** non-dry-run without STAAD
+(`--staad-cmd`/`STAAD_CMD`). Output: `01_input · 02_model/<name>.std ·
+03_summary · 04_staad_results · 05_report/results.json` (+ `06_optimization/`
+with `--optimize`). Loads: IS 875 dead/live/wind + IS 1893 seismic + EOT crane,
+17 IS 800 combinations (or ASCE 7/AISC); **screening check only — confirm in
+STAAD**. Docs: `docs/PEB_INTEGRATION.md`, `docs/SAMPLE_PORTFOLIO.md`; tests:
+`tests/test_peb.py`.
+
+Export the STAAD input for **all** example projects into one folder:
+
+```bash
+python -m peb.staad_inputs [--out staad_input]
+```
+
+Writes `staad_input/<name>.std` (15 portfolio samples + `peb/example_input.json`)
+plus `staad_input/INDEX.{md,json}`. Exit 0 ok · 2 bad input.
+
 Do NOT treat an import error or a dry-run as a completed design: completion is
 judged on verified outputs (fresh `mtime` + a phase receipt under
 `output/runs/<run-id>/receipts/`), never on "a button was clicked".

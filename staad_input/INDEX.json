@@ -1,0 +1,167 @@
+{
+  "errors": [],
+  "n_errors": 0,
+  "n_projects": 16,
+  "projects": [
+    {
+      "bay_spacing": 7.5,
+      "design_code": "IS",
+      "eave_height": 8,
+      "file": "s01_warehouse.std",
+      "n_bays": 8,
+      "name": "s01_warehouse",
+      "source": "peb/samples/s01_warehouse.json",
+      "span": 30
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 9,
+      "file": "s02_factory_eot.std",
+      "n_bays": 10,
+      "name": "s02_factory_eot",
+      "source": "peb/samples/s02_factory_eot.json",
+      "span": 24
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 8,
+      "file": "s03_cold_storage.std",
+      "n_bays": 8,
+      "name": "s03_cold_storage",
+      "source": "peb/samples/s03_cold_storage.json",
+      "span": 20
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 7,
+      "file": "s04_workshop.std",
+      "n_bays": 6,
+      "name": "s04_workshop",
+      "source": "peb/samples/s04_workshop.json",
+      "span": 18
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 6,
+      "file": "s05_showroom.std",
+      "n_bays": 5,
+      "name": "s05_showroom",
+      "source": "peb/samples/s05_showroom.json",
+      "span": 15
+    },
+    {
+      "bay_spacing": 8.0,
+      "design_code": "IS",
+      "eave_height": 10,
+      "file": "s06_logistics_hub.std",
+      "n_bays": 10,
+      "name": "s06_logistics_hub",
+      "source": "peb/samples/s06_logistics_hub.json",
+      "span": 36
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 6,
+      "file": "s07_agro_shed.std",
+      "n_bays": 7,
+      "name": "s07_agro_shed",
+      "source": "peb/samples/s07_agro_shed.json",
+      "span": 16
+    },
+    {
+      "bay_spacing": 7.5,
+      "design_code": "IS",
+      "eave_height": 12,
+      "file": "s08_sports_hall.std",
+      "n_bays": 6,
+      "name": "s08_sports_hall",
+      "source": "peb/samples/s08_sports_hall.json",
+      "span": 40
+    },
+    {
+      "bay_spacing": 8.0,
+      "design_code": "IS",
+      "eave_height": 12,
+      "file": "s09_hangar.std",
+      "n_bays": 4,
+      "name": "s09_hangar",
+      "source": "peb/samples/s09_hangar.json",
+      "span": 40
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 5,
+      "file": "s10_godown.std",
+      "n_bays": 10,
+      "name": "s10_godown",
+      "source": "peb/samples/s10_godown.json",
+      "span": 12
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 10,
+      "file": "s11_steel_fabrication.std",
+      "n_bays": 8,
+      "name": "s11_steel_fabrication",
+      "source": "peb/samples/s11_steel_fabrication.json",
+      "span": 28
+    },
+    {
+      "bay_spacing": 7.5,
+      "design_code": "IS",
+      "eave_height": 9,
+      "file": "s12_coastal_warehouse.std",
+      "n_bays": 8,
+      "name": "s12_coastal_warehouse",
+      "source": "peb/samples/s12_coastal_warehouse.json",
+      "span": 32
+    },
+    {
+      "bay_spacing": 7.5,
+      "design_code": "IS",
+      "eave_height": 8,
+      "file": "s13_pharma_plant.std",
+      "n_bays": 6,
+      "name": "s13_pharma_plant",
+      "source": "peb/samples/s13_pharma_plant.json",
+      "span": 24
+    },
+    {
+      "bay_spacing": 7.5,
+      "design_code": "IS",
+      "eave_height": 9,
+      "file": "s14_cement_packing.std",
+      "n_bays": 7,
+      "name": "s14_cement_packing",
+      "source": "peb/samples/s14_cement_packing.json",
+      "span": 26
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 6,
+      "file": "s15_textile_mill.std",
+      "n_bays": 9,
+      "name": "s15_textile_mill",
+      "source": "peb/samples/s15_textile_mill.json",
+      "span": 22
+    },
+    {
+      "bay_spacing": 6.0,
+      "design_code": "IS",
+      "eave_height": 8.0,
+      "file": "PEB1.std",
+      "n_bays": 5,
+      "name": "PEB1",
+      "source": "peb/example_input.json",
+      "span": 24.0
+    }
+  ]
+}

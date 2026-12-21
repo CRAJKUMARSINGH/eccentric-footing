@@ -58,7 +58,7 @@ This run (2026-12-20, HEAD `f8a1f20` — Ven ec patch v2 + tail batches applied)
   marked FIXED/PARTIAL "live re-run pending"). Live Jinalaya phases 3–6
   (`python design-projects/rajat-villa/jinalaya/jinly_pipeline.py 5s --phase 3-6 --execute`) also pending —
   RCC Design mode needs valid RCC sections attached first.
-- Open engineer sign-offs: OQ-1 founding depth 1800 mm confirm, OQ-2 seismic
+- Open engineer sign-offs: OQ-1 confirm reference level for 750 mm (depth confirmed 2026-12-21), OQ-2 seismic
   combination for Jinalaya, OQ-3 SBC test origin; structural findings
   F-01/F-03/F-05/F-08/F-09 — **designer sign-off DONE 2026-12-20**.
 - Live run 2026-12-20 (`jinly_pipeline.py 5s --phase 3-6 --execute`):
@@ -86,3 +86,45 @@ This run (2026-12-20, HEAD `f8a1f20` — Ven ec patch v2 + tail batches applied)
 3. Jinalaya jinly5s phases 3–6 once RCC sections exist (beam 300×450,
    column 300×600; STRUDS Attach Section per floor or RCC module definition).
 4. No construction drawing until phases 4–5 produce `.fds`/`.cds` evidence.
+
+### 2026-12-21 RAJAT continuation
+- User confirmed 750 mm founding depth with reference level pending. Historical pad depths exceed 750 mm for FG1 through FG7 and FG9.
+- Run 20261221T011106Z passed live STRUDWIN phases 1 through 3 with RAJAT.ESR refreshed at 12:28:02 local. Its original 1800 mm basis is superseded. Lift JSON is stale.
+- Run 20261221T065525Z records revised inputs and lift, stair and sunshade due list. RCC driver could select the open jinly5s session. No phases 4 through 6, verified STAAD designs or construction release from these attempts.
+- Corrected launcher and runbook, isolated workflow test checkpoint writes. The shared checkpoint retains last completed phase 3. The phase 1 incomplete entry came from a test.
+2026-12-21 12:40 local. Run 20261221T065525Z targeted RAJAT with jinly5s open. User requested staged stirrup trials. 12 mm selections advanced B12, B20 and B22. B5 shear capacity dialog reports 316.41 above 265.93 for 230 x 450 M20. No pass. STRUDS debug assertions during trial require review.
+Run 20261221T065525Z phase 4 ended INCOMPLETE 12:45:50 local. B14 divisions 0 and 10 advanced after 12 mm selections. Four debug assertions recorded. B5 maximum shear decision pending, FDS unchanged. 57 targeted tests plus 12 review/property tests passed. Full suite was red before fixes and lint reported 219 issues. Corrected RAJAT review schedule source to output. RAJT0 verdict REJECT for pressure and geometry.
+2026-12-21 Standing order for every project. Confirmed 300 mm initial width, then depth +150, width +50, depth +100 mm repeatedly on continued maximum shear failure. Independent trials only. AGENTS.md and STRUDS-RUNBOOK.md updated. RAJAT B5 through B8 trialled at 300 x 450. Fresh RAJA011D.bms, no verified FDS/CDS. Later B6 trial stopped at design.exe wincore.cpp line 3475 assertion. Reanalysis required.
+2026-12-21 12:59. User requested rerun and authorised abort of the asserted RAJAT process only. Preserved pre-retry-1254 files. Phase 4 reran on the saved model. 60 tests passed. All four BMS files refreshed (first unchanged in content), model and CDS/FDS unchanged. Column maximum percentage dialog 2.01861 vs 2 percent, previous biaxial factor 1.16. No sign-off.
+2026-12-21 RCC revision standard and review sheet added. Group-only 230 x 350 trial at 2% displayed 2.06057% with previous factor 0.99. Subsequent 4% limit trials ended at 230 x 300, 4.0093% and previous factor 3.24. Windows elevation cancelled before resizing. Group ID and final interaction unverified. 63 targeted tests and runbook gate passed. No issue.
+2026-12-21 Multi-storey beam grouping. Restored STAAD range expansion, added read-only GET/POST /project/beam-groups and README section 8. 68 RAJAT beams screened into 17 four-level candidates. No common design assigned. Signed analysis actions and member checks required.
+
+2026-12-21 evening — codex weave (user directive: beam shear + column systematic design orders adopted simultaneously). beam_shear.py now carries persistent TrialState (output/beam_shear_trials.json; atomic dump; storey reset at Select Load Combination; geometry caps 450 x 900; PASS lock; external-section-change guard) and phase 4 loads/dumps it, so a trial aborted by a design.exe assertion resumes at its position instead of restarting the sequence. New column_resize.py encodes the column codex (decide + resolve_column_dialog) and phase 4 drives it: steel above 4.0% resizes via the shared trial order (230x300 -> 300x300 -> ...), a software limit below the ceiling with steel within it raises the limit to 4% for one group only, trials past 450x750 escalate, and the dialog's previous biaxial factor is never treated as the final interaction result. answer_design_dialog now recovers design.exe debug assertions (wincore.cpp:3475 class) by label-based Ignore before raising; it raises only when the assertion box survives Ignore. 78 targeted tests green offline. Live trial application remains gated on an elevated console matching design.exe integrity; B5 next codex trial is 300x600 and the 230x300 column group's next trial is 300x300, both recorded as pending reanalysis.
+
+## 5. PEB companion engine (pre-engineered steel buildings)
+
+A second, self-contained engine beside STRUDWIN/STAAD for **steel portal frames**
+(PEB sheds/warehouses/factories), integrated 2026-12-21 from
+`CODE-JUNCTION` `peb-integration-patch.zip` + the reverify bundle's
+`staad_inputs` extension. Canonical one-command run:
+
+```bash
+python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--optimize] [--staad-cmd STAAD_CMD]
+```
+
+- Input: JSON (nested or flat dotted keys) or CSV `key,value`; `--write-template PATH`
+  emits a blank sheet with SAMPLE defaults. Schema in `peb/schema.py` (IS or ASCE
+  design code, span 6–90 m, crane capacity mandatory).
+- Output: `01_input/ · 02_model/<name>.std · 03_summary/ · 04_staad_results/ ·
+  05_report/results.json`; `--optimize` adds `06_optimization/`.
+- Exit codes: **0** ok · **2** bad input · **3** non-dry-run without STAAD.
+- STAAD input for all example projects (separate module + folder):
+  `python -m peb.staad_inputs [--out staad_input]` → `staad_input/<name>.std`
+  (15 portfolio samples + `peb/example_input.json`) + `INDEX.{md,json}`.
+- Loads: IS 875 dead/live/wind + IS 1893 seismic + EOT crane; 17 IS 800
+  combinations (or ASCE 7/AISC). **Screening check only — verify in STAAD.**
+- Docs: `docs/PEB_INTEGRATION.md`, `docs/SAMPLE_PORTFOLIO.md`; tests:
+  `tests/test_peb.py` (19).
+
+2026-12-21 — PEB integration landed: `peb/` package, `staad_input/` decks,
+`docs/PEB_INTEGRATION.md`, `docs/SAMPLE_PORTFOLIO.md`, `tests/test_peb.py`.

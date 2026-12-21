@@ -1,0 +1,48 @@
+{
+  "_note": "ILLUSTRATIVE SAMPLE DATA - not a real project",
+  "name": "s11_steel_fabrication",
+  "title": "Jamshedpur Heavy Fabrication Shop",
+  "location": "Jamshedpur, Jharkhand",
+  "span": 28,
+  "n_bays": 8,
+  "bay_spacing": 6.0,
+  "eave_height": 10,
+  "roof_slope_deg": 5.71,
+  "loads": {
+    "dead": 0.2,
+    "live": 0.57,
+    "wind_vb": 39
+  },
+  "seismic": {
+    "zone_factor": 0.16,
+    "soil": "medium"
+  },
+  "optimization": {
+    "columns": [
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ],
+    "rafters": [
+      "ISMB350",
+      "ISMB400",
+      "ISMB450",
+      "ISMB500",
+      "ISMB600",
+      "BU700",
+      "BU800",
+      "BU900",
+      "BU1000"
+    ]
+  },
+  "crane": {
+    "capacity_kn": 200,
+    "bracket_height": 4.5,
+    "vertical_kn": 210,
+    "min_vertical_kn": 70,
+    "lateral_kn": 14
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "PEB1",
+  "span": 24.0,
+  "bay_spacing": 6.0,
+  "n_bays": 5,
+  "eave_height": 8.0,
+  "roof_slope_deg": 5.71,
+  "column": "ISMB600",
+  "rafter": "ISMB500",
+  "loads": {
+    "dead": 0.15,
+    "live": 0.57,
+    "wind_vb": 39.0
+  },
+  "crane": {
+    "capacity_kn": 100,
+    "bracket_height": 5.0,
+    "vertical_kn": 120,
+    "min_vertical_kn": 40,
+    "lateral_kn": 8
+  },
+  "seismic": {
+    "zone_factor": 0.16,
+    "importance": 1.0,
+    "response_reduction": 3.0,
+    "soil": "medium"
+  },
+  "design_code": "IS"
+}
