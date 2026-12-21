@@ -15,10 +15,19 @@ general code inside project folders.
   (`jinalaya_remediate.py`, `jinalaya_sizes.py` → project folder;
   `jinly_pid.txt` deleted; test shims updated).
 
-## Remaining work — hoist the common design engine to repo root
+## Remaining work — hoist the common design engine to repo root — DONE
 
-The Phase A–F engine is shared by Jinalaya **and** TASK-01 but currently lives
-inside `design-projects/rajat-villa/jinalaya/`:
+Executed: the 9 engine modules were `git mv`'d to repo root and
+`generate_design.py` decoupled from `jinalaya`/`jinly_lint` (neutral
+`DEFAULT_BUILDING`, `Path.cwd()` default out dir, `_deck_preflight` with
+project-lint preference + local fallback). `scripts/build_task01.py` now
+puts repo root on `sys.path`; `build_task01.py --check` still reproducible.
+Verified: engine imports clean, 139 affected tests pass, runbook gate ok.
+
+Intake tooling (`deck_gate`, `plan_intake`, `ocr_backend`,
+`file_first_import`, `import_deck`, `gate_report`) stays in the project
+folder for now — `deck_gate.py` has in-flight edits from the parallel
+session; hoist in a second pass once it settles.
 
 | Module | Role | External users |
 |---|---|---|

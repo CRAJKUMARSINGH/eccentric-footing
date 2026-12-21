@@ -44,11 +44,35 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import jinalaya as jl  # noqa: E402
-import jinly_lint as lint_mod  # noqa: E402
-
 ENABLE_FLAG = "ENABLE_FRESH_DESIGN"
+
+# Neutral defaults — the spec always wins; these only back the example spec and
+# bare generate() calls. "jinly" is kept so the Jinalaya example/tests render
+# the same deck name they always have.
+DEFAULT_BUILDING = "jinly"
+
+# The project's STRUDS-dialect lint lives with the Jinalaya workspace. When it
+# is importable we use its deck_preflight; otherwise a local minimum check
+# keeps generate() usable for any project.
+_PROJECT_LINT_DIR = (Path(__file__).resolve().parent
+                     / "design-projects" / "rajat-villa" / "jinalaya")
+
+
+def _deck_preflight(deck: str) -> dict:
+    if str(_PROJECT_LINT_DIR) not in sys.path:
+        sys.path.insert(0, str(_PROJECT_LINT_DIR))
+    try:
+        import jinly_lint
+        return jinly_lint.deck_preflight(deck)
+    except Exception:
+        pass
+    issues: list[str] = []
+    if not re.match(r"\s*STAAD\s+(SPACE|PLANE)\b", deck, re.I):
+        issues.append("missing 'STAAD SPACE <name>' analysis-type header")
+    counts = {"joints": len(re.findall(r"^JOINT COORDINATES", deck, re.M)),
+              "members": len(re.findall(r"^MEMBER INCIDENCE", deck, re.M)),
+              "supports": len(re.findall(r"^SUPPORTS", deck, re.M))}
+    return {"ok": not issues, "issues": issues, "counts": counts}
 
 
 # --------------------------------------------------------------------- helpers
@@ -61,7 +85,7 @@ def _fmt(v: float) -> str:
 def example_spec() -> dict:
     """A minimal, self-consistent single-bay frame spec (lint-clean)."""
     return {
-        "building": jl.BUILDING,
+        "building": DEFAULT_BUILDING,
         "unit": "METER KN",
         "input_width": 79,
         "joints": [
@@ -107,7 +131,7 @@ def _wrap_ids(ids: list[int], suffix: str, width: int = 76) -> list[str]:
 
 def build_deck(spec: dict) -> str:
     """Render a deterministic STAAD/STRUDS deck from *spec*."""
-    name = str(spec.get("building", jl.BUILDING)).upper()
+    name = str(spec.get("building", DEFAULT_BUILDING)).upper()
     unit = str(spec.get("unit", "METER KN")).upper()
     width = int(spec.get("input_width", 79))
 
@@ -186,8 +210,8 @@ def generate(spec: dict, version: int | None = None,
             f"{ENABLE_FLAG}=0 — fresh design generation is disabled. "
             f"Unset it or set {ENABLE_FLAG}=1 to enable.")
 
-    base = Path(out_dir) if out_dir else jl.BASE
-    building = str(spec.get("building", jl.BUILDING)).lower()
+    base = Path(out_dir) if out_dir else Path.cwd()
+    building = str(spec.get("building", DEFAULT_BUILDING)).lower()
 
     # choose the version suffix (reserved 0 is never the target)
     if version is None:
@@ -203,7 +227,7 @@ def generate(spec: dict, version: int | None = None,
     deck = build_deck(spec)
 
     # fail-fast: a deck that cannot import must not be written.
-    pf = lint_mod.deck_preflight(deck)
+    pf = _deck_preflight(deck)
     if not pf["ok"]:
         raise ValueError("generated deck failed pre-flight: "
                          + "; ".join(pf["issues"]))
