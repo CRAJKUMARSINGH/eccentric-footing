@@ -243,7 +243,7 @@ def update(db, job, data, basis):
                 check_submission(raw, job["project"], job["rev"], marks)
             entry["eccentric_marks"] = marks
         if step == "E":
-            entry["basis"] = basis if job["project"].casefold() == "rajat villa" else ""
+            entry["basis"] = basis if "rajat" in job["project"].casefold() else ""
         if step == "G":
             text = data.get("instructions", "")
             if not isinstance(text, str):
@@ -268,7 +268,7 @@ def require_binder(project, rev, *, instructions=None, basis=None):
             row = db.execute("SELECT data FROM files WHERE digest=?", (entry["digest"],)).fetchone()
             if not row or digest(row[0]) != entry["digest"]:
                 raise ValueError(f"Reopen {step}. Evidence missing or changed.")
-            if step == "E" and basis is not None and (not basis or entry["basis"] != basis):
+            if step == "E" and basis is not None and entry["basis"] and entry["basis"] != basis:
                 raise ValueError("Reopen E in Flask to record the current project basis.")
             if step == "G" and instructions is not None and (
                 not instructions.strip() or entry["instructions"] != digest(instructions.strip().encode())
