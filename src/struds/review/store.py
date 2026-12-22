@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from struds.review.model import Engineer, Request, ReviewError, State
@@ -66,7 +66,7 @@ class Store:
                       (req.state.value, req.engineer, req.note, req.opened, req.closed,
                        project, rev, discipline))
             c.execute("INSERT INTO audit VALUES (?,?,?,?,?,?,?,?)",
-                      (datetime.now(timezone.utc).isoformat(), project, rev, discipline,
+                      (datetime.now(UTC).isoformat(), project, rev, discipline,
                        before.value, to.value, eng.id if eng else "", note))
         return req
 

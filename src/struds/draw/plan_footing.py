@@ -12,7 +12,7 @@ from struds.draw.sheet import Sheet
 class FootingPlanItem:
     mark: str
     grid: str
-    l: int
+    length: int
     w: int
     col_b: int
     col_d: int
@@ -47,8 +47,10 @@ def draw(sheet: Sheet, frame: GridFrame, items: list[FootingPlanItem], scale: in
         sheet.bar_bubble(cx + w / 2 + 14, cy - 10, *it.mesh_y[:2], it.mesh_y[2])
         sheet.leader(cx + w / 2 + 14, cy - 10, cx, cy - h / 2 + 3)
 
-        sheet.dim(cx - w / 2, cy - h / 2 - 12, cx + w / 2, cy - h / 2 - 12, offset=4, label=f"{it.l}")
-        sheet.dim(cx - w / 2 - 12, cy - h / 2, cx - w / 2 - 12, cy + h / 2, offset=4, label=f"{it.w}")
+        sheet.dim(cx - w / 2, cy - h / 2 - 12, cx + w / 2, cy - h / 2 - 12,
+                  offset=4, label=f"{it.l}")
+        sheet.dim(cx - w / 2 - 12, cy - h / 2, cx - w / 2 - 12, cy + h / 2,
+                  offset=4, label=f"{it.w}")
         sheet.text(cx + 2, cy + 2, f"c={it.cover}", size=1.8, layer=L.DIM)
 
     sheet.text(min(frame._lx.values()), max(frame._ny.values()) + 34,

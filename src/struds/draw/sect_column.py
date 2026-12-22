@@ -29,7 +29,7 @@ def draw(sheet: Sheet, sec: ColumnSection, x: float, y: float, scale: int = 20) 
     sheet.rect(x + c, y + c, w - 2 * c, h - 2 * c, L.REBAR)
 
     # bars: distributed on all four faces
-    for i, (bm, dia, n) in enumerate(sec.bars):
+    for i, (_bm, dia, n) in enumerate(sec.bars):
         r = dia * k / 2
         if i % 2 == 0:
             for j in range(n):

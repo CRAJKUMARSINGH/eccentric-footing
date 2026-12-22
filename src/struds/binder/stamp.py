@@ -26,7 +26,8 @@ def overlay(width: float, height: float, stamp: Stamp) -> fitz.Document:
                      fontname="hebo", color=(0, 0, 0))
     page.insert_text((x0 + 8, y0 + 40), stamp.name, fontsize=8, fontname="helv")
     page.insert_text((x0 + 8, y0 + 52), f"Licence {stamp.licence}", fontsize=7, fontname="helv")
-    page.insert_text((x0 + 8, y0 + 64), f"Discipline {stamp.discipline}", fontsize=7, fontname="helv")
+    page.insert_text((x0 + 8, y0 + 64), f"Discipline {stamp.discipline}", fontsize=7,
+                     fontname="helv")
     page.insert_text((x0 + 8, y0 + 76), date.today().isoformat(), fontsize=7, fontname="helv")
     return doc
 

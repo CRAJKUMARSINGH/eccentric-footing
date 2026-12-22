@@ -5,7 +5,7 @@ ROOT = Path('.')
 SKIP_DIRS = {'.git','node_modules','dist','__pycache__','_archive','.venv','venv',
              'struds.egg-info','examples','output','auto-struct-pack','site','docs',
              'fixtures','design-projects/rajat-villa/input','ATTACHED ASSETS','CODE-JUNCTION','design-projects/rajat-villa/jinalaya/ocr',
-             'struds-design-automation/examples','JINLY'}
+             'struds-design-automation/examples','design-projects/rajat-villa/jinly'}
 
 def skipped(s):
     s = s.replace(chr(92), '/')

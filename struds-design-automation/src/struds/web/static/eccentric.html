@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eccentric footing drawings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafafa;color:#414141;border-top:8px solid #fbca00;font:16px/1.5 ui-monospace,monospace}
+main{max-width:1088px;margin:auto;padding:24px}a{color:#0b6ec5;text-decoration:none}
+h1,h2{font:inherit;font-weight:700;border-bottom:1px solid #c1c1c1;padding:8px 0;color:#000}
+h1{border-left:8px solid #414141;padding-left:16px}section{border-top:1px dotted #414141;padding:16px 0}
+button,textarea,input{font:inherit;border:1px solid #818181;background:#fff;padding:8px;max-width:100%;margin:4px 0}
+button{cursor:pointer;color:#0b6ec5}#pdf{background:#f35815;color:#000;font-weight:700;border-color:#414141}
+textarea,iframe{width:100%}iframe{height:85vh;border:1px solid #c1c1c1}
+#message{background:#ddf2ff}p{overflow-wrap:anywhere}
+</style></head><body><main>
+<nav><a href="/">Home</a> / <a href="/workflow">Design workflow</a> / Supplementary drafting</nav>
+<h1>Eccentric footing / A4 review sheets</h1>
+<p>One flat rectangular pad per sheet. Plan, two sections through the column, front elevation and bottom reinforcement. Print at 100% with a 15 mm margin on all sides.</p>
+<section><h2>1 / Confirm the drawing inputs</h2>
+<button id="rajat" hidden>Load RAJAT VILLA working records</button>
+<label>Import JSON <input id="file" type="file" accept=".json"></label>
+<p>All dimensions are millimetres. Left and front are clear distances from the pad edges to the column faces. X increases rightwards and Y towards the rear. X bars run parallel to X and are distributed across Y. Supply count, diameter and scheduled pitch for both directions.</p>
+<label>Footing records / replace the example before use
+<textarea id="records" rows="13" spellcheck="false">[
+  {
+    "project":"EXAMPLE","revision":"DRAFT","mark":"F1","profile":"flat",
+    "length":1800,"width":2100,"depth":650,
+    "column_x":300,"column_y":450,"left":50,"front":825,"cover":50,
+    "mesh_x":{"count":15,"diameter":12,"pitch":142},
+    "mesh_y":{"count":13,"diameter":12,"pitch":140.67},
+    "links":"See strap schedule"
+  }
+]</textarea></label>
+<button id="save">Save input JSON</button>
+</section><section><h2>2 / Check and export</h2>
+<p>The mesh shows the full bar count equally distributed between clear covers. The sheet compares scheduled pitch with drawn pitch. X below Y is a review assumption. Resolve differences and verify effective depths before issue. Check anchorage, starters, top steel, strap details and levels separately.</p>
+<button id="pdf">Preview A4 sheets</button> <button id="zip">Download PDF and DXF package</button>
+<a id="download" hidden download="ECCENTRIC-A4.pdf">Save PDF</a>
+<p role="status" id="message"></p><iframe id="preview" title="A4 review sheets" hidden></iframe>
+</section></main><script>
+const $=id=>document.getElementById(id);
+let url,version=0;
+function clearPreview(){
+ version++;$('preview').hidden=$('download').hidden=true;$('message').textContent='';
+ if(url)URL.revokeObjectURL(url)
+}
+function save(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function run(action){
+ clearPreview();const id=version;$('message').textContent='Checking records...';
+ try{await action(id)}catch(e){if(id===version)$('message').textContent=e.message}
+}
+async function checked(r){
+ if(!r.ok){const j=await r.json();throw Error(j.error||j.detail||'Request failed')}
+ return r
+}
+$('records').oninput=clearPreview;
+$('file').onchange=()=>run(async id=>{
+ const text=await $('file').files[0].text();JSON.parse(text);
+ if(id===version){$('records').value=text;$('message').textContent='Input loaded.'}
+});
+$('save').onclick=()=>run(async()=>{
+ const text=JSON.stringify(JSON.parse($('records').value),null,2);
+ save(new Blob([text],{type:'application/json'}),'ECCENTRIC-A4.json');$('message').textContent='Input saved.'
+});
+$('rajat').onclick=()=>run(async id=>{
+ const records=await (await checked(await fetch('/api/eccentric/rajat',{cache:'no-store'}))).json();
+ if(id===version){$('records').value=JSON.stringify(records,null,2);$('message').textContent='Working set loaded. Confirm the revision and geometry.'}
+});
+for(const fmt of ['pdf','zip'])$(fmt).onclick=()=>run(async id=>{
+ const records=JSON.parse($('records').value);
+ const r=await checked(await fetch('/api/eccentric/'+fmt,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(records)}));
+ const blob=await r.blob();if(id!==version)return;
+ if(fmt==='zip')save(blob,'ECCENTRIC-A4.zip');
+ else{
+  url=URL.createObjectURL(blob);$('download').href=$('preview').src=url;
+  $('preview').hidden=$('download').hidden=false
+ }
+ $('message').textContent=records.length+' review sheets. Verify the 20 mm line on the printed copy.'
+});
+fetch('/api/workflow').then(r=>r.json()).then(j=>{$('rajat').hidden=j.engine!=='flask'});
+</script></body></html>

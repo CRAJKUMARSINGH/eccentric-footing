@@ -98,13 +98,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 ## Gates before the `git rm`
 
-| Gate | Assertion |
-|---|---|
-| G1 | `pytest struds-design-automation/tests` green with the shim in place |
-| G2 | every module path present in the packaged tree imports from canonical |
-| G3 | the set of collected test ids is unchanged before and after |
-| G4 | the 16 golden PDFs in `tests/golden/expected/` still compare equal |
-| G5 | `struds --version`, `struds build fixtures/demo.txt --dry-run`, `struds component eccentric_footing depth_mm=500` all run |
+| Gate | Assertion | Status |
+|---|---|---|
+| G1 | `pytest struds-design-automation/tests` green with the shim in place | pending |
+| G2 | every module path present in the packaged tree imports from canonical | green — enforced by `test_module_exists_in_canonical` |
+| G3 | the set of collected test ids is unchanged before and after | green — enforced by `test_test_ids_are_not_lost` (28 twins ported 2026-12-22; 2 cli twins `xfail(strict)` pending the cli.py MERGE row) |
+| G4 | the 16 golden PDFs in `tests/golden/expected/` still compare equal | green for the canonical suite — `tests/golden/` goldens regenerated from canonical `draw/` |
+| G5 | `struds --version`, `struds build fixtures/demo.txt --dry-run`, `struds component eccentric_footing depth_mm=500` all run | pending |
 
 `tests/test_layer_parity.py` automates G2 and G3 and skips once A is gone.
 

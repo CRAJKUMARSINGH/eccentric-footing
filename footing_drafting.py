@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from rajat_project import REFERENCE_GRID
+from project_basis import COVER_MM, DF_MM
 
 if TYPE_CHECKING:
     pass  # ezdxf type stubs only; runtime import is guarded in each writer
@@ -39,9 +40,6 @@ DXF_VERSION: str = "R2010"
 FRONT_SURPLUS_MM: float = 2820.0
 """Plot surplus on the front (−Y) side relative to the support grid.
 Confirmed: overall plot 15 000 mm, support grid 12 180 mm longitudinal."""
-
-COVER_MM: float = 50.0
-"""Footing concrete cover in mm; also the allowed boundary-side projection."""
 
 PLACE_TOL_MM: float = 1.0
 """Tolerance in mm for boundary-projection and placement checks."""
@@ -895,7 +893,7 @@ def write_detail_sheet(rec: dict, path) -> Path | None:
 
     notes_y = sec_y - 900.0
     _text(msp, f"Pad {L_mm:.0f} x {B_mm:.0f} x {D_mm:.0f} mm | "
-               f"Column {l_mm:.0f} x {b_mm:.0f} mm | Df 750 mm founding",
+               f"Column {l_mm:.0f} x {b_mm:.0f} mm | Df {DF_MM} mm founding",
           sec_x, notes_y, TEXT_H, "NOTES")
     notes_y -= 1.5 * TEXT_H
 
@@ -1207,6 +1205,31 @@ def generate_all(results: list[dict], out_dir) -> dict:
         final = _final(p)
         p.replace(final)
         finals.append(final)
+
+    # ---- A4 issued-detail sheets (STRUDWIN eccentric-drafting gap cover) ----
+    # One footing per A4 landscape sheet, 15 mm margin, DXF + PDF twins.
+    # Verification is intrinsic: a sheet that escapes the margin frame raises
+    # SheetLayoutError and aborts the whole output set with staged files gone.
+    import footing_sheet  # local import keeps the module optional for callers
+    pdf_dir = dxf_dir.parent / "PDF"
+    sheets: dict[str, dict] = {}
+    for rec in records:
+        got = footing_sheet.write_footing_sheet(
+            rec,
+            dxf_dir / f"{rec['name']}_SHEET.dxf",
+            pdf_dir / f"{rec['name']}_SHEET.pdf",
+        )
+        if got:
+            # The writer returns Path objects (its own callers need them); the
+            # report is serialised to JSON, so store plain strings here.
+            sheets[str(rec["name"])] = {
+                k: (str(v) if isinstance(v, Path) else v)
+                for k, v in got.items()
+            }
+            sheets[str(rec["name"])]["verified_dxf"] = (
+                footing_sheet.verify_sheet_file(got["dxf"])
+                if "dxf" in got else None)
+    report["sheets"] = sheets
 
     report["status"] = "PASS"
     report["dxf_dir"] = str(dxf_dir)

@@ -41,7 +41,7 @@ from datetime import datetime
 from pathlib import Path
 
 from rajat_project import hold_reason, project_review
-from tools.project_paths import project_root
+from tools.project_paths import project_output_dir, project_root
 
 try:
     from flask import Flask, jsonify, request, send_file, send_from_directory
@@ -50,13 +50,13 @@ except ImportError:
     from flask import Flask, jsonify, request, send_file, send_from_directory
 
 BASE    = Path(__file__).parent
-OUT_DIR = project_root() / "FOOTING DESIGN"
+OUT_DIR = project_output_dir() / "FOOTING DESIGN"
 DIST    = BASE / "dist"           # React build output
 SRC_DIR = BASE / "src"            # React src/ for reference
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Base directory for the Phase G new-building pipeline (monkeypatch target for tests).
-NEW_BUILDING_OUT_DIR = project_root() / "output" / "new_building"
+NEW_BUILDING_OUT_DIR = project_output_dir() / "new_building"
 
 # ── Module-level names patchable by tests ─────────────────────────────────────
 OUT         = OUT_DIR          # monkeypatch target for tests
@@ -75,6 +75,8 @@ _SRC = str(BASE / "src")
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
+from struds.web import workflow
+
 app = Flask(__name__, static_folder=None)
 
 
@@ -82,6 +84,95 @@ app = Flask(__name__, static_folder=None)
 @app.route("/")
 def index():
     return send_from_directory(str(BASE), "structcalc_landing.html")
+
+
+@app.get("/api/peb/examples")
+@app.get("/api/peb/examples/<name>.<fmt>")
+def peb_examples(name=None, fmt=None):
+    """Preview bundled portal frames or export one input without launching STAAD."""
+    from peb.generator import build_std, geometry
+    from peb.schema import to_dict
+    from peb.staad_inputs import collect_inputs, load_example
+
+    examples = []
+    for path in collect_inputs():
+        try:
+            model = load_example(path)
+            if name is None:
+                title = json.loads(Path(path).read_text(encoding="utf-8-sig")).get("title")
+                examples.append(dict(name=model.name, title=title or model.name,
+                                     span=model.span, eave=model.eave_height,
+                                     rise=geometry(model)["rise"], bays=model.n_bays,
+                                     spacing=model.bay_spacing, code=model.design_code))
+            elif model.name == name and fmt in ("std", "json"):
+                text = build_std(model) if fmt == "std" else json.dumps(to_dict(model), indent=2)
+                return send_file(io.BytesIO(text.encode("utf-8")), as_attachment=True,
+                                 download_name=f"{name}.{fmt}", mimetype="application/octet-stream")
+        except (OSError, ValueError):
+            app.logger.warning("Unavailable PEB example %s", Path(path).name)
+    if name is not None:
+        return jsonify(error="Unknown PEB example or format"), 404
+    return jsonify(examples)
+
+
+@app.get("/peb/drawings")
+@app.get("/peb-drawings")
+@app.get("/peb_drawings.html")
+def peb_drawings_page():
+    """PEB detailed drawing sheets page."""
+    return send_from_directory(str(BASE), "peb_drawings.html")
+
+
+@app.get("/api/peb/drawings/<name>")
+@app.get("/api/peb/drawings/<name>.<fmt>")
+def peb_drawings_api(name, fmt=None):
+    """Return PEB drawing sheets as JSON, or export PDF / DXF zip."""
+    import zipfile
+
+    from peb.drawings import all_sheets, pdf_bytes, sheet_records, svg_to_dxf_bytes
+    from peb.staad_inputs import collect_inputs, load_example
+
+    if fmt is None and "." in name:
+        name, _, fmt = name.rpartition(".")
+    model = None
+    for path in collect_inputs():
+        try:
+            m = load_example(path)
+            if m.name == name:
+                model = m
+                break
+        except (OSError, ValueError):
+            pass
+    if model is None:
+        return jsonify(error=f"Unknown PEB example: {name!r}"), 404
+
+    try:
+        if fmt is None:
+            sheets = all_sheets(model)
+            return jsonify(project=model.name, n_sheets=len(sheets),
+                           warning="SCREENING DRAWINGS - VERIFY IN STAAD BEFORE CONSTRUCTION.",
+                           sheets=[{"title": s["title"], "svg": s["svg"], "slug": s["slug"]}
+                                   for s in sheets])
+        records = sheet_records(model)
+        if fmt == "pdf":
+            return send_file(io.BytesIO(pdf_bytes(records, model.name)),
+                             mimetype="application/pdf", as_attachment=True,
+                             download_name=f"{model.name}_DRAWINGS.pdf")
+        if fmt == "dxf":
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+                for rec in records:
+                    z.writestr(f"{model.name}_{rec['slug']}.dxf",
+                               svg_to_dxf_bytes(rec["svg"], rec["title"]))
+            buf.seek(0)
+            return send_file(buf, mimetype="application/zip", as_attachment=True,
+                             download_name=f"{model.name}_DRAWINGS_DXF.zip")
+        return jsonify(error="Unknown PEB drawing format"), 404
+    except ImportError as exc:
+        return jsonify(error=f"Drawing export dependency unavailable: {exc}"), 503
+    except Exception as exc:
+        app.logger.exception("PEB drawings error for %s", name)
+        return jsonify(error=str(exc)), 500
 
 
 # ── Layer 1: React footing calculator ─────────────────────────────────────────
@@ -434,53 +525,90 @@ def _hold():
     return FOOTING_HOLD or hold_reason()
 
 
-@app.route("/generate/binder_a", methods=["POST"])
-def gen_a():
+_WORKFLOW_WEB = Path(workflow.__file__).parent
+_BINDER_LOCK = threading.Lock()
+
+
+def _workflow_basis():
+    source = project_root() / "project_basis.json"
+    return workflow.digest(source.read_bytes()) if source.is_file() else ""
+
+
+@app.get("/workflow")
+def workflow_page():
+    return send_from_directory(str(_WORKFLOW_WEB / "static"), "workflow.html")
+
+
+@app.get("/drafting/eccentric")
+def eccentric_page():
+    return send_from_directory(str(_WORKFLOW_WEB / "static"), "eccentric.html")
+
+
+@app.get("/api/eccentric/rajat")
+def eccentric_rajat():
+    from eccentric_sheets import current
+    try:
+        return jsonify(current())
+    except (ValueError, RuntimeError) as exc:
+        return jsonify(error=str(exc)), 422
+
+
+@app.post("/api/eccentric/<fmt>")
+def eccentric_export(fmt):
+    from struds.web.footing_views import render
+    if fmt not in ("pdf", "zip"):
+        return jsonify(error="Choose pdf or zip."), 400
+    try:
+        data = render(request.get_json(), package=fmt == "zip")
+    except ImportError:
+        return jsonify(error="Install PyMuPDF for PDF and ezdxf for the CAD package."), 503
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 422
+    return send_file(io.BytesIO(data), mimetype="application/" + fmt, as_attachment=True,
+                     download_name="ECCENTRIC-A4." + fmt)
+
+
+@app.route("/api/workflow", methods=["GET", "POST"])
+def workflow_api():
+    if request.method == "GET":
+        return jsonify(guide=workflow.GUIDE, modes=workflow.MODES,
+                       components=workflow.COMPONENTS, engine="flask")
+    try:
+        return jsonify(workflow.register(request.get_json(), _workflow_basis()))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 409
+
+
+@app.post("/generate/<selection>")
+def generate_checked(selection):
+    codes = {"binder_a": "A", "binder_b": "B", "both": "AB"}.get(selection)
+    if not codes:
+        return jsonify(error="Unknown binder"), 404
     reason = _hold()
     if reason:
-        return jsonify({"status": "held", "reason": reason,
-                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 423
-    _patch(request.get_json() or {})
-    r = _run("generate_binder_A.py")
-    f = _latest("BINDER_A_CALCULATIONS")
-    if r["ok"]:
-        return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
-    # Bug 11 fix: failure branch returned same body as success — callers could not
-    # distinguish errors.  Now returns HTTP 500 with status "error".
-    return jsonify({"status": "error", "file": f, "size": _size(f), "log": r["log"]}), 500
+        return jsonify(status="held", reason=reason), 423
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) != {"project", "rev"} or data.get("project") != "RAJAT VILLA":
+        return jsonify(status="held", error="Use /workflow with RAJAT VILLA and its revision."), 409
+    with _BINDER_LOCK:
+        try:
+            version = workflow.require_binder(**data, basis=_workflow_basis())
+            paths = {}
+            for code in codes:
+                prefix = "BINDER_A_CALCULATIONS" if code == "A" else "BINDER_B_SCHEDULES_DRAWINGS"
+                before = {p: p.stat().st_mtime_ns for p in OUT.glob(prefix + "_*.pdf")}
+                result = _run(f"generate_binder_{code}.py")
+                fresh = [p for p in OUT.glob(prefix + "_*.pdf")
+                         if p.stat().st_mtime_ns > before.get(p, 0)]
+                if not result["ok"] or not fresh:
+                    return jsonify(status="error", error="No fresh binder " + code,
+                                   log=result["log"]), 500
+                paths[code] = max(fresh, key=lambda p: p.stat().st_mtime_ns)
+            workflow.record_binders(**data, version=version, paths=paths, engine="flask")
+        except ValueError as exc:
+            return jsonify(status="held", error=str(exc)), 409
+        return jsonify(status="draft", binders={c: p.name for c, p in paths.items()})
 
-
-@app.route("/generate/binder_b", methods=["POST"])
-def gen_b():
-    reason = _hold()
-    if reason:
-        return jsonify({"status": "held", "reason": reason,
-                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 423
-    _patch(request.get_json() or {})
-    r = _run("generate_binder_B.py")
-    f = _latest("BINDER_B")
-    if r["ok"]:
-        return jsonify({"status": "released", "file": f, "size": _size(f), "log": r["log"]})
-    # Bug 11 fix: same as gen_a — failure was indistinguishable from success.
-    return jsonify({"status": "error", "file": f, "size": _size(f), "log": r["log"]}), 500
-
-
-@app.route("/generate/both", methods=["POST"])
-def gen_both():
-    reason = _hold()
-    if reason:
-        return jsonify({"status": "held", "reason": reason,
-                        "release_with": "unset STRUDS_ISSUE_HOLD"}), 423
-    _patch(request.get_json() or {})
-    _run("generate_binder_A.py")
-    _run("generate_binder_B.py")
-    fa = _latest("BINDER_A_CALCULATIONS")
-    fb = _latest("BINDER_B_SCHEDULES_DRAWINGS")
-    return jsonify({
-        "status": "released",
-        "binder_a": {"file": fa, "size": _size(fa)},
-        "binder_b": {"file": fb, "size": _size(fb)},
-    })
 
 
 # ── Download & status ──────────────────────────────────────────────────────────
@@ -543,6 +671,23 @@ def project():
     try:
         return jsonify(project_review())
     except (OSError, ValueError) as exc:
+        return jsonify(error=str(exc)), 422
+
+
+@app.route("/project/beam-groups", methods=["GET", "POST"])
+def project_beam_groups():
+    """Read-only screening. Never assign a common design to the model."""
+    from beam_grouping import screen
+    from rajat_project import FIXED_MODEL
+
+    payload = None
+    if request.method == "POST":
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify(error="Expected a JSON object"), 422
+    try:
+        return jsonify(screen(FIXED_MODEL, payload))
+    except (OSError, ValueError, OverflowError) as exc:
         return jsonify(error=str(exc)), 422
 
 

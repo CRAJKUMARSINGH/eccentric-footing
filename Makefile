@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-slow test-struds harness promote-xpasses test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav jinly-gate jinly-import preflight struds struds-live struds-list struds-staad aggregate runbook run-open run-status wall-marks wall-confirm
+.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-slow test-struds harness promote-xpasses test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav jinly-gate jinly-import preflight struds struds-live struds-list struds-staad aggregate runbook run-open run-status wall-marks wall-confirm peb
 
 help:  ## List targets
 	@python tools/help.py
@@ -22,6 +22,9 @@ struds-staad:  ## DESIGN step: run every due component through STAAD
 
 aggregate:  ## Build the run index over the newest run folder
 	python run_aggregator.py --latest
+
+peb:  ## PEB frame: generate + optimise from the example input (dry-run, no STAAD)
+	python -m peb.run --input peb/example_input.json --out out/peb --optimize --dry-run
 
 runbook:  ## Enforce the mandatory runbook (file, version, sections, wiring)
 	@python -m tools.runbook_gate

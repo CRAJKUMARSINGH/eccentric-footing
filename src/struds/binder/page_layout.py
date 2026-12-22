@@ -44,7 +44,9 @@ def append_sheet(output, source, index):
         if kind in {"fill-text", "stroke-text", "fill-image", "fill-shade"}:
             bounds |= fitz.Rect(bbox)
             muted |= kind in {"fill-image", "fill-shade"}
-    muted |= any(item.get("color") not in (0, 0xffffff, (0.,), (1.,), (0., 0., 0.), (1., 1., 1.)) for item in original.get_texttrace())
+    muted |= any(
+        item.get("color") not in (0, 0xffffff, (0.,), (1.,), (0., 0., 0.), (1., 1., 1.))
+        for item in original.get_texttrace())
     if original.rotation:
         bounds *= original.rotation_matrix
     bounds &= original.rect

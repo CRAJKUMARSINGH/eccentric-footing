@@ -639,9 +639,8 @@ class TestPhaseWatchdogAndModalPump:
         assert "no progress" in (detail or "")
 
     @pytest.mark.timeout(15)
-    def test_watchdog_writes_bundle_and_closes_dialog(self, monkeypatch):
-        """H6(b): on a stall the watchdog writes a diagnostics bundle and closes
-        only the stuck dialog (clean abort); strudwin.exe is left running."""
+    def test_rcc_watchdog_writes_bundle_without_closing_foreign_dialogs(self, monkeypatch):
+        """An unscoped close can affect another building on the same desktop."""
         rsp = pytest.importorskip("run_struds_pipeline")
         monkeypatch.setattr(rsp, "PHASE_TIMEOUTS", {5: 1.0})
         monkeypatch.setattr(rsp, "log", lambda *a, **k: None)
@@ -662,14 +661,14 @@ class TestPhaseWatchdogAndModalPump:
         status, _ = rsp.run_phase(5, lambda: time.sleep(5), modal_pump=False)
         assert status == "STALL"
         assert calls["dump"] == 1, "diagnostics bundle was not written on stall"
-        assert calls["close"] == 1, "stuck dialog was not closed on stall"
+        assert calls["close"] == 0, "RCC timeout must not close another model's dialog"
 
     @pytest.mark.timeout(15)
     def test_modal_pump_started_and_stopped(self, monkeypatch):
         """H2: with modal_pump enabled the ModalWatcher is started before the
         phase body and stopped afterwards."""
         rsp = pytest.importorskip("run_struds_pipeline")
-        monkeypatch.setattr(rsp, "PHASE_TIMEOUTS", {6: 5.0})
+        monkeypatch.setattr(rsp, "PHASE_TIMEOUTS", {3: 5.0})
         events: list[str] = []
 
         class FakePump:
@@ -684,9 +683,12 @@ class TestPhaseWatchdogAndModalPump:
 
         monkeypatch.setitem(sys.modules, "struds_ui",
                             types.SimpleNamespace(ModalWatcher=FakePump))
-        status, _ = rsp.run_phase(6, lambda: True, modal_pump=True)
+        status, _ = rsp.run_phase(3, lambda: True, modal_pump=True)
         assert status == "OK"
         assert events == ["init", "start", "stop"]
+        events.clear()
+        assert rsp.run_phase(6, lambda: True, modal_pump=True) == ("OK", None)
+        assert events == []
 
 
 # ===========================================================================

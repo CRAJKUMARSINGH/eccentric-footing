@@ -1,7 +1,7 @@
 """The harness contract: what a default run includes, and what it must not.
 
-Runs real collections rather than calling internals, so a change to conftest
-that quietly re-skips the desktop lane fails here.
+Runs real subprocess collections rather than calling internals, so a change
+to conftest that quietly re-skips the desktop lane fails here.
 """
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ def collect(*args, exe=None):
     env.pop("STRUDS_EXE", None)
     if exe is not None:
         env["STRUDS_EXE"] = exe
-    # No ``-q``: under pytest 9 a quiet collect prints ``path: count``, not node
-    # ids, so the substring assertions below could never match.
-    return subprocess.run([sys.executable, "-m", "pytest", SELF,
+    # No ``-q`` (and clear addopts): under pytest 9 quiet collect prints
+    # ``path: count``, not node ids, so the substring assertions never match.
+    return subprocess.run([sys.executable, "-m", "pytest", SELF, "-o", "addopts=",
                            "--collect-only", "-p", "no:cacheprovider", *args],
                           cwd=ROOT, capture_output=True, text=True, env=env)
 
@@ -48,6 +48,7 @@ def test_slow_lane_opts_in():
 
 @pytest.mark.harness
 def test_desktop_lane_opts_in_when_the_exe_exists():
+    # Pass any existing file as the "exe" so the existence check passes.
     proc = collect("--live-struds", exe=str(ROOT / "pyproject.toml"))
     assert "test_probe_struds" in proc.stdout
 
@@ -75,7 +76,7 @@ def test_known_red_gates_are_strict():
     assert "strict=False" not in (ROOT / "tests/test_strap_gates.py").read_text(encoding="utf-8")
 
 
-# -- probes: collected only through the subprocess above -----------------------
+# -- probes: collected only via the subprocess above -------------------------
 
 def test_probe_plain():
     assert True

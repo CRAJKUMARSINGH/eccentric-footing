@@ -31,7 +31,8 @@ def _read_input(columns, data):
         raise ValueError("Absolute tolerances must be finite and nonnegative")
     layout = defaultdict(dict)
     for mark, row in rows.items():
-        if not isinstance(row, dict) or any(type(row.get(axis)) is not int for axis in ("x_mm", "z_mm")):
+        if (not isinstance(row, dict)
+                or any(type(row.get(axis)) is not int for axis in ("x_mm", "z_mm"))):
             raise ValueError(f"{mark}: x_mm and z_mm must be integer grid coordinates")
         if not isinstance(row.get("condition"), str) or not row["condition"].strip():
             raise ValueError(f"{mark}: a structural condition class is required")
@@ -41,7 +42,8 @@ def _read_input(columns, data):
         for name, loads in cases.items():
             if not name.strip() or not isinstance(loads, dict) or loads.keys() != set(LOADS):
                 raise ValueError(f"{mark}/{name}: expected exactly {', '.join(LOADS)}")
-            if any(type(value) not in (int, float) or not isfinite(value) for value in loads.values()):
+            if any(type(value) not in (int, float) or not isfinite(value)
+                   for value in loads.values()):
                 raise ValueError(f"{mark}/{name}: demands must be finite numbers")
             if data["moment_basis"] == "magnitudes" and any(loads[key] < 0 for key in LOADS[1:]):
                 raise ValueError(f"{mark}/{name}: moment magnitudes must be nonnegative")
@@ -64,7 +66,7 @@ def _matches(first, second, sx, sz, signed, tolerances):
         isclose(load[key] * factor, second[name][key], rel_tol=0,
                 abs_tol=max(1e-9, tolerances.get(key, 0)))
         for name, load in first.items()
-        for key, factor in zip(LOADS, multipliers)
+        for key, factor in zip(LOADS, multipliers, strict=False)
     )
 
 
@@ -74,10 +76,10 @@ def group_columns(nodes, data):
     signed = data["moment_basis"] == "signed"
     groups, excluded, axes = [], [], []
     for levels, positions in layout.items():
-        xs, zs = zip(*positions)
+        xs, zs = zip(*positions, strict=False)
         xsum, zsum = min(xs) + max(xs), min(zs) + max(zs)
 
-        def reflect(point, sx, sz):
+        def reflect(point, sx, sz, xsum=xsum, zsum=zsum):
             x, z = point
             return x if sx == 1 else xsum - x, z if sz == 1 else zsum - z
 

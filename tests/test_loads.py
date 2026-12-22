@@ -1,4 +1,4 @@
-"""Tests for design-projects/rajat-villa/jinalaya/loads.py (automatic IS 875 load derivation).
+"""Tests for loads.py (automatic IS 875 load derivation).
 
 Verifies the generated STAAD/STRUDS DEAD + LIVE block: correct case headers,
 self-weight, self-contained member ids, INPUT WIDTH compliance, and

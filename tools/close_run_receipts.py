@@ -9,6 +9,7 @@ Usage:
     python tools/close_run_receipts.py --run-id 20261220T154254Z
 """
 from __future__ import annotations
+
 import argparse
 import json
 import sys

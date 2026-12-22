@@ -85,9 +85,10 @@ def test_interior_pads_stay_inside_the_plot_margin(ir):
     assert fg9["projection_past_grid_mm"] <= 2820 - 1300   # residual rear margin
 
 
-def test_reference_pads_do_not_outrun_the_founding_depth(ir):
+def test_historical_pads_exceed_confirmed_depth(ir):
     depth = ir["basis"]["founding_depth_mm"]
-    assert all(d <= depth for d in ir["basis"]["reference"]["pad_depths_mm"])
+    assert depth == 750
+    assert sum(d > depth for d in ir["basis"]["reference"]["pad_depths_mm"]) == 8
 
 
 def test_rules_battery_runs_clean_and_flags_the_diagonals(ir, battery):

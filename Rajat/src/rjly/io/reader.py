@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
 PROJECT = REPO / "design-projects/rajat-villa/input"
-FOOT_DIR = PROJECT / "FOOTING DESIGN"
+FOOT_DIR = PROJECT.parent / "output" / "FOOTING DESIGN"
 
 _SOURCES = {
     "basis": PROJECT / "project_basis.json",

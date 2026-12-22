@@ -28,6 +28,25 @@ def _read(path: Path) -> str:
 
 def check() -> list[str]:
     problems: list[str] = []
+    member_guide = "docs/RCC-MEMBER-REVISION.md"
+    review_sheet = "RCC-MEMBER-REVIEW-SHEET.md"
+    for source in (AGENTS, RUNBOOK):
+        if member_guide not in _read(source):
+            problems.append(f"{source.name} must link to {member_guide}")
+    guide = _read(ROOT / member_guide)
+    readme = _read(ROOT / "README.md").lstrip("\ufeff")
+    start, end = "<!-- RCC-RULEBOOK:START -->", "<!-- RCC-RULEBOOK:END -->"
+    expected = guide.lstrip("\ufeff").strip().replace(
+        f"]({review_sheet})", f"](docs/{review_sheet})")
+    expected = expected.replace("](BEAM-GROUPING.md)", "](docs/BEAM-GROUPING.md)")
+    if not _read(ROOT / "docs" / "BEAM-GROUPING.md").strip():
+        problems.append("Beam grouping instructions missing")
+    if (not readme.startswith(f"{start}\n{expected}\n{end}")
+            or readme.count(start) != 1 or readme.count(end) != 1
+            or readme.count("# RCC beam and column revision standard") != 1):
+        problems.append("README.md must start with one current copy of the RCC rulebook")
+    if review_sheet not in guide or not _read(ROOT / "docs" / review_sheet).strip():
+        problems.append("RCC member revision guide or linked review sheet missing")
     if not RUNBOOK.exists():
         return ["STRUDS-RUNBOOK.md is missing"]
     text = RUNBOOK.read_text(encoding="utf-8")

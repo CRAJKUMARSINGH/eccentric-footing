@@ -1480,6 +1480,7 @@ straight anchorage is insufficient; re-evaluated with 90\u00b0 hook (IS\u00a0456
 <p class="note">NOT a construction document \u2014 qualified engineer sign-off required.</p>
 </body></html>"""
 
+    tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_text(html, encoding="utf-8")
     tmp.replace(path)
     return path
@@ -1561,6 +1562,7 @@ def write_strap_csv(strap_results: list, path) -> "Path":
         ]
         buf.write(",".join(str(c) for c in row) + "\n")
 
+    tmp.parent.mkdir(parents=True, exist_ok=True)
     tmp.write_text(buf.getvalue(), encoding="utf-8")
     tmp.replace(path)
     return path
@@ -1738,6 +1740,13 @@ def _generate_reports():
                     f"{r['qmax_svc']:.1f},{r['bp']['fraction']:.2f},"
                     f"T12-{r['nx']}@{r['spx']:.0f},T12-{r['ny']}@{r['spy']:.0f},{strap},{smax*1000:.0f},"
                     f"{'OK' if r['ok_all'] else 'REVIEW'}\n")
+
+    # Supplement native geometry even when the optional DXF writer is absent.
+    from eccentric_sheets import geometry, save
+    try:
+        print("Eccentric review sheets", save(geometry(res), Path(OUT_DIR) / "A4"))
+    except (ImportError, ValueError) as exc:
+        print("HOLD: A4 eccentric detail set unavailable:", exc)
 
     # ---- DXF / BBS drafting (footing_drafting.py) -----------------------------
     # Runs only after every design record exists.  ezdxf is optional: on

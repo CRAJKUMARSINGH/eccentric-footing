@@ -22,12 +22,12 @@ class SlabPanel:
 
 
 def draw(sheet: Sheet, frame: GridFrame, panels: list[SlabPanel], scale: int = 100) -> None:
-    k = 1.0 / scale
+    1.0 / scale
     ox, oy, ex, ey = frame.extents
 
-    for a, x in frame._lx.items():
+    for _a, x in frame._lx.items():
         sheet.line(x, oy - 8, x, ey + 8, L.GRID)
-    for n, y in frame._ny.items():
+    for _n, y in frame._ny.items():
         sheet.line(ox - 8, y, ex + 8, y, L.GRID)
 
     bubbles: list[tuple[float, float]] = []

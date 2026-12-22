@@ -25,4 +25,4 @@ HIDDEN = Layer("S-HIDDEN", 6, 0.13, "#000000", (3, 2))
 TITLE = Layer("S-TITLE", 7, 0.50, "#000000")
 
 ALL: tuple[Layer, ...] = (GRID, OUTLINE, REBAR, DIM, TEXT, HATCH, BUBBLE, CENTER, HIDDEN, TITLE)
-BY_NAME = {l.name: l for l in ALL}
+BY_NAME = {lay.name: lay for lay in ALL}

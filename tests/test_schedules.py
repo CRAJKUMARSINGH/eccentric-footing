@@ -1,6 +1,6 @@
 """Phase E (TASK-01) — preliminary member schedules (IS 456:2000).
 
-Checks ``design-projects/rajat-villa/jinalaya/schedules.py``: the beam / column / slab schedules are
+Checks ``schedules.py``: the beam / column / slab schedules are
 non-empty, carry the frozen result keys, satisfy the steel and capacity
 relationships, and are deterministic; the Markdown renderer emits a pipe
 table.

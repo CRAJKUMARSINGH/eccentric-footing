@@ -84,6 +84,7 @@ _*.txt
 
 # Agent/session scratch — never commit
 scratch/
+.pytest_tmp*/
 # STRUDS workspace backups
 *.bak
 

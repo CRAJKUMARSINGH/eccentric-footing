@@ -4,6 +4,7 @@
 Writes all files into output/runs/<run_id>/draft/.
 """
 from __future__ import annotations
+
 import json
 import sys
 from pathlib import Path

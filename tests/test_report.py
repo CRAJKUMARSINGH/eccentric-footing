@@ -1,6 +1,6 @@
 """Phase F - calculation report / binder.
 
-Checks that ``design-projects/rajat-villa/jinalaya/report.py`` composes a deterministic Markdown report
+Checks that ``report.py`` composes a deterministic Markdown report
 from plain dicts (never crashing when the optional inputs are absent), renders
 pipe tables, and converts the Markdown to a self-contained DESIGN.md-styled
 HTML page that escapes untrusted cell text.

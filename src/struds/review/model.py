@@ -4,11 +4,11 @@ from __future__ import annotations
 import hashlib
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 
 
-class State(str, Enum):
+class State(StrEnum):
     HOLD = "HOLD"
     IN_REVIEW = "IN_REVIEW"
     CLEARED = "CLEARED"
@@ -65,6 +65,6 @@ class Request:
         self.state = to
         if to is State.IN_REVIEW:
             self.engineer = eng.id
-            self.opened = datetime.now(timezone.utc).isoformat()
+            self.opened = datetime.now(UTC).isoformat()
         if to in (State.CLEARED, State.REJECTED):
-            self.closed = datetime.now(timezone.utc).isoformat()
+            self.closed = datetime.now(UTC).isoformat()

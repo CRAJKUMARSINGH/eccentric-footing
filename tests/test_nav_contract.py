@@ -9,7 +9,7 @@ import app_server
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = ["structcalc_landing.html", "components.html", "new_project.html",
          "deploy_pack.html", "footing_calculator.html", "pdf_drafting.html",
-         "automation.html", "index.html"]
+         "automation.html", "index.html", "peb_drawings.html"]
 LINK = re.compile(r'(?:href|action)=["\'](/[^"\'#?]*)["\']')
 CALL = re.compile(r"""(?:fetch|window\.open|open)\(\s*['"](/[^'"#?]*)['"]""")
 # Served outside the url_map: React dist assets, downloads, collections.

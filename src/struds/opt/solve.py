@@ -36,7 +36,8 @@ class Solution:
 
     @property
     def delta_pct(self) -> float:
-        return 0.0 if self.baseline_kg == 0 else (self.steel_kg - self.baseline_kg) / self.baseline_kg * 100
+        return (0.0 if self.baseline_kg == 0
+                else (self.steel_kg - self.baseline_kg) / self.baseline_kg * 100)
 
 
 def _candidates(g: Group, allow_thick_var: int, allow_grade_up: bool) -> list[Candidate]:
@@ -78,12 +79,14 @@ def solve(groups: list[Group], baseline: dict[str, Candidate], *,
     hi: list[float] = []
 
     # exactly one candidate per group
-    for gid, gi in gidx.items():
+    for gid, _gi in gidx.items():
         row = np.zeros(n)
         for j, c in enumerate(cand):
             if c.group == gid:
                 row[j] = 1.0
-        rows.append(row); lo.append(1.0); hi.append(1.0)
+        rows.append(row)
+        lo.append(1.0)
+        hi.append(1.0)
 
     if max_types:
         # type signature = (thick, grade, dia, spacing); cap distinct signatures
@@ -93,7 +96,9 @@ def solve(groups: list[Group], baseline: dict[str, Candidate], *,
             for j, c in enumerate(cand):
                 if (c.thick, c.grade, c.dia, c.spacing) == sig:
                     row[j] = -1.0
-            rows.append(row); lo.append(-np.inf); hi.append(0.0)
+            rows.append(row)
+            lo.append(-np.inf)
+            hi.append(0.0)
 
     A = np.vstack(rows)
     res = milp(

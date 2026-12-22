@@ -149,24 +149,21 @@ def _field_moment(f: _Field, rect: Rect, axis: str, about: float) -> float:
     return q_coord - about * _field_integral(f, rect)
 
 
-def _det3(m) -> float:
-    (a, b, c), (d, e, f), (g, h, i) = (tuple(row) for row in m)
-    return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+def _solve_rect_plane(lc: float, bc: float, P: float, xr: float, yr: float):
+    """Exact closed-form equilibrium plane q = a + b*xi + c*eta over [0, lc] x [0, bc].
 
-
-def _solve_plane(area, sx, sy, ixx, iyy, ixy, P, xr, yr):
-    """Solve q = a + b*xi + c*eta over the trial rectangle by Cramer's rule."""
-    m = [[area, sx, sy], [sx, ixx, ixy], [sy, ixy, iyy]]
-    det = _det3(m)
+    Mathematically identical to solving the 3x3 normal matrix by Cramer's rule
+    for an axis-aligned rectangle (whose determinant is (lc^4 * bc^4) / 144),
+    without allocating matrices or suffering cancellation in raw moments.
+    """
+    det = (lc ** 4 * bc ** 4) / 144.0
     if not isfinite(det) or abs(det) < 1e-12:
         return None
-    rhs = (P, P * xr, P * yr)
-    out = []
-    for col in range(3):
-        replaced = [[rhs[i] if j == col else m[i][j] for j in range(3)]
-                   for i in range(3)]
-        out.append(_det3(replaced) / det)
-    return tuple(out)
+    area = lc * bc
+    b = 12.0 * P * (xr - lc * 0.5) / (area * lc * lc)
+    c = 12.0 * P * (yr - bc * 0.5) / (area * bc * bc)
+    a = P / area - b * (lc * 0.5) - c * (bc * 0.5)
+    return (a, b, c)
 
 
 def _to_field(a, b, c, sign_x, sign_y, L, B, dom: Rect) -> _Field:
@@ -189,16 +186,9 @@ def _solve_by_search(P, L, B, xr, yr):
     b_min = max(yr * 1.001, 1e-3)
     for i in range(_SEARCH_BANDS + 1):
         bc = B - (B - b_min) * (i / _SEARCH_BANDS)
-
-        def plane_at(lc, bc):
-            area = lc * bc
-            sol = _solve_plane(area, area * lc / 2.0, area * bc / 2.0,
-                               bc * lc ** 3 / 3.0, lc * bc ** 3 / 3.0,
-                               area * lc * bc / 4.0, P, xr, yr)
-            return sol
-
         lo, hi = max(xr * 1.001, 1e-3), L
-        s_lo, s_hi = plane_at(lo, bc), plane_at(hi, bc)
+        s_lo = _solve_rect_plane(lo, bc, P, xr, yr)
+        s_hi = _solve_rect_plane(hi, bc, P, xr, yr)
         if not s_lo or not s_hi:
             continue
         g_lo = s_lo[0] + s_lo[1] * lo + s_lo[2] * bc
@@ -206,20 +196,20 @@ def _solve_by_search(P, L, B, xr, yr):
         if g_lo * g_hi > 0:
             continue                      # no far-corner zero crossing in range
         llo, lhi = lo, hi
+        g_lo_pos = g_lo > 0
         for _ in range(_BISECT_STEPS):
             solves += 1
-            mid = (llo + lhi) / 2.0
-            s = plane_at(mid, bc)
+            mid = (llo + lhi) * 0.5
+            s = _solve_rect_plane(mid, bc, P, xr, yr)
             if not s:
                 break
             g = s[0] + s[1] * mid + s[2] * bc
-            same_sign_as_lo = (g > 0) == (g_lo > 0)
-            if same_sign_as_lo:
+            if (g > 0) == g_lo_pos:
                 llo = mid
             else:
                 lhi = mid
-        lc = (llo + lhi) / 2.0
-        s = plane_at(lc, bc)
+        lc = (llo + lhi) * 0.5
+        s = _solve_rect_plane(lc, bc, P, xr, yr)
         if not s:
             continue
         a, b, c = s
@@ -273,10 +263,7 @@ def build_pressure(P: float, e_lin: float, e_bin: float, L: float, B: float) -> 
         converged = degenerate = False
         xr, yr = L / 2.0 - ex, B / 2.0 - ey
         while steps < CONTACT_MAX_STEPS:
-            area_t = l_t * b_t
-            sol = _solve_plane(area_t, area_t * l_t / 2.0, area_t * b_t / 2.0,
-                               b_t * l_t ** 3 / 3.0, l_t * b_t ** 3 / 3.0,
-                               area_t * l_t * b_t / 4.0, P, xr, yr)
+            sol = _solve_rect_plane(l_t, b_t, P, xr, yr)
             steps += 1
             if not sol:
                 degenerate = True

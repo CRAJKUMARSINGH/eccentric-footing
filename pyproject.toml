@@ -36,8 +36,12 @@ version = { attr = "struds.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-dir]
+"struds.web" = "struds-design-automation/src/struds/web"
+
 [tool.setuptools.package-data]
-struds = ["grammar/*.lark"]
+struds = ["grammar/*.lark", "web/static/*.html"]
+"struds.web" = ["static/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -46,6 +50,7 @@ addopts = "-q"
 timeout = 900
 xfail_strict = true
 filterwarnings = [
+    "ignore::pyparsing.warnings.PyparsingDeprecationWarning",
     "ignore::DeprecationWarning:pyparsing.*",
     "ignore:.*parseString.*:DeprecationWarning",
 ]
@@ -56,6 +61,7 @@ markers = [
     "struds: drives the STRUDS desktop app; opt in with -m struds",
     "timeout: wall-clock timeout via pytest-timeout (install pytest-timeout to enforce)",
     "harness: asserts the test-harness contract itself",
+    "golden: PDF golden-master comparison (STRUDS_GOLDEN=update regenerates)",
 ]
 
 [tool.struds]

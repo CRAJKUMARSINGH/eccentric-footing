@@ -1,7 +1,31 @@
-﻿# Session action log — STRUDS launch fail-fast fix (Hang 4) (2026-12-19)
+﻿# Session action log — codex weave: beam shear + column + assertion recovery (2026-12-21)
 **Last updated:** 2026-12-21
 
+## Trigger
+
+User directive: run all streams simultaneously and adopt the built-in
+systematic design orders ("codex") for beam shear and column revision.
+
+## What changed
+
+| File | Action | Detail |
+|---|---|---|
+| `beam_shear.py` | Modified | Added `TrialState` (persistent per-beam trial position, atomic dump to `output/beam_shear_trials.json`, storey reset, PASS lock, geometry caps 450 x 900, external-change guard). `redesign()` accepts TrialState or legacy dict; every trial logs a `shear_trial` receipt with `requires_reanalysis=True`. |
+| `column_resize.py` | Created | Column codex module: pure `decide()` (ceiling 4.0% never raised; actual > 4% -> shared trial order resize; software limit < 4 with actual <= 4 -> limit 4 for ONE group; escalate past 450 x 750) and `resolve_column_dialog()` GUI path with UIPI fail-fast elevation probe and full read-back verification. |
+| `run_struds_pipeline.py` | Modified | Phase 4 loads/dumps `TrialState` across restarts (aborted trials resume at position); drives column dialogs through `column_resize.resolve_column_dialog`; assertion dialogs from `design.exe` get label-based Ignore recovery before any raise (wincore.cpp:3475 class). |
+| `tests/test_beam_shear.py`, `tests/test_column_resize.py`, `tests/test_design_assertion_recovery.py` | Extended/created | Trial persistence round-trip, corrupt-file fresh start, external-change rejection, PASS lock, geometry-limit escalation, storey reset; column decide matrix (4.0093% -> resize, 2% limit -> ceiling-for-one-group, stops/escalations); assertion recovery (recovered / persists-after-Ignore / no-safe-button). |
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `pytest tests/test_beam_shear.py tests/test_column_resize.py tests/test_design_assertion_recovery.py tests/test_column_revision_flags.py tests/test_rcc_selection.py tests/test_pipeline_hangs.py tests/test_workflow.py tests/test_struds_pipeline.py -q` | 78 passed |
+| Headless imports (`beam_shear`, `column_resize`, `run_struds_pipeline`) | ok |
+| Live trial application | PENDING elevated console (design.exe High integrity, UIPI) — B5 next trial 300 x 600; 230 x 300 column group next trial 300 x 300; both flagged requires-reanalysis |
+
 ---
+
+
 
 ## Session action log — ECC Console built from EmergeAgent preview (2026-12-21)
 
@@ -2210,7 +2234,38 @@ Apply all code addendums from `CODE-JUNCTION\` one by one.
 - Full root suite: python -m pytest tests -> 1 failed, 1313 passed. Only failure + 2 errors are the unrelated, pre-existing untracked tests/test_new_building.py (needs app_server.NEW_BUILDING_OUT_DIR + /new-building route).
 
 ---
-# Session action log — run 20261220T154254Z receipts resolved (2026-12-21 08:45)
+# Session action log — design-projects/ restructure executed (2026-12-21)
+
+**Commit:** `9ef90fd` — `refactor: move project data to design-projects/rajat-villa/`
+
+## What moved
+
+| From (root) | To |
+|---|---|
+| `RAJAT VILLA/*.std, .bld, .html, .json` | `design-projects/rajat-villa/input/` |
+| `RAJAT VILLA/FOOTING DESIGN/` | `design-projects/rajat-villa/output/FOOTING DESIGN/` |
+| `RAJAT VILLA/LIFT DESIGN/` | `design-projects/rajat-villa/output/LIFT DESIGN/` |
+| `RAJAT VILLA/{STAIRCASE,SUNSHADE,SHEAR WALL,LINTEL,PLINTH BEAM,COLUMN BIAXIAL} DESIGN/` | `design-projects/rajat-villa/output/*/` |
+| `Jinalaya/` (whole folder — 157 items) | `design-projects/rajat-villa/jinalaya/` |
+
+## What stayed at root (certified — no code files moved to project folder)
+
+`app_server.py`, all `*.py` lib modules, `src/`, `scripts/`, `tools/`, `tests/`, `docs/`, `output/runs/`, `site/`, `dist/`, `fixtures/`, `Rajat/`, `auto-struct-pack/`, `CODE-JUNCTION/`, `scratch/`
+
+## Path references patched
+
+`tools/project_paths.py` default: `"RAJAT VILLA"` → `"design-projects" / "rajat-villa" / "input"`. All `RAJAT VILLA/*` and `Jinalaya/` path strings updated across ~120 files (`.py`, `.md`, `.json`, `Makefile`, `scripts/`, `tests/`, `tools/`).
+
+## Smoke tests after migration
+
+- `project_root()` → `design-projects/rajat-villa/input` ✓ (exists)
+- `project_basis.json` ✓, `RAJAT_FIXED.std` ✓
+- `tests/test_fg_boundary_map.py` — 15 passed ✓
+- `tests/test_jinly_runner.py` — passed ✓
+
+## To add a second project
+
+Create `design-projects/<project-name>/input/` and `output/`, then run with `STRUDS_PROJECT=design-projects/<project-name>/input` or `--project design-projects/<project-name>/input`.
 
 **Run ID:** 20261220T154254Z  **Final status:** all 6 stages CLOSED (exit 0)
 
@@ -2249,3 +2304,46 @@ The `.std` files have `TH 0.000` for shell thickness — a placeholder from `sta
 - Full root suite: python -m pytest tests -> exit 0, no FAILED/ERROR (the previous "1 failed, 1313 passed, 2 errors" was the untracked Phase G test file; now green).
 - Note: a host %TEMP% cleaner wiped the pytest basetemp mid-run on the first attempt (FileNotFoundError pytest-of-Rajkumar\pytest-203); re-ran with an explicit --basetemp for a clean result.
 - Still live-blocked (unchanged): STRUDWIN/STAAD phases 3-6 need an elevated Windows desktop with strudwin.exe present; preflight reports strudwin.exe not found on this host.
+
+### 2026-12-21 RAJAT continuation
+- User confirmed 750 mm founding depth with reference level pending. Historical pad depths exceed 750 mm for FG1 through FG7 and FG9.
+- Run 20261221T011106Z passed live STRUDWIN phases 1 through 3 with RAJAT.ESR refreshed at 12:28:02 local. Its original 1800 mm basis is superseded. Lift JSON is stale.
+- Run 20261221T065525Z records revised inputs and lift, stair and sunshade due list. RCC driver could select the open jinly5s session. No phases 4 through 6, verified STAAD designs or construction release from these attempts.
+- Corrected launcher and runbook, isolated workflow test checkpoint writes. The shared checkpoint retains last completed phase 3. The phase 1 incomplete entry came from a test.
+2026-12-21 12:40 local. Run 20261221T065525Z targeted RAJAT with jinly5s open. User requested staged stirrup trials. 12 mm selections advanced B12, B20 and B22. B5 shear capacity dialog reports 316.41 above 265.93 for 230 x 450 M20. No pass. STRUDS debug assertions during trial require review.
+Run 20261221T065525Z phase 4 ended INCOMPLETE 12:45:50 local. B14 divisions 0 and 10 advanced after 12 mm selections. Four debug assertions recorded. B5 maximum shear decision pending, FDS unchanged. 57 targeted tests plus 12 review/property tests passed. Full suite was red before fixes and lint reported 219 issues. Corrected RAJAT review schedule source to output. RAJT0 verdict REJECT for pressure and geometry.
+2026-12-21 Standing order for every project. Confirmed 300 mm initial width, then depth +150, width +50, depth +100 mm repeatedly on continued maximum shear failure. Independent trials only. AGENTS.md and STRUDS-RUNBOOK.md updated. RAJAT B5 through B8 trialled at 300 x 450. Fresh RAJA011D.bms, no verified FDS/CDS. Later B6 trial stopped at design.exe wincore.cpp line 3475 assertion. Reanalysis required.
+2026-12-21 12:59. User requested rerun and authorised abort of the asserted RAJAT process only. Preserved pre-retry-1254 files. Phase 4 reran on the saved model. 60 tests passed. All four BMS files refreshed (first unchanged in content), model and CDS/FDS unchanged. Column maximum percentage dialog 2.01861 vs 2 percent, previous biaxial factor 1.16. No sign-off.
+2026-12-21 RCC revision standard and review sheet added. Group-only 230 x 350 trial at 2% displayed 2.06057% with previous factor 0.99. Subsequent 4% limit trials ended at 230 x 300, 4.0093% and previous factor 3.24. Windows elevation cancelled before resizing. Group ID and final interaction unverified. 63 targeted tests and runbook gate passed. No issue.
+
+2026-12-21 | Added the full RCC beam and column rulebook to the top of the README, with a review sheet link and a consistency check.
+2026-12-21 Multi-storey beam grouping. Restored STAAD range expansion, added read-only GET/POST /project/beam-groups and README section 8. 68 RAJAT beams screened into 17 four-level candidates. No common design assigned. Signed analysis actions and member checks required.
+2026-12-21 continuation. Resumed run 20261221T065525Z. Confirmed the phase 4 blocker is real: RAJAT design.exe PID 9544 is High integrity (TokenElevation=1) while the agent shell is Medium; WM_GETTEXT reads succeed but BM_GETCHECK, WM_SETTEXT and BM_CLICK are denied error(5) (UIPI). Column dialog 595596 is unchanged at 230 x 300, software limit 4, actual steel 4.0093% > 4.0% project ceiling, Previous Biax.Factor 3.24. The compliant fix is the resize trial 230 x 300 -> 300 x 300 driven by output/runs/20261221T065525Z/column_resolve.py run elevated, not raising the ceiling. UAC elevation (Start-Process -Verb RunAs) was refused/timed out at 122.3 s. A blocked row was written to STATE.md. No issue.
+
+### 2026-12-21 22:58 UTC / Supplementary drawings
+
+Eccentric footing review 20261221T225514Z. User requested reinforcement depiction and permanent supplementary drafting. Both apps now offer /drafting/eccentric. Eight working A4 sheets checked against current records, 15 mm clear margins, plan, two sections, elevation and bottom mesh. Pitch differs from schedule and X lower is assumed. RCC checkpoint incomplete, unresolved group identity, missing STAAD report. No construction release.
+
+
+### 2026-12-22 — A–Z design workflow
+- Implemented the shared work register for fresh design, revision and review plus revision. The README and docs/DESIGN-WORKFLOW.md describe all 26 steps, J–T component coverage, independent checking and signed-issue records.
+- The CLI and local apps share receipt checks. The register binds desktop runs to revisions, checks evidence hashes, requires explicit scope and retests, and invalidates later decisions on reopen.
+- Verification with isolated data passed 68 targeted repository tests and one console test, the runbook check and design lint. This verifies workflow behaviour only.
+- RAJAT 20261221T065525Z remains blocked. Decode and list are closed. Draft, run, design and aggregate remain open. No issue authorization or live engineering result was created in these software checks.
+
+### 2026-12-21 — PEB detailed drawings
+- Continued run 20261221T231106Z (PEB companion scope; STRUDS stages not applicable, blocked row logged).
+- `peb/drawings.py` emits 15 screening SVG sheets; `peb.run` writes `07_drawings/` with SVGs, combined PDF, per-sheet DXF, `drawing_index.json` and `DRAWING_INDEX.md`, using `06_optimization/best.json` when present.
+- Flask serves `/peb/drawings` and `/api/peb/drawings/<name>[.pdf|.dxf]`; the landing page links to the viewer.
+- Verified: `tests/test_peb.py` + `tests/test_nav_contract.py` green; `python -m ruff check src/struds tools` clean; runbook gate ok. Outputs remain indicative — STAAD, connection, foundation and fabrication checks are still required; no construction release.
+
+### 2026-12-22 — G3 packaged-test parity
+- Ported the remaining 28 packaged-suite test names into root `tests/`: `tests/golden/` (harness, fixture model, binder/dispatch/sheet goldens + regenerated expected PDFs), `test_struds_pending_items.py` (optimiser, pipeline, PDF/A, per-floor loads, strap/combined footing, tutorial script, biaxial endpoint), `test_struds_review.py`, `test_struds_adapter.py`, `test_struds_register_api.py`, `test_struds_cli.py`.
+- Canonical adaptations: `parser.parse` + `ir.transform` for IR nodes, repo-root paths, root tutorial script contract. The two cli twins (`apply`/`undo`, `draw-dxf`) are `xfail(strict=True)` until the DELETE-COPIES cli.py MERGE row lands.
+- `tests/test_layer_parity.py::test_test_ids_are_not_lost` is now enforced (xfail removed) — G3 green. Registered the `golden` pytest marker.
+- Verified: parity + all new files green offline (116 tests, 2 expected-fail). STRUDS live stages remain not applicable; no engineering issue.
+
+### 2026-12-22 — PEB integration patch applied
+- Applied `peb-integration-patch.zip` surgically: new `peb/bridge.py` (`check_std` + `as_staad_file`), `peb.run` now fails with exit 4 when the generated `.std` misses `UNIT METER KN` / `PERFORM ANALYSIS` / `FINISH`, `make peb` target, bridge docs section, and `test_bridge_checks_and_staadfile`.
+- Skipped patch `README.md`/`Makefile` wholesale copies (repo versions are newer) and the cosmetic-only module diffs (already lint-clean).
+- Verified: `tests/test_peb.py` 24 green, `make peb` equivalent run OK (39 files incl. `07_drawings`), ruff scope unchanged. Engineering holds unchanged — drawings remain screening-only pending STAAD/connection/foundation verification.

@@ -60,11 +60,11 @@ jobs:
               sys.exit(1)
           out = Path('scheduled-review')
           out.mkdir(exist_ok=True)
-          base = Path('Jinalaya')
+          base = Path('design-projects/rajat-villa/jinalaya')
           errors = []
           commands = [
-              ('consolidated', [sys.executable, 'Jinalaya/review_runner.py']),
-              ('decision', [sys.executable, 'Jinalaya/review_design.py', 'review']),
+              ('consolidated', [sys.executable, 'design-projects/rajat-villa/jinalaya/review_runner.py']),
+              ('decision', [sys.executable, 'design-projects/rajat-villa/jinalaya/review_design.py', 'review']),
           ]
           for stale in ('jinly_review.json', 'review_decision.json'):
               (base / stale).unlink(missing_ok=True)
@@ -133,7 +133,7 @@ jobs:
               errors.append('DUE-TASKS.md is missing.')
               lines.append('Checklist unavailable.')
           board = base / 'agents' / 'board.md'
-          lines += ['', f'## In-progress project handoff ([source]({source_url}Jinalaya/agents/board.md))']
+          lines += ['', f'## In-progress project handoff ([source]({source_url}design-projects/rajat-villa/jinalaya/agents/board.md))']
           if board.exists():
               lines += ['<details><summary>Committed coordination board — may require a fresh desktop update</summary>', '', board.read_text(encoding='utf-8'), '</details>']
           else:

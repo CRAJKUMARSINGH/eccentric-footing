@@ -7,7 +7,7 @@ Do not apply these inline while fixing hangs (per the meta-instruction).
 
 ## F-01 — Partial contact iteration convergence not guaranteed for e > B/3 in both axes
 
-**File:** `src/calculate.js`, `src/main.jsx`  
+**File:** `src/calculate.js`, `src/main.jsx`
 **Code:** biaxial contact-pressure kernel, partial-contact branch (`e_x > B/6` and `e_y > L/6`)
 
 **Finding:** The effective-area iteration for simultaneous biaxial eccentricity > B/6 in
@@ -27,7 +27,7 @@ IS 456 Annex B / Hetenyi rigid footing theory before tightening the tolerance.
 
 ## F-02 — `generate_edge_footing_designs.py` τbd value change
 
-**File:** `scripts/generate_edge_footing_designs.py`  
+**File:** `scripts/generate_edge_footing_designs.py`
 **Code:** development-length check, τbd parameter
 
 **Finding:** An uncommitted change on another agent's branch changed τbd from

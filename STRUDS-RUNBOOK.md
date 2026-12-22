@@ -12,6 +12,8 @@ The design contract itself is in `project-objective.md`. This file is *how*.
 
 ## 0. Preconditions — check before anything else
 
+Use the [mandatory design register](docs/DESIGN-WORKFLOW.md) at /workflow. Link the attested run at G. Archive stage outputs within the run folder before recording receipts. H validates decode, draft and run evidence. U checks all six stages, including the aggregate index. A desktop run alone does not authorize issue.
+
 ```bash
 python tools/preflight.py --json
 ```

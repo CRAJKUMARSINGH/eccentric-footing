@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Run state: agent attestation, stage receipts, staleness checks.
 
-Implements STRUDS-RUNBOOK.md §1/§5. A run is a folder under output/runs/ with
+Implements STRUDS-RUNBOOK.md Â§1/Â§5. A run is a folder under output/runs/ with
 an AGENT.json (who, which runbook version, when) and one receipt per stage.
-"Done" is a receipt whose evidence artefact is newer than the receipt itself.
+"Done" requires evidence that has not changed since the stage receipt.
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def require_open(run_id: str | None) -> dict:
         raise SystemExit(EXIT_BLOCKED)
     if data["runbook_version"] != runbook_version():
         print(f"run {run_id} was opened against runbook v{data['runbook_version']}, "
-              f"current is v{runbook_version()} — re-read STRUDS-RUNBOOK.md, then "
+              f"current is v{runbook_version()} â€” re-read STRUDS-RUNBOOK.md, then "
               f"open a new run", file=sys.stderr)
         raise SystemExit(EXIT_BLOCKED)
     return data
@@ -115,29 +115,35 @@ def append_evidence(run_id: str, stage: str, evidence: list[str]) -> Path:
 
 def status(run_id: str) -> int:
     run_dir = _dir(run_id)
-    if attestation(run_id) is None:
-        print(f"{run_id}: no AGENT.json")
+    # Use the same verifier as both web apps, including in uninstalled checkouts.
+    package = str(Path(__file__).resolve().parents[1] / "struds-design-automation" / "src")
+    if package not in sys.path:
+        sys.path.insert(0, package)
+    from struds.web.workflow_checks import snapshot
+
+    try:
+        snapshot(run_id, 0, root=ROOT, version=runbook_version())
+    except ValueError as exc:
+        print(f"{run_id}: {exc}")
         return EXIT_BLOCKED
     worst = 0
     for stage in STAGES:
         receipt = run_dir / "receipts" / f"{stage}.json"
-        if not receipt.exists():
+        if not receipt.is_file():
             print(f"{stage:10s} OPEN")
             worst = 1
             continue
-        data = json.loads(receipt.read_text(encoding="utf-8"))
-        evidence = [run_dir / e for e in data.get("evidence", [])]
-        missing = [e for e in evidence if not e.exists()]
-        if missing:
-            print(f"{stage:10s} STALE (missing {missing[0].name})")
+        try:
+            snapshot(run_id, 0, root=ROOT, stage_only=stage, version=runbook_version())
+        except ValueError as exc:
+            print(f"{stage:10s} STALE ({exc})")
             worst = 1
             continue
-        stale = [e for e in evidence if e.stat().st_mtime > receipt.stat().st_mtime]
-        if stale:
-            print(f"{stage:10s} STALE (regenerated after receipt: {stale[0].name})")
-            worst = 1
-            continue
-        print(f"{stage:10s} CLOSED")
+        # The runbook permits recording a completed analysis with a failed
+        # engineering verdict. The register still blocks its use for issue.
+        verdict = json.loads(receipt.read_text(encoding="utf-8-sig")).get("design_ok")
+        note = " (design failed, review required)" if verdict is False else ""
+        print(f"{stage:10s} CLOSED{note}")
     return worst
 
 

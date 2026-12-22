@@ -27,7 +27,6 @@ Usage:
 """
 from __future__ import annotations
 
-import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,8 +43,10 @@ except ImportError:
 @dataclass
 class ColumnDef:
     mark: str
-    x_mm: float; y_mm: float
-    b_mm: int;   l_mm: int
+    x_mm: float
+    y_mm: float
+    b_mm: int
+    l_mm: int
     grade: str = "M25"
     steel: str = "Fe415"
 
@@ -191,7 +192,8 @@ class WorkbookPipeline:
         # Columns (vertical)
         for fi in range(len(self.floors) - 1):
             for ci in range(len(self.columns)):
-                n1 = node_map[(ci, fi)]; n2 = node_map[(ci, fi+1)]
+                n1 = node_map[(ci, fi)]
+                n2 = node_map[(ci, fi+1)]
                 lines.append(f"{mem}  {n1}  {n2}")
                 mem += 1
         # Beams (horizontal, perimeter only)
@@ -199,18 +201,20 @@ class WorkbookPipeline:
         for fi in range(1, len(self.floors)):
             for ci in col_order:
                 for cj in col_order:
-                    if cj <= ci: continue
+                    if cj <= ci:
+                        continue
                     xi, yi = self.columns[ci].x_mm, self.columns[ci].y_mm
                     xj, yj = self.columns[cj].x_mm, self.columns[cj].y_mm
-                    dist   = ((xj-xi)**2 + (yj-yi)**2)**0.5
+                    ((xj-xi)**2 + (yj-yi)**2)**0.5
                     # connect only columns on same X or same Y line (frame beams)
                     if xi == xj or yi == yj:
-                        n1 = node_map[(ci, fi)]; n2 = node_map[(cj, fi)]
+                        n1 = node_map[(ci, fi)]
+                        n2 = node_map[(cj, fi)]
                         lines.append(f"{mem}  {n1}  {n2}")
                         mem += 1
         # Member properties (all columns 300×450, all beams 230×450 — override in STRUDS)
         lines += ["MEMBER PROPERTIES INDIAN",
-                  "1 TO {} PRIS YD 0.450 ZD 0.300".format(mem-1),
+                  f"1 TO {mem-1} PRIS YD 0.450 ZD 0.300",
                   "CONSTANTS", "E 22360680 ALL", "POISSON 0.2 ALL",
                   "DENSITY 25.0 ALL",
                   "SUPPORTS",
@@ -249,10 +253,10 @@ class WorkbookPipeline:
         lines += [
             "@GROUP COLUMNS auto tiers=2 by=load_band drift=0.05 group=CG-*",
             "@GROUP FOOTINGS auto sbc_band=25 group=FG-*",
-            f"@SHEET ADD type=COL_SCHEDULE scope=ALL project=P-0001 include_in=A,B",
-            f"@SHEET ADD type=FOOTING_SCHEDULE scope=ALL project=P-0001 include_in=A,B",
-            f"@BINDER BUILD A project=P-0001 rev=R1 title=\"Design Set\" sign=false",
-            f"@BINDER BUILD B project=P-0001 rev=R1 title=\"Construction Set\" sign=false",
+            "@SHEET ADD type=COL_SCHEDULE scope=ALL project=P-0001 include_in=A,B",
+            "@SHEET ADD type=FOOTING_SCHEDULE scope=ALL project=P-0001 include_in=A,B",
+            "@BINDER BUILD A project=P-0001 rev=R1 title=\"Design Set\" sign=false",
+            "@BINDER BUILD B project=P-0001 rev=R1 title=\"Construction Set\" sign=false",
         ]
         out_path.write_text("\n".join(lines), encoding="utf-8")
         return out_path
@@ -264,8 +268,8 @@ class WorkbookPipeline:
         if src not in sys.path:
             sys.path.insert(0, src)
         try:
-            from struds.parser import parse_safe
             from struds.ir import transform, validate_all
+            from struds.parser import parse_safe
             text = dsl_path.read_text(encoding="utf-8")
             tree, err = parse_safe(text)
             if err:

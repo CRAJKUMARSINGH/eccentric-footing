@@ -1,6 +1,6 @@
 # HANG_REPORT.md — STRUDS automation stall locations
 
-Generated: 2026-12-19  
+Generated: 2026-12-19
 Source: code audit of `run_struds_pipeline.py`, session logs in `creat.md`/`readme.md`,
 and `CODE-JUNCTION/TRAE_PROMPT_fix_struds_hangs.md`.
 
@@ -18,7 +18,7 @@ and `CODE-JUNCTION/TRAE_PROMPT_fix_struds_hangs.md`.
 STRUDS raises `Microsoft Visual C++ Debug Library — Debug Assertion Failed —
 afxwin2.inl Line 39 — ASSERT(::IsWindow(m_hWnd))`.
 
-**Root cause (confirmed from log evidence):**  
+**Root cause (confirmed from log evidence):**
 The `dismiss()` function used numeric control ID 5 as the "Ignore" button. In
 at least one build of STRUDS 2009, ID 5 maps to `&Abort`. Clicking Abort kills
 `strudwin.exe`. Every subsequent `PostMessage` then returns `error(5) Access is denied`

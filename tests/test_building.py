@@ -1,4 +1,4 @@
-"""Tests for design-projects/rajat-villa/jinalaya/building.py (building brief -> frame spec -> deck).
+"""Tests for building.py (building brief -> frame spec -> deck).
 
 Verifies the default brief expands to a deterministic, lint-clean frame:
 60 joints / 115 members / 10 supports, with every member and support node

@@ -21,9 +21,9 @@ class BeamPlanItem:
 
 def draw(sheet: Sheet, frame: GridFrame, items: list[BeamPlanItem], scale: int = 100) -> None:
     k = 1.0 / scale
-    for a, x in frame._lx.items():
+    for _a, x in frame._lx.items():
         sheet.line(x, min(frame._ny.values()) - 8, x, max(frame._ny.values()) + 8, L.GRID)
-    for n, y in frame._ny.items():
+    for _n, y in frame._ny.items():
         sheet.line(min(frame._lx.values()) - 8, y, max(frame._lx.values()) + 8, y, L.GRID)
 
     for it in items:
@@ -41,7 +41,7 @@ def draw(sheet: Sheet, frame: GridFrame, items: list[BeamPlanItem], scale: int =
             sheet.bar_bubble(mx, by, bm, dia, sp)
             sheet.leader(mx, by, mx, my + (w / 2 if i == 0 else -w / 2))
 
-        for f0, f1, bm, dia, sp in it.stirrup_zones:
+        for f0, _f1, _bm, dia, sp in it.stirrup_zones:
             zx = x1 + (x2 - x1) * f0
             sheet.line(zx, y1 - w / 2, zx, y1 + w / 2, L.HIDDEN)
             sheet.text(zx + 1, y1 + w / 2 + 1, f"T{dia}@{sp}", size=1.6, layer=L.REBAR)

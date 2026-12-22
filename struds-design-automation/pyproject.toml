@@ -57,6 +57,9 @@ ignore = ["E501", "B008"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+filterwarnings = [
+  "ignore::pyparsing.warnings.PyparsingDeprecationWarning",
+]
 markers = [
   "golden: pixel and geometry comparison against committed PDFs",
 ]

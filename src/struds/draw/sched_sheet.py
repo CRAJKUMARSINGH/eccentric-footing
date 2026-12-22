@@ -7,7 +7,8 @@ from struds.draw.table import Col, draw
 from struds.sched.weight import kg
 
 COLS_COL = [Col("mark", "MARK", 16), Col("grid", "GRID", 14), Col("size", "SIZE", 22),
-            Col("levels", "LEVEL RANGE", 30), Col("grade", "CONC", 16), Col("main", "MAIN STEEL", 46),
+            Col("levels", "LEVEL RANGE", 30), Col("grade", "CONC", 16),
+            Col("main", "MAIN STEEL", 46),
             Col("ties", "TIES", 32), Col("splice", "SPLICE", 24), Col("cover", "COVER", 16),
             Col("bbs", "BAR MARKS", 30), Col("kg", "KG", 14, "right")]
 
@@ -53,7 +54,8 @@ COLS_FOOT = [Col("mark", "MARK", 16), Col("under", "UNDER COL", 22), Col("size",
 
 def footings(sheet: Sheet, rows: list[dict]) -> None:
     sheet.text(50, sheet.h - 40, "FOOTING SCHEDULE", size=6.0)
-    sheet.text(50, sheet.h - 50, f"{len(rows)} footings — all dimensions mm, SBC kN/m2", size=2.4, layer=L.DIM)
+    sheet.text(50, sheet.h - 50, f"{len(rows)} footings — all dimensions mm, SBC kN/m2",
+               size=2.4, layer=L.DIM)
     footer = {"mark": "TOTAL", "kg": f"{sum(float(r.get('kg', 0)) for r in rows):.1f}"}
     draw(sheet, 40, sheet.h - 62, COLS_FOOT, rows, footer)
 
@@ -66,6 +68,7 @@ COLS_BBS = [Col("mark", "BAR MARK", 20), Col("dia", "DIA", 14), Col("shape", "SH
 def bbs(sheet: Sheet, rows: list[dict]) -> None:
     sheet.text(50, sheet.h - 40, "BAR BENDING SCHEDULE", size=6.0)
     total = sum(kg(int(r["dia"]), float(r["len"]), int(r["count"])) for r in rows)
-    sheet.text(50, sheet.h - 50, f"{len(rows)} bar marks — shape codes per SP 34", size=2.4, layer=L.DIM)
+    sheet.text(50, sheet.h - 50, f"{len(rows)} bar marks — shape codes per SP 34",
+               size=2.4, layer=L.DIM)
     footer = {"mark": "TOTAL", "kg": f"{total:.1f}"}
     draw(sheet, 40, sheet.h - 62, COLS_BBS, rows, footer)

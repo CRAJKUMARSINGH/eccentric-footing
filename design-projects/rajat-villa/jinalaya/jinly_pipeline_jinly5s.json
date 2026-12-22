@@ -2,19 +2,19 @@
   "redo": null,
   "preflight": {
     "stem": "jinly5s",
-    "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly5s.bld",
-    "generated": "2026-12-20T09:22:35",
+    "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
+    "generated": "2026-12-21T22:37:41",
     "ok": true,
     "checks": [
       {
         "name": "bld-exists",
         "ok": true,
-        "detail": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly5s.bld"
+        "detail": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld"
       },
       {
         "name": "bld-size",
         "ok": true,
-        "detail": "43781 B \u2014 OK"
+        "detail": "39743 B \u2014 OK"
       },
       {
         "name": "bld-magic",
@@ -24,7 +24,7 @@
       {
         "name": "std-preflight",
         "ok": true,
-        "detail": "jinly5s.std: 70 joints / 138 members / 10 supports"
+        "detail": "jinly5s.std: 60 joints / 128 members / 10 supports"
       },
       {
         "name": "struds-exe",
@@ -34,33 +34,49 @@
       {
         "name": "struds-free",
         "ok": true,
-        "detail": "STRUDS already running \u2014 attach mode will be used (ensure no other job is importing)"
+        "detail": "No STRUDS instance detected"
       }
     ]
   },
   "run": {
     "stem": "jinly5s",
     "phases_requested": [
+      3,
       4,
-      5
+      5,
+      6
     ],
     "results": [
+      {
+        "phase": 3,
+        "label": "ANALYSE",
+        "status": "FAIL",
+        "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
+        "timestamp": "2026-12-21T22:41:22"
+      },
       {
         "phase": 4,
         "label": "DESIGN",
         "status": "FAIL",
-        "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-20T09:23:17"
+        "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
+        "timestamp": "2026-12-21T22:42:01"
       },
       {
         "phase": 5,
         "label": "FOOTING",
         "status": "FAIL",
-        "bld": "E:\\Rajkumar\\eccentric-footing\\Jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-20T09:23:31"
+        "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
+        "timestamp": "2026-12-21T22:42:15"
+      },
+      {
+        "phase": 6,
+        "label": "SAVE",
+        "status": "ERROR",
+        "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
+        "timestamp": "2026-12-21T22:42:27"
       }
     ],
     "executed": true
   },
-  "generated": "2026-12-20T09:23:31"
+  "generated": "2026-12-21T22:42:27"
 }

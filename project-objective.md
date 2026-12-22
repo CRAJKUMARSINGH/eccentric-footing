@@ -116,15 +116,36 @@ python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--op
   emits a blank sheet with SAMPLE defaults. Schema in `peb/schema.py` (IS or ASCE
   design code, span 6–90 m, crane capacity mandatory).
 - Output: `01_input/ · 02_model/<name>.std · 03_summary/ · 04_staad_results/ ·
-  05_report/results.json`; `--optimize` adds `06_optimization/`.
+  05_report/results.json · 07_drawings/`; `--optimize` adds `06_optimization/`.
 - Exit codes: **0** ok · **2** bad input · **3** non-dry-run without STAAD.
 - STAAD input for all example projects (separate module + folder):
   `python -m peb.staad_inputs [--out staad_input]` → `staad_input/<name>.std`
   (15 portfolio samples + `peb/example_input.json`) + `INDEX.{md,json}`.
 - Loads: IS 875 dead/live/wind + IS 1893 seismic + EOT crane; 17 IS 800
   combinations (or ASCE 7/AISC). **Screening check only — verify in STAAD.**
+- Detailed drawings: `peb.run` writes `07_drawings/` with 15 SVG sheets,
+  combined PDF, per-sheet DXF, `drawing_index.json` and `DRAWING_INDEX.md`;
+  Flask serves `/peb/drawings` and `/api/peb/drawings/<name>[.pdf|.dxf]`.
+  Screening only — connection forces, anchor layouts, soil/foundation data,
+  fabrication dimensions and code checks remain unverified.
 - Docs: `docs/PEB_INTEGRATION.md`, `docs/SAMPLE_PORTFOLIO.md`; tests:
-  `tests/test_peb.py` (19).
+  `tests/test_peb.py` (23).
 
 2026-12-21 — PEB integration landed: `peb/` package, `staad_input/` decks,
 `docs/PEB_INTEGRATION.md`, `docs/SAMPLE_PORTFOLIO.md`, `tests/test_peb.py`.
+
+2026-12-21 — PEB detailed drawings landed: `peb/drawings.py` (15 sheets),
+`peb.run` export to `07_drawings/`, Flask viewer/API, `tests/test_peb.py` and
+`tests/test_nav_contract.py` updated. Outputs remain screening-only; no
+construction release.
+
+### 2026-12-21 22:58 UTC / Supplementary drawings
+
+Eccentric footing review 20261221T225514Z. User requested reinforcement depiction and permanent supplementary drafting. Both apps now offer /drafting/eccentric. Eight working A4 sheets checked against current records, 15 mm clear margins, plan, two sections, elevation and bottom mesh. Pitch differs from schedule and X lower is assumed. RCC checkpoint incomplete, unresolved group identity, missing STAAD report. No construction release.
+
+
+### 2026-12-22 — A–Z design workflow
+- Implemented the shared work register for fresh design, revision and review plus revision. The README and docs/DESIGN-WORKFLOW.md describe all 26 steps, J–T component coverage, independent checking and signed-issue records.
+- The CLI and local apps share receipt checks. The register binds desktop runs to revisions, checks evidence hashes, requires explicit scope and retests, and invalidates later decisions on reopen.
+- Verification with isolated data passed 68 targeted repository tests and one console test, the runbook check and design lint. This verifies workflow behaviour only.
+- RAJAT 20261221T065525Z remains blocked. Decode and list are closed. Draft, run, design and aggregate remain open. No issue authorization or live engineering result was created in these software checks.

@@ -1,7 +1,6 @@
 """Grid frame: axis refs -> sheet mm. The only place grid maths lives."""
 from __future__ import annotations
 
-import string
 from dataclasses import dataclass, field
 
 

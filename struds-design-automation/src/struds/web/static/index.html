@@ -77,7 +77,7 @@ footer{max-width:1088px;margin:0 auto;padding:24px;color:var(--ink-muted);font-s
 <body>
 <header>
   <h1>STRUDS</h1>
-  <span class="sub">single-line design automation &rarr; two issue binders</span>
+  <a href="/drafting/eccentric">Eccentric footing sheets</a> <a href="/workflow">A–Z design workflow</a>
   <span class="badge">127.0.0.1 &middot; LOCAL</span>
 </header>
 <main>
@@ -228,7 +228,7 @@ async function doBuild(code){
     for(const [c,b] of Object.entries(res.binders)){
       html+=`<div class="binder ${c==='B'?'b':''}">
         <h3>BINDER-${c} <span class="tag">${b.pages} pages · ${b.sheets} sheets</span></h3>
-        <div class="meta">${escapeHtml($("title").value)} · ${escapeHtml($("project").value)} ${escapeHtml($("rev").value)} · approved ${escapeHtml($("approver").value)}</div>
+        <div class="meta">${escapeHtml($("title").value)} · ${escapeHtml($("project").value)} ${escapeHtml($("rev").value)} · Draft for package review</div>
         <a href="/api/download/${b.binder}">Download BINDER-${c}.pdf</a>
         <a class="manifest" href="/api/download/${b.manifest}">SHA-256 manifest</a>
       </div>`;

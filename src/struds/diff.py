@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 from struds.draw.dispatch import RENDER
 from struds.ir import Beam, Column, Footing, Slab
@@ -18,7 +18,7 @@ SHAPE_FIELDS = {
 BREAKING = {"b", "d", "grade", "thick", "size", "l", "w", "depth", "level_to"}
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     ADD = "ADD"
     REMOVE = "REMOVE"
     CHANGE = "CHANGE"
@@ -105,7 +105,8 @@ class Report:
         aff = self.sheets_affected()
         if aff:
             lines.append("-" * 74)
-            lines.append("sheets affected: " + ", ".join(f"{k} x{v}" for k, v in sorted(aff.items())))
+            lines.append("sheets affected: "
+                         + ", ".join(f"{k} x{v}" for k, v in sorted(aff.items())))
         return "\n".join(lines)
 
 

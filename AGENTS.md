@@ -34,11 +34,13 @@ python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--op
 
 Exit codes: **0** ok · **2** bad input · **3** non-dry-run without STAAD
 (`--staad-cmd`/`STAAD_CMD`). Output: `01_input · 02_model/<name>.std ·
-03_summary · 04_staad_results · 05_report/results.json` (+ `06_optimization/`
+03_summary · 04_staad_results · 05_report/results.json · 07_drawings`
+(15 SVG sheets + combined PDF + per-sheet DXF + index; `06_optimization/`
 with `--optimize`). Loads: IS 875 dead/live/wind + IS 1893 seismic + EOT crane,
 17 IS 800 combinations (or ASCE 7/AISC); **screening check only — confirm in
 STAAD**. Docs: `docs/PEB_INTEGRATION.md`, `docs/SAMPLE_PORTFOLIO.md`; tests:
-`tests/test_peb.py`.
+`tests/test_peb.py`. Web viewer: `/peb/drawings`; JSON/PDF/DXF exports:
+`/api/peb/drawings/<name>[.pdf|.dxf]`.
 
 Export the STAAD input for **all** example projects into one folder:
 
@@ -91,6 +93,8 @@ Source of design system: https://github.com/VoltAgent/awesome-design-md (PlanetS
 Reference: https://getdesign.md/planetscale/design-md
 
 ## Standing orders (never override)
+
+**Mandatory A–Z design register.** Follow [the project procedure](docs/DESIGN-WORKFLOW.md) at /workflow for fresh design, revision and review plus revision. Preserve the original submission. Declare the component inventory at I, reconcile every family J–T and repeat affected analysis before U. Reopen changed decisions and require independent review before preparing binders.
 1. **Keep folders always, even if empty.** Never delete a project folder just because it contains no files. In particular `ATTACHED ASSETS\` and `CODE-JUNCTION\` must always exist. If tidying is needed, delete files inside a folder but leave the folder itself.
 2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
 3. **The runbook is mandatory.** Every agent, every run: open a run with `python tools/run_state.py open --agent "<name>"` and follow `STRUDS-RUNBOOK.md` end to end. `make runbook` enforces that the file exists and stays complete; `make run-status RUN=<id>` enforces that the run actually progressed. A run reported without green `run-status` is an abandoned attempt, not a result.

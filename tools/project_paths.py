@@ -84,3 +84,10 @@ def report_path(cli_value: str | None = None) -> Path:
     Callers may pass ``--report`` directly instead.
     """
     return project_root(cli_value) / "DETAILED FOOTING DESIGN.html"
+
+
+if __name__ == "__main__":
+    # Runnable so ``python -m tools.project_paths`` reports the active roots.
+    print(f"project_root      = {project_root()}")
+    print(f"project_output_dir= {project_output_dir()}")
+    print(f"report_path       = {report_path()}")

@@ -161,10 +161,17 @@ def api_download_sheet(name: str) -> FileResponse:
 
 # ── 1. Saved-design library ────────────────────────────────────────────────────
 class SaveBody(BaseModel):
-    project: str; rev: str; mark: str; kind: str; payload: dict
+    project: str
+    rev: str
+    mark: str
+    kind: str
+    payload: dict
 
 class DiffBody(BaseModel):
-    project: str; mark: str; rev_a: str; rev_b: str
+    project: str
+    mark: str
+    rev_a: str
+    rev_b: str
 
 @app.post("/api/library/save")
 def lib_save(b: SaveBody) -> dict:
@@ -198,15 +205,27 @@ def lib_diff(b: DiffBody) -> dict:
 
 # ── 2. Strap / combined footing calculator ────────────────────────────────────
 class StrapBody(BaseModel):
-    from_mark: str; to_mark: str; axis: str
-    span_cc_mm: int; P1_kN: float; e_mm: int; WM_kNm: float
-    col_perp_mm: int; fck: int = 25; fy: int = 415
+    from_mark: str
+    to_mark: str
+    axis: str
+    span_cc_mm: int
+    P1_kN: float
+    e_mm: int
+    WM_kNm: float
+    col_perp_mm: int
+    fck: int = 25
+    fy: int = 415
 
 class PadBody(BaseModel):
-    col_b: int; col_l: int; P1_kN: float
-    WMx_kNm: float; WMy_kNm: float; pos: str
+    col_b: int
+    col_l: int
+    P1_kN: float
+    WMx_kNm: float
+    WMy_kNm: float
+    pos: str
     sbc_kPa: float = 300.0
-    fck: int = 25; fy: int = 415
+    fck: int = 25
+    fy: int = 415
     span_to_next_mm: int = 0
 
 @app.post("/api/footing/pad")
@@ -220,8 +239,9 @@ def calc_pad(b: PadBody) -> dict:
 
 @app.post("/api/footing/strap")
 def calc_strap(b: StrapBody) -> dict:
-    from struds.design.strap_footing import design_strap
     import dataclasses
+
+    from struds.design.strap_footing import design_strap
     res = design_strap(**b.model_dump())
     return dataclasses.asdict(res)
 
@@ -282,7 +302,7 @@ async def api_per_floor_extract(file: UploadFile) -> dict:
                 "source": rows.pop("_source", "unknown"),
                 "reactions": rows}
     except Exception as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -300,7 +320,7 @@ async def import_dxf(file: UploadFile) -> dict:
         dsl  = to_dsl(cols)
         return {"columns": cols, "count": len(cols), "dsl": dsl}
     except Exception as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     finally:
         tmp_path.unlink(missing_ok=True)
 
@@ -335,7 +355,7 @@ async def workbook_to_std(file: UploadFile) -> dict:
             resp["dsl_file"] = result.dsl_path.name
         return resp
     except Exception as e:
-        raise HTTPException(422, str(e))
+        raise HTTPException(422, str(e)) from e
     finally:
         tmp_path.unlink(missing_ok=True)
 

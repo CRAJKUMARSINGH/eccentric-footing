@@ -1,4 +1,4 @@
-"""Tests for design-projects/rajat-villa/jinalaya/generate_design.py (spec -> jinly<N>.std).
+"""Tests for generate_design.py (spec -> jinly<N>.std).
 
 Verifies determinism (byte-identical .std), the lint gate, versioning with a
 reserved 0, .bak archival, and the ENABLE_FRESH_DESIGN feature flag.

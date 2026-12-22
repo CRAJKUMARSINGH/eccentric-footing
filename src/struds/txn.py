@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import secrets
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -32,7 +32,7 @@ class Journal:
     def commit(self, txid: str, ops: list[Op], note: str = "") -> Path:
         path = self.dir / f"{txid}.json"
         path.write_text(json.dumps({
-            "txid": txid, "ts": datetime.now(timezone.utc).isoformat(),
+            "txid": txid, "ts": datetime.now(UTC).isoformat(),
             "note": note, "ops": [asdict(o) for o in ops],
         }, indent=2))
         return path

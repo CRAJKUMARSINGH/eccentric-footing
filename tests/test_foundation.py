@@ -1,6 +1,6 @@
 """Phase D (TASK-01) — general isolated-footing sizing + IS 456 ULS checks.
 
-Locks down ``design-projects/rajat-villa/jinalaya/foundation.py``: the partial-contact bearing pressure, the
+Locks down ``foundation.py``: the partial-contact bearing pressure, the
 boundary-pinned projections, and the deterministic SBC-driven pad sizing.
 """
 from __future__ import annotations

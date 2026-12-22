@@ -40,3 +40,28 @@ def test_version_drift_blocks(run, monkeypatch):
     monkeypatch.setattr(state, "runbook_version", lambda: "99")
     with pytest.raises(SystemExit):
         state.require_open(run.name)
+
+
+def test_receipt_gate_rejects_empty_and_draft_runs(run):
+    for stage in state.STAGES:
+        name = "index.html" if stage == "aggregate" else f"{stage}.out"
+        (run / name).write_text("fixture")
+        state.advance(run.name, stage, evidence=[name])
+    assert state.status(run.name) == 0
+    for details in ({"confirmed": False}, {"draft_only": True}, {"phase": "dry-run"}):
+        state.advance(run.name, "run", evidence=["run.out"], payload=details)
+        assert state.status(run.name) == 1
+    state.advance(run.name, "run", evidence=[])
+    assert state.status(run.name) == 1
+
+
+def test_engineering_failure_may_be_logged_but_not_issued(run):
+    from struds.web.workflow_checks import snapshot
+    for stage in state.STAGES:
+        name = "index.html" if stage == "aggregate" else f"{stage}.out"
+        (run / name).write_text("fixture")
+        state.advance(run.name, stage, evidence=[name],
+                      payload={"design_ok": stage != "design"})
+    assert state.status(run.name) == 0
+    with pytest.raises(ValueError, match="Unverified design"):
+        snapshot(run.name, 6, root=run.parent)

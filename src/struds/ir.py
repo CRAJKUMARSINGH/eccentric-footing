@@ -200,6 +200,87 @@ def validate_footing(f: Footing) -> list[Diag]:
     return d
 
 
+# ── Op / directive IR nodes (added for packaged-suite parity) ────────────────
+# These match the dataclasses in the packaged struds-design-automation/src/struds/ir.py
+# so that test_parser_acceptance (G3 twin) can import them from canonical struds.ir.
+
+@dataclass(slots=True)
+class GroupOp(Base):
+    kind: str = ""
+    tol: int = 0
+    maxspan: int | None = None
+    tiers: int | None = None
+    by: str | None = None
+    drift: float | None = None
+    sbc_band: int | None = None
+    target: str | None = None
+
+
+@dataclass(slots=True)
+class OptOp(Base):
+    target_kind: str = ""
+    target: str = ""
+    objective: str = ""
+    constraints: list = field(default_factory=list)
+    allow_thick_var: int = 0
+    allow_grade_up: bool = False
+    seed: int = 0
+
+
+@dataclass(slots=True)
+class SheetOp(Base):
+    verb: str = ""
+    type: str = ""
+    scope: str = ""
+    project: str = ""
+    include_in: tuple = ()
+    scale: str = "1:100"
+    after: str | None = None
+
+
+@dataclass(slots=True)
+class BinderOp(Base):
+    verb: str = ""
+    code: str = ""
+    project: str = ""
+    rev: str = ""
+    title: str = ""
+    pdfa: str = "2b"
+    sign: bool = True
+
+
+@dataclass(slots=True)
+class CheckOp(Base):
+    project: str = ""
+    ruleset: list = field(default_factory=list)
+    fail_on: str = "ERROR"
+
+
+@dataclass(slots=True)
+class ReviewOp(Base):
+    project: str = ""
+    required: str = ""
+    status: str = "HOLD"
+
+
+@dataclass(slots=True)
+class IssueOp(Base):
+    project: str = ""
+    rev: str = ""
+    approver: str = ""
+    stamp: bool = True
+
+
+@dataclass(slots=True)
+class UndoOp(Base):
+    txid: str = ""
+
+
+# Constants also expected by packaged tests
+COL_MIN_DIM = 230
+COVER_MIN = {"M20": 30, "M25": 30, "M30": 40, "M35": 40, "M40": 45, "M45": 45, "M50": 50}
+
+
 def validate_all(nodes) -> list[Diag]:
     diags = []
     for n in nodes:

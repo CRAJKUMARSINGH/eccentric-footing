@@ -3,23 +3,23 @@ from __future__ import annotations
 
 import math
 import os
-from io import BytesIO
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
 
 import ezdxf
+import matplotlib
 from ezdxf import units
 from ezdxf.enums import TextEntityAlignment
-import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import pymupdf as fitz  # noqa: E402
 from matplotlib.patches import Circle, Rectangle  # noqa: E402
 from matplotlib.transforms import Bbox  # noqa: E402
-import pymupdf as fitz  # noqa: E402
 
-from struds.binder.page_layout import HEIGHT, MARGIN as PRINT_MARGIN, WIDTH  # noqa: E402
-
+from struds.binder.page_layout import HEIGHT, WIDTH  # noqa: E402
+from struds.binder.page_layout import MARGIN as PRINT_MARGIN
 from struds.draw import layers as L  # noqa: E402
 
 SIZES = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}
@@ -85,7 +85,8 @@ class Sheet:
 
     def rect(self, x, y, w, h, layer: L.Layer = L.OUTLINE, fill: str | None = None) -> None:
         self.ax.add_patch(Rectangle((x, y), w, h, fill=fill is not None,
-                                    facecolor="white" if fill is not None else "none", edgecolor=layer.color,
+                                    facecolor="white" if fill is not None else "none",
+                                    edgecolor=layer.color,
                                     lw=layer.lw, zorder=layer.aci, gid=layer.name))
 
     def text(self, x, y, s, size=SCALE_TEXT, layer: L.Layer = L.TEXT,
@@ -132,16 +133,19 @@ class Sheet:
                 break
             ang += math.radians(15)
         self._line(sx, sy, tx, ty, L.BUBBLE)
-        self.ax.add_patch(Circle((tx, ty), 0.7, color=L.BUBBLE.color, zorder=L.BUBBLE.aci, gid=L.BUBBLE.name))
+        self.ax.add_patch(Circle((tx, ty), 0.7, color=L.BUBBLE.color,
+                                 zorder=L.BUBBLE.aci, gid=L.BUBBLE.name))
 
     def hatch(self, x, y, w, h, spacing=3.0, angle=45.0) -> None:
         self.ax.add_patch(Rectangle((x, y), w, h, fill=False, hatch="///",
-                                    edgecolor=L.HATCH.color, lw=0, zorder=L.HATCH.aci, gid=L.HATCH.name))
+                                    edgecolor=L.HATCH.color, lw=0,
+                                    zorder=L.HATCH.aci, gid=L.HATCH.name))
 
     # ---------- frame ----------
     def _frame(self) -> None:
         self.rect(MARGIN, MARGIN, self.w - 2 * MARGIN, self.h - 2 * MARGIN, L.OUTLINE)
-        self.rect(MARGIN - 3, MARGIN - 3, self.w - 2 * MARGIN + 6, self.h - 2 * MARGIN + 6, L.OUTLINE)
+        self.rect(MARGIN - 3, MARGIN - 3, self.w - 2 * MARGIN + 6,
+                  self.h - 2 * MARGIN + 6, L.OUTLINE)
 
     def _title_block(self) -> None:
         x, y = self.w - MARGIN - TB_W, MARGIN
@@ -164,7 +168,8 @@ class Sheet:
 
     def _north(self) -> None:
         cx, cy = self.w - MARGIN - 22, self.h - MARGIN - 22
-        self.ax.add_patch(Circle((cx, cy), 8, fill=False, edgecolor=L.TEXT.color, lw=0.4, gid=L.TEXT.name))
+        self.ax.add_patch(Circle((cx, cy), 8, fill=False, edgecolor=L.TEXT.color,
+                                 lw=0.4, gid=L.TEXT.name))
         self.ax.annotate("", xy=(cx, cy + 7), xytext=(cx, cy - 7),
                          arrowprops=dict(arrowstyle="-|>", color=L.TEXT.color, lw=0.6))
         self.text(cx, cy + 8.5, "N", size=3.0, ha="center")
@@ -196,12 +201,15 @@ class Sheet:
                     source = BytesIO()
                     self.fig.savefig(source, format="pdf", bbox_inches=crop, pad_inches=0)
                     with fitz.open(stream=source.getvalue(), filetype="pdf") as drawing:
-                        page.show_pdf_page(fitz.Rect(frame.x0 + 1, frame.y0 + 1, frame.x1 - 1, footer - 1),
-                                           drawing, 0, keep_proportion=True)
+                        page.show_pdf_page(
+                            fitz.Rect(frame.x0 + 1, frame.y0 + 1, frame.x1 - 1, footer - 1),
+                            drawing, 0, keep_proportion=True)
                 page.insert_text((frame.x0 + 5, footer + 12),
-                                 f"{self.meta.project}  |  {self.meta.title}", fontsize=9, fontname="hebo")
+                                 f"{self.meta.project}  |  {self.meta.title}", fontsize=9,
+                                 fontname="hebo")
                 page.insert_text((frame.x0 + 5, footer + 24),
-                                 f"{self.meta.number}  |  REV {self.meta.rev}  |  {self.meta.status}  |  FIT TO PAGE",
+                                 f"{self.meta.number}  |  REV {self.meta.rev}  |  "
+                                 f"{self.meta.status}  |  FIT TO PAGE",
                                  fontsize=7)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 result.save(path, garbage=4, deflate=True)
@@ -218,7 +226,7 @@ class Sheet:
             doc.layers.add(layer.name, color=7, lineweight=round(layer.lw * 100))
         model = doc.modelspace()
         for line in self.ax.lines:
-            points = list(zip(line.get_xdata(), line.get_ydata()))
+            points = list(zip(line.get_xdata(), line.get_ydata(), strict=False))
             attrs = {"layer": line.get_gid() or L.OUTLINE.name}
             if len(points) == 2:
                 model.add_line(*points, dxfattribs=attrs)

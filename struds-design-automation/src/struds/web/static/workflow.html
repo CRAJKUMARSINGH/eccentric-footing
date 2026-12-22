@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aâ€“Z structural design workflow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafafa;color:#414141;font:16px/1.5 ui-monospace,monospace;border-top:8px solid #fbca00}
+main{max-width:1088px;margin:auto;padding:24px}h1,h2,h3{font:inherit;font-weight:700;color:#000;border-bottom:1px solid #c1c1c1;padding:8px 0}
+h1{border-left:8px solid #414141;padding-left:16px}section{border-top:1px dotted #414141;padding:16px 0}
+a{color:#0b6ec5;text-decoration:none}a:hover{text-decoration:underline}
+label{display:block;margin:8px 0}button,input,textarea,select{font:inherit;padding:8px;background:#fff;border:1px solid #818181;color:inherit;max-width:100%}
+input:not([type=checkbox]),select,textarea{display:block;width:100%}button{cursor:pointer;color:#0b6ec5;margin:4px 0}
+button[type=submit]{background:#f35815;color:#000;border-color:#414141;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+p,td,li{overflow-wrap:anywhere}table{width:100%;border-collapse:collapse}td,th{padding:8px;vertical-align:top;border:1px solid #c1c1c1;text-align:left}
+tr.current,#notice:not(:empty){background:#ddf2ff}#notice:not(:empty){padding:12px;border:1px solid #1e9de7}
+[hidden]{display:none!important}@media print{form,nav,button,#notice,#build,#recents{display:none}tr{break-inside:avoid}main{padding:0}}
+fieldset{min-width:0;border:1px solid #818181;padding:16px;margin:16px 0}
+#route{border-left:4px solid #0b6ec5;padding:8px 16px;background:#f3fbff}
+progress{width:100%;accent-color:#0b6ec5}
+#steps td:first-child{width:20%}
+@media(max-width:600px){main{padding:12px}td,th{padding:4px}}
+</style></head><body><main>
+<nav><a href="/">Home</a> / <a href="/drafting/eccentric">Eccentric footing sheets</a> <a href="#guide">Aâ€“Z guide</a> / <a href="#history">Evidence</a> / <button onclick="print()">Print record</button></nav>
+<h1>Structural design / work register</h1>
+<p>Start one record per project and revision. A fresh design starts at A and skips Câ€“D. A revision includes D. Review + revision requires C before D. Preserve prior issues.</p>
+<p>Local register only. Names are self-declared. The engineer checks and signs the evidence. The software records those decisions and cannot certify structural safety.</p>
+<section id="recents"><h2>Open a record</h2><select id="jobs" aria-label="Registered revisions"></select></section>
+<form id="create"><h2>New record</h2>
+<div class="grid"><label>Project ID<input id="project" required maxlength="120"></label>
+<label>New revision<input id="rev" required maxlength="120"></label>
+<label>Task<select id="mode" required></select></label>
+<label>Responsible designer<input id="designer" required></label>
+<label id="previous" hidden>Prior issue or baseline ID<input id="baseline"></label></div>
+<p id="route" aria-live="polite"></p><p id="engine"></p><button type="submit">Start record</button></form>
+<p id="notice" role="alert"></p>
+<section id="active" hidden>
+<h2 id="heading"></h2><p id="meta"></p>
+<label id="count" for="progress"></label><progress id="progress"></progress><h3 id="next"></h3><p id="instruction"></p>
+<p id="blockReason" hidden role="status"></p>
+<details id="stop"><summary>Record a blocker without advancing</summary>
+<form id="pause"><label>Reported by<input id="reporter" required></label>
+<label>Problem, affected marks and action needed<textarea id="problem" required minlength="10" maxlength="2000"></textarea></label>
+<button type="submit">Record blocker</button></form></details>
+<div id="build" hidden><p>Generate both drafts in the same app. Check their hashes against the manifest before recording Y.</p>
+<button id="generate" hidden>Prepare A and B</button> <a id="console" href="/" target="_blank" hidden>Open console to check instructions and build A and B</a>
+<button id="refresh">Refresh record</button></div>
+<div id="outputs"></div>
+<form id="advance">
+<div id="requirements"></div>
+<label>Engineer or reviewer<input id="actor" required></label>
+<label>Decision<select id="decision"><option value="pass">Verified</option><option id="exclude" value="exclude">Outside scope with justification</option></select></label>
+<fieldset id="component" hidden disabled><legend>Component record</legend>
+<label>Storeys and member marks or schedule ID<input id="marks" required></label>
+<label>Design program<select id="solver" required><option value="">Choose program</option><option>STRUDWIN</option><option>STAAD</option><option>STRUDWIN + STAAD</option></select></label>
+<label>Governing cases and check references<input id="case" required></label>
+<label>Drawing and schedule references<input id="sheet" required></label></fieldset>
+<label id="source" hidden>Exact console instructions for binder generation (required for FastAPI)<textarea id="instructions" rows="5"></textarea></label>
+<label>Findings, member marks, document references and reasons<textarea id="note" minlength="10" maxlength="2000" required></textarea></label>
+<label>Evidence file up to 12 MiB. Use a signed index for larger files.<input type="file" required id="attachment"></label>
+<label><input type="checkbox" id="confirmed" required> I verified the evidence for this revision. No unresolved issue prevents this decision.</label>
+<button type="submit" id="save">Record decision</button>
+</form>
+<form id="reopen" hidden><h3>Correct an earlier decision</h3>
+<p>Reopening invalidates this step, all later decisions and binder records. The history is retained.</p>
+<label>Restart at<select id="restart"></select></label>
+<label>Engineer<input id="editor" required></label><label>Reason<input id="reason" required minlength="10"></label>
+<button type="submit">Reopen selected step</button></form></section>
+<section id="guide"><h2>Aâ€“Z / standard procedure</h2>
+<p>Stop on missing inputs, failed checks or stale results. Reopen the earliest affected step before continuing. Record each component by mark, storey, governing case, demand, capacity, result, detailing and drawing reference. Include STAAD decks and results where STRUDWIN has no coverage. Exclusions require a scope record.</p>
+<table><thead><tr><th>Step</th><th>Required work and evidence</th></tr></thead><tbody id="steps"></tbody></table></section>
+<section id="history"><h2>Decision history</h2><ol id="entries"></ol></section>
+</main><script>
+const $=id=>document.getElementById(id);
+let spec,job,list;
+function tell(message){$('notice').textContent=message;if(message)$('notice').scrollIntoView({block:'center'})}
+async function run(fn){try{tell('');await fn()}catch(e){tell(e.message)}}
+async function post(data,url='/api/workflow'){
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const result=await r.json();if(!r.ok)throw Error(result.error||result.reason||result.detail||'Request failed');return result
+}
+function key(){return {project:job.project,rev:job.rev}}
+async function records(){
+ list=(await post({action:'list'})).jobs;
+ $('jobs').replaceChildren(new Option('Choose project and revision',''));
+ list.forEach((j,i)=>$('jobs').add(new Option([j.project,j.rev,spec.modes[j.mode],j.next||'Signed issue recorded'].join(' / '),i)));
+ $('recents').hidden=!list.length
+}
+function guide(){
+ $('steps').replaceChildren();
+ for(const [k,[name,text]] of Object.entries(spec.guide).sort()){
+ const row=$('steps').insertRow(),title=row.insertCell(),detail=row.insertCell();
+ const skip=job&&((k==='C'&&job.mode!=='review_revision')||(k==='D'&&job.mode==='fresh'));
+ const done=job?.done[k];title.textContent=k+' / '+(skip?'Not required':done!=null?job.history[done].action:job?.next===k?'Next':'');
+ if(job?.next===k)row.className='current';
+ const strong=document.createElement('strong');strong.textContent=name;detail.append(strong,document.createElement('br'),text)
+ }}
+function additionalFields(j,k){
+ const area=$('requirements');area.replaceChildren();
+ function input(id,title,placeholder=''){
+  const label=document.createElement('label'),box=document.createElement('input');
+  box.id=id;box.required=true;box.placeholder=placeholder;
+  label.append(title,box);area.append(label);return box
+ }
+ const previous=step=>j.history[j.done[step]];
+ if(k==='C')input('findings','Finding IDs separated by commas. Enter NONE for a clean review.','F-01, F-02');
+ if(k==='G')input('runId','Attested desktop run ID','YYYYMMDDTHHMMSSZ');
+ if(k==='H'||k==='U')area.append('Run '+(previous('G')?.run_id||'missing')+' / '+(k==='H'?'Decode, draft and live analysis evidence required.':'All six receipts and the aggregate index are required.'));
+ if(k==='I'){
+  area.append('Enter every applicable storey and mark, or a controlled schedule ID. Use commas for multiple entries. Enter N/A for an absent family and document why when that step opens.');
+  for(const code of spec.components)input('scope'+code,code+' / '+spec.guide[code][0],'Schedule ID, marks or N/A')
+ }
+ const scope=previous('I')?.scope?.[k];
+ if(scope){
+  const absent=scope.toLowerCase()==='n/a';
+  $('decision').value=absent?'exclude':'pass';
+  $('marks').value=absent?'':scope;
+  area.append('Scope recorded at I / '+scope+'. Reopen I to change this scope.')
+ }
+ if(k==='V'){
+  input('eccentricMarks','Eccentric footing marks in PDF order. Enter NONE only if none are in scope.','FG1, FG3');
+  input('drawingReview','Drawing register reference and resolution of native gaps, pitch and layer order');
+  area.append('For eccentric footings attach the combined supplementary PDF for this project and revision.');
+ }
+ if(k==='W'){
+  const count=input('outstanding','Unresolved checks and findings');count.type='number';count.min=0;count.max=0;
+  for(const id of previous('C')?.findings||[])input('retest'+id,id+' / correction and retest evidence reference')
+ }
+}
+function render(j){
+ job=j;guide();const k=j.next;
+ $('stop').hidden=!k;$('stop').open=false;
+ $('blockReason').hidden=!j.blocked;$('blockReason').textContent=j.blocked?'Blocked / '+j.blocked:'';
+ $('active').hidden=false;$('heading').textContent=[j.project,j.rev,spec.modes[j.mode]].join(' / ');
+ $('meta').textContent='Designer '+j.designer+(j.baseline?' / Baseline '+j.baseline:'');
+ $('next').textContent=k?k+' / '+spec.guide[k][0]:'Signed issue recorded Â· locked';
+ $('instruction').textContent=k?spec.guide[k][1]:'Create a new revision for further changes.';
+ $('advance').reset();$('advance').hidden=!k;$('source').hidden=k!=='G';
+ $('exclude').disabled=!spec.components.includes(k);
+ additionalFields(j,k);$('decision').onchange();
+ const total=26-({fresh:2,revision:1,review_revision:0}[j.mode]);
+ $('progress').max=total;$('progress').value=Object.keys(j.done).length;
+ $('count').textContent=$('progress').value+' of '+total+' required decisions recorded';
+ $('build').hidden=k!=='Y';$('generate').hidden=spec.engine!=='flask'||j.project!=='RAJAT VILLA';
+ $('console').hidden=spec.engine!=='console';
+ $('outputs').replaceChildren();
+ for(const [c,b] of Object.entries(j.binders)){
+ const p=document.createElement('p');p.textContent=c+' / '+b.file+' / SHA-256 '+b.digest;
+ const a=document.createElement('button');a.textContent='Download recorded PDF';a.onclick=()=>run(()=>download({action:'binder',code:c}));p.append(a)
+ $('outputs').append(p)}
+ $('restart').replaceChildren();for(const s of Object.keys(j.done))$('restart').add(new Option(s+' / '+spec.guide[s][0],s));
+ $('reopen').hidden=!k||!$('restart').length;
+ $('entries').replaceChildren();
+ j.history.forEach((e,i)=>{const li=document.createElement('li');li.textContent=[e.at,e.step,e.action,e.actor,e.note].join(' / ');
+ if(e.run_id)li.append(' / Run '+e.run_id);
+ if(e.findings)li.append(' / Findings '+(e.findings.join(', ')||'NONE'));
+ for(const [id,ref] of Object.entries(e.scope||e.retests||{}))li.append(' / '+id+' '+ref);
+ if(e.marks)li.append(' / '+[e.marks,e.solver,e.case,e.sheet].join(' / '));
+ if(e.file){const b=document.createElement('button');b.textContent='Download '+e.file;b.onclick=()=>run(()=>download({action:'download',index:i}));li.append(' ',b,' SHA-256 '+e.digest)}
+ $('entries').append(li)});
+ $('heading').scrollIntoView()
+}
+async function download(params){
+ const f=await post({...key(),...params});const a=document.createElement('a');
+ const bytes=Uint8Array.from(atob(f.content),ch=>ch.charCodeAt(0));
+ a.href=URL.createObjectURL(new Blob([bytes]));a.download=f.file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('decision').onchange=()=>{$('component').hidden=$('component').disabled=$('exclude').disabled||$('decision').value==='exclude'};
+async function openJob(j){render(await post({action:'open',project:j.project,rev:j.rev}))}
+$('jobs').onchange=()=>run(async()=>{if($('jobs').value!=='')await openJob(list[$('jobs').value])});
+$('mode').onchange=()=>{$('previous').hidden=$('mode').value==='fresh';$('baseline').required=!$('previous').hidden;
+ $('route').textContent=({fresh:'Aâ€“B â†’ Eâ€“Z Â· 24 steps. Start from original sources.',revision:'Aâ€“B â†’ Dâ€“Z Â· 25 steps. Freeze the prior issue and document affected work.',review_revision:'Aâ€“Z Â· 26 steps. Independently review the baseline before editing. Close each finding at W.'})[$('mode').value]};
+function form(id,fn){$(id).onsubmit=e=>{e.preventDefault();run(async()=>{await fn();await records()})}}
+form('create',async()=>render(await post({action:'create',...Object.fromEntries(['project','rev','mode','designer','baseline'].map(k=>[k,$(k).value]))})));
+form('advance',async()=>{
+ const f=$('attachment').files[0];if(!f.size||f.size>12582912)throw Error('Select evidence up to 12 MiB.');
+ const data={...key(),action:$('decision').value,step:job.next,version:job.history.length,actor:$('actor').value,note:$('note').value,file:f.name,confirmed:$('confirmed').checked,instructions:$('instructions').value};
+ if(job.next==='C')data.findings=$('findings').value;
+ if(job.next==='G')data.run_id=$('runId').value;
+ if(job.next==='I')data.scope=Object.fromEntries([...spec.components].map(k=>[k,$('scope'+k).value]));
+ if(job.next==='V'){data.eccentric_marks=$('eccentricMarks').value;data.drawing_review=$('drawingReview').value}
+ if(job.next==='W'){
+  data.open_items=$('outstanding').valueAsNumber;
+  data.retests=Object.fromEntries((job.history[job.done.C]?.findings||[]).map(id=>[id,$('retest'+id).value]))
+ }
+ data.content=await new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>bad(Error('Cannot read file'));r.readAsDataURL(f)});
+ for(const field of ['marks','solver','case','sheet'])data[field]=$(field).value;
+ render(await post(data))
+});
+form('pause',async()=>{render(await post({...key(),action:'block',version:job.history.length,step:job.next,actor:$('reporter').value,note:$('problem').value}));$('pause').reset()});
+form('reopen',async()=>{render(await post({...key(),action:'reopen',version:job.history.length,step:$('restart').value,actor:$('editor').value,note:$('reason').value}));$('reopen').reset()});
+$('generate').onclick=()=>run(async()=>{const j=key();await post(j,'/generate/both');await openJob(j)});
+$('refresh').onclick=()=>run(()=>openJob(job));
+run(async()=>{spec=await (await fetch('/api/workflow')).json();
+ for(const [v,t] of Object.entries(spec.modes))$('mode').add(new Option(t,v));
+ $('engine').textContent=spec.engine==='flask'?'Use RAJAT VILLA for the built-in Flask binders. For other projects use the packaged console with the same project ID and revision.':'Match the project and revision in the console. Paste its instructions at G.';
+ $('mode').onchange();guide();await records()})
+</script></body></html>

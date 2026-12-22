@@ -8,25 +8,59 @@ answer is a single actionable message instead of a stack trace.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import importlib.util
 import json
+import os
 import platform
 import shutil
 import sys
+from pathlib import Path
 
 WINDOWS_MODULES = ("win32gui", "win32con", "win32process", "pyautogui", "pywinauto")
 STRUDS_EXE = "strudwin.exe"
+DEFAULT_INSTALL_PATHS = (
+    Path(r"C:\STRUDWIN\strudwin.exe"),
+    Path(r"C:\Program Files (x86)\STRUDWIN\strudwin.exe"),
+    Path(r"C:\Program Files\STRUDWIN\strudwin.exe"),
+)
 
 
 def missing_modules() -> list[str]:
     return [m for m in WINDOWS_MODULES if importlib.util.find_spec(m) is None]
 
 
+def find_struds_exe() -> str | None:
+    """Locate strudwin.exe via STRUDS_EXE, PATH, or standard install dirs."""
+    env = os.environ.get("STRUDS_EXE")
+    if env:
+        return env if Path(env).is_file() else None
+    found = shutil.which(STRUDS_EXE)
+    if found:
+        return found
+    if platform.system() == "Windows":
+        for candidate in DEFAULT_INSTALL_PATHS:
+            if candidate.is_file():
+                return str(candidate)
+    return None
+
+
+def is_elevated() -> bool | None:
+    """Return True/False on Windows for Administrator/High integrity, else None."""
+    if platform.system() != "Windows":
+        return None
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return None
+
+
 def report() -> dict:
     """Machine-readable readiness report. Never raises."""
     missing = missing_modules()
     is_windows = platform.system() == "Windows"
-    exe = shutil.which(STRUDS_EXE)
+    exe = find_struds_exe()
+    elevated = is_elevated()
     live_ready = is_windows and not missing and bool(exe)
     reasons = []
     if not is_windows:
@@ -34,12 +68,15 @@ def report() -> dict:
     if missing:
         reasons.append("missing modules: " + ", ".join(missing))
     if not exe:
-        reasons.append(f"{STRUDS_EXE} not on PATH")
+        reasons.append(f"{STRUDS_EXE} not found (set STRUDS_EXE or add to PATH)")
+    if is_windows and exe and elevated is False:
+        reasons.append("shell is not elevated (UIPI may block High-integrity design.exe)")
     return {
         "platform": platform.system(),
         "python": platform.python_version(),
         "missing_modules": missing,
         "struds_exe": exe,
+        "elevated": elevated,
         "dry_run_ok": True,
         "live_ready": live_ready,
         "blocking_reasons": reasons,
@@ -76,6 +113,7 @@ def main(argv=None) -> int:
         print(f"platform        : {data['platform']}")
         print(f"live-ready      : {data['live_ready']}")
         print(f"strudwin.exe    : {data['struds_exe'] or 'not found'}")
+        print(f"elevated        : {data['elevated']}")
         print(f"missing modules : {', '.join(data['missing_modules']) or 'none'}")
         for reason in data["blocking_reasons"]:
             print(f"  blocked: {reason}")

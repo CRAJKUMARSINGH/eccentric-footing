@@ -23,7 +23,7 @@ After the moves:
   • output/runs preserved at root (pipeline-agnostic; not project-specific data)
 """
 from __future__ import annotations
-import re
+
 import shutil
 import subprocess
 import sys
@@ -195,14 +195,15 @@ PATH_REPLACEMENTS: list[tuple[str, str]] = [
     ("RAJAT VILLA/SHEAR WALL DESIGN",     "design-projects/rajat-villa/output/SHEAR WALL DESIGN"),
     ("RAJAT VILLA/LINTEL DESIGN",         "design-projects/rajat-villa/output/LINTEL DESIGN"),
     ("RAJAT VILLA/PLINTH BEAM DESIGN",    "design-projects/rajat-villa/output/PLINTH BEAM DESIGN"),
-    ("RAJAT VILLA/COLUMN BIAXIAL CHECK",  "design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK"),
+    ("RAJAT VILLA/COLUMN BIAXIAL CHECK",
+     "design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK"),
     # specific input files
     ("RAJAT VILLA/project_basis.json",    "design-projects/rajat-villa/input/project_basis.json"),
     ("RAJAT VILLA/RAJAT_FIXED.std",       "design-projects/rajat-villa/input/RAJAT_FIXED.std"),
     ("RAJAT VILLA/RAJAT.std",             "design-projects/rajat-villa/input/RAJAT.std"),
     ("RAJAT VILLA/RAJATFDR.html",         "design-projects/rajat-villa/input/RAJATFDR.html"),
     ("RAJAT VILLA/DETAILED FOOTING DESIGN.html",
-                                          "design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html"),
+     "design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html"),
     # generic folder reference (must come after specific files above)
     ('"RAJAT VILLA"',                     '"design-projects/rajat-villa/input"'),
     ("'RAJAT VILLA'",                     "'design-projects/rajat-villa/input'"),
@@ -220,9 +221,18 @@ PROJECT_PATHS_OLD = '_DEFAULT_PROJECT = _REPO_ROOT / "RAJAT VILLA"'
 PROJECT_PATHS_NEW = '_DEFAULT_PROJECT = _REPO_ROOT / "design-projects" / "rajat-villa" / "input"'
 
 # AGENTS.md layout section
-AGENTS_OLD = '- Root: `E:\\Rajkumar\\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)\n- **Skeleton (restructured 2026-12-13):**'
-AGENTS_NEW = ('- Root: `E:\\Rajkumar\\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)\n'
-              '- **Project data:** `design-projects/rajat-villa/input/` (source files), `design-projects/rajat-villa/output/` (generated deliverables), `design-projects/rajat-villa/jinalaya/` (design-review engine + data). Set `STRUDS_PROJECT=design-projects/rajat-villa/input` or pass `--project` to override.\n'
+AGENTS_OLD = ('- Root: `E:\\Rajkumar\\eccentric-footing` '
+              '(git: `github.com/CRAJKUMARSINGH/eccentric-footing`, '
+              'single branch `main` — `master` retired 2026-12-14)\n'
+              '- **Skeleton (restructured 2026-12-13):**')
+AGENTS_NEW = ('- Root: `E:\\Rajkumar\\eccentric-footing` '
+              '(git: `github.com/CRAJKUMARSINGH/eccentric-footing`, '
+              'single branch `main` — `master` retired 2026-12-14)\n'
+              '- **Project data:** `design-projects/rajat-villa/input/` (source files), '
+              '`design-projects/rajat-villa/output/` (generated deliverables), '
+              '`design-projects/rajat-villa/jinalaya/` (design-review engine + data). '
+              'Set `STRUDS_PROJECT=design-projects/rajat-villa/input` or pass '
+              '`--project` to override.\n'
               '- **Skeleton (restructured 2026-12-13, project-data split 2026-12-21):**')
 
 AGENTS_VILLA_OLD = "- Building data: `RAJAT VILLA"  # partial match, safe
@@ -276,7 +286,7 @@ def patch_sources(dry: bool = False) -> None:
     else:
         text = pp.read_text(encoding="utf-8")
         if PROJECT_PATHS_OLD in text:
-            print(f"  [dry] would patch tools/project_paths.py: default project path")
+            print("  [dry] would patch tools/project_paths.py: default project path")
 
     # AGENTS.md targeted patches
     agents = ROOT / "AGENTS.md"
@@ -334,7 +344,8 @@ def main(argv: list[str] | None = None) -> int:
             if "_DEFAULT_PROJECT" in line:
                 print(f"  {line.strip()}")
 
-        print("\nDone. Review git status, then: git commit -m 'refactor: move project data to design-projects/rajat-villa'")
+        print("\nDone. Review git status, then: git commit -m "
+              "'refactor: move project data to design-projects/rajat-villa'")
     return 0
 
 

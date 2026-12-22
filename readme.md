@@ -1,4 +1,127 @@
-﻿# Session action log — STRUDS launch fail-fast fix (Hang 4) (2026-12-19)
+﻿<!-- RCC-RULEBOOK:START -->
+# RCC beam and column revision standard
+
+Standing procedure for every project in this repository. Recorded 2026-12-21.
+Applies to STRUDS, STAAD and independent checks. Units are mm, kN, kN·m and MPa unless the source explicitly says otherwise. This is a design and review procedure. The engineer of record approves the basis, exceptions and construction issue.
+
+**Never transfer a passing section, group or reinforcement ratio from another project.** The trial sequence is reusable. The loads, constraints, detailing and verified outcome belong to one model revision only.
+
+## 1. Establish the basis before selecting a section
+
+1. Record the jurisdiction, adopted editions, amendments, governing load and seismic standards, ductility class, framing system and any stricter project limits. Verify the current BIS records at project start and after a standards change. Flag missing applicability decisions for review. Never silently apply a numerical default as a code requirement.
+2. Freeze a read-only copy of geometry, analysis inputs, releases, offsets, diaphragms, supports, section orientations, material grades, cracking assumptions, load cases, combinations and design preferences. Include software version, source hashes, run ID and analysis timestamp.
+3. Identify building, storey, grid, member number, start and end nodes, local axes, station, joint, group membership and governing combination. Beam numbers can repeat across floors. An ambiguous group or unknown units stops automatic revision. Confirm the active model and process before every write. Never use a global change to clear a local warning.
+4. Record permitted widths, depths, cover, exposure, fire, headroom, architecture, joint and foundation limits. Check continuity with storeys above and below. Reject any candidate outside these limits before applying it. Missing limits permit a labelled exploratory calculation only.
+5. Verify gravity, wall, equipment, stair, wind and seismic loads, both signs, torsion, mass, combinations, drift and model equilibrium. Check that the solver actually included each governing case. A single gravity combination does not establish a complete envelope.
+
+## 2. Diagnose the failure first
+
+| Observation | Required action | Stop or reject when |
+|---|---|---|
+| Beam links too close for the configured practical minimum | Recalculate required shear steel and try a larger link or more effective legs | No arrangement fits while meeting every maximum spacing rule |
+| Beam exceeds maximum shear resistance | Revise the section, check reactions, torsion and demand, then reanalyse | Do not treat extra links as a cure for concrete shear capacity |
+| Beam flexure, deflection, anchorage or crack check fails | Check effective depth, bars, stiffness, support and service loads independently | A shear-only change does not resolve these checks |
+| Column exceeds the software steel target | Confirm gross area, actual bar area, lap zones, load case and project cap | Required or provided steel exceeds the governing cap |
+| Column fails biaxial interaction or stability | Review concurrent actions, axes, slenderness, eccentricities and second-order effects | A smaller steel percentage alone cannot clear the failure |
+| Joint, confinement or frame mechanism fails | Redesign the connected members and verify both framing directions | Do not accept isolated member passes |
+| Solver assertion, stale file, missing demand or unidentified group | Preserve diagnostics and stop the affected branch | Never issue from Ignore, an empty report or an old receipt |
+
+## 3. Beam decision sequence
+
+Use IS 456 clauses 23, 26, 38, 40, 41 and 42 and the applicable seismic detailing provisions. For a rectangular web in ordinary beam shear, compare nominal stress Vu/(bw × d) using N and mm with the relevant concrete shear strength and Table 20 maximum. Use effective depth to the tensile steel centroid, not overall depth. Apply the correct critical section, torsion interaction and applicable capacity-design shear before selecting links.
+
+1. For a spacing warning only, preserve the current bar layout as the baseline. For 8 mm two-leg links, trial 10, 12 and 16 mm diameter, then 4, 6 and 8 effective legs. Skip values that do not increase the selected property or cannot fit. Use one active option at a time. Read back the actual diameter, leg count, spacing, beam and division after redesign. A disabled control cannot change a design.
+2. Compute the effective link area crossing the shear plane and required area per spacing. Verify minimum shear steel, the applicable upper spacing limits, first link, end and joint zones, hooks, bends, concrete placement and support of longitudinal bars. The observed 100 mm software minimum is a project setting. Do not impose it as a universal minimum or relax tighter seismic spacing. If the feasible spacing interval is empty, revise the arrangement or section.
+3. For maximum shear failure use the project trial order below. Keep grades and scope unchanged. Recalculate flexure, compression steel, ductility, serviceability, effective depth, torsion, development, curtailment, joint anchorage and local support effects after each change.
+
+## 4. Column decision sequence
+
+Use IS 456 clauses 25, 26.5.3 and 39, including 39.6 and 39.7. Apply the governing seismic column, joint and confinement requirements where applicable.
+
+1. Calculate provided longitudinal percentage as 100 × sum of actual bar areas / gross section area. Record required and provided values separately. The software maximum field is a limit, never an instruction to provide that percentage. Use unrounded values in checks.
+2. The standing project ceiling is **4.0%**. Apply any stricter project, detailing, lap-zone or statutory restriction. IS 456 clause 26.5.3.1 gives general longitudinal limits of 0.8% and 6% with specific qualifications, including the usual 4% lap consideration. These general values do not override this project's ceiling. Check the applicable minimum independently, including the oversized-section provision when justified.
+3. If only the software target is exceeded, trial a practical discrete cage within the approved ceiling for the identified group. Check bar spacing, distribution, cross-ties, splice congestion, couplers, anchorage, cover, confinement, constructibility and starter bars. Never raise the ceiling to pass a rounded display. **4.0093% exceeds 4.0%.**
+4. At each governing station use concurrent Pu, Mux and Muy from the same combination. Obtain uniaxial capacities at that Pu using the actual section, cover, bar coordinates and strengths. Under IS 456 clause 39.6 check (abs(Mux)/Mux1)^αn + (abs(Muy)/Muy1)^αn ≤ 1.0. Determine αn from Pu/Puz under that clause. Do not combine unrelated maxima, extrapolate capacity outside the interaction surface, or use this formula for an unsupported axial regime.
+5. Include minimum eccentricity, effective length and sway classification about both axes, slenderness and applicable additional moments or validated second-order analysis. Check column shear in both directions. A previous biaxial factor is historical. Require final, independently reproducible interaction results and governing cases.
+6. If steel, interaction or stability still fails, resize in the relevant local direction. Check the standard trial order against weak-axis demand and the vertical load path. A specific engineer-approved directional trial takes precedence. Preserve the chosen centreline or face constraint and account for added eccentricity. Recheck every member in the group, affected joints and foundations.
+
+## 5. Shared rectangular section trial order
+
+This is the owner's preferred search order, not a universal code sizing rule. Each arrow requires a persistent failure and a fresh check. Keep adequate existing dimensions. Do not reduce material quality or silently change orientation.
+
+- Raise width below 300 to 300 at the existing depth. Skip that step if width already meets or exceeds 300.
+- Next increase depth by 150, then width by 50 once, then depth by 100 per subsequent trial.
+- Beam example in mm: 230 × 450 → 300 × 450 → 300 × 600 → 350 × 600 → 350 × 700.
+- Column example in mm: 230 × 300 → 300 × 300 → 300 × 450 → 350 × 450 → 350 × 550. The RAJAT 230 × 350 trial was a specific user-directed exception. It is not a default for future projects.
+- Stop at the first feasible candidate for full reanalysis, or earlier at a project limit, infeasible aspect ratio, non-improving response, repeated candidate, unresolved warning or missing data. Escalate for an alternate framing or section solution. Never loop indefinitely or apply a change indiscriminately.
+
+## 6. Seismic and system checks
+
+Before accepting any candidate, confirm whether ductile detailing applies. Under IS 13920:2016 review clauses 6–9 and applicable amendments for beam geometry, end reinforcement, capacity shear, column dimensions, axial stress, joint shear, anchorage, confinement, splice locations and strong-column weak-beam requirements in each direction. Clause 7.1.1 of the base edition includes 300 mm and a beam-bar-diameter criterion. **Screen out 230 mm column dimensions where the 300 mm minimum governs.** A 300 mm trial can also be insufficient. Verify the adopted amended text and beam bar diameters. Do not presume that a gravity-only result establishes seismic compliance.
+
+A larger beam may raise joint and column demands. A larger column changes stiffness, force distribution and foundation reactions. Update the analytical model, self-weight, mass, offsets, stiffness, load paths and support reactions. Regenerate analysis and envelopes. Recheck drift, stability, overturning, adjacent members, foundations, straps, punching, bearing and setbacks. Repeat until the analysed and detailed sections match and the entire affected system passes. A local STRUDS redesign has no authority to close this loop by itself.
+
+## 7. Records and release
+
+For each attempt retain a row with the following fields.
+
+~~~text
+run | model hash | revision | storey | member/group | nodes | local axes | station
+combination | Pu | Mux | Muy | Vu | torsion | units | original section | trial section
+grade | cover | bars | link diameter/legs/spacing | required % | provided % | cap
+interaction before/after | shear demand/capacity | warning | decision | reason
+analysis hash | calculation reference | report path | reviewer | date
+~~~
+
+Each row is TRIAL, FAIL, BLOCKED or VERIFIED. Missing evidence stays BLOCKED. Record the actual bar schedule and section adopted in the model. Require fresh analysis, signed-off inputs, independent governing calculations, model-to-drawing reconciliation, complete run receipts and engineer review before issue. A test pass verifies software behaviour only. Preserve the original model and rejected alternatives.
+
+## 8. Grouping beams across storeys
+
+**Group for a common detail only after individual analysis.** Keep the original members, stiffnesses, loads, results and identifiers in the model. Never average demand or design by copying one floor. A shared mark can simplify schedules, bar cutting and site work.
+
+1. Start with parallel beams on the same directed grid segment at different elevations. Match section, span and local axes. The automatic screen uses X–Z plan coordinates rounded to mm in a Y-up deck. Separate bays, reversed connectivity, offsets, rotated sections and segmented spans need separate review before comparing signs or stations.
+2. Compare direct member load patterns by case, direction, type, position and multiplicity. Treat self-weight, slab distribution, point reactions, wall openings and lateral actions separately in full analysis. Do not infer equivalence from matching distributed loads.
+3. Check actual supports and continuity at both ends, material grades, cover, framing role, load path, detailing zones and joint constraints. Keep transfer, floating-column support, cantilever, setback, discontinuity, tank and special roof beams separate unless specifically justified. Unknown data prevents a shared design recommendation.
+4. For every pair in a proposed group compare corresponding signed actions at the same normalized stations and combinations. Include both ends, supports, interior extrema and load or section changes. Use local axial force, both shears, torque and both moments. Preserve concurrent actions. The default screening difference is 5% of the larger absolute value, with a tiny numerical zero tolerance. This is a configurable software heuristic, not a code allowance. A chain of close matches cannot waive an outlying pair.
+5. Detail to the governing positive and negative demands at each region. Keep the controlling storey, member, combination and station. Do not combine unrelated extrema as a simultaneous load. Recheck the proposed common cage on every member for strength, serviceability, anchorage, congestion and seismic requirements. Split the group if any member fails or common detailing becomes impractical.
+6. A grouping result never authorises a bulk redesign. Recompute after any change to model, loads, dimensions or detailing. The engineer records accepted groups, exceptions and the individual checks before assigning a shared drawing mark.
+
+The [beam grouping API guide](docs/BEAM-GROUPING.md) documents the read-only screen and its limits.
+
+## Reference control
+
+Check the [BIS standards portal](https://standards.bis.gov.in/) for adopted editions, amendments and supersession. Working clause references are [IS 456:2000](https://www.cracindia.in/admin/uploads/IS-456.pdf) and [IS 13920:2016](https://nfrlyconstruction.org/uploads/File/Codes/17072023-29_147_IS_13920-2016_DUCTILE_DETAILING_OF_RC_STRUCTURES.pdf_504314034.pdf). The linked copies are reading aids. Record the controlled editions used on each job. Revalidate the rules whenever the governing standards, software, materials or project constraints change.
+
+Use the [member review sheet](docs/RCC-MEMBER-REVIEW-SHEET.md) to record each revision.
+<!-- RCC-RULEBOOK:END -->
+
+<!-- DESIGN-WORKFLOW:START -->
+## Mandatory A–Z design workflow
+
+Start at the [Flask work register](http://localhost:5000/workflow) or [packaged console register](http://localhost:8000/workflow). Read the [full procedure and evidence requirements](docs/DESIGN-WORKFLOW.md). Use one project ID and revision across both applications.
+
+| Task | Sequence | Starting point |
+|---|---|---|
+| Fresh design | A–B → E–Z | Original brief and source documents |
+| Revision | A–B → D–Z | Frozen prior issue and authorized changes |
+| Review + revision | A–Z | Independent review before changes |
+
+| Steps | Required work |
+|---|---|
+| A–D | A commission, B freeze sources, C independently review the submission when required, D map changes and affected work for revisions |
+| E–I | E approve the basis, F decode geometry and loads, G link the attested desktop run and model, H verify live analysis, I assign every component |
+| J–M | J slabs and roofs, K beams and transfers, L columns and joints, M shear walls and cores |
+| N–Q | N lift shaft and pit, O stairs and landings, P lintels, Q sunshades and balconies |
+| R–T | R plinth and tie beams, S special structures, T foundations and straps |
+| U–W | U reconcile the model and returned reactions, V coordinate drawings and schedules, W close findings and retests |
+| X–Z | X independent check, Y verify both draft binders, Z archive signed authorization and transmittal |
+
+Record evidence for each decision. Document absent components with an exclusion. Log blockers without advancing. Changes invalidate later checks when the affected step is reopened. A signed record is locked. Start a new revision for further work.
+<!-- DESIGN-WORKFLOW:END -->
+
+---
+
+# Session action log — STRUDS launch fail-fast fix (Hang 4) (2026-12-19)
 **Last updated:** 2026-12-19
 
 ### Actions taken (why STRUDS "stuck at a particular point" → fixed)
@@ -245,31 +368,31 @@ python run_struds_pipeline.py --project Jinalaya --building jinly3s --phase 3-6 
 python design-projects/rajat-villa/jinalaya/review_runner.py --version 3
 `
 
----# Session action log â€” 2026-12-19 (Jinalaya A/B/C/D pass)
+---# Session action log â€" 2026-12-19 (Jinalaya A/B/C/D pass)
 
 **Last updated:** 2026-12-19
 
 ### Actions taken
-- **B â€” import hardening**: `design-projects/rajat-villa/jinalaya/import_jinly.py` now answers the canonical deck's second 'Building File Open' prompt via a time-debounced (3 s) counter â€” submit #1, re-submit #2, cancel #3+ â€” instead of a one-shot/HWND-keyed guard (MFC can reuse the dialog handle). Loop deadline raised to 420 s; a 20 s post-'Loading Building File' settle window precedes END. Removed the now-dead `stage` flag. Documented in `IMPORT_RUNBOOK.md`.
-- **A â€” phases 3â€“6 runbook**: added a "Phases 3â€“6 live run" staging section to `IMPORT_RUNBOOK.md` (preflight + `--execute`, phase map, artefacts, exit codes, verification). Execution still needs the live STRUDWIN desktop.
-- **C â€” canonical struds tree resolved**: `src/struds/` is canonical â€” the root `pyproject.toml` ships the distribution named `struds` and Flask/`tests/` import it; `struds-design-automation/src/struds/` is the separate `struds-legacy` build (name collision hazard, never installed together). Recorded in `DUE-TASKS.md`; stale `origin/master` push item closed. `CODE-JUNCTION/` is now empty (folder preserved).
-- **D â€” dual-workstream prompt refreshed**: `CODE-JUNCTION/JINALAYA-DUAL-WORKSTREAM.txt` regenerated against the 2026-12-19 state (WS-1 review/verdict + WS-2 derive .std/.bld, current-state block, robustness items, out-of-scope).
-- **Regression note**: the 6-suite targeted run is 86/87 â€” `test_strap_check.py::test_anchorage_hook_note_and_failure_at_shallow_pad` fails on another agent's *uncommitted* `generate_edge_footing_designs.py` change (Ï„bd 1.92â†’2.24 lowers Ld, so the D = 0.70 pad no longer fails the hook check). Not caused by this turn's edits.
+- **B â€" import hardening**: `design-projects/rajat-villa/jinalaya/import_jinly.py` now answers the canonical deck's second 'Building File Open' prompt via a time-debounced (3 s) counter â€" submit #1, re-submit #2, cancel #3+ â€" instead of a one-shot/HWND-keyed guard (MFC can reuse the dialog handle). Loop deadline raised to 420 s; a 20 s post-'Loading Building File' settle window precedes END. Removed the now-dead `stage` flag. Documented in `IMPORT_RUNBOOK.md`.
+- **A â€" phases 3â€"6 runbook**: added a "Phases 3â€"6 live run" staging section to `IMPORT_RUNBOOK.md` (preflight + `--execute`, phase map, artefacts, exit codes, verification). Execution still needs the live STRUDWIN desktop.
+- **C â€" canonical struds tree resolved**: `src/struds/` is canonical â€" the root `pyproject.toml` ships the distribution named `struds` and Flask/`tests/` import it; `struds-design-automation/src/struds/` is the separate `struds-legacy` build (name collision hazard, never installed together). Recorded in `DUE-TASKS.md`; stale `origin/master` push item closed. `CODE-JUNCTION/` is now empty (folder preserved).
+- **D â€" dual-workstream prompt refreshed**: `CODE-JUNCTION/JINALAYA-DUAL-WORKSTREAM.txt` regenerated against the 2026-12-19 state (WS-1 review/verdict + WS-2 derive .std/.bld, current-state block, robustness items, out-of-scope).
+- **Regression note**: the 6-suite targeted run is 86/87 â€" `test_strap_check.py::test_anchorage_hook_note_and_failure_at_shallow_pad` fails on another agent's *uncommitted* `generate_edge_footing_designs.py` change (Ï„bd 1.92â†'2.24 lowers Ld, so the D = 0.70 pad no longer fails the hook check). Not caused by this turn's edits.
 - **Commit**: this turn's deliverables staged and committed (explicit paths only; other agents' WIP left untouched).
 
 ---
 
-# Session action log â€” 2026-12-18 (task 4.2 + DUE-TASKS Part B)
+# Session action log â€" 2026-12-18 (task 4.2 + DUE-TASKS Part B)
 
 **Last updated:** 2026-12-18
 
 ### Actions taken
-- **strap-beam-uls task 4.2** closed [x]: _generate_reports() now derives ailed_ids from check_error rows in checked_strap_rows() and renders a banner in FOOTING_DESIGN_SUMMARY.html when non-empty. write_strap_html() / write_strap_csv() confirmed as the only write path (no inline HTML string). 20 strap + 7 parser = 29 tests green.
-- **Generators to project_basis**: edge generator already uses load_basis(); Binder A/B now import project_basis.DF_MM; stale OPEN ITEM labels replaced with canonical basis references; hold gate switched to 
+- **strap-beam-uls task 4.2** closed [x]: _generate_reports() now derivesailed_ids from check_error rows in checked_strap_rows() and renders a banner in FOOTING_DESIGN_SUMMARY.html when non-empty. write_strap_html() / write_strap_csv() confirmed as the only write path (no inline HTML string). 20 strap + 7 parser = 29 tests green.
+- **Generators to project_basis**: edge generator already uses load_basis(); Binder A/B now import project_basis.DF_MM; stale OPEN ITEM labels replaced with canonical basis references; hold gate switched to
 ajat_project.hold_reason(); output path corrected to canonical design-projects/rajat-villa/output/FOOTING DESIGN/.
 - **Binder spot-check**: SBC=250 kN/mÂ² net and Df=1800 mm confirmed in all three binder PDFs. Orphan legacy PDF binder desaturated (B&W compliant). Colour audit: all three binders zero non-grey operators.
-- **Slab fixture**: 
-ajat_villa.txt thick 125â†’140 mm; design_data.py SLAB updated. 	est_e2e_cli.py updated to run check against 
+- **Slab fixture**:
+ajat_villa.txt thick 125â†'140 mm; design_data.py SLAB updated.     est_e2e_cli.py updated to run check against
 ajat_villa.txt directly.
 - **Tree question (OPEN)**: struds-design-automation/src/struds/ recommended canonical; decision deferred.
 - **Push to origin**: skipped (user credentials needed).
@@ -279,7 +402,7 @@ ajat_villa.txt directly.
 # Session Chat Log Ã¢â‚¬â€ RAJAT VILLA Eccentric Footing + STRUDS Automation
 
 **Workspace:** `e:\Rajkumar\eccentric-footing`
-**Last updated:** 2026-12-18 -- DUE-TASKS completion pass: W1 Qty boundary wired, generators to project_basis, Binder A spot-check, design-patch applied.
+**Last updated:** 2026-12-18 — DUE-TASKS completion pass: W1 Qty boundary wired, generators to project_basis, Binder A spot-check, design-patch applied.
 **Mirror pair:** `creat.md` and `readme.md` are kept identical (refreshed every 12 min).
 
 ---
@@ -324,7 +447,7 @@ ajat_villa.txt directly.
 ### Action taken
 - Swept `CODE-JUNCTION/` for unapplied enhancements. Status of each item:
   - `ENHANCE PROMPT .txt` + `VEN.txt` (JINALAYA review/revise/derive) Ã¢â‚¬â€ already implemented under `design-projects/rajat-villa/jinalaya/` (`src/jinly` spine, verdicts, jinly0Ã¢â‚¬â€œ2 decks, `.bld` imports in progress by co-agents).
-  - `rajat_review.txt` (RAJAT review/derive port) Ã¢â‚¬â€ already implemented under `Rajat/` (`rjly_cli.py`; `RAJT0` verdict **REJECT** Ã¢â‚¬â€ 4Ãƒâ€” R-GEO-002 strap-axis criticals, biaxial column + combination register majors).
+  - `rajat_review.txt` (RAJAT review/derive port) Ã¢â‚¬â€ already implemented under `Rajat/` (`rjly_cli.py`; `RAJT0` verdict **REJECT** Ã¢â‚¬â€ 4Ãƒâ€" R-GEO-002 strap-axis criticals, biaxial column + combination register majors).
   - `eccentric-footing-design-patch/` (PlanetScale design system) Ã¢â‚¬â€ **was unapplied; now applied**.
 - Copied `CODE-JUNCTION/eccentric-footing-design-patch/DESIGN.md` Ã¢â€ â€™ repo-root `DESIGN.md` (per patch README step 1).
 - Merged the patch `AGENTS.md` design rules into root `AGENTS.md` as a new "Design system (mandatory for all UI work)" section Ã¢â‚¬â€ root `AGENTS.md` kept (it is the footing-workflow doc; patch file was merged, not overwritten, per README "copy (or merge)").
@@ -349,7 +472,7 @@ ajat_villa.txt directly.
 - Storey heights **OK**: 11Ã¢â‚¬Â²-0Ã¢â‚¬Â³Ã¢â€ â€™3.354 m, 13Ã¢â‚¬Â²-6Ã¢â‚¬Â³Ã¢â€ â€™4.125 m (ÃŽâ€ Ã¢â€°Â¤ 10 mm).
 - Grid bays 1Ã¢â‚¬â€˜3 **OK** (ÃŽâ€ Ã¢â€°Â¤ 8 mm); bays 4Ã¢â‚¬â€˜7 **NOT OK** Ã¢â‚¬â€ deck X is 0.84 m short; AÃ¢â‚¬â€˜D Z direction not modelled.
 - Footing design **MISSING from the deck/report** (`FOOTING/RAFT count 0`); exists only on the drawing (F1Ã¢â‚¬â€œF8 schedule captured).
-- Concrete grade: drawing **M25** = report **M25** (report keyword counts: M25Ãƒâ€”305, M20Ãƒâ€”0); override the workspace RAJAT-basis default M20.
+- Concrete grade: drawing **M25** = report **M25** (report keyword counts: M25Ãƒâ€"305, M20Ãƒâ€"0); override the workspace RAJAT-basis default M20.
 
 ### Status
 - Submitted design = **NOT OK as a complete package** (geometry + missing foundation); columns/beams acceptable. Feeds `jinly1` revision.
@@ -386,20 +509,20 @@ ajat_villa.txt directly.
 ### Status of due tasks
 | Task | Status |
 |------|--------|
-| D-01 Landing zones A/B/C | Ã¢Å“â€¦ Done |
-| D-02 Binder A4/B&W | Ã¢Å“â€¦ Done |
-| D-03 5-week strap plan | Ã¢Å“â€¦ Drafted; Week-1 DXF audit + floor-repeat done; native export needs STRUDS machine |
-| D-04 Tutorial 16 strap analysis | Ã¢Å“â€¦ Done (docs/tutorial_16_strap_analysis.md, 10 straps, all pass) |
-| D-05 Statement grammar + correction | Ã¢Å“â€¦ Done |
-| D-06 Excel node ingestion | Ã¢Å“â€¦ Done |
-| D-07 Ground-floor repetition 2..10 | Ã¢Å“â€¦ Done |
-| D-08 Centre-line derivation | Ã¢Å“â€¦ Done |
-| D-09 STRUDS input bridge | Ã¢Å“â€¦ Done |
-| D-10 Netlify deploy files | Ã¢Å“â€¦ Files present; deploy step runs on user machine |
-| D-11 Add-to-project + strap banner | Ã¢Å“â€¦ Done |
+| D-01 Landing zones A/B/C | Ã¢Å"â€¦ Done |
+| D-02 Binder A4/B&W | Ã¢Å"â€¦ Done |
+| D-03 5-week strap plan | Ã¢Å"â€¦ Drafted; Week-1 DXF audit + floor-repeat done; native export needs STRUDS machine |
+| D-04 Tutorial 16 strap analysis | Ã¢Å"â€¦ Done (docs/tutorial_16_strap_analysis.md, 10 straps, all pass) |
+| D-05 Statement grammar + correction | Ã¢Å"â€¦ Done |
+| D-06 Excel node ingestion | Ã¢Å"â€¦ Done |
+| D-07 Ground-floor repetition 2..10 | Ã¢Å"â€¦ Done |
+| D-08 Centre-line derivation | Ã¢Å"â€¦ Done |
+| D-09 STRUDS input bridge | Ã¢Å"â€¦ Done |
+| D-10 Netlify deploy files | Ã¢Å"â€¦ Files present; deploy step runs on user machine |
+| D-11 Add-to-project + strap banner | Ã¢Å"â€¦ Done |
 | W1 Qty boundary in design() | Ã¢Å¡Â Ã¯Â¸Â Open (non-blocking) |
-| W4 KeyError bearing_pressure | Ã¢Å“â€¦ Fixed |
-| Docstring min_steel_slab | Ã¢Å“â€¦ Fixed 2026-12-16 |
+| W4 KeyError bearing_pressure | Ã¢Å"â€¦ Fixed |
+| Docstring min_steel_slab | Ã¢Å"â€¦ Fixed 2026-12-16 |
 | Tree question src/struds | Ã¢Å¡Â Ã¯Â¸Â Open (deferred) |
 
 ---
@@ -500,7 +623,7 @@ Two parallel objectives:
 - `generate_edge_footing_designs.py` Ã¢â‚¬â€ footing design engine (strap/grade-beam).
 - `RAJAT VILLA\FOOTING DESIGN\*` Ã¢â‚¬â€ completed footing deliverables.
 - `RAJAT VILLA\DETAILED FOOTING DESIGN.html` Ã¢â‚¬â€ authoritative WORKING loads (cp1252).
-- `RAJAT VILLA\RAJATFDR.html` Ã¢â‚¬â€ footing schedule (FACTORED loads, 1.5Ãƒâ€” working).
+- `RAJAT VILLA\RAJATFDR.html` Ã¢â‚¬â€ footing schedule (FACTORED loads, 1.5Ãƒâ€" working).
 
 ---
 
@@ -667,9 +790,9 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 
 ## Revised basis and review page
 
-- User confirmed 250 kN/mÃ‚Â² net, a 750 mm founding depth, a 7,620 Ãƒâ€” 15,000 mm plot and use of the attached binder.
+- User confirmed 250 kN/mÃ‚Â² net, a 750 mm founding depth, a 7,620 Ãƒâ€" 15,000 mm plot and use of the attached binder.
 - The reference binder uses 300 kN/mÃ‚Â² gross and 1,800 mm founding depth. Its layout matches the ten fixed supports in RAJAT_FIXED.std. FG1, FG3, FG8 and FG10 are grid corners. FG2 is a front edge.
-- Grid dimensions are 7,620 Ãƒâ€” 12,180 mm. Surveyed offsets and the foundation level datum are still needed for pad and strap verification.
+- Grid dimensions are 7,620 Ãƒâ€" 12,180 mm. Surveyed offsets and the foundation level datum are still needed for pad and strap verification.
 - Rebuilt the local landing page with revised inputs, the checked support grid, a STRUDS instruction validator and the dated binder archive.
 - The landing page links to the gross pressure calculator (`/calculator/`), a single no-build page (`footing_calculator.html`, vanilla JS + inline SVG). Launch the local review app with `python app_server.py` Ã¢â‚¬â€ no frontend build step.
 
@@ -677,7 +800,7 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 
 - User confirmed width of 7.62 m and requested length in feet only. Used the previously confirmed 15,000 mm length, displayed as 49.21 ft.
 - Replaced the prominent landing-page hold banner with construction dimensions. The grid view uses metres for width and feet for length.
-- User superseded the feet display request. Plot and grid dimensions now use metres, founding depth uses millimetres, and calculator dimensions are metric. Displayed plot size is 7.62 m Ãƒâ€” 15.00 m.
+- User superseded the feet display request. Plot and grid dimensions now use metres, founding depth uses millimetres, and calculator dimensions are metric. Displayed plot size is 7.62 m Ãƒâ€" 15.00 m.
 - User clarified that STRUDS design automation is the main repo objective, applied to eccentric footing cases. The landing page leads with that objective and presents Rajat Villa as its case study.
 
 ## Tutorial Example 01
@@ -744,7 +867,7 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 ## Rectangular slabs from STAAD node tables
 
 - Added bulk node and rectangular slab paste tables to Drawing intake. Supports metre, millimetre and foot inputs and an explicit origin for global coordinates.
-- Verified two shared-node slabs against the Verma PDF and audited DXF sizes of 4,000 Ãƒâ€” 3,000 mm and 4,000 Ãƒâ€” 2,000 mm. Invalid elevation, geometry, node references and placement were rejected. All 16 root tests passed.
+- Verified two shared-node slabs against the Verma PDF and audited DXF sizes of 4,000 Ãƒâ€" 3,000 mm and 4,000 Ãƒâ€" 2,000 mm. Invalid elevation, geometry, node references and placement were rejected. All 16 root tests passed.
 
 ## Application audit
 
@@ -804,13 +927,13 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 ### TASK 1 Ã¢â‚¬â€ Fixed the "absurd elongated pad" defect in generate_edge_footing_designs.py
 - ROOT CAUSE (a): `size_single_pad` minimised plan AREA first, then dimension difference Ã¢â‚¬â€ this drove the solver to the aspect-ratio limit and produced elongated pads.
 - FIX (a): the tie-break key is now `(round(aspect,3), round(L*B,3))` Ã¢â‚¬â€ prefer a COMPACT near-square pad, minimising aspect ratio first, then plan area.
-- ROOT CAUSE (b): the strap branch minimised the boundary-normal dimension Ã¢â‚¬â€ this pushed all area into the other axis, forcing pads like 1400Ãƒâ€”2575.
+- ROOT CAUSE (b): the strap branch minimised the boundary-normal dimension Ã¢â‚¬â€ this pushed all area into the other axis, forcing pads like 1400Ãƒâ€"2575.
 - FIX (b): replaced with a compact near-square search (aspect Ã¢â€°Â¤ ASPECT_MAX = 2.0), sizing the pad for UNIFORM pressure because the strap carries the out-of-balance moment.
 - RESULT: every pad is now compact (aspect Ã¢â€°Â¤ ~1.1).
 
 ### TASK 2 Ã¢â‚¬â€ Regenerated all boundary reports
 - Regenerated `FG*.html`, `FOOTING_DESIGN_SUMMARY.html`, `STRAP_BEAM_DESIGN.html`, `edge_corner_summary.csv`.
-- FG2 is now a single CONCENTRIC FLAT pad 2200Ãƒâ€”2200Ãƒâ€”850 (matches the STRUDS 2200Ãƒâ€”2275 schedule).
+- FG2 is now a single CONCENTRIC FLAT pad 2200Ãƒâ€"2200Ãƒâ€"850 (matches the STRUDS 2200Ãƒâ€"2275 schedule).
 - FG9 remains REVIEW (12.19 m strap span to FG2).
 - All other footings OK, with compact near-square pads.
 - Refreshed `design-projects/rajat-villa/output/FOOTING DESIGN/RAJAT_VILLA_FINAL_BINDER.pdf`.
@@ -850,15 +973,15 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 ### TASK 1 Ã¢â‚¬â€ SBC basis net 250 / Df 750 applied to the final binder
 - `generate_final_binder.py` constants now follow the revised project basis: `SBC_NET=250.0`, `DF=0.750`, gross allowable `SBC = SBC_NET + ÃŽÂ³_sÃ‚Â·Df = 263.5 kN/mÃ‚Â²` (IS 1904:2021 Cl 18).
 - Updated the docstring, footer title-block strip, cover table, Section 3 heading, Section 5 pressure/bearing cells and the design-basis table to the net/gross figures.
-- Regenerated: all 10 footings PASS as SINGLE PAD (q 205Ã¢â‚¬â€œ263 kPa vs gross 263.5). FG9 2175Ãƒâ€”2150Ãƒâ€”1175, q 263.3.
+- Regenerated: all 10 footings PASS as SINGLE PAD (q 205Ã¢â‚¬â€œ263 kPa vs gross 263.5). FG9 2175Ãƒâ€"2150Ãƒâ€"1175, q 263.3.
 
 ### TASK 2 Ã¢â‚¬â€ FG9 long strap (12.19 m) RESOLVED Ã¢â€ â€™ FG9 isolated centric
 - `generate_edge_footing_designs.py`: `FG9` recategorised `'edge_y' Ã¢â€ â€™ 'center'`; removed `STRAPS['FG9'] = [('FG2','y',12.1900)]` (the flagged 12.19 m strap).
-- FG9 now designs as a single concentric pad 1875Ãƒâ€”1875Ãƒâ€”725, q 248 kPa, no strap (OK).
+- FG9 now designs as a single concentric pad 1875Ãƒâ€"1875Ãƒâ€"725, q 248 kPa, no strap (OK).
 - Corrected the summary line to "FG2,FG9 = interior/concentric". FG8/FG10 still tie to FG9 as an interior support target.
 
 ### TASK 3 Ã¢â‚¬â€ binder A4-landscape / 15 mm / B&W golden test
-- The sheet renderer was switched to A4 landscape (fitz page 297Ãƒâ€”210 mm) in f80e2f3 but the golden PDFs under `struds-design-automation/tests/golden/expected/` were never regenerated (they were still A3), so `pytest tests/golden` failed on page size.
+- The sheet renderer was switched to A4 landscape (fitz page 297Ãƒâ€"210 mm) in f80e2f3 but the golden PDFs under `struds-design-automation/tests/golden/expected/` were never regenerated (they were still A3), so `pytest tests/golden` failed on page size.
 - Regenerated all 16 golden PDFs at A4 landscape (`STRUDS_GOLDEN=update pytest tests/golden`).
 - Added `struds-design-automation/tests/golden/test_binder.py` (golden marker): builds BINDER-A and BINDER-B via `struds.binder.compile` and asserts every page is A4 landscape, the print margin is 15 mm, and no page contains colour (B&W).
 - Verified: `pytest tests/golden tests/unit` Ã¢â€ â€™ 60 passed.
@@ -876,7 +999,7 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 - FG2 concentric pad projects ~1300 mm past the front grid line Ã¢â‚¬â€ ACCEPTED (plot is 2820 mm longer than the grid, so a front set-back fits).
 
 #### Code changes
-- `generate_final_binder.py`: the arrangement decision now adds the boundary offset `xp=(LÃ¢Ë†â€™l)/2Ã¢Ë†â€™OUTER`, `yp=(BÃ¢Ë†â€™b)/2Ã¢Ë†â€™OUTER` to `M/P`, so `e_gov` drives it; `all_ok = all_ok and single_pad_ok`. Result: FG2 2600Ãƒâ€”2600Ãƒâ€”700 and FG9 2125Ãƒâ€”2125Ãƒâ€”575 = SINGLE PAD (ALL PASS); FG1/FG3/FG4/FG5/FG6/FG7/FG8/FG10 = STRAP BEAM / REVIEW.
+- `generate_final_binder.py`: the arrangement decision now adds the boundary offset `xp=(LÃ¢Ë†â€™l)/2Ã¢Ë†â€™OUTER`, `yp=(BÃ¢Ë†â€™b)/2Ã¢Ë†â€™OUTER` to `M/P`, so `e_gov` drives it; `all_ok = all_ok and single_pad_ok`. Result: FG2 2600Ãƒâ€"2600Ãƒâ€"700 and FG9 2125Ãƒâ€"2125Ãƒâ€"575 = SINGLE PAD (ALL PASS); FG1/FG3/FG4/FG5/FG6/FG7/FG8/FG10 = STRAP BEAM / REVIEW.
 - `generate_edge_footing_designs.py`: `arr_text` takes `pos`; summary line + FG2 note updated; `__main__` runs when the hold is released.
 - `rajat_project.py` (`ISSUE_HOLD = False`), `run_struds_pipeline.py` (gate only while held), `app_server.py` (`/generate/*` Ã¢â€ â€™ 200 `released`).
 - `tests/test_workflow.py`: the two hold tests were updated to the released state (`test_active_hold_stops_desktop_phases_before_live_execution`, `test_released_hold_does_not_block_desktop_phases`, `test_report_console_releases_generation_and_serves_archived_binders`). `python -m pytest tests -q` Ã¢â€ â€™ 19 passed.
@@ -930,10 +1053,10 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 ## Session update Ã¢â‚¬â€ lift design from PDF drawing (2026-12-11)
 
 - Source done: `RAJAT VILLA\Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf`. The plan
-  is a rotated vector page; verbatim shaft from the plan title = **LIFT 5'-0"Ãƒâ€”5'-0"**
-  (clear 1524 Ãƒâ€” 1524 mm), ground + first floor.
+  is a rotated vector page; verbatim shaft from the plan title = **LIFT 5'-0"Ãƒâ€"5'-0"**
+  (clear 1524 Ãƒâ€" 1524 mm), ground + first floor.
 - `lift_design.py` Ã¢â‚¬â€ stores the LIFT-1 basis into `RAJAT VILLA\project_basis.json`
-  (`"lift"` key: clear 1524Ãƒâ€”1524, wall 200, 2 levels, floor height 3300, rated 544 kg,
+  (`"lift"` key: clear 1524Ãƒâ€"1524, wall 200, 2 levels, floor height 3300, rated 544 kg,
   car 700, cwt 950, machine 500, seismic 0.10, pit 1500, base 250, M25/Fe415) with an
   `assumed[]` list to confirm; runs `struds.components.liftwell.design(...)`; writes the
   JSON record, schedule CSV and sketch HTML; then calls `lift_drafting.write_dxf`.
@@ -954,13 +1077,13 @@ _Timestamp: 2026-12-09 Ã¢â‚¬â€ standing order: refresh creat.md + rea
 
 - User preference: drawings as PDF, black and white, A4 landscape. Applied to the lift set.
 - `lift_design.py`: added `write_pdf(record, path)` Ã¢â‚¬â€ ReportLab `SimpleDocTemplate` on
-  `landscape(A4)` (297Ãƒâ€”210 mm), 15 mm margins, 8 mm black title-block footer, monochrome
+  `landscape(A4)` (297Ãƒâ€"210 mm), 15 mm margins, 8 mm black title-block footer, monochrome
   only (black / white / grey Ã¢â‚¬â€ no colour emitted). Four sheets: SHAFT PLAN,
   SHAFT SECTION A-A, TYPICAL WALL REINFORCEMENT, SCHEDULE + assumptions. Drawings are
   custom `Flowable` views (`_View`/_PlanView/_SectionView/_RftView`) that map a
   model-millimetre bbox onto the sheet with 45Ã‚Â° grey hatching on the walls.
 - Output: `RAJAT VILLA\LIFT DESIGN\RAJAT_VILLA_LIFT_DRAWINGS.pdf`. Verified with PyMuPDF Ã¢â‚¬â€
-  4 pages, each 841.9 Ãƒâ€” 595.3 pt (A4 landscape), 0 non-grey pixels (pure B&W).
+  4 pages, each 841.9 Ãƒâ€" 595.3 pt (A4 landscape), 0 non-grey pixels (pure B&W).
 - `write_all` now also emits `pdf`; `python lift_design.py` reports all five outputs.
 - `tests/test_components.py`: added `test_lift_drawing_pdf_is_a4_landscape_and_greyscale`.
   `python -m pytest -q` Ã¢â€ â€™ 33 passed.
@@ -1372,7 +1495,7 @@ Only third-party deprecation warnings remain (pywinauto STA COM mode, ezdxf/pypa
 
 ## User directives applied Ã¢â‚¬â€ deeper corner pads + commits Ã¢â‚¬â€ 2026-12-14
 
-- User confirmed: plot 7620Ãƒâ€”15000, FRONT setback (2820 mm) is free for footing pads only. Implemented "deeper corner pads": `STRAP_ANCHOR_D_MIN = 0.80 m` depth floor for all strap-endpoint pads (hook development length 0.67Ã‚Â·Ld+cover Ã¢â€°Ë† 774 mm Ã¢â€ â€™ 0.80 m) and `strap_design` stirrup spacing now capped at 0.75Ã‚Â·d. Result: corner pads FG1/FG3/FG8/FG10 and FG9 deepened to 0.80 m; ALL 10 straps ok_all=True, ALL 10 footings OK, 10 detail sheets generated. Tests updated to the new all-pass reality (test_strap_check.py, test_footing_drafting.py).
+- User confirmed: plot 7620Ãƒâ€"15000, FRONT setback (2820 mm) is free for footing pads only. Implemented "deeper corner pads": `STRAP_ANCHOR_D_MIN = 0.80 m` depth floor for all strap-endpoint pads (hook development length 0.67Ã‚Â·Ld+cover Ã¢â€°Ë† 774 mm Ã¢â€ â€™ 0.80 m) and `strap_design` stirrup spacing now capped at 0.75Ã‚Â·d. Result: corner pads FG1/FG3/FG8/FG10 and FG9 deepened to 0.80 m; ALL 10 straps ok_all=True, ALL 10 footings OK, 10 detail sheets generated. Tests updated to the new all-pass reality (test_strap_check.py, test_footing_drafting.py).
 - REMAINING ENVELOPE CONFLICT (needs user/survey answer): with front setback absorbed, pads still cross plot lines on LEFT/RIGHT by 200Ã¢â‚¬â€œ312 mm (FG1/FG4/FG6/FG8 left; FG3/FG5/FG7/FG10 right) and REAR by 165 mm (FG8/FG10) and 937 mm (FG9). FG9 sits ON the rear grid line (node 1,3 Ã¢â€ â€™ y=12180) yet is classified interior 'center' Ã¢â‚¬â€ likely actually a rear edge footing. Side/rear grid-to-plot offsets are unresolved.
 - Commits: ad89d2b (strap+DXF specs), c0427db (accumulated repo work). stash@{0} left intact.
 
@@ -1434,7 +1557,7 @@ Only third-party deprecation warnings remain (pywinauto STA COM mode, ezdxf/pypa
 
 **Root cause confirmed.** `scripts/generate_edge_footing_designs.py` had two upstream defects that blocked all drafting and strap integration tests:
 
-1. **Pad boundary projection not pinned to cover.** `projections()` called `outer_overhang()` Ã¢â€ â€™ `struds.components.eccentric_footing._min_overhang()` for a load-derived setback. This produced projections of 62.5 mm for FG1 (corner 1225Ãƒâ€”1625 pad) instead of the required 50 mm. `footing_drafting.pad_geometry` enforces `COVER_MM Ã‚Â± PLACE_TOL_MM = 50 Ã‚Â± 1 mm` and aborted with `BoundaryProjectionError`, blocking the RAJAT fixture in `test_footing_drafting.py` and both `_generate_reports` integration tests.
+1. **Pad boundary projection not pinned to cover.** `projections()` called `outer_overhang()` Ã¢â€ â€™ `struds.components.eccentric_footing._min_overhang()` for a load-derived setback. This produced projections of 62.5 mm for FG1 (corner 1225Ãƒâ€"1625 pad) instead of the required 50 mm. `footing_drafting.pad_geometry` enforces `COVER_MM Ã‚Â± PLACE_TOL_MM = 50 Ã‚Â± 1 mm` and aborted with `BoundaryProjectionError`, blocking the RAJAT fixture in `test_footing_drafting.py` and both `_generate_reports` integration tests.
 
 2. **Depth convergence loop did not converge development length / Mu,lim / bearing.** The old 80-iteration depth-only loop stopped at the first passing punching+one-way pair, leaving development length, section capacity (Mu,lim) and column-bearing unchecked. Those silent failures caused `ok_all=False` on FG1/FG3/FG4/FG5, so only FG2/FG6/FG7 were issued and the fixture expected 10 issued footings.
 
@@ -1670,7 +1793,7 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
 
 ## Jinalaya session (2026-12-17 ~10:2x) Ã¢â‚¬â€ review closure + jinly2 practical revision
 - Workstream 1 closed further: new `design-projects/rajat-villa/jinalaya/review_enrich.py` folds every artefact into `jinly_verdict_enriched.{json,md}` Ã¢â‚¬â€ verdict stays **NOT OK** (9 FAIL columns), plus: 60 columns quantified below 0.8 % steel with exact deficit bar counts (218 beams cover 25Ã¢â€ â€™30 mm cluster quantified), footing screen of the drawing's F1Ã¢â‚¬â€œF8 schedule under the worst service reaction (min required net SBC Ã¢â€°Ë† 174 kPa, lower bound, mapping + geotech report still open), drawing-vs-deck grid drift (3 bays, deck ~0.84 m short) and the STRUDS import-loss status as required actions.
-- Workstream 2: `design-projects/rajat-villa/jinalaya/revise2.py` writes **jinly2.std** from jinly1 Ã¢â‚¬â€ the 9 FAIL-column upsize rounded to practical 25 mm sizes (0.55Ãƒâ€”0.975, 0.525Ãƒâ€”0.975, 0.4Ãƒâ€”0.4, 0.525Ãƒâ€”0.95/0.925, 0.525Ãƒâ€”0.525, 0.55Ãƒâ€”0.55) + deck hardening: FC/FYMAIN lists extended `245 TO 332 Ã¢â€ â€™ 245 TO 335` (members 333Ã¢â‚¬â€œ335 previously went to DESIGN BEAM with no concrete parameters Ã¢â‚¬â€ lint ERROR on jinly0, PASS on jinly2), unfactored `LOAD LIST 1 2` service reaction print added, deck canonicalized for the STRUDS translator (`MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`).
+- Workstream 2: `design-projects/rajat-villa/jinalaya/revise2.py` writes **jinly2.std** from jinly1 Ã¢â‚¬â€ the 9 FAIL-column upsize rounded to practical 25 mm sizes (0.55Ãƒâ€"0.975, 0.525Ãƒâ€"0.975, 0.4Ãƒâ€"0.4, 0.525Ãƒâ€"0.95/0.925, 0.525Ãƒâ€"0.525, 0.55Ãƒâ€"0.55) + deck hardening: FC/FYMAIN lists extended `245 TO 332 Ã¢â€ â€™ 245 TO 335` (members 333Ã¢â‚¬â€œ335 previously went to DESIGN BEAM with no concrete parameters Ã¢â‚¬â€ lint ERROR on jinly0, PASS on jinly2), unfactored `LOAD LIST 1 2` service reaction print added, deck canonicalized for the STRUDS translator (`MEMBER INCIDENCE`, `FLOOR GROUP`, `LOAD COMBINATION`).
 - Import root cause (shared with the import agent): `jinly0.err` ignores the `MEMBER INCIDENCES` header statement itself (input line 53) Ã¢â€ â€™ zero members Ã¢â€ â€™ all six floor-group definitions and every PRIS statement collapse to "Beam # Ã¢â‚¬Â¦ not found" and are IGNORED; `.cod` shows codes/analysis used = 0. STAAD-side parse is clean (App.log reaches 'End loading STAAD model'). jinly0 lint also flags no lateral load case (DL/LL only) Ã¢â‚¬â€ IS 1893 applicability is an open input.
 - `jinly2_compare`, `jinly2.bld.build.*` regenerated via design_review compare/stage; `design-projects/rajat-villa/jinalaya/jinly_lint.py` now lints decks (section/support/group/FC coverage, service reactions, width, pin-pin releases) and analyses `jinlyN.err` (19 unique ignored statements, 59 unresolved beam ids, root cause recorded). Tests: `tests/test_jinalaya_review.py`.
 - Coordination: left `run_struds_pipeline.py`, `import_jinly.py`, `design_review.py` and the live `.err` probes to the import/pipeline agents; my layer only adds new modules/artifacts plus the shared jinly2 deck.
@@ -1692,8 +1815,8 @@ pinned-depth bullets absent from commits since `v0.1.1`); (4) changelog wording 
   5 568 / 8 969 mm apart centre-to-centre while the straps are designed as 3.81 m
   axial beams. Surfaced as TOPOLOGY REVIEW rows in the pad reports, a strap-schedule
   banner and the summary (advisory there; blocking in the review verdict). Pads
-  regenerated: FG1/FG3 1225Ãƒâ€”1600Ãƒâ€”1025, FG4/FG5 1650Ãƒâ€”2125Ãƒâ€”950, FG6/FG7 1550Ãƒâ€”2325Ãƒâ€”950,
-  FG8/FG10 875Ãƒâ€”1375Ãƒâ€”800, FG9 1475Ãƒâ€”2500Ãƒâ€”800, FG2 1600Ãƒâ€”2900Ãƒâ€”850 Ã¢â‚¬â€ every pad row OK
+  regenerated: FG1/FG3 1225Ãƒâ€"1600Ãƒâ€"1025, FG4/FG5 1650Ãƒâ€"2125Ãƒâ€"950, FG6/FG7 1550Ãƒâ€"2325Ãƒâ€"950,
+  FG8/FG10 875Ãƒâ€"1375Ãƒâ€"800, FG9 1475Ãƒâ€"2500Ãƒâ€"800, FG2 1600Ãƒâ€"2900Ãƒâ€"850 Ã¢â‚¬â€ every pad row OK
   (bearing Ã¢â€°Â¤ 282.4 kPa gross), all ten strap ULS rows PASS; FG2 projects 1260 mm
   past the front grid line (limit 1300 mm assumed), FG9 1135 mm past the rear
   (limit 1520 mm residual).
@@ -1819,11 +1942,11 @@ Verified after removal: `tools.docs --check` (docs-links) passes; `pytest tests/
 - Results: python fg_boundary_map.py -> 10 entries, 10/10 cross-check matches, artifact written; pytest tests/test_fg_boundary_map.py -v -> 15 passed; drafting example tests and rajat/generator/strap/held/basis/staad regression suites all exit 0. No source model/schedule/report file, rajat_project.py or project_basis.json was modified.
 
 ## Due-work closure (2026-12-18 ~19:4x)
-- Fixed the suite's one red test: `tests/test_workflow.py::test_footing_dialog_is_not_a_completed_native_design` exhausted its one-shot `dialogs` iterator now that `phase5_footing` polls in a timed loop â€” replaced with a stateful two-snapshot provider; test passes (32.1 s) and the targeted regression set is fully green (qty, strap_check + props, jinalaya_review, std_sections, the fixed workflow test â€” 70 passed).
-- Verified spec task 4.2 was already complete in code (`write_strap_html`/`write_strap_csv` called by `_generate_reports`; STRAP_BEAM_DESIGN.html/.csv regenerated 12/18 12:40) â€” co-agent also collected `failed_ids` into the summary banner; no tasks.md edit needed.
-- Closed stale DUE-TASKS items with evidence: generators' `project_basis` switch (edge engine `load_basis()` SBC/Df; Binder A/B `project_basis.DF_MM` + `SBC_NET`); Binder A header spot-check â€” regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` reads **SBC 250 kN/mÂ² net + Df 1800 mm** (the "250 / 750" expectation was stale; 1800 is canonical since the 2026-12-16 JSON reconciliation), fixed-name copy refreshed in `design-projects/rajat-villa/output/FOOTING DESIGN`; W1 Qty boundary (design() coerces via `_qty_to_float`, W1 tests green); TS-port item closed as not applicable (JS solver already in `src/calculate.js`).
-- Annotated (not ticked) the live phase 2â€“6 desktop item â€” jinly0/1/2s `.bld` artifacts prove the import phase; phases 3â€“6 for Jinalaya remain to be driven live â€” and recorded a canonical-tree recommendation (`struds-design-automation/src/struds` canonical, `src/struds` mirror) without merging.
-- jinly2 `.bld` status: STRUDS-dialect `jinly2s.bld` (87 320 bytes) exists; two logged canonical-deck import attempts (`scratch/import_jinly2*.log`) stall at the second 'Building File Open' dialog â€” reproducible driver gap documented in `IMPORT_RUNBOOK.md` with the suspected Correlate-load-cases follow-up for the import agents.
+- Fixed the suite's one red test: `tests/test_workflow.py::test_footing_dialog_is_not_a_completed_native_design` exhausted its one-shot `dialogs` iterator now that `phase5_footing` polls in a timed loop â€" replaced with a stateful two-snapshot provider; test passes (32.1 s) and the targeted regression set is fully green (qty, strap_check + props, jinalaya_review, std_sections, the fixed workflow test â€" 70 passed).
+- Verified spec task 4.2 was already complete in code (`write_strap_html`/`write_strap_csv` called by `_generate_reports`; STRAP_BEAM_DESIGN.html/.csv regenerated 12/18 12:40) â€" co-agent also collected `failed_ids` into the summary banner; no tasks.md edit needed.
+- Closed stale DUE-TASKS items with evidence: generators' `project_basis` switch (edge engine `load_basis()` SBC/Df; Binder A/B `project_basis.DF_MM` + `SBC_NET`); Binder A header spot-check â€" regenerated `BINDER_A_CALCULATIONS_20261218_1926.pdf` reads **SBC 250 kN/mÂ² net + Df 1800 mm** (the "250 / 750" expectation was stale; 1800 is canonical since the 2026-12-16 JSON reconciliation), fixed-name copy refreshed in `design-projects/rajat-villa/output/FOOTING DESIGN`; W1 Qty boundary (design() coerces via `_qty_to_float`, W1 tests green); TS-port item closed as not applicable (JS solver already in `src/calculate.js`).
+- Annotated (not ticked) the live phase 2â€"6 desktop item â€" jinly0/1/2s `.bld` artifacts prove the import phase; phases 3â€"6 for Jinalaya remain to be driven live â€" and recorded a canonical-tree recommendation (`struds-design-automation/src/struds` canonical, `src/struds` mirror) without merging.
+- jinly2 `.bld` status: STRUDS-dialect `jinly2s.bld` (87 320 bytes) exists; two logged canonical-deck import attempts (`scratch/import_jinly2*.log`) stall at the second 'Building File Open' dialog â€" reproducible driver gap documented in `IMPORT_RUNBOOK.md` with the suspected Correlate-load-cases follow-up for the import agents.
 
 ## 2026-12-19 — Jinalaya all-workstream expansion (Kiro session sess_37082dda)
 
@@ -1919,6 +2042,22 @@ Applied all code addendums from `CODE-JUNCTION\`. See `creat.md` for the full ta
 - Full root suite: python -m pytest tests -> 1 failed, 1313 passed. Only failure + 2 errors are the unrelated, pre-existing untracked tests/test_new_building.py (needs app_server.NEW_BUILDING_OUT_DIR + /new-building route).
 
 ---
+# Session action log — design-projects/ restructure executed (2026-12-21)
+
+Commit `9ef90fd`. All project data separated from platform code.
+
+**Moved to `design-projects/rajat-villa/`:**
+- `input/` — RAJAT VILLA source files (53 items: .std, .bld, .html, project_basis.json, drawing PDF)
+- `output/` — 9 generated deliverable folders (FOOTING DESIGN, LIFT DESIGN, etc.)
+- `jinalaya/` — entire Jinalaya/ folder (157 items: review engine + design data)
+
+**Stays at root (platform code — certified, nothing moved):** `app_server.py`, all `*.py` lib modules, `src/`, `scripts/`, `tools/`, `tests/`, `output/runs/`
+
+**Path gateway:** `tools/project_paths.py` default now points to `design-projects/rajat-villa/input`. All ~120 files with path strings patched. `project_root()` resolves correctly, `project_basis.json` and `RAJAT_FIXED.std` found. Tests pass.
+
+**Next project:** create `design-projects/<name>/input/` + `output/`, run with `STRUDS_PROJECT=design-projects/<name>/input`.
+
+---
 # Session action log — run 20261220T154254Z receipts resolved (2026-12-21 08:45)
 
 Run 20261220T154254Z: all 6 stages now CLOSED (exit 0 from run_state.py status).
@@ -1941,3 +2080,74 @@ Run 20261220T154254Z: all 6 stages now CLOSED (exit 0 from run_state.py status).
 - Verified: tests/test_new_building.py -> 3 passed; tests/test_new_building.py + test_lateral.py + test_building.py -> all passed (exit 0).
 - Full root suite: python -m pytest tests -> exit 0, no FAILED/ERROR (the previous "1 failed, 1313 passed, 2 errors" was the untracked Phase G test file; now green).
 - Still live-blocked (unchanged): STRUDWIN/STAAD phases 3-6 need an elevated Windows desktop with strudwin.exe present.
+
+### 2026-12-21 RAJAT continuation
+- User confirmed 750 mm founding depth with reference level pending. Historical pad depths exceed 750 mm for FG1 through FG7 and FG9.
+- Run 20261221T011106Z passed live STRUDWIN phases 1 through 3 with RAJAT.ESR refreshed at 12:28:02 local. Its original 1800 mm basis is superseded. Lift JSON is stale.
+- Run 20261221T065525Z records revised inputs and lift, stair and sunshade due list. RCC driver could select the open jinly5s session. No phases 4 through 6, verified STAAD designs or construction release from these attempts.
+- Corrected launcher and runbook, isolated workflow test checkpoint writes. The shared checkpoint retains last completed phase 3. The phase 1 incomplete entry came from a test.
+2026-12-21 12:40 local. Run 20261221T065525Z targeted RAJAT with jinly5s open. User requested staged stirrup trials. 12 mm selections advanced B12, B20 and B22. B5 shear capacity dialog reports 316.41 above 265.93 for 230 x 450 M20. No pass. STRUDS debug assertions during trial require review.
+Run 20261221T065525Z phase 4 ended INCOMPLETE 12:45:50 local. B14 divisions 0 and 10 advanced after 12 mm selections. Four debug assertions recorded. B5 maximum shear decision pending, FDS unchanged. 57 targeted tests plus 12 review/property tests passed. Full suite was red before fixes and lint reported 219 issues. Corrected RAJAT review schedule source to output. RAJT0 verdict REJECT for pressure and geometry.
+2026-12-21 Standing order for every project. Confirmed 300 mm initial width, then depth +150, width +50, depth +100 mm repeatedly on continued maximum shear failure. Independent trials only. AGENTS.md and STRUDS-RUNBOOK.md updated. RAJAT B5 through B8 trialled at 300 x 450. Fresh RAJA011D.bms, no verified FDS/CDS. Later B6 trial stopped at design.exe wincore.cpp line 3475 assertion. Reanalysis required.
+2026-12-21 12:59. User requested rerun and authorised abort of the asserted RAJAT process only. Preserved pre-retry-1254 files. Phase 4 reran on the saved model. 60 tests passed. All four BMS files refreshed (first unchanged in content), model and CDS/FDS unchanged. Column maximum percentage dialog 2.01861 vs 2 percent, previous biaxial factor 1.16. No sign-off.
+2026-12-21 RCC revision standard and review sheet added. Group-only 230 x 350 trial at 2% displayed 2.06057% with previous factor 0.99. Subsequent 4% limit trials ended at 230 x 300, 4.0093% and previous factor 3.24. Windows elevation cancelled before resizing. Group ID and final interaction unverified. 63 targeted tests and runbook gate passed. No issue.
+
+2026-12-21 | Added the full RCC beam and column rulebook to the top of the README, with a review sheet link and a consistency check.
+2026-12-21 Multi-storey beam grouping. Restored STAAD range expansion, added read-only GET/POST /project/beam-groups and README section 8. 68 RAJAT beams screened into 17 four-level candidates. No common design assigned. Signed analysis actions and member checks required.
+2026-12-21 continuation. Resumed run 20261221T065525Z. Confirmed the phase 4 blocker is real: RAJAT design.exe PID 9544 is High integrity (TokenElevation=1) while the agent shell is Medium; WM_GETTEXT reads succeed but BM_GETCHECK, WM_SETTEXT and BM_CLICK are denied error(5) (UIPI). Column dialog 595596 is unchanged at 230 x 300, software limit 4, actual steel 4.0093% > 4.0% project ceiling, Previous Biax.Factor 3.24. The compliant fix is the resize trial 230 x 300 -> 300 x 300 driven by output/runs/20261221T065525Z/column_resolve.py run elevated, not raising the ceiling. UAC elevation (Start-Process -Verb RunAs) was refused/timed out at 122.3 s. A blocked row was written to STATE.md. No issue.
+
+
+---
+
+## Session mirror — codex weave (2026-12-21 evening)
+
+Adopted the systematic beam-shear and column design orders as code, per user
+directive to run all streams simultaneously:
+
+- `beam_shear.py` — persistent `TrialState` (`output/beam_shear_trials.json`):
+  atomic dump, storey reset at Select Load Combination, PASS lock, geometry
+  caps 450 x 900 mm, external-section-change guard. Phase 4 resumes an
+  aborted trial at its recorded position.
+- `column_resize.py` — column codex: ceiling stays 4.0% (4.0093% is a fail);
+  actual steel above the ceiling resizes via the shared trial order
+  (230x300 -> 300x300 -> 300x450 -> ...); a software limit below the ceiling
+  with steel within it becomes 4% for ONE group; trials past 450 x 750
+  escalate; the previous biaxial factor never substitutes for the final
+  independent interaction check; UIPI denial fails fast with the elevated-
+  console instruction instead of hanging.
+- `run_struds_pipeline.py` — phase 4 drives both codices with receipts and
+  reanalysis-required marks; `design.exe` debug assertions get label-based
+  Ignore recovery before the phase is declared dead.
+- Regression: 78 targeted tests green offline (beam shear, column resize,
+  assertion recovery, revision flags, RCC selection, pipeline hangs,
+  workflow, struds pipeline). Live application of B5 (next trial 300 x 600)
+  and the 230 x 300 column group (next trial 300 x 300) awaits an elevated
+  console matching design.exe integrity.
+
+### 2026-12-21 22:58 UTC / Supplementary drawings
+
+Eccentric footing review 20261221T225514Z. User requested reinforcement depiction and permanent supplementary drafting. Both apps now offer /drafting/eccentric. Eight working A4 sheets checked against current records, 15 mm clear margins, plan, two sections, elevation and bottom mesh. Pitch differs from schedule and X lower is assumed. RCC checkpoint incomplete, unresolved group identity, missing STAAD report. No construction release.
+
+
+### 2026-12-22 — A–Z design workflow
+- Implemented the shared work register for fresh design, revision and review plus revision. The README and docs/DESIGN-WORKFLOW.md describe all 26 steps, J–T component coverage, independent checking and signed-issue records.
+- The CLI and local apps share receipt checks. The register binds desktop runs to revisions, checks evidence hashes, requires explicit scope and retests, and invalidates later decisions on reopen.
+- Verification with isolated data passed 68 targeted repository tests and one console test, the runbook check and design lint. This verifies workflow behaviour only.
+- RAJAT 20261221T065525Z remains blocked. Decode and list are closed. Draft, run, design and aggregate remain open. No issue authorization or live engineering result was created in these software checks.
+
+### 2026-12-21 — PEB detailed drawings
+- Continued run 20261221T231106Z (PEB companion scope; STRUDS stages not applicable, blocked row logged).
+- `peb/drawings.py` emits 15 screening SVG sheets; `peb.run` writes `07_drawings/` with SVGs, combined PDF, per-sheet DXF, `drawing_index.json` and `DRAWING_INDEX.md`, using `06_optimization/best.json` when present.
+- Flask serves `/peb/drawings` and `/api/peb/drawings/<name>[.pdf|.dxf]`; the landing page links to the viewer.
+- Verified: `tests/test_peb.py` + `tests/test_nav_contract.py` green; `python -m ruff check src/struds tools` clean; runbook gate ok. Outputs remain indicative — STAAD, connection, foundation and fabrication checks are still required; no construction release.
+
+### 2026-12-22 — G3 packaged-test parity
+- Ported the remaining 28 packaged-suite test names into root `tests/`: `tests/golden/` (harness, fixture model, binder/dispatch/sheet goldens + regenerated expected PDFs), `test_struds_pending_items.py` (optimiser, pipeline, PDF/A, per-floor loads, strap/combined footing, tutorial script, biaxial endpoint), `test_struds_review.py`, `test_struds_adapter.py`, `test_struds_register_api.py`, `test_struds_cli.py`.
+- Canonical adaptations: `parser.parse` + `ir.transform` for IR nodes, repo-root paths, root tutorial script contract. The two cli twins (`apply`/`undo`, `draw-dxf`) are `xfail(strict=True)` until the DELETE-COPIES cli.py MERGE row lands.
+- `tests/test_layer_parity.py::test_test_ids_are_not_lost` is now enforced (xfail removed) — G3 green. Registered the `golden` pytest marker.
+- Verified: parity + all new files green offline (116 tests, 2 expected-fail). STRUDS live stages remain not applicable; no engineering issue.
+
+### 2026-12-22 — PEB integration patch applied
+- Applied `peb-integration-patch.zip` surgically: new `peb/bridge.py` (`check_std` + `as_staad_file`), `peb.run` now fails with exit 4 when the generated `.std` misses `UNIT METER KN` / `PERFORM ANALYSIS` / `FINISH`, `make peb` target, bridge docs section, and `test_bridge_checks_and_staadfile`.
+- Skipped patch `README.md`/`Makefile` wholesale copies (repo versions are newer) and the cosmetic-only module diffs (already lint-clean).
+- Verified: `tests/test_peb.py` 24 green, `make peb` equivalent run OK (39 files incl. `07_drawings`), ruff scope unchanged. Engineering holds unchanged — drawings remain screening-only pending STAAD/connection/foundation verification.

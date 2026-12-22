@@ -1,16 +1,10 @@
 {
   "net_sbc_kpa": 250,
-  "founding_depth_mm": 1800,
+  "founding_depth_mm": 750,
+  "founding_depth_reference_level": null,
   "basis_note": [
-    "Reconciled to reference.founding_depth_mm and the stated 300 kPa gross.",
-    "300 is only reproducible at ~1.8 m of overburden (250 + 18 x 1.8 = 282.4,",
-    "6% under); 750 mm gives 263.5 and sits 12% under the same stated capacity.",
-    "At 750 no pad may exceed 750 deep, so shear and punching capacity would have",
-    "to be bought entirely with plan. At 1800 the reference depths clear the cap",
-    "and stay singly reinforced; d'/d is 0.066 at 950 against 0.081 at 750, so the",
-    "lever arm was never the argument — thinning to 750 makes every pad a shear",
-    "problem. The 750 figure was never exercised: the gross-SBC path was dead",
-    "from W4 until W06, so no result depends on it."
+    "User confirmed 750 mm on 2026-12-21. Reference level pending confirmation.",
+    "Use 250 kPa net. The reference drawing's 1800 mm and 300 kPa gross are historical."
   ],
   "plot_mm": [
     7620,

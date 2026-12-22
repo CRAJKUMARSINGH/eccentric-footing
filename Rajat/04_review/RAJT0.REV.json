@@ -2,22 +2,25 @@
   "job": "design-projects/rajat-villa/input",
   "rev": 0,
   "stem": "RAJT0",
-  "generated": "2026-12-21T08:44:01",
+  "generated": "2026-12-22T02:59:51",
   "config": {
     "fg_count": 10,
     "strap_rows": 10,
     "aspect_max": 2.0,
     "min_contact": 0.6666666666666666,
     "assumed_front_setback_mm": 1300,
-    "gross_sbc_kpa": 282.4
+    "gross_sbc_kpa": 263.5
   },
   "verdict": "REJECT",
   "score": 0.0,
   "gates_tripped": [
+    "R-FND-001",
     "R-GEO-002"
   ],
   "blocking_rules": [
     "R-COL-001",
+    "R-FND-001",
+    "R-FND-003",
     "R-GEO-002",
     "R-LOD-001"
   ],
@@ -32,6 +35,106 @@
       "required": "strain-compatibility biaxial check on record",
       "remedy": "run the dedicated P\u22480/py_UmomBiax validation before issue",
       "confidence": 0.85
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG1",
+      "observed": "q = 279.3 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG3",
+      "observed": "q = 279.3 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG4",
+      "observed": "q = 280.1 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG5",
+      "observed": "q = 280.1 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG6",
+      "observed": "q = 279.8 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG7",
+      "observed": "q = 279.8 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG8",
+      "observed": "q = 268.8 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG10",
+      "observed": "q = 268.8 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-001",
+      "severity": "CRITICAL",
+      "clause": "IS 1904:2021 Cl 18",
+      "location": "FG2",
+      "observed": "q = 280.5 kN/m\u00b2",
+      "required": "<= 263.5 kN/m\u00b2 gross",
+      "remedy": "grow the pad or revisit the founding depth",
+      "confidence": 1.0
+    },
+    {
+      "rule_id": "R-FND-003",
+      "severity": "MAJOR",
+      "clause": "IS 1904:2021 Cl 15",
+      "location": "reference pad depths",
+      "observed": "['FG1', 'FG2', 'FG3', 'FG4', 'FG5', 'FG6', 'FG7', 'FG9'] deeper than 750 mm",
+      "required": "<= 750 mm founding depth",
+      "remedy": "reconcile the reference schedule or deepen founding",
+      "confidence": 1.0
     },
     {
       "rule_id": "R-FND-004",

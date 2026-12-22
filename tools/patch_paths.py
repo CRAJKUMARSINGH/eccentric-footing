@@ -3,6 +3,7 @@
 Runs in targeted passes over specific subtrees to avoid memory issues.
 """
 from __future__ import annotations
+
 import subprocess
 import sys
 from pathlib import Path
@@ -11,27 +12,40 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Ordered replacements (specific before generic)
 REPLACEMENTS = [
-    ("design-projects/rajat-villa/output/FOOTING DESIGN",        "design-projects/rajat-villa/output/FOOTING DESIGN"),
-    ("design-projects/rajat-villa/output/LIFT DESIGN",           "design-projects/rajat-villa/output/LIFT DESIGN"),
-    ("design-projects/rajat-villa/output/STAIRCASE DESIGN",      "design-projects/rajat-villa/output/STAIRCASE DESIGN"),
-    ("design-projects/rajat-villa/output/SUNSHADE DESIGN",       "design-projects/rajat-villa/output/SUNSHADE DESIGN"),
-    ("design-projects/rajat-villa/output/SHEAR WALL DESIGN",     "design-projects/rajat-villa/output/SHEAR WALL DESIGN"),
-    ("design-projects/rajat-villa/output/LINTEL DESIGN",         "design-projects/rajat-villa/output/LINTEL DESIGN"),
-    ("design-projects/rajat-villa/output/PLINTH BEAM DESIGN",    "design-projects/rajat-villa/output/PLINTH BEAM DESIGN"),
-    ("design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK",  "design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK"),
-    ("design-projects/rajat-villa/input/project_basis.json",    "design-projects/rajat-villa/input/project_basis.json"),
-    ("design-projects/rajat-villa/input/RAJAT_FIXED.std",       "design-projects/rajat-villa/input/RAJAT_FIXED.std"),
-    ("design-projects/rajat-villa/input/RAJAT.std",             "design-projects/rajat-villa/input/RAJAT.std"),
-    ("design-projects/rajat-villa/input/RAJATFDR.html",         "design-projects/rajat-villa/input/RAJATFDR.html"),
+    ("design-projects/rajat-villa/output/FOOTING DESIGN",
+     "design-projects/rajat-villa/output/FOOTING DESIGN"),
+    ("design-projects/rajat-villa/output/LIFT DESIGN",
+     "design-projects/rajat-villa/output/LIFT DESIGN"),
+    ("design-projects/rajat-villa/output/STAIRCASE DESIGN",
+     "design-projects/rajat-villa/output/STAIRCASE DESIGN"),
+    ("design-projects/rajat-villa/output/SUNSHADE DESIGN",
+     "design-projects/rajat-villa/output/SUNSHADE DESIGN"),
+    ("design-projects/rajat-villa/output/SHEAR WALL DESIGN",
+     "design-projects/rajat-villa/output/SHEAR WALL DESIGN"),
+    ("design-projects/rajat-villa/output/LINTEL DESIGN",
+     "design-projects/rajat-villa/output/LINTEL DESIGN"),
+    ("design-projects/rajat-villa/output/PLINTH BEAM DESIGN",
+     "design-projects/rajat-villa/output/PLINTH BEAM DESIGN"),
+    ("design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK",
+     "design-projects/rajat-villa/output/COLUMN BIAXIAL CHECK"),
+    ("design-projects/rajat-villa/input/project_basis.json",
+     "design-projects/rajat-villa/input/project_basis.json"),
+    ("design-projects/rajat-villa/input/RAJAT_FIXED.std",
+     "design-projects/rajat-villa/input/RAJAT_FIXED.std"),
+    ("design-projects/rajat-villa/input/RAJAT.std",
+     "design-projects/rajat-villa/input/RAJAT.std"),
+    ("design-projects/rajat-villa/input/RAJATFDR.html",
+     "design-projects/rajat-villa/input/RAJATFDR.html"),
     ("design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html",
-                                          "design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html"),
-    ('"design-projects/rajat-villa/input"',                     '"design-projects/rajat-villa/input"'),
-    ("'design-projects/rajat-villa/input'",                     "'design-projects/rajat-villa/input'"),
-    ('"design-projects/rajat-villa/jinalaya"',                        '"design-projects/rajat-villa/jinalaya"'),
-    ("'design-projects/rajat-villa/jinalaya'",                        "'design-projects/rajat-villa/jinalaya'"),
-    ("design-projects/rajat-villa/jinalaya/",                         "design-projects/rajat-villa/jinalaya/"),
-    ("Path(\"Jinalaya\")",                "Path(\"design-projects/rajat-villa/jinalaya\")"),
-    ("Path('design-projects/rajat-villa/jinalaya')",                  "Path('design-projects/rajat-villa/jinalaya')"),
+     "design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html"),
+    ('"design-projects/rajat-villa/input"', '"design-projects/rajat-villa/input"'),
+    ("'design-projects/rajat-villa/input'", "'design-projects/rajat-villa/input'"),
+    ('"design-projects/rajat-villa/jinalaya"', '"design-projects/rajat-villa/jinalaya"'),
+    ("'design-projects/rajat-villa/jinalaya'", "'design-projects/rajat-villa/jinalaya'"),
+    ("design-projects/rajat-villa/jinalaya/", "design-projects/rajat-villa/jinalaya/"),
+    ("Path(\"Jinalaya\")", "Path(\"design-projects/rajat-villa/jinalaya\")"),
+    ("Path('design-projects/rajat-villa/jinalaya')",
+     "Path('design-projects/rajat-villa/jinalaya')"),
 ]
 
 SKIP_DIRS = {".venv", "node_modules", "__pycache__", ".git", ".hypothesis",

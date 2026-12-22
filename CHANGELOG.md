@@ -64,12 +64,12 @@
 
 ### Fixed
 
-- `strap_footing._bars`: n now starts from steel demand; spacing limits adjust
-  upward only; provided area is never below Ast_mm2 (PATCH-W03).
-- `strap_footing.design_single_pad`: `q_max` always assigned even when
+- `strap_footing.py` `_bars`: n now starts from steel demand; spacing limits
+  adjust upward only; provided area is never below Ast_mm2 (PATCH-W03).
+- `strap_footing.py` `design_single_pad`: `q_max` always assigned even when
   resultant is at or beyond the pad edge — no more `KeyError` (PATCH-W04).
-- `strap_footing._tau_c`: accepts `fck` grade parameter; delegates to corrected
-  multi-grade table (PATCH-W02).
+- `strap_footing.py` `_tau_c`: accepts `fck` grade parameter; delegates to
+  corrected multi-grade table (PATCH-W02).
 
 ### Fixed
 

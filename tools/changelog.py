@@ -52,16 +52,27 @@ def tags():
 
 
 def commits_since(tag):
-    proc = subprocess.run(["git", "log", "--format=%B", f"{tag}..HEAD"],
-                          capture_output=True, text=True, check=True)
+    """Bodies and changed paths of every commit since ``tag``.
+
+    ``--name-only`` is included so a changelog entry that names a file is
+    judged against the paths the release actually touched, not only the words
+    a commit message happened to use.
+    """
+    proc = subprocess.run(["git", "log", "--format=%B", "--name-only",
+                           f"{tag}..HEAD"], capture_output=True, text=True,
+                          check=True)
     return proc.stdout
 
 
 def marker(bullet):
+    """The bullet's first code span, or ``None`` when it carries none.
+
+    Only a code span (a path, symbol or clause id) can be matched against the
+    commit log. A prose summary has nothing to match, so it is left
+    unverifiable (``None``) rather than flagged on a guess.
+    """
     code = CODE.search(bullet)
-    if code:
-        return code.group(1)
-    return " ".join(bullet.split()[:5])
+    return code.group(1) if code else None
 
 
 def checks(text, entries, log=None, version=None, tagged=None):
@@ -115,7 +126,8 @@ def checks(text, entries, log=None, version=None, tagged=None):
 
     if log is not None:
         pending = entries[0][2] if entries else []
-        stale = [b for b in pending if marker(b) not in log]
+        stale = [b for b in pending
+                 if (m := marker(b)) is not None and m not in log]
         if stale:
             problems.append(f"{len(stale)} unreleased entr(y/ies) predate the newest tag")
 

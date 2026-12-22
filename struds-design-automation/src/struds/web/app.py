@@ -10,12 +10,13 @@ import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from struds import parser, pipeline
 from struds.gate import Gate, GateError
 from struds.rules import engine
+from struds.web import workflow
 from struds.web.jobs import Queue
 
 app = FastAPI(title="STRUDS console")
@@ -23,6 +24,45 @@ DB = Path("struds.db")
 OUT = Path("out")
 QUEUE = Queue()
 STATIC = Path(__file__).parent / "static"
+
+
+@app.get("/workflow", include_in_schema=False)
+def workflow_page() -> FileResponse:
+    return FileResponse(STATIC / "workflow.html")
+
+
+@app.get("/drafting/eccentric", include_in_schema=False)
+def eccentric_page() -> FileResponse:
+    return FileResponse(STATIC / "eccentric.html")
+
+
+@app.post("/api/eccentric/{fmt}")
+def eccentric_export(fmt: str, records: list[dict]) -> Response:
+    from struds.web.footing_views import render
+    if fmt not in ("pdf", "zip"):
+        raise HTTPException(400, "Choose pdf or zip.")
+    try:
+        data = render(records, package=fmt == "zip")
+    except ImportError:
+        raise HTTPException(503, "Install PyMuPDF for PDF and ezdxf for the CAD package.") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return Response(content=data, media_type="application/" + fmt,
+                    headers={"Content-Disposition": f"attachment; filename=ECCENTRIC-A4.{fmt}"})
+
+
+@app.get("/api/workflow")
+def workflow_guide() -> dict:
+    return {"guide": workflow.GUIDE, "modes": workflow.MODES,
+            "components": workflow.COMPONENTS, "engine": "console"}
+
+
+@app.post("/api/workflow")
+def workflow_action(data: dict) -> dict:
+    try:
+        return workflow.register(data)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
 
 
 class ParseBody(BaseModel):
@@ -95,6 +135,10 @@ def _run_check(job, nodes, b) -> dict:
 @app.post("/api/build")
 def api_build(b: BuildBody) -> dict:
     try:
+        version = workflow.require_binder(b.project, b.rev, instructions=b.text)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
+    try:
         nodes = parser.parse(b.text)
     except parser.ParseError as e:
         raise HTTPException(422, str(e.diag)) from None
@@ -104,12 +148,12 @@ def api_build(b: BuildBody) -> dict:
     except GateError as e:
         raise HTTPException(409, str(e)) from None
     codes = tuple(c for c in b.code if c in "AB") or ("A", "B")
-    job = QUEUE.submit("build", lambda j: _run_build(j, nodes, b, codes),
+    job = QUEUE.submit("build", lambda j: _run_build(j, nodes, b, codes, version),
                        total=2 + len(codes))
     return {"job": job.id}
 
 
-def _run_build(job, nodes, b, codes) -> dict:
+def _run_build(job, nodes, b, codes, version) -> dict:
     job.step("design model")
     res = pipeline.run(nodes, b.project, b.rev, b.title, b.approver, OUT,
                        codes=codes, pdfa=b.pdfa)
@@ -123,6 +167,9 @@ def _run_build(job, nodes, b, codes) -> dict:
             "binder": r["binder"].name, "manifest": r["manifest"].name,
             "pages": r["pages"], "sheets": r["sheets"],
         }
+    workflow.record_binders(b.project, b.rev, version,
+                            {c: Path(res["binders"][c]["binder"]) for c in codes}, "console")
+    out["status"] = "draft"
     return out
 
 

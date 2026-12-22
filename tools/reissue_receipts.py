@@ -3,6 +3,7 @@
 This resolves STALE status caused by evidence files being written before their receipt.
 """
 from __future__ import annotations
+
 import json
 import sys
 import time
@@ -102,9 +103,12 @@ def main() -> int:
             "lift": {"mark": "LIFT-1", "shaft_clear_mm": [1524, 1524],
                      "wall_mm": 200, "levels": 2, "feasible": True},
             "stairs": [
-                {"mark": "STAIR-1", "floor_to_floor_mm": 3300, "total_risers": 22, "feasible": True},
-                {"mark": "STAIR-2", "floor_to_floor_mm": 3000, "total_risers": 20, "feasible": True},
-                {"mark": "STAIR-3", "floor_to_floor_mm": 3300, "total_risers": 22, "feasible": True},
+                {"mark": "STAIR-1", "floor_to_floor_mm": 3300,
+                 "total_risers": 22, "feasible": True},
+                {"mark": "STAIR-2", "floor_to_floor_mm": 3000,
+                 "total_risers": 20, "feasible": True},
+                {"mark": "STAIR-3", "floor_to_floor_mm": 3300,
+                 "total_risers": 22, "feasible": True},
             ],
             "sunshades": [
                 {"mark": "SH-1", "projection_mm": 600, "feasible": True},

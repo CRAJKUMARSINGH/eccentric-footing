@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -43,13 +43,13 @@ class Gate:
         v = rep.verdict()
         with self._c() as c:
             c.execute("INSERT OR REPLACE INTO check_run VALUES (?,?,?,?,?,?)",
-                      (project, rev, rep.input_hash, v, "", datetime.now(timezone.utc).isoformat()))
+                      (project, rev, rep.input_hash, v, "", datetime.now(UTC).isoformat()))
         return v
 
     def set_review(self, project: str, rev: str, required: str, status: str) -> None:
         with self._c() as c:
             c.execute("INSERT OR REPLACE INTO review VALUES (?,?,?,?,?)",
-                      (project, rev, required, status, datetime.now(timezone.utc).isoformat()))
+                      (project, rev, required, status, datetime.now(UTC).isoformat()))
 
     def require(self, project: str, rev: str, current_hash: str) -> None:
         with self._c() as c:

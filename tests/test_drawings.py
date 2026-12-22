@@ -1,6 +1,6 @@
 """Phase F — general RCC GA + foundation DXF drawings.
 
-Locks down ``design-projects/rajat-villa/jinalaya/drawings.py``: reopenable DXF with the expected entity
+Locks down ``drawings.py``: reopenable DXF with the expected entity
 counts, the pad-per-row foundation plan, a typical-pad section, and the
 byte-identical determinism contract of :func:`drawings.write_drawings`.
 """

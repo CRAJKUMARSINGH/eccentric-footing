@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>STRUDS Design Automation | Eccentric Footing</title>
+<title>STRUDS Design Automation | RCC and PEB steel buildings</title>
 <style>
 /* ── PlanetScale design tokens (DESIGN.md) ───────────────────────────────── */
 :root{
@@ -125,16 +125,81 @@ footer .wrap{border-top:1px dashed var(--rule);padding:24px 0;color:var(--ink-mu
   .basis div{padding:12px 16px}
   .card{padding:16px}
 }
+.bar{height:auto;min-height:96px;padding:16px 0}
+.bar .brand{flex:0 0 160px;border-color:var(--rule)}
+.bar nav{font-size:16px;row-gap:4px}
+.hero{padding:24px 0}
+.hero h1{border-color:var(--rule);margin-bottom:16px}
+.paths{display:grid;grid-template-columns:2fr 3fr;border:1px solid var(--rule)}
+.paths section{padding:24px;min-width:0}
+.paths h2{border-bottom:1px solid var(--hairline);padding-bottom:8px}
+.paths p{margin:16px 0}
+.paths .callout{margin:24px 0 0;border:0;border-top:1px dotted var(--rule);padding:16px 0 0;background:transparent}
+.paths .callout p{margin:0}
+#peb{border-left:1px solid var(--rule);scroll-margin-top:16px}
+#peb select{display:block;width:100%;min-height:42px;padding:8px;margin-top:4px;background:var(--surface-white);border:1px solid var(--field-line);color:var(--ink-contrast)}
+.peb-preview{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;margin:16px 0}
+.peb-preview svg{width:100%;display:block}
+.peb-preview dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:8px}
+.peb-preview dd{margin:0;text-align:right;font-weight:600}
+#peb-status{margin-bottom:0}
+.paths [hidden]{display:none}
+.hero+main{padding-top:24px}
+@media(max-width:900px){
+  .paths{grid-template-columns:1fr}
+  #peb{border-left:0;border-top:1px solid var(--rule)}
+  .paths section{padding:16px}
+}
+@media(max-width:780px){.bar .brand{flex:auto}}
+@media(max-width:520px){
+  .peb-preview{grid-template-columns:1fr}
+  .peb-preview svg{max-width:240px;margin:auto}
+  .paths .btn{width:100%;text-align:center;height:auto;line-height:24px;padding:8px}
+}
 </style>
 </head>
 <body>
 <header>
-  <div class="bar wrap"><span class="brand">STRUDS Design Automation</span><nav aria-label="Sections"><a href="/new-project">New Project</a><a href="#workflow">Workflow</a><a href="#struds-progress">STRUDS Progress</a><a href="#layout">Rajat Villa grid</a><a href="/calculator/">Pressure calculator</a><a href="/calculator/#brief-import">Import footing brief</a><a href="/design/">Component designer</a><a href="/lift">Lift design</a><a href="#instructions">Instructions</a><a href="/drafting">Drawing intake</a><a href="#archive">Binder archive</a><a href="/deploy-pack">Deploy pack</a><a href="/console" style="font-weight:700;color:var(--primary)">ECC Console</a></nav></div>
+  <div class="bar wrap"><span class="brand">STRUDS Design Automation</span><nav aria-label="Sections"><a href="/new-project">New Project</a><a href="#peb">PEB steel</a><a href="/peb/drawings">PEB drawings</a><a href="/workflow">A&ndash;Z design workflow</a><a href="#struds-progress">STRUDS Progress</a><a href="#layout">Rajat Villa grid</a><a href="/calculator/">Pressure calculator</a><a href="/calculator/#brief-import">Import footing brief</a><a href="/design/">Component designer</a><a href="/lift">Lift design</a><a href="#instructions">Instructions</a><a href="/drafting/eccentric">Eccentric footing sheets</a> <a href="/drafting">Drawing intake</a><a href="#archive">Binder archive</a><a href="/deploy-pack">Deploy pack</a><a href="/console" style="font-weight:700;color:var(--primary)">ECC Console</a></nav></div>
 </header>
 <div class="hero wrap">
   <h1>STRUDS Design Automation</h1>
-  <p>Check STRUDS inputs, review STAAD exports, and connect the analysis model to eccentric footing layouts, calculations, and drawings.</p>
-  <div class="callout"><strong>Rajat Villa · Case study</strong><p id="dimensions">Loading project dimensions…</p></div>
+  <div class="paths">
+    <section aria-labelledby="rcc-title">
+      <h2 id="rcc-title">RCC buildings and foundations</h2>
+      <p>Start a fresh design, revise a model or review an existing submission. Track calculations, drawings and independent checks in the A–Z register.</p>
+      <a class="btn" href="/workflow">Start or resume a design</a>
+      <p><a href="#project-intake">Import project inputs</a> · <a href="/design/">Design components</a></p>
+      <div class="callout"><strong>Rajat Villa · Case study</strong><p id="dimensions">Loading project dimensions…</p></div>
+    </section>
+    <section id="peb" aria-labelledby="peb-title">
+      <h2 id="peb-title">Pre-engineered buildings (PEB)</h2>
+      <label for="peb-project">Steel portal frame · example project</label>
+      <select id="peb-project" disabled><option>Loading examples…</option></select>
+      <div id="peb-data" hidden>
+        <div class="peb-preview">
+          <svg viewBox="0 0 260 152" role="img" aria-label="Portal frame elevation" fill="none">
+            <path d="M10 130H250" stroke="var(--hairline)"/>
+            <path id="peb-frame" stroke="var(--ink)" stroke-width="4"/>
+            <path id="peb-dim" stroke="var(--link)"/>
+          </svg>
+          <dl aria-live="polite">
+            <dt>Span</dt><dd id="peb-span"></dd>
+            <dt>Eave</dt><dd id="peb-eave"></dd>
+            <dt>Bays</dt><dd id="peb-bays"></dd>
+            <dt>Spacing</dt><dd id="peb-spacing"></dd>
+            <dt>Code</dt><dd id="peb-code"></dd>
+          </dl>
+        </div>
+        <div class="controls">
+          <a class="btn" id="peb-std" download>Download STAAD input</a>
+          <a class="btn secondary" id="peb-json" download>Input JSON</a>
+          <a class="btn secondary" id="peb-drawings-link" href="/peb/drawings" style="display:none">Detailed drawings →</a>
+        </div>
+      </div>
+      <p id="peb-status" role="status">Screening examples only. Verify the model in STAAD before use.</p>
+    </section>
+  </div>
 </div>
 <main class="wrap">
   <section class="card workflow" id="project-intake">
@@ -167,7 +232,8 @@ footer .wrap{border-top:1px dashed var(--rule);padding:24px 0;color:var(--ink-mu
     </div>
   </section>
   <section class="card workflow" id="workflow">
-    <h2>Design automation workflow</h2>
+    <h2>Supporting checks and draft tools</h2>
+    <p>Use the <a href="/workflow#guide">mandatory A–Z procedure</a> to record decisions and resolve outstanding checks.</p>
     <ol>
       <li><h3>Validate instructions</h3><p class="muted">Check the input file in the <a href="#instructions">STRUDS validator</a>.</p></li>
       <li><h3>Check the desktop setup</h3><p class="muted">Run <code>python run_struds_pipeline.py</code> for preflight.</p></li>
@@ -234,6 +300,40 @@ footer .wrap{border-top:1px dashed var(--rule);padding:24px 0;color:var(--ink-mu
   </div>
 </main>
 <footer><div class="wrap">STRUDS design automation · Rajat Villa eccentric footing case study</div></footer>
+<script>
+(async function(){
+  const el = key => document.getElementById('peb-' + key);
+  const select = el('project');
+  try {
+    const response = await fetch('/api/peb/examples');
+    if (!response.ok) throw Error();
+    const projects = await response.json();
+    if (!projects.length) throw Error();
+    select.replaceChildren(...projects.map(p => new Option(p.title, p.name)));
+    function preview(){
+      const p = projects[select.selectedIndex];
+      for (const key of ['span','eave','spacing']) el(key).textContent = p[key] + ' m';
+      el('bays').textContent = p.bays;
+      el('code').textContent = p.code;
+      const scale = Math.min(212/p.span,110/(p.eave+p.rise));
+      const x = 130-p.span*scale/2, y = 130-p.eave*scale, right = 260-x;
+      el('frame').setAttribute('d',`M${x} 130V${y}L130 ${y-p.rise*scale}L${right} ${y}V130`);
+      el('dim').setAttribute('d',`M${x} 136v12m0 -6H${right}m0 -6v12 M${x-8} ${y}h-10m5 0V130m-5 0h10`);
+      for (const ext of ['std','json']) el(ext).href='/api/peb/examples/'+encodeURIComponent(p.name)+'.'+ext;
+      // show drawings link
+      const dl = document.getElementById('peb-drawings-link');
+      if (dl) dl.style.display = '';
+    }
+    select.onchange=preview;
+    preview();
+    select.disabled=false;
+    el('data').hidden=false;
+  } catch {
+    select.replaceChildren(new Option('Examples unavailable'));
+    el('status').textContent='PEB examples could not load. Open this page through the Flask app and retry.';
+  }
+})();
+</script>
 <script>
 const metres = mm => (mm / 1000).toFixed(2) + ' m';
 const byId = id => document.getElementById(id);

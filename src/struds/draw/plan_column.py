@@ -24,9 +24,9 @@ def draw(sheet: Sheet, frame: GridFrame, items: list[ColumnPlanItem], scale: int
     k = 1.0 / scale
     ox, oy, ex, ey = frame.extents
 
-    for a, x in frame._lx.items():
+    for _a, x in frame._lx.items():
         sheet.line(x, oy - 10, x, ey + 10, L.GRID)
-    for n, y in frame._ny.items():
+    for _n, y in frame._ny.items():
         sheet.line(ox - 10, y, ex + 10, y, L.GRID)
     for label, bx, by, rot in frame.bubble_positions():
         sheet.ax.add_patch(__import__("matplotlib").patches.Circle(

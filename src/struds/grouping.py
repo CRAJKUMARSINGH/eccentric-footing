@@ -32,13 +32,15 @@ def _criteria(member, by_mark):
         supported = by_mark.get(member.under)
         result.update(size_mm=(member.l, member.w, member.depth), sbc_kpa=member.sbc,
                       founding_level_mm=member.founding,
-                      column_size_mm=(supported.b, supported.d) if isinstance(supported, Column) else None)
+                      column_size_mm=((supported.b, supported.d)
+                                      if isinstance(supported, Column) else None))
     return result
 
 
 def parse_evidence(raw, marks):
     """Validate user-supplied check records. A utilization is demand/capacity."""
-    if not isinstance(raw, dict) or not isinstance(raw.get("source"), str) or not raw["source"].strip():
+    if (not isinstance(raw, dict) or not isinstance(raw.get("source"), str)
+            or not raw["source"].strip()):
         raise ValueError("Evidence must include a nonempty source description")
     entries = raw.get("members")
     if not isinstance(entries, dict):
@@ -61,7 +63,8 @@ def parse_evidence(raw, marks):
             case = result.get("case")
             if (type(ratio) not in (int, float) or not isfinite(ratio) or ratio < 0
                     or not isinstance(case, str) or not case.strip()):
-                raise ValueError(f"{mark}/{check}: expected finite nonnegative utilization and a case")
+                raise ValueError(
+                    f"{mark}/{check}: expected finite nonnegative utilization and a case")
     return entries
 
 
@@ -168,7 +171,8 @@ def report_text(report):
             "",
             f'{row["group"]} | {row["component"]} | {row["result"].replace("_", " ")}',
             "  Members: " + ", ".join(row["members"]),
-            "  Shared inputs: " + "; ".join(f"{key}={value}" for key, value in row["criteria"].items()),
+            "  Shared inputs: "
+            + "; ".join(f"{key}={value}" for key, value in row["criteria"].items()),
         ])
         if row["mixed_component_types"]:
             lines.append("  Split: the declared group contains different component types.")

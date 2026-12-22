@@ -72,3 +72,174 @@
 {"ts": 1797822834.4919784, "iso": "2026-12-21T08:43:54", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
 {"ts": 1797822942.8370292, "iso": "2026-12-21T08:45:42", "phase": "HOLD_ACTIVE", "action": "start"}
 {"ts": 1797822943.982954, "iso": "2026-12-21T08:45:43", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797836246.8006022, "iso": "2026-12-21T12:27:26", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797836264.5514543, "iso": "2026-12-21T12:27:44", "phase": "PHASE_2__REPAIR_SECTIONS", "action": "start"}
+{"ts": 1797836264.6654701, "iso": "2026-12-21T12:27:44", "phase": "PHASE_3__ANALYSE", "action": "start"}
+{"ts": 1797836264.6663647, "iso": "2026-12-21T12:27:44", "phase": "PHASE_3_ANALYSE", "action": "start", "esr_bytes": 80536}
+{"ts": 1797836283.2876813, "iso": "2026-12-21T12:28:03", "phase": "dialog", "action": "assertion", "title": "Microsoft Visual C++ Debug Library", "button": "&Ignore"}
+{"ts": 1797836288.6519034, "iso": "2026-12-21T12:28:08", "phase": "PHASE_3_ANALYSE", "action": "end", "ok": true, "esr_bytes": 80536, "elapsed_s": 24.0}
+{"ts": 1797836288.6588721, "iso": "2026-12-21T12:28:08", "phase": "SUMMARY", "action": "start"}
+{"ts": 1797836353.972185, "iso": "2026-12-21T12:29:13", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797836358.6606877, "iso": "2026-12-21T12:29:18", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797836451.9462073, "iso": "2026-12-21T12:30:51", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797836742.7348332, "iso": "2026-12-21T12:35:42", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797836742.7364614, "iso": "2026-12-21T12:35:42", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797836888.191891, "iso": "2026-12-21T12:38:08", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797836888.1926432, "iso": "2026-12-21T12:38:08", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797836888.1934752, "iso": "2026-12-21T12:38:08", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797837019.04007, "iso": "2026-12-21T12:40:19", "phase": "HOLD_ACTIVE", "action": "start"}
+{"ts": 1797837028.2643855, "iso": "2026-12-21T12:40:28", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797837028.2649431, "iso": "2026-12-21T12:40:28", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797837028.2655706, "iso": "2026-12-21T12:40:28", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797837115.6628225, "iso": "2026-12-21T12:41:55", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797837115.6639404, "iso": "2026-12-21T12:41:55", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797837115.6651046, "iso": "2026-12-21T12:41:55", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797837124.1716657, "iso": "2026-12-21T12:42:04", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837171.2451825, "iso": "2026-12-21T12:42:51", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797837171.2463064, "iso": "2026-12-21T12:42:51", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797837171.2473016, "iso": "2026-12-21T12:42:51", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797837178.8651118, "iso": "2026-12-21T12:42:58", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837350.398834, "iso": "2026-12-21T12:45:50", "phase": "PHASE_4_RCC_DESIGN", "action": "end", "ok": false, "fds_bytes": 26364, "elapsed_s": 607.7}
+{"ts": 1797837351.9839408, "iso": "2026-12-21T12:45:51", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837353.8650055, "iso": "2026-12-21T12:45:53", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837672.1405733, "iso": "2026-12-21T12:51:12", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B6", "warning": "Design Shear 270.77 > Maximum Allowable Shear 265.93in Beam B6( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837676.2700665, "iso": "2026-12-21T12:51:16", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B7", "warning": "Design Shear 308.69 > Maximum Allowable Shear 265.93in Beam B7( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837679.5011213, "iso": "2026-12-21T12:51:19", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B8", "warning": "Design Shear 278.26 > Maximum Allowable Shear 265.93in Beam B8( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837747.0733964, "iso": "2026-12-21T12:52:27", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B5", "warning": "Design Shear 309.05 > Maximum Allowable Shear 265.93in Beam B5( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837750.3386755, "iso": "2026-12-21T12:52:30", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B6", "warning": "Design Shear 278.63 > Maximum Allowable Shear 265.93in Beam B6( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837801.6748152, "iso": "2026-12-21T12:53:21", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797837801.675531, "iso": "2026-12-21T12:53:21", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797837801.676428, "iso": "2026-12-21T12:53:21", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797837810.2451434, "iso": "2026-12-21T12:53:30", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837906.80953, "iso": "2026-12-21T12:55:06", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837912.6064024, "iso": "2026-12-21T12:55:12", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797837912.6075377, "iso": "2026-12-21T12:55:12", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797837920.5762613, "iso": "2026-12-21T12:55:20", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797837920.577193, "iso": "2026-12-21T12:55:20", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797837920.5785005, "iso": "2026-12-21T12:55:20", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797837928.3245335, "iso": "2026-12-21T12:55:28", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797837935.7340188, "iso": "2026-12-21T12:55:35", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B5", "warning": "Design Shear 316.41 > Maximum Allowable Shear 265.93in Beam B5( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837939.2794201, "iso": "2026-12-21T12:55:39", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B6", "warning": "Design Shear 270.77 > Maximum Allowable Shear 265.93in Beam B6( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837943.9821644, "iso": "2026-12-21T12:55:43", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B7", "warning": "Design Shear 308.69 > Maximum Allowable Shear 265.93in Beam B7( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837947.6222057, "iso": "2026-12-21T12:55:47", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B8", "warning": "Design Shear 278.26 > Maximum Allowable Shear 265.93in Beam B8( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837973.0202522, "iso": "2026-12-21T12:56:13", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B5", "warning": "Design Shear 309.05 > Maximum Allowable Shear 265.93in Beam B5( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837976.6538603, "iso": "2026-12-21T12:56:16", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B6", "warning": "Design Shear 278.63 > Maximum Allowable Shear 265.93in Beam B6( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837981.1241355, "iso": "2026-12-21T12:56:21", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B7", "warning": "Design Shear 301.68 > Maximum Allowable Shear 265.93in Beam B7( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797837984.6023917, "iso": "2026-12-21T12:56:24", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B8", "warning": "Design Shear 271.25 > Maximum Allowable Shear 265.93in Beam B8( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838005.935666, "iso": "2026-12-21T12:56:45", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B5", "warning": "Design Shear 304.44 > Maximum Allowable Shear 265.93in Beam B5( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838009.3719838, "iso": "2026-12-21T12:56:49", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B6", "warning": "Design Shear 274.01 > Maximum Allowable Shear 265.93in Beam B6( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838013.8009467, "iso": "2026-12-21T12:56:53", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B7", "warning": "Design Shear 297.64 > Maximum Allowable Shear 265.93in Beam B7( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838017.2169518, "iso": "2026-12-21T12:56:57", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B8", "warning": "Design Shear 267.22 > Maximum Allowable Shear 265.93in Beam B8( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838034.6240952, "iso": "2026-12-21T12:57:14", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B14", "warning": "Design Shear 271.24 > Maximum Allowable Shear 265.93in Beam B14( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838043.2281585, "iso": "2026-12-21T12:57:23", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B22", "warning": "Design Shear 271.24 > Maximum Allowable Shear 265.93in Beam B22( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838047.6583633, "iso": "2026-12-21T12:57:27", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B5", "warning": "Design Shear 326.67 > Maximum Allowable Shear 265.93in Beam B5( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838051.0849173, "iso": "2026-12-21T12:57:31", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B6", "warning": "Design Shear 281.03 > Maximum Allowable Shear 265.93in Beam B6( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838055.5084062, "iso": "2026-12-21T12:57:35", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B7", "warning": "Design Shear 318.51 > Maximum Allowable Shear 265.93in Beam B7( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838058.9143908, "iso": "2026-12-21T12:57:38", "phase": "PHASE_4_RCC_DESIGN", "action": "shear_trial", "building": "RAJAT", "beam": "B8", "warning": "Design Shear 272.87 > Maximum Allowable Shear 265.93in Beam B8( 0.230m x 0.450m)", "original": [230, 450], "trial": [300, 450], "properties": "Rectangular Section.\n\tb = 230.00, D = 450.00\n\tfck = M20,  fy = Fe415", "requires_reanalysis": true}
+{"ts": 1797838387.1920476, "iso": "2026-12-21T13:03:07", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797838387.1928685, "iso": "2026-12-21T13:03:07", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797838387.193775, "iso": "2026-12-21T13:03:07", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797838395.222572, "iso": "2026-12-21T13:03:15", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797838464.9496412, "iso": "2026-12-21T13:04:24", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797838466.605131, "iso": "2026-12-21T13:04:26", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797838466.605999, "iso": "2026-12-21T13:04:26", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797838466.6069822, "iso": "2026-12-21T13:04:26", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797838492.479028, "iso": "2026-12-21T13:04:52", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797838492.479737, "iso": "2026-12-21T13:04:52", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797838492.4807296, "iso": "2026-12-21T13:04:52", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797838504.065127, "iso": "2026-12-21T13:05:04", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797838519.9792118, "iso": "2026-12-21T13:05:19", "phase": "PHASE_4_RCC_DESIGN", "action": "end", "ok": false, "fds_bytes": 26364, "elapsed_s": 607.4}
+{"ts": 1797855708.5805285, "iso": "2026-12-21T17:51:48", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797855708.581163, "iso": "2026-12-21T17:51:48", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797855708.5817864, "iso": "2026-12-21T17:51:48", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797855722.664921, "iso": "2026-12-21T17:52:02", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797860024.6526203, "iso": "2026-12-21T19:03:44", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797861446.1621637, "iso": "2026-12-21T19:27:26", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797861446.164078, "iso": "2026-12-21T19:27:26", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797861446.1657228, "iso": "2026-12-21T19:27:26", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797861456.6450915, "iso": "2026-12-21T19:27:36", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797861899.5916355, "iso": "2026-12-21T19:34:59", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797861899.5923798, "iso": "2026-12-21T19:34:59", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797861899.5933318, "iso": "2026-12-21T19:34:59", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797862648.0759494, "iso": "2026-12-21T19:47:28", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797862648.0786586, "iso": "2026-12-21T19:47:28", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797862648.0807917, "iso": "2026-12-21T19:47:28", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797862828.5398505, "iso": "2026-12-21T19:50:28", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797863141.9981809, "iso": "2026-12-21T19:55:41", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797863141.9989622, "iso": "2026-12-21T19:55:41", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797863142.0006342, "iso": "2026-12-21T19:55:42", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797863253.321682, "iso": "2026-12-21T19:57:33", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797863273.503359, "iso": "2026-12-21T19:57:53", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797863273.5044527, "iso": "2026-12-21T19:57:53", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797863273.5055625, "iso": "2026-12-21T19:57:53", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797863384.2221422, "iso": "2026-12-21T19:59:44", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797864477.9346318, "iso": "2026-12-21T20:17:57", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797864477.9366016, "iso": "2026-12-21T20:17:57", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797864477.9380825, "iso": "2026-12-21T20:17:57", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797864661.888602, "iso": "2026-12-21T20:21:01", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797865419.320432, "iso": "2026-12-21T20:33:39", "phase": "PHASE_3__ANALYSE", "action": "start"}
+{"ts": 1797865419.3213923, "iso": "2026-12-21T20:33:39", "phase": "PHASE_3_ANALYSE", "action": "start", "esr_bytes": -1}
+{"ts": 1797865425.3051438, "iso": "2026-12-21T20:33:45", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797865425.3061373, "iso": "2026-12-21T20:33:45", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": -1}
+{"ts": 1797865437.9832075, "iso": "2026-12-21T20:33:57", "phase": "PHASE_5__FOOTING", "action": "start"}
+{"ts": 1797865469.543748, "iso": "2026-12-21T20:34:29", "phase": "PHASE_6__SAVE_+_EXPORT", "action": "start"}
+{"ts": 1797866094.549074, "iso": "2026-12-21T20:44:54", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797866094.5500598, "iso": "2026-12-21T20:44:54", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797866094.5517256, "iso": "2026-12-21T20:44:54", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797866183.3692842, "iso": "2026-12-21T20:46:23", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797866183.3700926, "iso": "2026-12-21T20:46:23", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797866183.3711019, "iso": "2026-12-21T20:46:23", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797866262.8862083, "iso": "2026-12-21T20:47:42", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797866364.5752215, "iso": "2026-12-21T20:49:24", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797867208.1000407, "iso": "2026-12-21T21:03:28", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797867208.1006513, "iso": "2026-12-21T21:03:28", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797867208.1013453, "iso": "2026-12-21T21:03:28", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797867317.6770027, "iso": "2026-12-21T21:05:17", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797871634.5442896, "iso": "2026-12-21T22:17:14", "phase": "PHASE_3__ANALYSE", "action": "start"}
+{"ts": 1797871634.5457401, "iso": "2026-12-21T22:17:14", "phase": "PHASE_3_ANALYSE", "action": "start", "esr_bytes": -1}
+{"ts": 1797871636.0504909, "iso": "2026-12-21T22:17:16", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797871856.7352808, "iso": "2026-12-21T22:20:56", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797871856.736809, "iso": "2026-12-21T22:20:56", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797871856.7386603, "iso": "2026-12-21T22:20:56", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797871863.5360842, "iso": "2026-12-21T22:21:03", "phase": "PHASE_3_ANALYSE", "action": "end", "ok": false, "esr_bytes": -1, "elapsed_s": 229.0}
+{"ts": 1797871864.0403054, "iso": "2026-12-21T22:21:04", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797871864.0419981, "iso": "2026-12-21T22:21:04", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": -1}
+{"ts": 1797871902.6675582, "iso": "2026-12-21T22:21:42", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 38.6}
+{"ts": 1797871902.841835, "iso": "2026-12-21T22:21:42", "phase": "PHASE_5__FOOTING", "action": "start"}
+{"ts": 1797871916.9845288, "iso": "2026-12-21T22:21:56", "phase": "PHASE_6__SAVE_+_EXPORT", "action": "start"}
+{"ts": 1797872046.3415883, "iso": "2026-12-21T22:24:06", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797872863.4390967, "iso": "2026-12-21T22:37:43", "phase": "PHASE_3__ANALYSE", "action": "start"}
+{"ts": 1797872863.4399703, "iso": "2026-12-21T22:37:43", "phase": "PHASE_3_ANALYSE", "action": "start", "esr_bytes": -1}
+{"ts": 1797872864.3409722, "iso": "2026-12-21T22:37:44", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797872921.1559489, "iso": "2026-12-21T22:38:41", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797872921.1567547, "iso": "2026-12-21T22:38:41", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797872921.1575148, "iso": "2026-12-21T22:38:41", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797873039.1009917, "iso": "2026-12-21T22:40:39", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797873082.3347692, "iso": "2026-12-21T22:41:22", "phase": "PHASE_3_ANALYSE", "action": "end", "ok": false, "esr_bytes": -1, "elapsed_s": 218.9}
+{"ts": 1797873082.4589849, "iso": "2026-12-21T22:41:22", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797873082.459519, "iso": "2026-12-21T22:41:22", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": -1}
+{"ts": 1797873121.382951, "iso": "2026-12-21T22:42:01", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 38.9}
+{"ts": 1797873121.5060153, "iso": "2026-12-21T22:42:01", "phase": "PHASE_5__FOOTING", "action": "start"}
+{"ts": 1797873135.1828346, "iso": "2026-12-21T22:42:15", "phase": "PHASE_6__SAVE_+_EXPORT", "action": "start"}
+{"ts": 1797873528.1248517, "iso": "2026-12-21T22:48:48", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797873528.1255395, "iso": "2026-12-21T22:48:48", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797873528.126091, "iso": "2026-12-21T22:48:48", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797873628.5563033, "iso": "2026-12-21T22:50:28", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797874440.9689975, "iso": "2026-12-21T23:04:00", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797874607.9928663, "iso": "2026-12-21T23:06:47", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797875496.5867126, "iso": "2026-12-21T23:21:36", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797875496.5875382, "iso": "2026-12-21T23:21:36", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797875496.5883648, "iso": "2026-12-21T23:21:36", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797875603.0717752, "iso": "2026-12-21T23:23:23", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797876140.1629806, "iso": "2026-12-21T23:32:20", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797876140.1637704, "iso": "2026-12-21T23:32:20", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797876140.164514, "iso": "2026-12-21T23:32:20", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797876253.4566271, "iso": "2026-12-21T23:34:13", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797888585.0465822, "iso": "2026-12-22T02:59:45", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797888585.0471623, "iso": "2026-12-22T02:59:45", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797888585.0479114, "iso": "2026-12-22T02:59:45", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}
+{"ts": 1797888688.477657, "iso": "2026-12-22T03:01:28", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797893880.8324478, "iso": "2026-12-22T04:28:00", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1797896043.056012, "iso": "2026-12-22T05:04:03", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1797896043.0567644, "iso": "2026-12-22T05:04:03", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": 26364}
+{"ts": 1797896043.05792, "iso": "2026-12-22T05:04:03", "phase": "PHASE_4_RCC_DESIGN", "action": "fail", "reason": "rcc_window_not_found", "elapsed_s": 0.0}

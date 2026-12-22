@@ -1243,6 +1243,15 @@ def phase3_analyse():
     _p3_start = time.monotonic()
     _p3_start_wall = time.time()
     log_event('PHASE_3_ANALYSE', 'start', esr_bytes=size(ESR))
+    # Ensure STRUDS is running with the target building open before proceeding.
+    # Phase 3 is the first desktop phase; if the pipeline is called on a fresh
+    # session STRUDS may not be running yet.
+    if not ensure_open():
+        log('PHASE 3: could not open STRUDS with the target building')
+        return False
+    # Reset the wall-clock start AFTER ensure_open so the bld_ok mtime check
+    # is not falsely failed by the time spent launching STRUDS (~15-20 s).
+    _p3_start_wall = time.time()
     t0 = mtime(ESR)
     log('ESR before: %s bytes @ %s' % (size(ESR), time.ctime(t0) if t0 else 'n/a'))
     dlg = find_dialog("Analysis Options", 0.8)
@@ -1269,10 +1278,11 @@ def phase3_analyse():
         log("Confirming the options requested by Perform Analysis")
         if not confirm_analysis_options(confirmation) or not wait_until_closed(confirmation, 5):
             return False
-    # Analysis timeout: 35 s is too short for a 308-member 4-storey model.
-    # Jinalaya has 308 members, 4 storeys, 2 load cases + 2 combinations;
-    # allow 180 s. RAJAT is similar in size, so this is safe for both.
-    deadline = time.monotonic() + 180
+    # Analysis timeout: jinly5s (60 joints, 128 members, 6 storeys, 2 load
+    # cases + 1 combination) consistently takes ~3 min (180 s) on this machine.
+    # Allow 300 s so a briefly-loaded machine never times out before the solver
+    # finishes writing its results.
+    deadline = time.monotonic() + 300
     while time.monotonic() < deadline and mtime(ESR) <= t0:
         if mtime(solver_error) > previous_error_mtime:
             diagnostic = solver_error.read_text(encoding="windows-1252", errors="replace").strip()
@@ -1311,10 +1321,11 @@ def phase3_analyse():
         import win32gui as _wg
         _h = hwnd()
         _wg.PostMessage(_h, 0x0111, 40019, 0)  # ID_FILE_SAVE
-        import time as _t; _t.sleep(2.5)
-        dismiss(4)
-    except Exception:
-        pass
+        import time as _t; _t.sleep(4.0)
+        dismiss(6)
+        log('  phase 3: file-save posted to advance .bld mtime')
+    except Exception as _e:
+        log(f'  phase 3: file-save failed: {_e!r}')
     bld_t = mtime(BLD)
     bld_ok = bld_t > _p3_start_wall
     if not bld_ok:
@@ -1406,6 +1417,50 @@ def _click_dialog_button(button):
         pass
 
 
+def stirrup_options(message):
+    """Return only increases for the displayed division, in requested order."""
+    match = re.search(r"Diameter\(([\d.]+)\),leg\((\d+)\)", message, re.I)
+    if not match:
+        return []
+    diameter, legs = map(float, match.groups())
+    return [(1078, 1251, value) for value in (10, 12, 16) if value > diameter] + [
+        (1248, 1252, value) for value in (4, 6, 8) if value > legs]
+
+
+def review_stirrups(dialog):
+    import ctypes
+    message = win32gui.GetWindowText(ctrl(dialog, 1250))
+    if not message.startswith("Beam("):
+        return False
+    for radio, combo, value in stirrup_options(message):
+        if not win32gui.IsWindow(dialog) or win32gui.GetWindowText(ctrl(dialog, 1250)) != message:
+            return True
+        _click_dialog_button(ctrl(dialog, radio))
+        box = ctrl(dialog, combo)
+        if not box or not win32gui.IsWindowEnabled(box):
+            continue
+        for index in range(win32gui.SendMessage(box, 0x146, 0, 0)):
+            length = win32gui.SendMessage(box, 0x149, index, 0)
+            if not 0 < length < 64:
+                continue
+            text = ctypes.create_unicode_buffer(length + 1)
+            win32gui.SendMessage(box, 0x148, index, ctypes.addressof(text))
+            if text.value.strip() != str(value):
+                continue
+            win32gui.SendMessage(box, 0x14E, index, 0)
+            win32gui.SendMessage(dialog, WM_COMMAND, combo | (1 << 16), box)
+            if win32gui.SendMessage(box, 0x147, 0, 0) != index:
+                break
+            label = "diameter (mm)" if combo == 1251 else "legs"
+            log(f"Trial {label}={value} for {message}")
+            _click_dialog_button(ctrl(dialog, 1))
+            time.sleep(0.5)
+            break
+    if win32gui.IsWindow(dialog) and win32gui.GetWindowText(ctrl(dialog, 1250)) == message:
+        raise RuntimeError(f"Stirrup options exhausted or unavailable: {message}")
+    return True
+
+
 def answer_design_dialog(dialog):
     """Answer modal prompts owned by design.exe.
 
@@ -1418,37 +1473,55 @@ def answer_design_dialog(dialog):
         return True
     if not win32gui.IsWindow(dialog):
         return False
-    # design.exe is also a debug MFC build: the same class of assert that
-    # afxwin2.inl produced in strudwin.exe surfaces here as a
-    # 'Microsoft Visual C++ Debug Library' dialog. Ignore continues.
-    if "debug assertion failed" in win32gui.GetWindowText(dialog).casefold() \
-            or "visual c++ debug library" in win32gui.GetWindowText(dialog).casefold():
-        ignore = ctrl(dialog, 5)
-        if ignore and win32gui.IsWindowEnabled(ignore):
-            _click_dialog_button(ignore)
-            log("Ignored design.exe debug assertion")
-            return True
-        return False
     title = win32gui.GetWindowText(dialog).strip().casefold()
+    if "debug assertion failed" in title or "visual c++ debug library" in title:
+        # Attempt label-based recovery BEFORE declaring the phase dead.
+        # wincore.cpp:3475-style assertions (ASSERT(IsWindow) in design.exe)
+        # fire on a stale child HWND inside the RCC loop; clicking Ignore by
+        # label lets design.exe continue and the pending trial be re-observed.
+        recovered = False
+        try:
+            recovered = handle_assertions()
+        except Exception as exc:
+            log(f"  assertion recovery failed: {exc!r}")
+        if recovered:
+            # Give design.exe a moment, then confirm the box actually closed.
+            time.sleep(0.6)
+            still = [d for d, t, _ in struds_dialogs()
+                    if any(k in (t or '').lower() for k in ASSERT_TITLES)]
+            if not still:
+                log("  assertion dismissed by label; design phase continues")
+                log_event('PHASE_4_RCC_DESIGN', 'assertion_recovered',
+                          building=BUILDING)
+                return False  # dialog handled; outer loop re-polls
+            log("  assertion dialog persists after Ignore — stopping for review")
+        raise RuntimeError("STRUDS design assertion. Inspect the dialog before continuing.")
+    if title == "maximum percentage error":
+        import ctypes
+        from column_review_flags import column_review_flags
+
+        def read_field(control_id):
+            buf = ctypes.create_unicode_buffer(512)
+            handle = ctrl(dialog, control_id)
+            if handle:
+                win32gui.SendMessageTimeout(handle, 13, len(buf), ctypes.addressof(buf),
+                                            SMTO_ABORTIFHUNG, 2000)
+            return buf.value.strip()
+
+        fields = {key: read_field(i) for key, i in (
+            ("width", 1095), ("depth", 1096), ("software_limit", 1099),
+            ("actual", 1100), ("previous_factor", 1106))}
+        # A previous factor must never substitute for the final interaction check.
+        flags = column_review_flags(fields["actual"] or None, None)
+        log_event("PHASE_4_RCC_DESIGN", "blocked", building=BUILDING,
+                  column_warning=fields, flags=flags)
+        raise RuntimeError(f"Column group review required: {fields}, {flags}")
+    if title == "shear capacity error":
+        message = win32gui.GetWindowText(ctrl(dialog, 1266))
+        log_event("PHASE_4_RCC_DESIGN", "blocked", reason=message)
+        raise RuntimeError(f"Section or material decision required: {message}")
     if title == "stirrup detailing":
-        # Per-division stirrup review. OK alone only re-validates and the
-        # dialog re-appears for the next violating division; the Dia/Leg
-        # combos must be set first. Observed violation: spacing ~80 mm <
-        # min 100 mm at Dia 8 / leg 2 — Dia 10 / leg 4 clears it with
-        # margin. The combos are owner-drawn, so select by index
-        # (dia: 6,8,10,...; leg: 2,4,6,...).
-        dia = ctrl(dialog, 1251)
-        leg = ctrl(dialog, 1252)
-        if dia:
-            win32gui.SendMessage(dia, 0x014E, 2, 0)  # CB_SETCURSEL '10'
-        if leg:
-            win32gui.SendMessage(leg, 0x014E, 1, 0)  # CB_SETCURSEL '4'
-        ok = ctrl(dialog, 1)
-        if ok and win32gui.IsWindowEnabled(ok):
-            _click_dialog_button(ok)
-            log("Answered design.exe stirrup detailing (dia 10 / leg 4)")
-            return True
-        return False
+        return review_stirrups(dialog)
     if title == "select load combination":
         # Design All blocks on this modal: pick the first (usually only)
         # combination and confirm, otherwise beam/column design never runs.
@@ -1483,6 +1556,17 @@ def answer_design_dialog(dialog):
     return False
 
 
+def matches_model_title(title, mode="rcc design"):
+    """Match the complete model suffix, including STRUDS bracketed captions."""
+    prefix, sep, suffix = title.rpartition(" - ")
+    if not sep or f"(mode-{mode})" not in prefix.casefold():
+        return False
+    name = suffix.strip()
+    if name.startswith("[") and name.endswith("]"):
+        name = name[1:-1]
+    return name.casefold() in {BUILDING.casefold(), BUILDING.casefold() + ".bld"}
+
+
 def wait_for_rcc_window(parent_pid, timeout=35):
     deadline = time.monotonic() + timeout
     acknowledged = set()
@@ -1495,10 +1579,14 @@ def wait_for_rcc_window(parent_pid, timeout=35):
 
         windows = []
         def collect(window, _):
-            if (win32gui.IsWindowVisible(window) and win32gui.IsWindowEnabled(window)
+            # IsWindowEnabled is deliberately NOT required here: a modal prompt
+            # (Excel ODBC warning, overwrite confirm) disables the RCC window
+            # while it is up. We must still find and return the window so
+            # phase 4 can proceed once the dialog is dismissed.
+            if (win32gui.IsWindowVisible(window)
                     and win32gui.GetMenu(window)
                     and win32process.GetWindowThreadProcessId(window)[1] in child_pids | {parent_pid}
-                    and "mode-rcc design" in win32gui.GetWindowText(window).casefold()):
+                    and matches_model_title(win32gui.GetWindowText(window))):
                 windows.append(window)
         win32gui.EnumWindows(collect, None)
         if len(windows) == 1:
@@ -1521,35 +1609,10 @@ def design_exe_pids():
 
 
 def find_rcc_window(timeout=0):
-    """Locate the 'Mode-RCC design' top-level window of any design.exe.
-
-    strudwin.exe spawns design.exe and exits when RCC Design mode is
-    entered, so the window must be found by design.exe PID — strudwin
-    parentage does not survive the handoff. While waiting, the legacy
-    Excel ODBC warning on design.exe dialogs is acknowledged.
-
-    Phase 4 / Excel ODBC timing fix (HANG_REPORT Hang 2):
-    design.exe may show the Excel ODBC driver warning *before* its main
-    window is registered in EnumWindows. When design_exe_pids() first returns
-    a valid PID but the window enumeration finds nothing, we spend the first
-    two poll cycles (1 s) exclusively dismissing dialogs before testing for
-    the main window — this is enough for the warning to appear and be handled
-    before the window search runs.
-    """
+    """Only reuse an identified model. Startup prompts belong to the child PID."""
     deadline = time.monotonic() + timeout
-    acknowledged = set()
-    _startup_cycles = 0           # count cycles before the main window appears
-    _window_found_once = False
     while True:
         pids = design_exe_pids()
-        # Acknowledge dialogs on every cycle, including the early-startup ones
-        # where the main window may not yet be visible.
-        for dialog, _, _ in s.dialogs():
-            if (dialog not in acknowledged and pids
-                    and win32process.GetWindowThreadProcessId(dialog)[1] in pids
-                    and answer_design_dialog(dialog)):
-                acknowledged.add(dialog)
-                log_event('phase4', 'excel_odbc_dialog_acknowledged', hwnd=dialog)
         windows = []
 
         def collect(window, _):
@@ -1559,23 +1622,12 @@ def find_rcc_window(timeout=0):
             if (win32gui.IsWindowVisible(window)
                     and win32gui.GetMenu(window) and pids
                     and win32process.GetWindowThreadProcessId(window)[1] in pids
-                    and "mode-rcc design" in win32gui.GetWindowText(window).casefold()):
+                    and matches_model_title(win32gui.GetWindowText(window))):
                 windows.append(window)
         win32gui.EnumWindows(collect, None)
         if len(windows) == 1:
-            if not _window_found_once:
-                log_event('phase4', 'rcc_window_found',
-                          startup_cycles=_startup_cycles,
-                          acknowledged_dialogs=len(acknowledged))
-                _window_found_once = True
             return windows[0]
-        # During startup (first 2 s / 4 cycles) continue even if no window yet;
-        # the Excel ODBC warning dismissal above buys the main window time to appear.
-        _startup_cycles += 1
-        if time.monotonic() >= deadline:
-            log_event('phase4', 'rcc_window_timeout',
-                      startup_cycles=_startup_cycles,
-                      acknowledged_dialogs=len(acknowledged))
+        if len(windows) > 1 or time.monotonic() >= deadline:
             return None
         time.sleep(0.5)
 
@@ -1596,6 +1648,9 @@ def rcc_window(timeout=35):
         if not ensure_open():
             return None
         main = hwnd()
+    if not matches_model_title(win32gui.GetWindowText(main), "prepro"):
+        log("Refusing RCC switch for an unidentified or different building")
+        return None
     parent_pid = win32process.GetWindowThreadProcessId(main)[1]
     win32gui.PostMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
     return wait_for_rcc_window(parent_pid, timeout=timeout)
@@ -1616,7 +1671,7 @@ def phase4_design():
     log('mode title now: %r' % win32gui.GetWindowText(design))
     log('Design Parameters ...')
     win32gui.PostMessage(design, WM_COMMAND, ID_DES_PARAM, 0)
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         dialog = next((handle for handle, title, _ in s.dialogs()
                        if "design parameter" in title.casefold()
@@ -1641,27 +1696,63 @@ def phase4_design():
     # strudwin.exe hands the session to design.exe on Mode>RCC, so the
     # window is located by design.exe PID (find_rcc_window does not require
     # the window to be enabled, so a modal prompt disabling it is fine).
-    design = find_rcc_window(timeout=5) or design
-    if not win32gui.IsWindow(design):
+    if find_rcc_window(timeout=5) != design or not win32gui.IsWindow(design):
         log("Design window handle is invalid before Design All — aborting")
         return False
     win32gui.PostMessage(design, WM_COMMAND, ID_DES_ALL, 0)
     # Design All is interactive in design.exe: overwrite confirm, load
-    # combination, per-division stirrup reviews and debug asserts each need
-    # an answer, so the budget is generous.
+    # combination, per-division stirrup reviews, shear capacity errors,
+    # column percentage errors and debug asserts each need an answer, so the
+    # budget is generous.
     deadline = time.monotonic() + 600
     acknowledged = set()
-    while time.monotonic() < deadline and mtime(FDS) <= t0:
-        for dialog, _, _ in s.dialogs():
-            if (dialog not in acknowledged
-                    and win32process.GetWindowThreadProcessId(dialog)[1] == design_pid
-                    and answer_design_dialog(dialog)):
-                acknowledged.add(dialog)
-        time.sleep(0.5)
+    # Codex trial state persists across restarts so an aborted run (e.g. a
+    # design.exe assertion mid-trial) resumes at the correct trial position
+    # instead of restarting the beam/column section sequence from scratch.
+    from beam_shear import TrialState
+    shear_state_path = Path(BASE) / 'output' / 'beam_shear_trials.json'
+    shear_trials = TrialState.load(shear_state_path)
+    section_changed = False
+    try:
+        while time.monotonic() < deadline and mtime(FDS) <= t0:
+            for dialog, _, _ in s.dialogs():
+                if win32process.GetWindowThreadProcessId(dialog)[1] != design_pid:
+                    continue
+                title = win32gui.GetWindowText(dialog).casefold()
+                if title == "shear capacity error":
+                    from beam_shear import redesign
+                    redesign(dialog, shear_trials, sys.modules[__name__])
+                    shear_trials.dump(shear_state_path)
+                    section_changed = True
+                    continue
+                if title == "maximum percentage error":
+                    # Column codex (docs/RCC-MEMBER-REVISION.md §4–§5):
+                    # ceiling stays 4.0%; resize via the shared trial order;
+                    # previous biaxial factor is never a final interaction.
+                    from column_resize import resolve_column_dialog
+                    resolve_column_dialog(dialog, sys.modules[__name__])
+                    section_changed = True
+                    continue
+                if dialog in acknowledged and title not in (
+                        "stirrup detailing", "shear capacity error",
+                        "maximum percentage error"):
+                    continue
+                if answer_design_dialog(dialog):
+                    if title == "select load combination":
+                        # Beam numbers repeat on the next storey — codex §8.
+                        shear_trials.clear_storey()
+                        shear_trials.dump(shear_state_path)
+                    acknowledged.add(dialog)
+            time.sleep(0.5)
+    finally:
+        shear_trials.dump(shear_state_path)
     t1 = mtime(FDS)
     ok = t1 > t0 and size(FDS) > 0
+    if section_changed:
+        log("Beam section trials require model update and renewed analysis before acceptance.")
+        ok = False
     log('fds after: %s bytes @ %s -> %s' %
-        (size(FDS), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if ok else 'NOT updated'))
+        (size(FDS), time.ctime(t1) if t1 else 'n/a', 'UPDATED' if t1 > t0 else 'NOT updated'))
     log_event('PHASE_4_RCC_DESIGN', 'end', ok=ok, fds_bytes=size(FDS),
               elapsed_s=round(time.monotonic() - _p4_start, 1))
     return ok
@@ -2201,10 +2292,13 @@ def phase6_save(sections=('B230x450', 'C230x450')):
     if not staad_export_has_geometry(STD):
         log("Export did not produce updated joint coordinates, members, and supports")
         return False
-    missing, _ = _missing_sections(STD, sections)
-    if missing:
-        log('  phase 6: export is missing %s' % missing)
-        return False
+    if sections is not None:
+        missing, _ = _missing_sections(STD, sections)
+        if missing:
+            log('  phase 6: export is missing %s' % missing)
+            return False
+    else:
+        log('  phase 6: section check skipped (sections=None)')
     record = {'path': path, 'how': how, 'sha256': digest(STD),
               'replaced_verification_artefact': bool(previous.get('overwrote_model'))}
     try:
@@ -2428,6 +2522,8 @@ def _phase_stall(phase, timeout, elapsed):
     except Exception as exc:
         log('  debug bundle unavailable: %r' % (exc,))
     _dump_phase(phase)
+    if phase in (4, 5, 6):
+        return  # Never close a dialog from another RCC session.
     try:
         import struds_ui as _su
         if _su.close_stuck_dialog(log=log):
@@ -2449,7 +2545,8 @@ def run_phase(phase, func, modal_pump=True):
     """
     timeout = PHASE_TIMEOUTS.get(phase, PHASE_TIMEOUT_DEFAULT)
     pump = None
-    if modal_pump and phase != 0:
+    # RCC phases handle dialogs by process ID. The desktop-wide pump cannot.
+    if modal_pump and phase not in (0, 4, 5, 6):
         try:
             import struds_ui as _su
             pump = _su.ModalWatcher(interval=0.25, log=log)
@@ -2525,7 +2622,7 @@ def run_stage(stage: str, run_id: str | None = None) -> int:
         return 0
 
     if stage == "design":
-        deck = Path("RAJAT VILLA/jinly2.std")
+        deck = Path("design-projects/rajat-villa/jinalaya/jinly2.std")
         confirmed = run_dir / "design" / "wall_marks.confirmed.json"
         if deck.exists() and not confirmed.exists():
             import wall_marks
@@ -2561,7 +2658,7 @@ def run_stage(stage: str, run_id: str | None = None) -> int:
     if stage == "aggregate":
         import run_aggregator
         print(run_aggregator.aggregate(run_dir))
-        _receipt(run_dir, "aggregate", {"index": "index.html"})
+        _receipt(run_dir, "aggregate", {"index": "index.html", "evidence": ["index.html"]})
         return 0
 
     # all
@@ -2745,7 +2842,7 @@ def main(argv=None):
     try:
         for phase in phases:
             def _body(phase=phase):
-                if phase > 1 and not ensure_open():
+                if phase > 1 and not (phase in (4, 5, 6) and find_rcc_window()) and not ensure_open():
                     raise RuntimeError("%s could not be opened" % BUILDING)
                 return phase2_repair(args.dump) if phase == 2 else PHASES[phase]()
 

@@ -34,6 +34,7 @@ def test_empty_staad_export_is_rejected(tmp_path):
 
 
 def test_active_hold_stops_desktop_phases_before_live_execution(monkeypatch):
+    monkeypatch.setattr(desktop, "log_event", lambda *args, **kwargs: None)
     # While the hold is active, Design All / Footing New (phases 4-5) are blocked.
     # Selecting only the held phases leaves nothing runnable, so the run exits
     # before any live phase touches the desktop.
@@ -63,6 +64,15 @@ def test_released_hold_does_not_block_desktop_phases(monkeypatch, capsys):
 
 
 def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):
+    import struds_session
+    from functools import partial
+    monkeypatch.setattr(struds_session, "SessionLock",
+                        partial(struds_session.SessionLock, path=tmp_path / "desktop.lock"))
+    monkeypatch.setattr(desktop, "run_phase", lambda phase, body: (
+        "OK" if body() else "INCOMPLETE", None))
+    monkeypatch.setattr(desktop, "_state_path", lambda: tmp_path / "state.json")
+    monkeypatch.setattr(desktop, "_dump_phase", lambda phase: None)
+    monkeypatch.setattr(desktop, "log_event", lambda *args, **kwargs: None)
     monkeypatch.setattr(desktop, "BLD", str(tmp_path / "model.bld"))
     Path(desktop.BLD).write_bytes(b"0" * desktop.MIN_MODEL_SIZE)
     monkeypatch.setattr(desktop, "STRUDS", desktop.BLD)
@@ -82,7 +92,7 @@ def test_desktop_stops_after_failed_phase(monkeypatch, tmp_path):
     assert desktop.main(["--phase", "1-3", "--execute"]) == 1
 
 
-def test_report_console_releases_generation_and_serves_archived_binders(monkeypatch, tmp_path):
+def test_report_console_blocks_unregistered_generation_and_serves_archived_binders(monkeypatch, tmp_path):
     monkeypatch.setattr(app_server, "OUT", tmp_path)
     monkeypatch.setattr(app_server, "FOOTING_HOLD", "")
     monkeypatch.setattr(app_server, "_run", lambda script: {"ok": True, "log": "stubbed"})
@@ -94,8 +104,8 @@ def test_report_console_releases_generation_and_serves_archived_binders(monkeypa
     assert client.post("/parse", json={"text": 42}).status_code == 400
     for route in ("binder_a", "binder_b", "both"):
         response = client.post(f"/generate/{route}", json={"title": "Test"})
-        assert response.status_code == 200
-        assert response.json["status"] == "released"
+        assert response.status_code == 409
+        assert response.json["status"] == "held"
     assert client.get("/status").json["pdfs"] == {archive.name: archive.stat().st_size}
     assert client.get(f"/download/{archive.name}").data == archive.read_bytes()
     assert client.get("/pyproject.toml").status_code == 404
@@ -118,7 +128,7 @@ def test_revised_project_basis_and_reference_grid():
     result = client.get("/project")
     assert result.status_code == 200
     project = result.json
-    assert (project["net_sbc_kpa"], project["founding_depth_mm"]) == (250, 1800)
+    assert (project["net_sbc_kpa"], project["founding_depth_mm"]) == (250, 750)
     assert project["plot_mm"] == [7620, 15000]
     assert project["grid_mm"] == [7620, 12180]
     assert project["plot_minus_grid_mm"] == [0, 2820]
@@ -126,7 +136,9 @@ def test_revised_project_basis_and_reference_grid():
         "FG1", "FG3", "FG8", "FG10",
     ]
     assert project["nodes"][1]["grid_sides"] == ["Front"]
-    assert project["reference_pads_deeper_than_founding_level"] == []
+    assert project["reference_pads_deeper_than_founding_level"] == [
+        "FG1", "FG2", "FG3", "FG4", "FG5", "FG6", "FG7", "FG9",
+    ]
     sample = client.get("/sample-instructions")
     assert sample.status_code == 200
     assert client.post("/parse", json={"text": sample.get_data(as_text=True)}).json["ok"]

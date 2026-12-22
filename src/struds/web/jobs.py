@@ -5,8 +5,7 @@ import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
 
 
 @dataclass(slots=True)
@@ -19,7 +18,7 @@ class Job:
     total: int = 0
     result: dict = field(default_factory=dict)
     error: str = ""
-    created: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def step(self, label: str) -> None:
         self.steps.append(label)

@@ -150,7 +150,7 @@ def _blocks(text: str, kind: str):
         list(_design_header("B E A M").finditer(text))
         + list(_design_header("C O L U M N").finditer(text)),
         key=lambda m: m.start())
-    for i, m in enumerate(ends):
+    for _i, m in enumerate(ends):
         start = m.start()
         nxt = next((h for h in all_heads if h.start() > start), None)
         end = nxt.start() if nxt else len(text)

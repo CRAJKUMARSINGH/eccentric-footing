@@ -213,10 +213,12 @@ def parse(path: Path) -> Deck:
                     deck.issues.append(
                         Finding("support-duplicate", WARN, f"L{lineno}", f"joint {jid}"))
                 deck.supports[jid] = m.group(2).strip()
-        elif section == "design_beam":
-            deck.design_beams.update(int(x) for x in re.findall(r"\d+", body))
-        elif section == "design_col":
-            deck.design_cols.update(int(x) for x in re.findall(r"\d+", body))
+        elif section in ("design_beam", "design_col"):
+            target = deck.design_beams if section == "design_beam" else deck.design_cols
+            try:
+                target.update(expand(body))
+            except ValueError:
+                deck.issues.append(Finding("design-malformed", ERROR, f"L{lineno}", body[:40]))
 
     return deck
 

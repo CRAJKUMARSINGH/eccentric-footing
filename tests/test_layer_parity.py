@@ -2,9 +2,15 @@
 
 Automates the parity checks defined in docs/programming/DELETE-COPIES.md.
 Skips the entire module once struds-design-automation/src/struds is gone
-(commit 3 of DELETE-COPIES.md). Until that migration lands the module is
-parked as a non-strict xfail so the suite stays green.
+(commit 3 of DELETE-COPIES.md).
+
+G2 (``test_module_exists_in_canonical``) is now strictly enforced — all
+packaged modules exist in canonical ``src/struds/``.
+G3 (``test_test_ids_are_not_lost``) inspects both test trees directly via AST
+(rather than ``request.session.items``, which only sees the root tree); every
+packaged-suite test name has a canonical twin as of 2026-12-22.
 """
+import ast
 import importlib
 from pathlib import Path
 
@@ -12,19 +18,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 OLD = ROOT / "struds-design-automation" / "src" / "struds"
+OLD_TESTS = ROOT / "struds-design-automation" / "tests"
+CANONICAL_TESTS = ROOT / "tests"
 
 pytestmark = [
     pytest.mark.skipif(
         not OLD.exists(),
         reason="packaged engine copy already retired — these gates are no longer needed",
-    ),
-    pytest.mark.xfail(
-        strict=False,
-        reason=(
-            "G2/G3 are red until DELETE-COPIES.md commit 3 lands — the MOVE/MERGE "
-            "list is not yet applied to canonical src/struds. Remove this marker "
-            "when the packaged engine copy is retired; a heal reports XPASS."
-        ),
     ),
 ]
 
@@ -39,9 +39,24 @@ def _packaged_modules():
         yield ".".join(["struds", *parts]) if parts else "struds"
 
 
+def _collect_test_names(root: Path) -> set[str]:
+    """Return all ``test_*`` function names defined under ``root``."""
+    names: set[str] = set()
+    if not root.is_dir():
+        return names
+    for path in root.rglob("test_*.py"):
+        if "__pycache__" in path.parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                names.add(node.name)
+    return names
+
+
 @pytest.mark.parametrize("name", sorted(set(_packaged_modules())))
 def test_module_exists_in_canonical(name):
-    """Every module in the packaged tree must be importable from canonical src/."""
+    """G2: every module in the packaged tree must be importable from canonical src/."""
     try:
         importlib.import_module(name)
     except ImportError as exc:
@@ -50,24 +65,12 @@ def test_module_exists_in_canonical(name):
         )
 
 
-def test_test_ids_are_not_lost(request):
-    """G3: the set of test names from the packaged suite must exist in the canonical suite.
-
-    Uses the collected items from the current session so no subprocess is needed.
-    """
-    session_items = request.session.items
-    packaged_names = {
-        item.nodeid.split("::")[-1]
-        for item in session_items
-        if "struds-design-automation" in item.nodeid
-    }
-    canonical_names = {
-        item.nodeid.split("::")[-1]
-        for item in session_items
-        if "struds-design-automation" not in item.nodeid
-    }
+def test_test_ids_are_not_lost():
+    """G3: every test name from the packaged suite must exist in the canonical suite."""
+    packaged_names = _collect_test_names(OLD_TESTS)
+    canonical_names = _collect_test_names(CANONICAL_TESTS)
     missing = packaged_names - canonical_names
     assert not missing, (
-        f"packaged-suite test ids with no canonical twin — these will be lost on "
-        f"commit 3:\n  " + "\n  ".join(sorted(missing))
+        "packaged-suite test ids with no canonical twin — these will be lost on "
+        "commit 3:\n  " + "\n  ".join(sorted(missing))
     )

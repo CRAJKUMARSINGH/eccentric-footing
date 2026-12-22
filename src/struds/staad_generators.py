@@ -566,7 +566,7 @@ def generate_lintel(
     left = mesh.node(0, 0, 0)
     right = mesh.node(span + 2 * brg, 0, 0)
     chain = [left, *inner, right]
-    members = [mesh.member(a, b) for a, b in zip(chain, chain[1:])]
+    members = [mesh.member(a, b) for a, b in zip(chain, chain[1:], strict=False)]
     load_height = min(clear_span, wall_height * 1000.0) / 1000.0
     wall = wall_load * load_height
 
@@ -611,7 +611,7 @@ def generate_plinth_beam(
     span_m = span / 1000.0
     n = max(round(span_m / 0.25), 4)
     inner = [mesh.node((span_m * i) / n, 0, 0) for i in range(n + 1)]
-    members = [mesh.member(a, b) for a, b in zip(inner, inner[1:])]
+    members = [mesh.member(a, b) for a, b in zip(inner, inner[1:], strict=False)]
     wall = wall_load * wall_thickness / 1000.0 * wall_height
 
     dl = LoadCase(1, "Dead", "DL - selfweight + infill wall",

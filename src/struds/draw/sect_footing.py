@@ -10,7 +10,7 @@ from struds.draw.sheet import Sheet
 @dataclass(slots=True)
 class FootingSection:
     mark: str
-    l: int
+    length: int
     depth: int
     col_b: int
     cover: int
@@ -19,7 +19,7 @@ class FootingSection:
 
 def draw(sheet: Sheet, sec: FootingSection, x: float, y: float, scale: int = 25) -> None:
     k = 1.0 / scale
-    w, h = sec.l * k, sec.depth * k
+    w, h = sec.length * k, sec.depth * k
     sheet.rect(x, y, w, h, L.OUTLINE, fill="#eeeeee")
     sheet.rect(x - 2, y - 4, w + 4, 4, L.HATCH, fill="#d8d8d8")   # blinding
 
@@ -41,5 +41,5 @@ def draw(sheet: Sheet, sec: FootingSection, x: float, y: float, scale: int = 25)
     sheet.bar_bubble(x + w + 16, y + c + 4, bm, dia, sp)
     sheet.leader(x + w + 16, y + c + 4, x + w / 2, y + c)
     sheet.dim(x - 12, y, x - 12, y + h, offset=4, label=f"{sec.depth} dp")
-    sheet.dim(x, y - 8, x + w, y - 8, offset=4, label=f"{sec.l}")
+    sheet.dim(x, y - 8, x + w, y - 8, offset=4, label=f"{sec.length}")
     sheet.text(x, y + h + 46 * k, sec.mark, size=2.6)

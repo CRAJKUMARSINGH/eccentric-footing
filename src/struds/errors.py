@@ -17,6 +17,11 @@ class BdError(Exception):
         super().__init__(f"{field}: {why}" if field else why)
 
 
+# ``StrudsError`` is an alias for ``BdError``.  The packaged engine uses this
+# name so both import paths satisfy the same interface.
+StrudsError = BdError
+
+
 class InputError(BdError, ValueError):
     """A value that cannot be designed with."""
 
@@ -28,13 +33,42 @@ class GeometryError(InputError):
 class CodeViolation(BdError):
     """IS 456 rejects the result, or the search ran out of room.
 
-    Carries the last ``_check`` result in ``.result`` so the caller can report
-    what was tried rather than only that it failed.
+    Accepts two calling conventions:
+
+    * ``CodeViolation(clause, detail)``  — packaged-engine style; sets
+      ``self.clause`` and ``self.detail``.
+    * ``CodeViolation(why, field=None, result=None)``  — original canonical
+      style; ``self.result`` carries the last ``_check`` dict.
+
+    Both are ``BdError`` subclasses and therefore catchable as ``StrudsError``.
     """
 
-    def __init__(self, why: str, field: str | None = None, result: dict | None = None) -> None:
-        self.result = result
-        super().__init__(why, field)
+    def __init__(
+        self,
+        clause_or_why: str,
+        detail_or_field: str | None = None,
+        result: dict | None = None,
+    ) -> None:
+        # Distinguish the two conventions: if ``result`` is supplied or
+        # ``detail_or_field`` is None / looks like a field name (not a full
+        # human sentence), use canonical style; otherwise treat as
+        # CodeViolation(clause, detail).
+        if result is not None:
+            # canonical style: (why, field, result)
+            self.clause: str | None = None
+            self.detail: str | None = None
+            self.result = result
+            super().__init__(clause_or_why, detail_or_field)
+        else:
+            # packaged style: (clause, detail)
+            self.clause = clause_or_why
+            self.detail = detail_or_field or ""
+            self.result = None
+            msg = f"[{self.clause}] {self.detail}" if self.detail else clause_or_why
+            # call BdError.__init__ directly to avoid field-prefixed format
+            self.why = msg
+            self.field = None
+            Exception.__init__(self, msg)
 
 
 class InteropError(BdError):

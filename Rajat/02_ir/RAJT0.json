@@ -4,15 +4,15 @@
     "rev": 0,
     "stem": "RAJT0",
     "sources": {
-      "basis": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\project_basis.json",
-      "pads": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\edge_corner_summary.csv",
-      "straps": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\STRAP_BEAM_DESIGN.csv",
-      "schedule": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATFDR.html",
-      "report": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\DETAILED FOOTING DESIGN.html",
-      "std": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.std",
-      "bld": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJAT.bld",
-      "fds": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATD.fds",
-      "cds": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\RAJATD.cds"
+      "basis": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\project_basis.json",
+      "pads": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\edge_corner_summary.csv",
+      "straps": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\STRAP_BEAM_DESIGN.csv",
+      "schedule": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJATFDR.html",
+      "report": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\DETAILED FOOTING DESIGN.html",
+      "std": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJAT.std",
+      "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJAT.bld",
+      "fds": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJATD.fds",
+      "cds": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJATD.cds"
     }
   },
   "codes": {
@@ -23,7 +23,7 @@
   },
   "basis": {
     "net_sbc_kpa": 250,
-    "founding_depth_mm": 1800,
+    "founding_depth_mm": 750,
     "plot_mm": [
       7620,
       15000

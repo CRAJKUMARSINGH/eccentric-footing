@@ -24,11 +24,14 @@ TEST_PATH = re.compile(r"\bpytest\s+((?:tests|\./tests)\S*)")
 #: ENTRIES, not as file paths — a directory here is one entry, not its contents.
 #: The set may not grow: a new packaged-only entry means the canonical tree lost
 #: something.
-PACKAGED_ONLY = frozenset({
-    "binder", "column_symmetry.py", "diff.py", "doctor.py", "draw",
-    "gate.py", "grouping.py", "opt", "pipeline.py", "projects", "review", "sched",
-    "txn.py", "web",
-})
+#:
+#: The set is now empty: every entry the packaged tree once held alone
+#: (`binder/`, `draw/`, `design/`, `sched/`, `opt/`, `projects/`, `review/`,
+#: `web/`, `diff.py`, `doctor.py`, `txn.py`, `pipeline.py`, `column_symmetry.py`,
+#: `grouping.py`, `gate.py`) has a canonical counterpart, so the gap has closed
+#: (see `struds-design-automation/FROZEN.md`). It stays empty; a new
+#: packaged-only entry fails R07 because the gap may not reopen.
+PACKAGED_ONLY = frozenset()
 
 
 @dataclass(frozen=True)

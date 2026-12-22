@@ -51,6 +51,8 @@ TARGETS = (
     "src/style.css",
     "design-projects/rajat-villa/output/LIFT DESIGN/RAJAT_VILLA_LIFT_SKETCH.html",
     "struds-design-automation/src/struds/web/static/index.html",
+    "struds-design-automation/src/struds/web/static/workflow.html",
+    "struds-design-automation/src/struds/web/static/eccentric.html",
 )
 
 #: Palettes retired by the 2026-12-17 PlanetScale rollout. Named so the report

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import IntEnum
 
 
@@ -52,7 +52,7 @@ class Project:
     id: str
     name: str
     client: str
-    created: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     archived: bool = False
     revisions: list[Revision] = field(default_factory=list)
     issues: list[Issue] = field(default_factory=list)

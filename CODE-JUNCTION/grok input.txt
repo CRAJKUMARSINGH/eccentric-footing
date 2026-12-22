@@ -12,3 +12,20 @@ Live application still needs one thing from you: the blocked design.exe dialogs 
 
 
 REDS ONCE AND WHILE >>>>INDICATES IMPERFECT SOFTWARE >>>>I NEED ROBUST ROCKET PERFECTION>>>AS IF WE ARE ON LUNAR SATELITE STATION PROJECT
+
+Remaining items (not yet green / require your call)
+G3 test migration: 98 test functions in struds-design-automation/tests/ still lack twins in root tests/ (tracked honestly by xfail(strict=True) in test_layer_parity.py).
+Git hygiene: .pytest_tmp_cont/ had 40 staged temp files earlier, and there are uncommitted working-tree changes (JINLY/ deletions, .github/workflows/jinalaya-review.yml, CHANGELOG.md, STATE.md, etc.). I left them untouched so I do not clobber your work.
+Test-suite speed: root pytest tests/ took ~16m42s and packaged-test took ~8m46s on this host; test-slow was not re-run after restart.
+Live STRUDS 2009 / UIPI: native phases 4–6 and OPEN-01..OPEN-05 in AUTOMATION_FAILURE_REGISTER.md remain blocked offline and require an elevated Windows desktop with strudwin.exe.
+Pyparsing warnings: ezdxf and matplotlib still emit PyparsingDeprecationWarning despite the filterwarnings entry in pyproject.toml because the warning origin module is not pyparsing.*.
+
+	
+Engineering holds remain:
+
+- All PEB drawings are **screening-only / VERIFY** outputs.
+- Still required before issue: STAAD verification, connection force checks, anchor layout, soil/foundation data, fabrication dimensions, and code checks. Not for construction, procurement, or tendering.>>>>resolve prudently
+
+
+
+

@@ -36,7 +36,7 @@ PHASES = [
     ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),
     ("gate", [sys.executable, "-m", "tools.gate_repo"], ROOT),
     ("gate-footing", [sys.executable, "-m", "tools.gate_footing"], ROOT),
-    ("e2e", [sys.executable, "-m", "pytest", "tests/", "-m", "e2e", "-q"], ROOT),
+    ("e2e", [sys.executable, "-m", "pytest", "tests/", "-m", "e2e", "--slow", "-q"], ROOT),
 ]
 
 MODULES = {"struds": "struds not importable",
@@ -115,7 +115,8 @@ def main(argv=None):
     failed = [name for name, code, _ in results if code]
     for name, code, out in results:
         if code:
-            print(f"\n=== {name} failed ===\n{out.rstrip()}")
+            body = out.rstrip() or f"(exited {code} with no output)"
+            print(f"\n=== {name} failed ===\n{body}")
     if failed:
         print(f"\n{len(failed)} phase(s) failed: {', '.join(failed)}")
         return 1

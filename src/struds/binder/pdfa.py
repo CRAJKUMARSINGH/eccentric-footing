@@ -50,7 +50,8 @@ def _build_minimal_srgb_icc() -> bytes:
     off = HDR + tt_sz
     _off: dict[bytes, tuple[int, int]] = {}
     for sig, data in _tags.items():
-        _off[sig] = (off, len(data)); off += len(data) + (4 - len(data) % 4) % 4
+        _off[sig] = (off, len(data))
+        off += len(data) + (4 - len(data) % 4) % 4
     hdr = (
         _st.pack(">I", off) + b"appl" + _st.pack(">I", 0x02100000) +
         b"mntr" + b"RGB " + b"XYZ " + b"\x00"*12 + b"acsp" + b"MSFT" +
@@ -59,10 +60,11 @@ def _build_minimal_srgb_icc() -> bytes:
     )
     assert len(hdr) == HDR
     tt = _st.pack(">I", len(_tags))
-    for sig, data in _tags.items():
-        o, s = _off[sig]; tt += sig + _st.pack(">II", o, s)
+    for sig, _data in _tags.items():
+        o, s = _off[sig]
+        tt += sig + _st.pack(">II", o, s)
     td = b""
-    for sig, data in _tags.items():
+    for _sig, data in _tags.items():
         td += data + b"\x00" * ((4 - len(data) % 4) % 4)
     return hdr + tt + td
 

@@ -1,11 +1,15 @@
 """IR -> Model. Where design becomes something a draughtsman can read."""
 from __future__ import annotations
 
-from pathlib import Path
-
-from struds.design import layout, marks as mk, moment, rebar
-from struds.draw import detail_junction, plan_beam, plan_column, plan_footing, plan_slab
-from struds.draw import sect_beam, sect_column, sect_footing, sect_slab
+from struds.design import layout, moment, rebar
+from struds.design import marks as mk
+from struds.draw import (
+    detail_junction,
+    sect_beam,
+    sect_column,
+    sect_footing,
+    sect_slab,
+)
 from struds.draw.dispatch import Model, Row
 from struds.ir import Beam, Column, Footing, Slab
 from struds.sched import weight
@@ -69,11 +73,13 @@ def build(nodes: list, project: str, rev: str, approver: str,
 
     letters, numbers = [], []
     for n in cols:
-        letters.append(n.grid[0]); numbers.append(int(n.grid[1:]))
+        letters.append(n.grid[0])
+        numbers.append(int(n.grid[1:]))
     for b in beams:
         for ref in (b.grid_from, b.grid_to):
             if ref and ref[0].isalpha() and ref[1:].isdigit():
-                letters.append(ref[0]); numbers.append(int(ref[1:]))
+                letters.append(ref[0])
+                numbers.append(int(ref[1:]))
     if not letters:
         raise AdapterError("no columns — cannot lay out a grid")
     frame = layout.frame_for(letters, numbers, sheet_w, sheet_h)
@@ -136,7 +142,8 @@ def build(nodes: list, project: str, rev: str, approver: str,
             "mark": c.mark, "grid": c.grid, "b": c.b, "d": c.d, "group": c.group,
             "main_bars": f"{bars.count}-T{bars.dia}", "ties": f"T{tie_d}@{tie_sp}",
             "bar_marks": [(main_m.id, bars.dia, bars.count), (tie_m.id, tie_d, tie_n)],
-            "size": f"{c.b}x{c.d}", "levels": f"{c.level_from / 1000:+.3f} to {c.level_to / 1000:+.3f}",
+            "size": f"{c.b}x{c.d}",
+            "levels": f"{c.level_from / 1000:+.3f} to {c.level_to / 1000:+.3f}",
             "grade": c.grade, "main": f"{bars.count}-T{bars.dia}", "splice": "-",
             "cover": _cover(c.grade), "bbs": f"{main_m.id},{tie_m.id}", "kg": f"{kg_col:.1f}",
             "section": sect_column.ColumnSection(
@@ -191,7 +198,8 @@ def build(nodes: list, project: str, rev: str, approver: str,
                               s.span_b + 40 * m2.dia, int(s.span_a / m2.spacing) + 1, rev)
 
         corners = _corners(s.support)
-        kg_slab = weight.kg(x_m.dia, x_m.length, x_m.count) + weight.kg(y_m.dia, y_m.length, y_m.count)
+        kg_slab = (weight.kg(x_m.dia, x_m.length, x_m.count)
+                   + weight.kg(y_m.dia, y_m.length, y_m.count))
         m_slabs.append(Row({
             "mark": s.mark, "thick": s.thick, "group": s.group,
             "corners": corners, "supports": s.support, "lap_axis": "x",

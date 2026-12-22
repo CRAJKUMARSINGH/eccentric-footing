@@ -109,7 +109,7 @@ def _parse_reaction_text(text: str) -> dict[str, dict]:
                     if toks and not _NUM_RE.match(toks[0]):
                         break
                     continue
-                vals = dict(zip(keys, toks[:len(keys)]))
+                vals = dict(zip(keys, toks[:len(keys)], strict=False))
                 node = vals.get("JOINT") or vals.get("NODE")
                 if node is None:
                     continue
@@ -167,7 +167,7 @@ def extract_support_reactions(std_path) -> dict[str, dict]:
 def fallback_estimate() -> dict[str, dict]:
     """Legacy GF/FF split estimate, kept only as the parse failure fallback."""
     rows: dict[str, dict] = {}
-    for fg, d in RAJAT_VERIFIED.items():
+    for _fg, d in RAJAT_VERIFIED.items():
         pu = d["Pu_kN"] if d["Pu_kN"] is not None else 1.5 * d["P1_kN"]
         rows[d["node"]] = {"Pu": pu, "Mx": d["Mx_kNm"], "My": d["My_kNm"],
                            "combo": "estimate"}

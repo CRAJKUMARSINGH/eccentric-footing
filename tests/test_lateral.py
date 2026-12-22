@@ -1,8 +1,8 @@
 """Phase C (TASK-01) — IS 1893 seismic + IS 875-3 wind lateral-load blocks.
 
 Checks the statement syntax, the case numbering and the deterministic,
-INPUT-WIDTH-safe formatting of ``design-projects/rajat-villa/jinalaya/seismic.py`` and
-``design-projects/rajat-villa/jinalaya/wind.py``.
+INPUT-WIDTH-safe formatting of ``seismic.py`` and
+``wind.py``.
 """
 from __future__ import annotations
 

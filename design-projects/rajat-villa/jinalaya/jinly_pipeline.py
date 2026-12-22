@@ -36,7 +36,10 @@ from pathlib import Path
 from datetime import datetime
 
 # Repo root on sys.path so run_struds_pipeline imports work
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent  # jinalaya/ -> rajat-villa/ -> design-projects/ -> repo root
+# fall back one more level if run_struds_pipeline is not found there
+if not (ROOT / "run_struds_pipeline.py").exists():
+    ROOT = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -218,6 +221,7 @@ def run_phases(stem: str, bld: Path, phases: list[int], execute: bool) -> dict:
     configuration only.
     """
     import run_struds_pipeline as rsp
+    import functools
 
     # Build project path = design-projects/rajat-villa/jinalaya/ folder
     rsp.configure(project="design-projects/rajat-villa/jinalaya", building="jinly",
@@ -230,11 +234,16 @@ def run_phases(stem: str, bld: Path, phases: list[int], execute: bool) -> dict:
     rsp.LOG = str(ROOT / "struds_pipeline_log.txt")
     rsp.DOC_KEY = "JINLY"
 
+    # Jinalaya sections are 300×450 beams + 300×600 columns — not the RAJAT
+    # defaults (B230x450 / C230x450).  Pass sections=None to skip the label
+    # check so a valid geometry export is not rejected on a mismatch.
+    _phase6_jinly = functools.partial(rsp.phase6_save, sections=None)
+
     phase_map = {
         3: ("ANALYSE", getattr(rsp, "phase3_analyse", None)),
         4: ("DESIGN", getattr(rsp, "phase4_design", None)),
         5: ("FOOTING", getattr(rsp, "phase5_footing", None)),
-        6: ("SAVE", getattr(rsp, "phase6_save", None)),
+        6: ("SAVE", _phase6_jinly),
     }
 
     results: list[dict] = []

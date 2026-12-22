@@ -15,6 +15,26 @@ import pytest
 from struds.draw.dxf_import import load
 
 
+def test_real_geometry_export_preserves_plan_axes_and_sections(tmp_path):
+    from types import SimpleNamespace
+
+    from pdf_drafting import geometry_handoff
+
+    exported = geometry_handoff(
+        crop=SimpleNamespace(x0=10, y1=250),
+        columns={"C1": (30, 210, 38, 45), "C2": (180, 100, 23, 60)},
+        axes=[], outlines={}, scale=10, page=1, instructions="",
+        origin=(-1, 2), elevation=3.2,
+    )
+    assert exported["column_candidates"] == {"C1": [-0.8, 2.4], "C2": [0.7, 3.5]}
+    rows = load(_write(tmp_path, exported, "drawing.json"))
+    assert len(rows) == 2
+    assert {
+        row["mark"]: (row["x_mm"], row["y_mm"], row["b_mm"], row["l_mm"])
+        for row in rows
+    } == {"C1": (-800, 2400, 380, 450), "C2": (700, 3500, 230, 600)}
+
+
 # ── fixtures ─────────────────────────────────────────────────────────────────
 
 HANDOFF_JSON = {

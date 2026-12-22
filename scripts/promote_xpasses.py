@@ -13,8 +13,8 @@ Order of operations, nothing written until every step is clean:
 3. strip the ``xfail`` decorator, and for the gate wrapper drop the id out of
    ``KNOWN_RED``.
 
-Dry run by default. ``--write`` applies. Afterwards: run the suite, then set
-``xfail_strict = true``.
+Dry run by default. ``--write`` applies. Afterwards: run the suite, then
+verify ``xfail_strict = true`` is set in pyproject.toml.
 """
 from __future__ import annotations
 
@@ -31,31 +31,33 @@ XFAIL = re.compile(r"^\s*@pytest\.mark\.xfail\b")
 DEF = re.compile(r"^(\s*)(?:async\s+)?def\s+(\w+)\s*\(")
 
 
-def pytest(*args):
+def _pytest(*args):
     return subprocess.run([sys.executable, "-m", "pytest", *args, "--tb=no",
                            "-p", "no:cacheprovider"],
                           cwd=ROOT, capture_output=True, text=True)
 
 
 def xpasses(tests):
-    out = pytest(tests, "-q", "-rX").stdout
+    """Return node ids that XPASS in a full run."""
+    out = _pytest(tests, "-q", "-rX").stdout
     return [ln.split()[1] for ln in out.splitlines() if ln.startswith("XPASS")]
 
 
 def confirmed(node_ids):
-    """Return node ids that XPASS when run in isolation (not order-dependent)."""
+    """Return node ids that pass when run alone (not order-dependent flakes).
+
+    Uses ``--runxfail`` so the xfail mark is ignored and the test runs
+    normally. returncode 0 means the test passed on its own merits.
+    An xfail-in-isolation also returns 0 without ``--runxfail``, which is
+    why we need the flag here.
+    """
     kept = []
     for nid in node_ids:
-        # Use -rX so we can check for XPASS in output, not just returncode.
-        # An xfail in isolation returns 0 too; only an XPASS means the test healed.
-        result = pytest(nid, "-q", "-rX", "--runxfail")
-        if result.returncode == 0 and "XPASS" not in result.stdout:
-            # With --runxfail the test runs normally: if it passes, it passes.
-            kept.append(nid)
-        elif result.returncode == 0:
+        result = _pytest(nid, "-q", "--runxfail")
+        if result.returncode == 0:
             kept.append(nid)
         else:
-            print(f"  flaky, left marked: {nid}")
+            print(f"  flaky (fails alone), left marked: {nid}")
     return kept
 
 
@@ -169,7 +171,7 @@ def main(argv=None):
     if not args.write:
         print("\ndry run -- re-run with --write")
     else:
-        print("\nnow: pytest tests -q, then keep xfail_strict = true")
+        print("\nnow: pytest tests -q, then confirm xfail_strict = true in pyproject.toml")
     return 0
 
 

@@ -179,10 +179,10 @@ row cites the mechanism(s) it exercises.
 | ID | Item | Why it matters | Status |
 |----|------|----------------|--------|
 | OPEN-01 | `.bld` binary format beyond magic `85 EB D1 3F` is opaque; only existence/size checked | A wrong-version `.bld` could pass validation | **NOT TESTED** (see `FINDINGS.md` F-03, `docs/STD_BLD_FORMAT.md`) |
-| OPEN-02 | Single-controller lock for the **live `strudwin.exe` instance** (directive §3.3) | `SessionLock` guards *files*, but nothing prevents two agents driving the same GUI | **NOT TESTED** |
+| OPEN-02 | Single-controller lock for the **live `strudwin.exe` instance** (directive §3.3) | `run_struds_pipeline.py:2834` and `jinly_pipeline.py:255` acquire `SessionLock(owner=...)` around the GUI session; `scripts/repro_hang.py` does not yet acquire it | **PARTIAL** (offline-verified for the two main drivers) |
 | OPEN-03 | Reduced punching-shear perimeter for edge/corner footings | Engineering completeness; current prototype uses the full perimeter | **NOT TESTED** (see `AGENTS.md`) |
 | OPEN-04 | Excel-ODBC warning racing `design.exe` startup (§AFR-02 remaining gap) | Warning may appear before its window is enumerable | **PARTIAL** |
-| OPEN-05 | Live native STRUDS integration (Test 3) | Offline mocks do **not** prove native compatibility | **BLOCKED** — requires the Windows STRUDS installation |
+| OPEN-05 | Live native STRUDS integration (Test 3) | Offline mocks do **not** prove native compatibility | **BLOCKED** — `C:\STRUDWIN\strudwin.exe` exists off-PATH on this host, but an elevated (High-integrity) console is required to drive `design.exe` past UIPI (`error(5)`) |
 
 ---
 
@@ -201,3 +201,18 @@ Get-Content struds_pipeline_log.txt -Tail 100 -Wait
 
 Add a new row immediately when a fresh failure is observed, and reference it in
 `CHANGELOG.md`. Update `STATE.md` when a row's status changes.
+
+
+### AFR-10 — Phase 4 RCC Design: `design.exe` MFC assertion mid shear trial (`wincore.cpp:3475`)
+
+| Field | Value |
+|---|---|
+| **First observed** | RAJAT run 20261221T065525Z, B6 maximum-shear trial after the 300 x 450 step |
+| **Phase** | 4 DESIGN (Design All → per-beam section trials) |
+| **Triggering operation** | Applying a section trial inside the shear capacity error dialog |
+| **GUI evidence** | `Debug Assertion Failed` — `wincore.cpp Line 3475` (MFC `ASSERT(IsWindow)` on a stale child HWND) |
+| **Mechanisms** | M1, M4, M6 |
+| **Root cause** | `design.exe` invalidates a child HWND inside the RCC trial loop; the prior `answer_design_dialog` path raised `RuntimeError` immediately, discarding the in-flight beam's trial position (state was in-memory only). |
+| **Corrective change** | (1) `answer_design_dialog` now attempts label-based Ignore recovery (`handle_assertions`) and only raises when the assertion box survives Ignore; (2) `beam_shear.TrialState` persists per-beam trial position to `output/beam_shear_trials.json` (atomic dump in phase 4, also dumped in `finally`), so a rerun resumes the aborted beam at its recorded trial; (3) column trials likewise persist their decision inputs via `column_resize.resolve_column_dialog` receipts with `requires_reanalysis=True`. |
+| **Regression test** | `tests/test_design_assertion_recovery.py`, `tests/test_beam_shear.py::test_trial_state_round_trips_through_disk` |
+| **Status** | **MITIGATED** (offline-verified) — live re-run pending on an elevated console (UIPI, see AFR-04) |

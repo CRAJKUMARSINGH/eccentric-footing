@@ -1,7 +1,7 @@
 # STD_BLD_FORMAT.md — STRUDS 2009 .std and .bld file format notes
 
 > **Status: DERIVED FROM SAMPLES — not independently verified against STRUDS 2009
-> source code or vendor documentation.**  
+> source code or vendor documentation.**
 > Where "unverified" appears, the assumption must be confirmed against a live export
 > before writing a production file generator.
 

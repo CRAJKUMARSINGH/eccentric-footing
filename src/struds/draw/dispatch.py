@@ -2,14 +2,24 @@
 from __future__ import annotations
 
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from struds.binder.registry import Registry, SheetRecord
-from struds.draw import (detail_junction, notes, plan_beam, plan_column,
-                         plan_footing, plan_slab, sched_sheet, sect_beam,
-                         sect_column, sect_footing, sect_slab)
+from struds.draw import (
+    detail_junction,
+    notes,
+    plan_beam,
+    plan_column,
+    plan_footing,
+    plan_slab,
+    sched_sheet,
+    sect_beam,
+    sect_column,
+    sect_footing,
+    sect_slab,
+)
 from struds.draw.grid import GridFrame
 from struds.draw.sheet import Meta, Sheet
 

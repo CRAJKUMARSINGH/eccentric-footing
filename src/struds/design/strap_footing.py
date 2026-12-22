@@ -162,7 +162,7 @@ def _tau_c(pt: float, fck: float = 25.0) -> float:
     tbl = _TAU_C[grade]
     if pt <= tbl[0][0]:
         return tbl[0][1]
-    for (p1, t1), (p2, t2) in zip(tbl, tbl[1:]):
+    for (p1, t1), (p2, t2) in zip(tbl, tbl[1:], strict=False):
         if p1 <= pt <= p2:
             return t1 + (t2 - t1) * (pt - p1) / (p2 - p1)
     return tbl[-1][1]
@@ -185,10 +185,10 @@ def design_single_pad(
     Size a single eccentric pad for a boundary column.
     Returns a PadResult with arrangement='SINGLE_PAD'.
     """
-    from struds.design.strap_footing import (
-        _rndup, _self_weight, _ast, _bars, _tau_c
-    )
-    cb = col_b/1000; cl = col_l/1000; out = outer/1000
+    from struds.design.strap_footing import _ast, _bars, _rndup, _self_weight, _tau_c
+    cb = col_b/1000
+    cl = col_l/1000
+    out = outer/1000
 
     # starting size
     Af = P1_kN / sbc_kPa
@@ -224,7 +224,8 @@ def design_single_pad(
         ex = xp(L) + WMy_kNm/Ptot*1000
         ey = yp(B) + WMx_kNm/Ptot*1000
         # kern check
-        kx = L/6; ky = B/6
+        kx = L/6
+        ky = B/6
         in_kern = (abs(ex)/L + abs(ey)/B) <= 1/6 + 1e-12
         A = L/1000 * B/1000
         if in_kern:
@@ -246,27 +247,45 @@ def design_single_pad(
 
         if q_max > sbc_kPa + 1e-3 or frac < 2/3:
             # grow the pad
-            if pos == 'edge_x': B = _rndup(B + 25)
-            elif pos == 'edge_y': L = _rndup(L + 25)
-            else: L = _rndup(L+25); B = _rndup(B+25)
+            if pos == 'edge_x':
+                B = _rndup(B + 25)
+            elif pos == 'edge_y':
+                L = _rndup(L + 25)
+            else:
+                L = _rndup(L+25)
+                B = _rndup(B+25)
             continue
 
         # depth
         d = D - cov - bar//2
         qu = 1.5 * q_max
-        betaC = min(cb,cl)/max(cb,cl); ks = min(1.0, 0.5+betaC)
+        betaC = min(cb,cl)/max(cb,cl)
+        ks = min(1.0, 0.5+betaC)
         tau_pa = ks*0.25*math.sqrt(fck)*1000
-        if pos=='interior':  per=2*(cl+d/1000)+2*(cb+d/1000)
-        elif pos=='corner':  per=(cl+d/1000)+(cb+d/1000)
-        elif pos=='edge_x':  per=(cl+2*d/1000)+2*(cb+d/1000)
-        else:                per=2*(cl+d/1000)+(cb+2*d/1000)
+        if pos=='interior':
+            per=2*(cl+d/1000)+2*(cb+d/1000)
+        elif pos=='corner':
+            per=(cl+d/1000)+(cb+d/1000)
+        elif pos=='edge_x':
+            per=(cl+2*d/1000)+2*(cb+d/1000)
+        else:
+            per=2*(cl+d/1000)+(cb+2*d/1000)
         Vp = qu*(L/1000*B/1000 - min(cl+d/1000,L/1000)*min(cb+d/1000,B/1000))
-        tv_p = Vp/(per*d/1000); pun_ok = tv_p <= tau_pa
+        tv_p = Vp/(per*d/1000)
+        pun_ok = tv_p <= tau_pa
 
-        if pos=='interior':  cantx=(L-col_l)/2;        canty=(B-col_b)/2
-        elif pos=='corner':  cantx=L/2-col_l/2-outer; canty=B/2-col_b/2-outer
-        elif pos=='edge_x':  cantx=L-col_l/2-outer;   canty=(B-col_b)/2
-        else:                cantx=(L-col_l)/2;       canty=B-col_b/2-outer
+        if pos=='interior':
+            cantx=(L-col_l)/2
+            canty=(B-col_b)/2
+        elif pos=='corner':
+            cantx=L/2-col_l/2-outer
+            canty=B/2-col_b/2-outer
+        elif pos=='edge_x':
+            cantx=L-col_l/2-outer
+            canty=(B-col_b)/2
+        else:
+            cantx=(L-col_l)/2
+            canty=B-col_b/2-outer
 
         Mux = qu*(B/1000)*(cantx/1000)**2/2
         Muy = qu*(L/1000)*(canty/1000)**2/2
@@ -275,7 +294,8 @@ def design_single_pad(
         nx,Axp,spx = _bars(Ax,B,bar,cov)
         ny,Ayp,spy = _bars(Ay,L,bar,cov)
         bars_ready = True
-        ptx = Axp/(B*d)*100; pty = Ayp/(L*d)*100
+        ptx = Axp/(B*d)*100
+        pty = Ayp/(L*d)*100
         V1x = qu*(B/1000)*max(0,(cantx-d)/1000)
         V1y = qu*(L/1000)*max(0,(canty-d)/1000)
         ok1w = (V1x/(B/1000*d/1000) <= _tau_c(ptx, fck)*1000 and
@@ -426,9 +446,11 @@ def design_combined(
         ptx    = Axp/(B*d)*100
         V1     = q_u * (B/1000) * max(0, (x_max-d)/1000)
         ok1w   = V1/(B/1000*d/1000) <= _tau_c(ptx, fck)*1000
-        if ok1w: break
+        if ok1w:
+            break
         D = _rndup(D + 25)
-        if D > 2000: break
+        if D > 2000:
+            break
 
     return dict(
         arrangement='COMBINED', L=L, B=B, D=D,

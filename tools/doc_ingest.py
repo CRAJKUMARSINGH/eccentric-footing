@@ -60,8 +60,8 @@ import subprocess
 import sys
 import tempfile
 import warnings
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 with warnings.catch_warnings():
     # PyMuPDF emits a FutureWarning on ``import fitz``; keep the CLI quiet.
@@ -134,7 +134,7 @@ def _non_space_len(text: str) -> int:
     return len(re.sub(r"\s+", "", text or ""))
 
 
-def _load_image(src: "Image.Image | str | Path") -> Image.Image:
+def _load_image(src: Image.Image | str | Path) -> Image.Image:
     """Return a Pillow ``Image`` from a PIL image or a file path."""
     if isinstance(src, Image.Image):
         return src
@@ -215,7 +215,8 @@ def _ocr_render_zoom(page_size: tuple[float, float]) -> float:
 # Windows OCR (WinRT via PowerShell 5)
 # --------------------------------------------------------------------------- #
 
-_WINDOWS_OCR_PS = r"""param([string]$Path)
+_WINDOWS_OCR_PS = (
+    r"""param([string]$Path)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -224,22 +225,30 @@ $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRun
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Foundation, ContentType=WindowsRuntime]
 $null = [Windows.Storage.StorageFile, Windows.Foundation, ContentType=WindowsRuntime]
 function Await($op, $type) {
-  $m = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+  $m = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { """
+    r"""$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and """
+    r"""$_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } """
+    r"""| Select-Object -First 1
   $g = $m.MakeGenericMethod($type)
   $task = $g.Invoke($null, @($op))
   $task.Wait()
   return $task.Result
 }
-$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($Path)) ([Windows.Storage.StorageFile])
-$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
-$dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($Path)) """
+    r"""([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) """
+    r"""([Windows.Storage.Streams.IRandomAccessStream])
+$dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) """
+    r"""([Windows.Graphics.Imaging.BitmapDecoder])
 $bmp = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage((New-Object Windows.Globalization.Language 'en')) }
+if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage("""
+    r"""(New-Object Windows.Globalization.Language 'en')) }
 if ($null -eq $engine) { throw 'No Windows OCR engine available for the user profile languages.' }
 $res = Await ($engine.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
 Write-Output $res.Text
 """
+)
 
 
 def _find_powershell() -> str:
@@ -256,7 +265,7 @@ def _find_powershell() -> str:
     )
 
 
-def windows_ocr(path: "str | Path | Image.Image", timeout: int = 180) -> str:
+def windows_ocr(path: str | Path | Image.Image, timeout: int = 180) -> str:
     """OCR an image using the built-in Windows (WinRT) OCR engine.
 
     ``path`` may be a file path or a Pillow image. The image is upscaled first
@@ -318,7 +327,7 @@ def _run_windows_ocr(exe: str, image_path: Path, timeout: int = 180) -> str:
     stderr = proc.stderr.decode("utf-8", "replace")
     if proc.returncode != 0:
         raise RuntimeError(
-            "Windows OCR failed (exit %s): %s" % (proc.returncode, stderr.strip())
+            f"Windows OCR failed (exit {proc.returncode}): {stderr.strip()}"
         )
     return _clean(stdout)
 
@@ -328,7 +337,7 @@ def _run_windows_ocr(exe: str, image_path: Path, timeout: int = 180) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def ocr_image(img_or_path: "str | Path | Image.Image") -> str:
+def ocr_image(img_or_path: str | Path | Image.Image) -> str:
     """OCR a Pillow image or image path through the engine cascade.
 
     Order: pytesseract -> easyocr -> Windows OCR. Raises ``RuntimeError`` only
@@ -455,7 +464,7 @@ def read_any(path: str | Path) -> str:
 
 def ingest_dir(
     directory: str | Path,
-    globs: "Iterable[str] | None" = None,
+    globs: Iterable[str] | None = None,
 ) -> dict[str, str]:
     """Walk ``directory`` and return ``{relative_filename: extracted text}``.
 
@@ -489,7 +498,7 @@ def _print_file(name: str, text: str) -> None:
     print(text)
 
 
-def main(argv: "list[str] | None" = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="doc_ingest",
         description="Read drawings/PDFs/images/text into plain text.",

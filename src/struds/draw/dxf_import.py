@@ -86,18 +86,20 @@ def _from_dxf(p: Path) -> list[dict]:
     # Parse INSERT entities
     cols: list[dict] = []
     counter = 1
-    for ins_match in re.finditer(r"INSERT\b.*?(?=\nENTITIES|\nEOF|\nINSERT|\nSECTION)", text, re.DOTALL):
+    for ins_match in re.finditer(
+            r"INSERT\b.*?(?=\nENTITIES|\nEOF|\nINSERT|\nSECTION)", text, re.DOTALL):
         ins = ins_match.group()
         bname = _dxf_value(ins, "2") or ""
         x_str = _dxf_value(ins, "10")
         y_str = _dxf_value(ins, "20")
         if x_str is None or y_str is None:
             continue
-        x = float(x_str); y = float(y_str)
-        b, l = block_dims.get(bname, (300, 300))
+        x = float(x_str)
+        y = float(y_str)
+        b, lmm = block_dims.get(bname, (300, 300))
         mark = bname if re.match(r"C\d+", bname, re.I) else f"C{counter}"
         cols.append({"mark": mark.upper(), "x_mm": int(round(x)),
-                     "y_mm": int(round(y)), "b_mm": b, "l_mm": l,
+                     "y_mm": int(round(y)), "b_mm": b, "l_mm": lmm,
                      "source": "dxf"})
         counter += 1
 
@@ -145,10 +147,12 @@ def _from_json(p: Path) -> list[dict]:
         for mark, val in raw.items():
             if isinstance(val, (list, tuple)) and len(val) >= 2:
                 # val = (cx, cy, w_pts, h_pts) — treat w/h as mm if plausible
-                b = int(round(float(val[2]))) if len(val) >= 3 and 50 <= float(val[2]) <= 2000 else 230
-                l = int(round(float(val[3]))) if len(val) >= 4 and 50 <= float(val[3]) <= 2000 else 300
+                b = (int(round(float(val[2])))
+                     if len(val) >= 3 and 50 <= float(val[2]) <= 2000 else 230)
+                lmm = (int(round(float(val[3])))
+                       if len(val) >= 4 and 50 <= float(val[3]) <= 2000 else 300)
                 out.append({"mark": str(mark), "x_mm": 0, "y_mm": 0,
-                            "b_mm": b, "l_mm": l, "source": "json-preview"})
+                            "b_mm": b, "l_mm": lmm, "source": "json-preview"})
             else:
                 out.append({"mark": str(mark), "x_mm": 0, "y_mm": 0,
                             "b_mm": 230, "l_mm": 300, "source": "json-preview"})
@@ -182,9 +186,9 @@ def _from_json(p: Path) -> list[dict]:
         x    = int(float(item.get("x", item.get("x_mm", 0))))
         y    = int(float(item.get("y", item.get("y_mm", 0))))
         b    = int(float(item.get("b", item.get("b_mm", 230))))
-        l    = int(float(item.get("l", item.get("l_mm", 300))))
+        lmm  = int(float(item.get("l", item.get("l_mm", 300))))
         out.append({"mark": mark, "x_mm": x, "y_mm": y,
-                    "b_mm": b, "l_mm": l, "source": "json"})
+                    "b_mm": b, "l_mm": lmm, "source": "json"})
     return _deduplicate(out)
 
 
@@ -209,11 +213,11 @@ def _from_text(p: Path) -> list[dict]:
             x    = int(float(row[1])) if len(row) > 1 else 0
             y    = int(float(row[2])) if len(row) > 2 else 0
             b    = int(float(row[3])) if len(row) > 3 else 230
-            l    = int(float(row[4])) if len(row) > 4 else 300
+            lmm  = int(float(row[4])) if len(row) > 4 else 300
         except (ValueError, IndexError):
             continue
         out.append({"mark": mark, "x_mm": x, "y_mm": y,
-                    "b_mm": b, "l_mm": l, "source": "txt"})
+                    "b_mm": b, "l_mm": lmm, "source": "txt"})
     if not out:
         raise ImportError("Could not parse any column rows from text file.")
     return out
@@ -243,11 +247,11 @@ def to_dsl(cols: list[dict], project: str = "P-1001",
     for i, c in enumerate(cols):
         mark   = c["mark"]
         grid   = f"A{i+1}"   # placeholder grid ref
-        group  = f"{group_prefix}-{(i//4)+1}"
+        f"{group_prefix}-{(i//4)+1}"
         lines.append(
             f"COLUMN {mark}  size={c['l_mm']}x{c['b_mm']}  grade={grade}  "
             f"steel={steel}  from={floor_from}  to={floor_to}  "
             f"grid={grid}  group=CG-1  zone=Z3"
         )
-    lines.append(f"@GROUP COLUMNS auto tiers=2 by=load_band drift=0.05 group=CG-*")
+    lines.append("@GROUP COLUMNS auto tiers=2 by=load_band drift=0.05 group=CG-*")
     return "\n".join(lines)
