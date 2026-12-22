@@ -9,7 +9,7 @@ general code inside project folders.
 
 - Project-data migration: DONE by parallel session — commit `9ef90fd`
   (`RAJAT VILLA/` → `design-projects/rajat-villa/{input,output,...}`,
-  `Jinalaya/` → `design-projects/rajat-villa/jinalaya/`). Second wave
+  `design-projects/rajat-villa/jinalaya/` → `design-projects/rajat-villa/jinalaya/`). Second wave
   (`JINLY/` → `design-projects/rajat-villa/jinly/`) staged, pending commit.
 - jin*-prefix corrections at root: DONE — `3ed1fbe`
   (`jinalaya_remediate.py`, `jinalaya_sizes.py` → project folder;

@@ -1,0 +1,202 @@
+[
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG1",
+    "profile": "flat",
+    "length": 1225.0,
+    "width": 1600.0,
+    "depth": 825.0,
+    "column_x": 300.0,
+    "column_y": 230.0,
+    "left": 50.0,
+    "front": 50.0,
+    "cover": 50,
+    "mesh_x": {
+      "count": 15,
+      "diameter": 12,
+      "pitch": 107
+    },
+    "mesh_y": {
+      "count": 14,
+      "diameter": 12,
+      "pitch": 87
+    },
+    "links": "FG4"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG3",
+    "profile": "flat",
+    "length": 1225.0,
+    "width": 1600.0,
+    "depth": 825.0,
+    "column_x": 300.0,
+    "column_y": 230.0,
+    "left": 875.0,
+    "front": 50.0,
+    "cover": 50,
+    "mesh_x": {
+      "count": 15,
+      "diameter": 12,
+      "pitch": 107
+    },
+    "mesh_y": {
+      "count": 14,
+      "diameter": 12,
+      "pitch": 87
+    },
+    "links": "FG5"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG4",
+    "profile": "flat",
+    "length": 1625.0,
+    "width": 2125.0,
+    "depth": 700.0,
+    "column_x": 450.0,
+    "column_y": 380.0,
+    "left": 50.0,
+    "front": 872.5,
+    "cover": 50,
+    "mesh_x": {
+      "count": 21,
+      "diameter": 12,
+      "pitch": 101
+    },
+    "mesh_y": {
+      "count": 13,
+      "diameter": 12,
+      "pitch": 127
+    },
+    "links": "FG2"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG5",
+    "profile": "flat",
+    "length": 1625.0,
+    "width": 2125.0,
+    "depth": 700.0,
+    "column_x": 450.0,
+    "column_y": 380.0,
+    "left": 1125.0,
+    "front": 872.5,
+    "cover": 50,
+    "mesh_x": {
+      "count": 21,
+      "diameter": 12,
+      "pitch": 101
+    },
+    "mesh_y": {
+      "count": 13,
+      "diameter": 12,
+      "pitch": 127
+    },
+    "links": "FG2"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG6",
+    "profile": "flat",
+    "length": 1525.0,
+    "width": 2325.0,
+    "depth": 700.0,
+    "column_x": 450.0,
+    "column_y": 380.0,
+    "left": 50.0,
+    "front": 972.5,
+    "cover": 50,
+    "mesh_x": {
+      "count": 19,
+      "diameter": 12,
+      "pitch": 124
+    },
+    "mesh_y": {
+      "count": 12,
+      "diameter": 12,
+      "pitch": 130
+    },
+    "links": "FG2"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG7",
+    "profile": "flat",
+    "length": 1525.0,
+    "width": 2325.0,
+    "depth": 700.0,
+    "column_x": 525.0,
+    "column_y": 305.0,
+    "left": 950.0,
+    "front": 1010.0,
+    "cover": 50,
+    "mesh_x": {
+      "count": 18,
+      "diameter": 12,
+      "pitch": 131
+    },
+    "mesh_y": {
+      "count": 12,
+      "diameter": 12,
+      "pitch": 130
+    },
+    "links": "FG2"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG8",
+    "profile": "flat",
+    "length": 900.0,
+    "width": 1375.0,
+    "depth": 700.0,
+    "column_x": 300.0,
+    "column_y": 230.0,
+    "left": 50.0,
+    "front": 1095.0,
+    "cover": 50,
+    "mesh_x": {
+      "count": 11,
+      "diameter": 12,
+      "pitch": 128
+    },
+    "mesh_y": {
+      "count": 8,
+      "diameter": 12,
+      "pitch": 114
+    },
+    "links": "FG6, FG9"
+  },
+  {
+    "project": "design-projects/rajat-villa/input",
+    "revision": "WORKING",
+    "mark": "FG10",
+    "profile": "flat",
+    "length": 900.0,
+    "width": 1375.0,
+    "depth": 700.0,
+    "column_x": 300.0,
+    "column_y": 230.0,
+    "left": 550.0,
+    "front": 1095.0,
+    "cover": 50,
+    "mesh_x": {
+      "count": 11,
+      "diameter": 12,
+      "pitch": 128
+    },
+    "mesh_y": {
+      "count": 8,
+      "diameter": 12,
+      "pitch": 114
+    },
+    "links": "FG7, FG9"
+  }
+]

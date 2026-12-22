@@ -405,23 +405,21 @@ def parse_instruction():
         return jsonify({"ok": False, "nodes": 0, "errors": ["Empty input"], "warnings": []})
 
     try:
-        from lark import UnexpectedInput
-        from struds.ir import Codes, transform, validate_all
-        from struds.parser import parse
+        from struds.ir import Codes, validate_all
+        from struds.parser import ParseError, parse
         from struds.resolve import resolve
 
         try:
-            tree = parse(text)
-        except UnexpectedInput as exc:
-            message = str(exc)
-            line = getattr(exc, "line", 0) or 0
-            diagnostic = {"code": "E_SYNTAX", "severity": "ERROR",
-                          "line": line if line > 0 else len(text.splitlines()),
-                          "message": message,
+            nodes = parse(text)
+        except ParseError as exc:
+            diag = exc.diag
+            message = str(diag)
+            diagnostic = {"code": diag.code, "severity": diag.sev.name,
+                          "line": diag.line if diag.line > 0 else len(text.splitlines()),
+                          "message": diag.msg,
                           "suggestion": "Check the command and key=value fields against the sample."}
             return jsonify(ok=False, nodes=0, errors=[message], warnings=[], diagnostics=[diagnostic])
 
-        nodes = transform(tree)
         diags = validate_all(nodes) + resolve(nodes)
         suggestions = {
             Codes.DIM_ORDER: "Check the section orientation before swapping width and depth.",
@@ -588,7 +586,7 @@ def generate_checked(selection):
     if reason:
         return jsonify(status="held", reason=reason), 423
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or set(data) != {"project", "rev"} or data.get("project") != "RAJAT VILLA":
+    if not isinstance(data, dict) or set(data) != {"project", "rev"} or data.get("project") != "design-projects/rajat-villa/input":
         return jsonify(status="held", error="Use /workflow with RAJAT VILLA and its revision."), 409
     with _BINDER_LOCK:
         try:

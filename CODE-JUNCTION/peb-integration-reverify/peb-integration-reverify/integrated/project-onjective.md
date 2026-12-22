@@ -30,15 +30,15 @@ in order:
    `.std`, a prior design version (sibling `.bld` header — magic `85 EB D1 3F` —
    plus any accumulated `project_state.json` and the version lineage), a
    **building brief** JSON (`--brief`) synthesized into a deck via
-   `Jinalaya/building.py`, or a **scanned plan PDF** (`--plan`) taken through
-   offline OCR intake (`Jinalaya/plan_intake.py`; OCR proposes, never decides —
+   `design-projects/rajat-villa/jinalaya/building.py`, or a **scanned plan PDF** (`--plan`) taken through
+   offline OCR intake (`design-projects/rajat-villa/jinalaya/plan_intake.py`; OCR proposes, never decides —
    no deck is fabricated if the raster/OCR stack is unavailable, the step is
    `INTAKE_UNAVAILABLE` and the run exits 1). The deck is run through the repo
-   STRUDS-dialect gate (`Jinalaya/deck_gate.py`) — 0 ERROR required before any
+   STRUDS-dialect gate (`design-projects/rajat-villa/jinalaya/deck_gate.py`) — 0 ERROR required before any
    GUI → `01_plan/plan_summary.json` (+ `01_plan/intake.json` for `--plan`).
 2. **DRAFT + RUN the STRUDWIN model** (desktop-required) → `02_strudwin/status.json`.
    When the desktop is present and `--execute` is set, the step **actually
-   delegates to `Jinalaya/file_first_import.py`** (gate → snapshot → import →
+   delegates to `design-projects/rajat-villa/jinalaya/file_first_import.py`** (gate → snapshot → import →
    verify → promote) and **asserts the produced `.bld`** (magic `85 EB D1 3F` +
    size floor + companions). `RUN` is the only success state; a missing/foreign
    artifact is `FAILED` (exit 1) and no desktop is `BLOCKED` (exit 3) — a
@@ -62,7 +62,7 @@ Output root (multi-folder presentation is intentional):
 ### Why this exists (behavior-variance fix)
 
 Before this entrypoint, there were 7+ competing entrypoints
-(`run_struds_pipeline.py`, `Jinalaya/jinly_pipeline.py`, `Jinalaya/jinly_runner.py`,
+(`run_struds_pipeline.py`, `design-projects/rajat-villa/jinalaya/jinly_pipeline.py`, `design-projects/rajat-villa/jinalaya/jinly_runner.py`,
 `scripts/run_struds_robot.py`, the offline `struds` CLI, …), a silent dry-run
 default (`--execute` opt-in, exit 10), Windows-only hard-coded paths, and no test
 that a `.bld` is produced. Agents therefore diverged — Devin happened onto a
@@ -76,7 +76,7 @@ collapses that to one documented command and **fails loudly**:
 ## 3. Companion reviewers (unchanged, run each cycle)
 
 - UI guardrail: `python -m tools.design_lint --check` (PlanetScale `DESIGN.md`).
-- Engineering review: `python Jinalaya/review_runner.py` → `Jinalaya/jinly_review.{json,md}`.
+- Engineering review: `python design-projects/rajat-villa/jinalaya/review_runner.py` → `design-projects/rajat-villa/jinalaya/jinly_review.{json,md}`.
 - Design-system source: https://github.com/VoltAgent/awesome-design-md (PlanetScale entry).
 
 ## 4. Status snapshot (this review)
@@ -89,9 +89,9 @@ collapses that to one documented command and **fails loudly**:
 | STAAD generators present | lift, stairs, shear_wall, sunshade, **lintel, plinth_beam** |
 | STAAD generators **missing** | **none** — all due elements covered |
 | Prior-version decode | **WORKING** — reads prior `.bld` header + version lineage (no `project_state.json` yet) |
-| Brief-input decode | **WORKING** — `--brief` synthesizes a deck via `Jinalaya/building.py` |
-| Plan-PDF decode | **WIRED** — `--plan` runs OCR intake (`Jinalaya/plan_intake.py`); loud `INTAKE_UNAVAILABLE` here (no pymupdf); never fabricates a deck (added cycle 7) |
-| STRUDS-dialect deck gate | **WIRED** — `Jinalaya/deck_gate.py` runs in DECODE; shipped deck = CLEAN (0 ERROR) |
+| Brief-input decode | **WORKING** — `--brief` synthesizes a deck via `design-projects/rajat-villa/jinalaya/building.py` |
+| Plan-PDF decode | **WIRED** — `--plan` runs OCR intake (`design-projects/rajat-villa/jinalaya/plan_intake.py`); loud `INTAKE_UNAVAILABLE` here (no pymupdf); never fabricates a deck (added cycle 7) |
+| STRUDS-dialect deck gate | **WIRED** — `design-projects/rajat-villa/jinalaya/deck_gate.py` runs in DECODE; shipped deck = CLEAN (0 ERROR) |
 | Consolidated binder | **WORKING** — `05_aggregate/BINDER.md` merges all sheets (added cycle 5) |
 | `.bld` production assertion | **WIRED** — `verify_bld()` gate + real `file_first_import` delegation; `RUN`/`FAILED`/`BLOCKED` (added cycle 6) |
 | Run verdict | **WORKING** — durable `00_run_summary.json` (verdict + exit code + roll-up) (added cycle 8) |
@@ -277,7 +277,7 @@ python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--op
 
 - **2026-12-20 run (cycle 7)** — no upstream change (HEAD `c92ad48`). Closed the
   **PDF plan-intake** gap: `run_all.py` gained `--plan PLAN.pdf`, which delegates
-  to `Jinalaya/plan_intake.py` (rasterize → deskew → split → OCR dual-pass →
+  to `design-projects/rajat-villa/jinalaya/plan_intake.py` (rasterize → deskew → split → OCR dual-pass →
   assemble → emit_deck → gate) so a run can decode the **plan drawing itself**.
   OCR proposes, never decides: if the raster/OCR stack is absent the step is
   `INTAKE_UNAVAILABLE` (recorded in `01_plan/intake.json`) and the run exits 1 —
@@ -288,7 +288,7 @@ python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--op
 
 - **2026-12-20 run (cycle 6)** — no upstream change (HEAD `c92ad48`). Closed the
   last anti-ambiguity gap, **AFR OPEN-05** (no `.bld`-production assertion): the
-  desktop step now **actually delegates** to `Jinalaya/file_first_import.py`
+  desktop step now **actually delegates** to `design-projects/rajat-villa/jinalaya/file_first_import.py`
   (gate → snapshot → import → verify → promote) when the desktop is present and
   `--execute` is set, and **asserts the produced `.bld`** (magic + size floor +
   companions) via the new `verify_bld()` helper. Status is `RUN` (only success
@@ -308,7 +308,7 @@ python -m peb.run --input peb/example_input.json --out out/peb [--dry-run] [--op
   BINDER has 6/6 component sheets; `pytest tests/test_run_all.py` → **8 passed**.
 
 - **2026-12-20 run (cycle 4)** — upstream advanced 6 commits (`4bb76ef` →
-  `c92ad48`, the VEN-1912/TASK-01 work) adding `Jinalaya/building.py`,
+  `c92ad48`, the VEN-1912/TASK-01 work) adding `design-projects/rajat-villa/jinalaya/building.py`,
   `plan_intake.py`, `deck_gate.py`, `file_first_import.py`, `loads.py`,
   `seismic.py`, `wind.py`. Wired two of them into the golden path DECODE step:
   the **deck gate** (`deck_gate.gate`) now runs before any GUI, and a new

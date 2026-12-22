@@ -9,7 +9,7 @@ import app_server
 
 w = app_server.workflow
 RUN = "20261221T123456Z"
-KEY = dict(project="RAJAT VILLA", rev="R2")
+KEY = dict(project="design-projects/rajat-villa/input", rev="R2")
 
 
 @pytest.fixture(autouse=True)

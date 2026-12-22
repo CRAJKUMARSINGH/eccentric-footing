@@ -62,8 +62,16 @@ def test_incomplete_load_case_blocks_member(client):
 
 def test_default_grouping_instruction_is_echoed(client):
     data = client.get(URL).get_json()
-    assert data["criteria"] == {"match": ["plan", "section", "shape", "context"],
+    assert data["criteria"] == {"match": ["orientation", "span", "section", "shape", "context"],
                                 "storey": "distinct"}
+
+
+def test_default_groups_parallel_beams_across_storeys(client):
+    data = client.get(URL).get_json()
+    assert data["criteria"]["match"][:2] == ["orientation", "span"]
+    group, = [g for g in data["groups"] if [m["member"] for m in g["members"]] == [1, 13, 31, 55]]
+    elevations = [m["elevation_mm"] for m in group["members"]]
+    assert elevations == [3300, 6600, 9900, 13200] and len(set(elevations)) == 4
 
 
 def test_grouping_instruction_is_validated(client):

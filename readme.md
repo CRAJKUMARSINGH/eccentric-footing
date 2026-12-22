@@ -2049,7 +2049,7 @@ Commit `9ef90fd`. All project data separated from platform code.
 **Moved to `design-projects/rajat-villa/`:**
 - `input/` — RAJAT VILLA source files (53 items: .std, .bld, .html, project_basis.json, drawing PDF)
 - `output/` — 9 generated deliverable folders (FOOTING DESIGN, LIFT DESIGN, etc.)
-- `jinalaya/` — entire Jinalaya/ folder (157 items: review engine + design data)
+- `jinalaya/` — entire design-projects/rajat-villa/jinalaya/ folder (157 items: review engine + design data)
 
 **Stays at root (platform code — certified, nothing moved):** `app_server.py`, all `*.py` lib modules, `src/`, `scripts/`, `tools/`, `tests/`, `output/runs/`
 

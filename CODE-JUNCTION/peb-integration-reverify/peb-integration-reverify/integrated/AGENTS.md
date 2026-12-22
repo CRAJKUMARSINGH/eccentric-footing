@@ -12,8 +12,8 @@ python run_all.py [--building jinly|rajat] [--version 2s] [--brief BRIEF.json] [
 ```
 
 It decodes the plan (existing deck, prior version, a `--brief` building brief, or
-a `--plan` scanned PDF via `Jinalaya/plan_intake.py` → gate via
-`Jinalaya/deck_gate.py`) → drafts+runs the STRUDWIN model (desktop-required) →
+a `--plan` scanned PDF via `design-projects/rajat-villa/jinalaya/plan_intake.py` → gate via
+`design-projects/rajat-villa/jinalaya/deck_gate.py`) → drafts+runs the STRUDWIN model (desktop-required) →
 lists the due STAAD elements (lift, stairs, shear_wall, sunshade, lintel,
 plinth_beam) → runs their generators → aggregates outputs into
 `output/automation/<ts>/`.
@@ -23,13 +23,13 @@ plinth_beam) → runs their generators → aggregates outputs into
   is requested — it never silently reports success. Only run STRUDWIN on the
   Windows box, with `--execute`.
 - On the Windows box with `--execute`, the step **delegates to
-  `Jinalaya/file_first_import.py`** (gate → snapshot → import → verify → promote)
+  `design-projects/rajat-villa/jinalaya/file_first_import.py`** (gate → snapshot → import → verify → promote)
   and **asserts the produced `.bld`** (magic + size). It is **`RUN`** only if that
   assertion holds; a claimed-but-unproven run is **`FAILED`** (exit 1). Never
   report a desktop success from the log alone — check `bld_assertion.ok` in
   `02_strudwin/status.json`.
 - Do **not** invent another entrypoint. The legacy driver
-  (`run_struds_pipeline.py`) and `Jinalaya/jinly_pipeline.py` remain the
+  (`run_struds_pipeline.py`) and `design-projects/rajat-villa/jinalaya/jinly_pipeline.py` remain the
   desktop backends `run_all.py` delegates to; `scripts/run_struds_robot.py` is the
   elevated all-phase runner.
 
@@ -142,12 +142,12 @@ Schedule from `RAJATFDR.html` / STRUDS report (P1 = service incl. self-weight, P
 Geometry: `RAJAT.std` nodes X∈{5.569,9.379,13.189}, Y∈{-9.734,-13.794,-17.854,-21.914}; 10 perimeter columns. STRUDS coords differ (front-left = 5.569,+9.734). **FG→column node/edge-direction map is still not extracted.**
 
 ## Design constants currently used
-M20/Fe415; SBC = 250 kN/m² net (canonical — `RAJAT VILLA/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
+M20/Fe415; SBC = 250 kN/m² net (canonical — `design-projects/rajat-villa/input/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
 - Position map (single source: `project_basis.FG_POSITION`, resolved 2026-12-11): FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X (left/right boundary); FG2/FG9 = interior (concentric flat pad).
-> **Source of truth for numbers and FG roles:** `RAJAT VILLA/project_basis.json` via `project_basis.py`. Do not hard-code SBC, Df, setback or FG classifications in generators or reports.
+> **Source of truth for numbers and FG roles:** `design-projects/rajat-villa/input/project_basis.json` via `project_basis.py`. Do not hard-code SBC, Df, setback or FG classifications in generators or reports.
 - Include footing concrete + soil self-weight in pressure equilibrium; otherwise edge/corner resultants have no stable bearing solution.
 - Use rigid-footing biaxial pressure with partial contact (port of `src/calculate.js` or the root `.xls`) for qmax/qmin/contact fraction.
 - Constrain plan aspect ratio and projections to constructible/bay/plot limits; if required isolated pad is impractical, recommend combined footing/raft instead of oversized isolated pad.
@@ -179,7 +179,7 @@ M20/Fe415; SBC = 250 kN/m² net (canonical — `RAJAT VILLA/project_basis.json`,
 ## Useful commands
 - Read STRUDS HTML safely: `python - <<'PY'
 from pathlib import Path
-print(Path('RAJAT VILLA/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
+print(Path('design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html').read_text(encoding='windows-1252')[:1000])
 PY`
 - Regenerate centered reports (not edge/corner): `python scripts/generate_footing_designs.py`
 - Edge/corner generator (compact pads; construction issue released): `python scripts/generate_edge_footing_designs.py`
@@ -220,4 +220,4 @@ Domain rules for this repo (technical civil/structural tool — IS 456 footing d
 Two one-command reviewers enforce the rules above:
 
 - **UI guardrail** — `python -m tools.design_lint --check` (the `design` phase of `tools/verify.py`, and a step in `.github/workflows/verify.yml`). It reads the palette out of `DESIGN.md`, scans the served HTML/CSS surfaces for drift (off-palette/legacy colours, rounded corners, shadows, gradients, non-monospace type) and fails only on **new** drift not listed in `tools/design_baseline.json` (ratchet). Re-capture the baseline with `--update-baseline` as surfaces are migrated; emit the per-branch report with `--report DESIGN-REVIEW.md`.
-- **Engineering review** — `python Jinalaya/review_runner.py [--version N]`. Runs the offline Jinalaya spine in order (submitted verdict → STRUDS import-loss → deck lint → section compare → enrich) and writes one consolidated `Jinalaya/jinly_review.{json,md}` with the rolled-up OK / CONDITIONAL / NOT OK status and action list.
+- **Engineering review** — `python design-projects/rajat-villa/jinalaya/review_runner.py [--version N]`. Runs the offline Jinalaya spine in order (submitted verdict → STRUDS import-loss → deck lint → section compare → enrich) and writes one consolidated `design-projects/rajat-villa/jinalaya/jinly_review.{json,md}` with the rolled-up OK / CONDITIONAL / NOT OK status and action list.

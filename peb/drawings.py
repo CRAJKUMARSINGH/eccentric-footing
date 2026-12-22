@@ -68,10 +68,19 @@ LW_THIN   = 1.5
 
 def _svg(w: int, h: int, body: str, title: str) -> str:
     """Wrap body in a full <svg> with standard attributes and title block."""
+    n_open = len(_HOLD_CONTEXT.get("open_holds", []))
+    issue = _HOLD_CONTEXT.get("issue_status", "SCREENING-ONLY")
+    if n_open:
+        hold_badge = (
+            f'  [{n_open} OPEN HOLD{"S" if n_open != 1 else ""} — '
+            f'see HOLD_REGISTER.md before use]'
+        )
+    else:
+        hold_badge = ""
     notice = (
-        "SCREENING ONLY — member sizes, connection geometry and dimensions are "
-        "INDICATIVE and derived from the building envelope.  "
-        "VERIFY IN STAAD / engineering design before construction."
+        f"SCREENING ONLY — {issue}{hold_badge}.  "
+        "Member sizes, connection geometry and dimensions are INDICATIVE — "
+        "VERIFY IN STAAD / engineering design before construction, procurement or tendering."
     )
     # bottom title block: 40 px
     tb_y = h - 36
@@ -1594,6 +1603,11 @@ _HOLDS = [
     "Purlin/girt/bracing/runway sections and foundation sizes require separate verified design.",
     "PDF/DXF are review exports; confirm all dimensions and quantities before procurement.",
 ]
+
+# Thread-local hold context — set by write_run_drawings before rendering sheets
+# so every _svg title block can show the live open-hold count without changing
+# all 15 sheet-function call signatures.
+_HOLD_CONTEXT: dict = {"open_holds": [], "issue_status": "SCREENING-ONLY"}
 
 
 def _safe_name(name: str) -> str:

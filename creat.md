@@ -2243,10 +2243,10 @@ Apply all code addendums from `CODE-JUNCTION\` one by one.
 | From (root) | To |
 |---|---|
 | `RAJAT VILLA/*.std, .bld, .html, .json` | `design-projects/rajat-villa/input/` |
-| `RAJAT VILLA/FOOTING DESIGN/` | `design-projects/rajat-villa/output/FOOTING DESIGN/` |
-| `RAJAT VILLA/LIFT DESIGN/` | `design-projects/rajat-villa/output/LIFT DESIGN/` |
+| `design-projects/rajat-villa/output/FOOTING DESIGN/` | `design-projects/rajat-villa/output/FOOTING DESIGN/` |
+| `design-projects/rajat-villa/output/LIFT DESIGN/` | `design-projects/rajat-villa/output/LIFT DESIGN/` |
 | `RAJAT VILLA/{STAIRCASE,SUNSHADE,SHEAR WALL,LINTEL,PLINTH BEAM,COLUMN BIAXIAL} DESIGN/` | `design-projects/rajat-villa/output/*/` |
-| `Jinalaya/` (whole folder — 157 items) | `design-projects/rajat-villa/jinalaya/` |
+| `design-projects/rajat-villa/jinalaya/` (whole folder — 157 items) | `design-projects/rajat-villa/jinalaya/` |
 
 ## What stayed at root (certified — no code files moved to project folder)
 
@@ -2254,7 +2254,7 @@ Apply all code addendums from `CODE-JUNCTION\` one by one.
 
 ## Path references patched
 
-`tools/project_paths.py` default: `"RAJAT VILLA"` → `"design-projects" / "rajat-villa" / "input"`. All `RAJAT VILLA/*` and `Jinalaya/` path strings updated across ~120 files (`.py`, `.md`, `.json`, `Makefile`, `scripts/`, `tests/`, `tools/`).
+`tools/project_paths.py` default: `"design-projects/rajat-villa/input"` → `"design-projects" / "rajat-villa" / "input"`. All `RAJAT VILLA/*` and `design-projects/rajat-villa/jinalaya/` path strings updated across ~120 files (`.py`, `.md`, `.json`, `Makefile`, `scripts/`, `tests/`, `tools/`).
 
 ## Smoke tests after migration
 

@@ -1,0 +1,448 @@
+{
+  "inputs": {
+    "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJAT.std": "3314fa740379a8fc0358721138b46cbca3825a96a3cfa82131dbaaf3ac09503c",
+    "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJAT_FIXED.std": "8ca69c319d8861ca512c7905a80cc74e88b1693eca055f61d7d9d40b77cb746a",
+    "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\RAJAT.bld": "a50b4c3a9c85079541be9f4f345dead4f9e07a418c389c523e779b4cc0cc5746",
+    "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\input\\project_basis.json": "a1625bfd5bb20e90fa39f49f7ab503d0adc1893a22d78137404fce996a486bd7",
+    "scripts\\generate_edge_footing_designs.py": "680bb9fb324574f8d0338b996ed3929b80004ffabfc0af902e0df11de38581e6",
+    "design-projects\\rajat-villa\\output\\ECCENTRIC-A4-REVIEW\\ECCENTRIC-A4.json": "bc7ae074c7b1d4061ebf49199d0ad2e10a9f00944a34cc69e71ab5f9b16b7141"
+  },
+  "basis": {
+    "net_sbc_kpa": 250,
+    "founding_depth_mm": 750,
+    "founding_depth_reference_level": null,
+    "basis_note": [
+      "User confirmed 750 mm on 2026-12-21. Reference level pending confirmation.",
+      "Use 250 kPa net. The reference drawing's 1800 mm and 300 kPa gross are historical."
+    ],
+    "plot_mm": [
+      7620,
+      15000
+    ],
+    "grid": {
+      "grid_mm": [
+        7620,
+        12180
+      ],
+      "spacing_x_mm": 3810,
+      "spacing_y_mm": 4060,
+      "source": "RAJAT_FIXED.std support grid verified by rajat_project.project_review()"
+    },
+    "fg_nodes": [
+      {
+        "fg": "FG1",
+        "node": 1,
+        "column": "C1",
+        "x_mm": 0,
+        "from_front_mm": 0,
+        "role": "corner",
+        "boundaries": [
+          "left",
+          "front"
+        ]
+      },
+      {
+        "fg": "FG2",
+        "node": 2,
+        "column": "C2",
+        "x_mm": 3810,
+        "from_front_mm": 0,
+        "role": "interior",
+        "boundaries": [],
+        "note": "front grid line; concentric pad projects into the front plot set-back"
+      },
+      {
+        "fg": "FG3",
+        "node": 3,
+        "column": "C3",
+        "x_mm": 7620,
+        "from_front_mm": 0,
+        "role": "corner",
+        "boundaries": [
+          "right",
+          "front"
+        ]
+      },
+      {
+        "fg": "FG4",
+        "node": 4,
+        "column": "C4",
+        "x_mm": 0,
+        "from_front_mm": 4060,
+        "role": "edge_x",
+        "boundaries": [
+          "left"
+        ]
+      },
+      {
+        "fg": "FG5",
+        "node": 5,
+        "column": "C5",
+        "x_mm": 7620,
+        "from_front_mm": 4060,
+        "role": "edge_x",
+        "boundaries": [
+          "right"
+        ]
+      },
+      {
+        "fg": "FG6",
+        "node": 6,
+        "column": "C6",
+        "x_mm": 0,
+        "from_front_mm": 8120,
+        "role": "edge_x",
+        "boundaries": [
+          "left"
+        ]
+      },
+      {
+        "fg": "FG7",
+        "node": 7,
+        "column": "C7",
+        "x_mm": 7620,
+        "from_front_mm": 8120,
+        "role": "edge_x",
+        "boundaries": [
+          "right"
+        ]
+      },
+      {
+        "fg": "FG8",
+        "node": 8,
+        "column": "C8",
+        "x_mm": 0,
+        "from_front_mm": 12180,
+        "role": "corner",
+        "boundaries": [
+          "left",
+          "rear"
+        ]
+      },
+      {
+        "fg": "FG9",
+        "node": 9,
+        "column": "C9",
+        "x_mm": 3810,
+        "from_front_mm": 12180,
+        "role": "interior",
+        "boundaries": [],
+        "note": "rear grid line; concentric pad projects into the rear plot set-back"
+      },
+      {
+        "fg": "FG10",
+        "node": 10,
+        "column": "C10",
+        "x_mm": 7620,
+        "from_front_mm": 12180,
+        "role": "corner",
+        "boundaries": [
+          "right",
+          "rear"
+        ]
+      }
+    ],
+    "strap_map": {
+      "FG1": [
+        {
+          "target": "FG4",
+          "axis": "y"
+        }
+      ],
+      "FG3": [
+        {
+          "target": "FG5",
+          "axis": "y"
+        }
+      ],
+      "FG4": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG5": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG6": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG7": [
+        {
+          "target": "FG2",
+          "axis": "x"
+        }
+      ],
+      "FG8": [
+        {
+          "target": "FG6",
+          "axis": "y"
+        },
+        {
+          "target": "FG9",
+          "axis": "x"
+        }
+      ],
+      "FG10": [
+        {
+          "target": "FG7",
+          "axis": "y"
+        },
+        {
+          "target": "FG9",
+          "axis": "x"
+        }
+      ]
+    },
+    "reference": {
+      "drawing": "RV-SD-01-R1",
+      "gross_sbc_kpa": 300,
+      "founding_depth_mm": 1800,
+      "pad_depths_mm": [
+        950,
+        1400,
+        950,
+        1175,
+        1175,
+        1150,
+        1150,
+        725,
+        1125,
+        725
+      ]
+    },
+    "lift": {
+      "mark": "LIFT-1",
+      "source_drawing": "Sh. ML VERMA JI 02 UDAIPUR (1)-Model (1).pdf",
+      "shaft": "5'-0\" x 5'-0\"",
+      "clear_x_mm": 1524.0,
+      "clear_y_mm": 1524.0,
+      "wall_mm": 200.0,
+      "levels": 2,
+      "floor_height_mm": 3300.0,
+      "rated_load_kg": 544.0,
+      "car_kg": 700.0,
+      "counterweight_kg": 950.0,
+      "machine_kg": 500.0,
+      "seismic_coeff": 0.1,
+      "pit_depth_mm": 1500.0,
+      "base_thickness_mm": 250.0,
+      "fck": 25.0,
+      "fy": 415.0,
+      "assumed": [
+        "wall_mm (200 mm RCC assumed; not dimensioned on the plan)",
+        "floor_height_mm (3300 mm floor-to-floor; not shown on the plan)",
+        "pit_depth_mm / base_thickness_mm (1500 / 250 mm typical residential pit)",
+        "car / counterweight / machine masses (typical 6-8 person villa lift)"
+      ]
+    }
+  },
+  "records": [
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG1",
+      "profile": "flat",
+      "length": 1225.0,
+      "width": 1600.0,
+      "depth": 825.0,
+      "column_x": 300.0,
+      "column_y": 230.0,
+      "left": 50.0,
+      "front": 50.0,
+      "cover": 50,
+      "mesh_x": {
+        "count": 15,
+        "diameter": 12,
+        "pitch": 107
+      },
+      "mesh_y": {
+        "count": 14,
+        "diameter": 12,
+        "pitch": 87
+      },
+      "links": "FG4"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG3",
+      "profile": "flat",
+      "length": 1225.0,
+      "width": 1600.0,
+      "depth": 825.0,
+      "column_x": 300.0,
+      "column_y": 230.0,
+      "left": 875.0,
+      "front": 50.0,
+      "cover": 50,
+      "mesh_x": {
+        "count": 15,
+        "diameter": 12,
+        "pitch": 107
+      },
+      "mesh_y": {
+        "count": 14,
+        "diameter": 12,
+        "pitch": 87
+      },
+      "links": "FG5"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG4",
+      "profile": "flat",
+      "length": 1625.0,
+      "width": 2125.0,
+      "depth": 700.0,
+      "column_x": 450.0,
+      "column_y": 380.0,
+      "left": 50.0,
+      "front": 872.5,
+      "cover": 50,
+      "mesh_x": {
+        "count": 21,
+        "diameter": 12,
+        "pitch": 101
+      },
+      "mesh_y": {
+        "count": 13,
+        "diameter": 12,
+        "pitch": 127
+      },
+      "links": "FG2"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG5",
+      "profile": "flat",
+      "length": 1625.0,
+      "width": 2125.0,
+      "depth": 700.0,
+      "column_x": 450.0,
+      "column_y": 380.0,
+      "left": 1125.0,
+      "front": 872.5,
+      "cover": 50,
+      "mesh_x": {
+        "count": 21,
+        "diameter": 12,
+        "pitch": 101
+      },
+      "mesh_y": {
+        "count": 13,
+        "diameter": 12,
+        "pitch": 127
+      },
+      "links": "FG2"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG6",
+      "profile": "flat",
+      "length": 1525.0,
+      "width": 2325.0,
+      "depth": 700.0,
+      "column_x": 450.0,
+      "column_y": 380.0,
+      "left": 50.0,
+      "front": 972.5,
+      "cover": 50,
+      "mesh_x": {
+        "count": 19,
+        "diameter": 12,
+        "pitch": 124
+      },
+      "mesh_y": {
+        "count": 12,
+        "diameter": 12,
+        "pitch": 130
+      },
+      "links": "FG2"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG7",
+      "profile": "flat",
+      "length": 1525.0,
+      "width": 2325.0,
+      "depth": 700.0,
+      "column_x": 525.0,
+      "column_y": 305.0,
+      "left": 950.0,
+      "front": 1010.0,
+      "cover": 50,
+      "mesh_x": {
+        "count": 18,
+        "diameter": 12,
+        "pitch": 131
+      },
+      "mesh_y": {
+        "count": 12,
+        "diameter": 12,
+        "pitch": 130
+      },
+      "links": "FG2"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG8",
+      "profile": "flat",
+      "length": 900.0,
+      "width": 1375.0,
+      "depth": 700.0,
+      "column_x": 300.0,
+      "column_y": 230.0,
+      "left": 50.0,
+      "front": 1095.0,
+      "cover": 50,
+      "mesh_x": {
+        "count": 11,
+        "diameter": 12,
+        "pitch": 128
+      },
+      "mesh_y": {
+        "count": 8,
+        "diameter": 12,
+        "pitch": 114
+      },
+      "links": "FG6, FG9"
+    },
+    {
+      "project": "design-projects/rajat-villa/input",
+      "revision": "WORKING",
+      "mark": "FG10",
+      "profile": "flat",
+      "length": 900.0,
+      "width": 1375.0,
+      "depth": 700.0,
+      "column_x": 300.0,
+      "column_y": 230.0,
+      "left": 550.0,
+      "front": 1095.0,
+      "cover": 50,
+      "mesh_x": {
+        "count": 11,
+        "diameter": 12,
+        "pitch": 128
+      },
+      "mesh_y": {
+        "count": 8,
+        "diameter": 12,
+        "pitch": 114
+      },
+      "links": "FG7, FG9"
+    }
+  ]
+}

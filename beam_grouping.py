@@ -1,17 +1,20 @@
 """Read-only multistorey beam screening. No section assignment or solver writes."""
+import re
 from collections import defaultdict
 from hashlib import sha256
 from importlib import import_module
 from math import isfinite
-import re
 
 ACTIONS = ("N", "Vy", "Vz", "T", "My", "Mz")
 CONTEXT = ("support", "continuity", "material", "detailing", "role", "load_path")
-#: Fields that can define a bucket. ``plan`` and ``section`` were the original
-#: key; ``orientation`` and ``span`` let parallel beams at different plan
-#: positions share one instruction.
+#: Fields that can define a bucket. ``plan`` is the strict stacked key (same
+#: directed grid segment); ``orientation`` and ``span`` group parallel beams
+#: at different plan positions, so identical parallel beams at different
+#: storeys with near-identical loading share one instruction.
 MATCH_KEYS = ("plan", "orientation", "span", "section", "shape", "context")
-DEFAULT_MATCH = ("plan", "section", "shape", "context")
+#: Default groups parallel beams across storeys; ``plan`` stays available for
+#: the stricter stacked-only screen.
+DEFAULT_MATCH = ("orientation", "span", "section", "shape", "context")
 STOREY_RULES = ("distinct", "any")
 
 
@@ -40,12 +43,14 @@ def _loads(text):
         elif active and line[0].isdigit():
             parts = line.split()
             if (not case or len(parts) < 3 or not parts[0].isdigit()
-                    or len(parts) != {"UNI": 6, "TRAP": 7}.get(parts[1])):
+                    or len(parts) not in {"UNI": (4, 6), "TRAP": (7,)}.get(parts[1], ())):
                 raise ValueError("Unsupported member load. Review the deck before grouping")
             values = [_number(float(x)) for x in parts[3:]]
-            loads[int(parts[0])].append(((case, parts[1], parts[2],
-                                          *[round(x, 5) for x in values[-2:]]),
-                                         tuple(values[:-2])))
+            # A whole-span UNI has one intensity and no start/end positions.
+            # Keep it distinct from partial loads and retain repeated entries.
+            n = 1 if parts[1] == "UNI" else 2
+            shape = (case, parts[1], parts[2], *(round(x, 5) for x in values[n:]))
+            loads[int(parts[0])].append((shape, tuple(values[:n])))
         else:
             active = False
     return cases, loads
@@ -75,8 +80,10 @@ def _instruction(payload):
     """Resolve the grouping instruction from the request.
 
     ``match`` selects the fields that must be equal for members to share a
-    bucket; ``storey`` requires one member per elevation. The default
-    reproduces the original plan + section + shape + context screen.
+    bucket; ``storey`` requires one member per elevation. The default groups
+    parallel beams (orientation + span + section + shape + context) so
+    identical parallel beams at different storeys share one instruction; pass
+    ``plan`` in ``match`` for the stricter stacked-only screen.
     """
     raw = payload.get("criteria", {})
     if not isinstance(raw, dict):
@@ -85,8 +92,8 @@ def _instruction(payload):
     if unknown:
         raise ValueError("Unknown criteria field(s): " + ", ".join(sorted(unknown)))
     match = raw.get("match", list(DEFAULT_MATCH))
-    if (not isinstance(match, list) or not match or len(set(match)) != len(match)
-            or any(k not in MATCH_KEYS for k in match)):
+    if (not isinstance(match, list) or not match or any(k not in MATCH_KEYS for k in match)
+            or len(set(match)) != len(match)):
         raise ValueError("Criteria match must be distinct fields from "
                          + ", ".join(MATCH_KEYS))
     storey = raw.get("storey", "distinct")
@@ -129,7 +136,13 @@ def screen(path, request=None):
     deck = import_module("design-projects.rajat-villa.jinalaya.deck_gate").parse(path)
     if deck.issues or deck.unit != "UNIT METER KNS" or raw != path.read_bytes():
         raise ValueError("Review deck parsing, units or concurrent edits")
-    cases, loads = _loads(raw.decode("ascii", errors="replace"))
+    text = raw.decode("ascii", errors="replace")
+    cases, loads = _loads(text)
+    if not deck.supports or not set(deck.supports).issubset(deck.joints):
+        raise ValueError("Unresolved support grid. Verify the building model before grouping.")
+    supports = [deck.joints[j] for j in deck.supports]
+    bounds = [(min(p[i] for p in supports), max(p[i] for p in supports)) for i in (0, 2)]
+    projections = []
     verified_input = request is not None
     if verified_input:
         combinations = payload.get("combinations")
@@ -157,6 +170,13 @@ def screen(path, request=None):
                 raise ValueError("Not a distinct horizontal beam")
             # Directed plan endpoints keep sign and station conventions aligned.
             plan = tuple(round(v * 1000) for v in (a[0], a[2], b[0], b[2]))
+            if any(not lo - .0005 <= point[i] <= hi + .0005
+                   for point in (a, b) for i, (lo, hi) in zip((0, 2), bounds, strict=False)):
+                projections.append(mid)
+                excluded.append(dict(member=mid, elevation_mm=round(a[1]*1000),
+                                     plan_xz_mm=list(plan), reason="Outside support bounds. "
+                                     "Review projection, load path and anchorage separately."))
+                continue
             section = deck.props.get(mid)
             if not section or not all(x and x > 0 for x in section):
                 raise ValueError("Section missing")
@@ -214,9 +234,13 @@ def screen(path, request=None):
                     controls[action] = dict(minimum=source(min(pairs)), maximum=source(max(pairs)))
                 group["controls"] = controls
             groups.append(group)
-    return dict(model_sha256=digest, beam_count=len(deck.design_beams),
+    return dict(model=path.name, model_sha256=digest, beam_count=len(deck.design_beams),
+                projection_members=projections, direct_cases=sorted(cases),
+                selfweight_command_present=bool(re.search(r"(?im)^\s*SELFWEIGHT\b", text)),
+                combinations=re.findall(r"(?im)^\s*LOAD\s+COMBINATION\s+(\d+)", text),
                 stage="action_review" if verified_input else "direct_load_screen",
                 tolerance_percent=round(tolerance*100, 6),
                 criteria=dict(match=list(match), storey=storey),
-                groups=groups, excluded=excluded,
-                approved=False, warning="Candidates only. Verify every member and load combination independently.")
+                groups=groups, excluded=excluded, approved=False,
+                warning="Candidates only. Verify every member and load combination "
+                        "independently.")

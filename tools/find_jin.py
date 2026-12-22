@@ -28,11 +28,11 @@ def main():
 
     # Separate: which are at ROOT level (not inside design-projects or Jinalaya)?
     root_level = [(loc, kind, path) for loc, kind, path in hits
-                  if loc not in ('design-projects', 'Jinalaya', '.kiro') and
+                  if loc not in ('design-projects', 'design-projects/rajat-villa/jinalaya', '.kiro') and
                   not path.startswith('design-projects/') and
-                  not path.startswith('Jinalaya/')]
+                  not path.startswith('design-projects/rajat-villa/jinalaya/')]
     if root_level:
-        print("\nROOT-LEVEL jin* (not inside design-projects/ or Jinalaya/):")
+        print("\nROOT-LEVEL jin* (not inside design-projects/ or design-projects/rajat-villa/jinalaya/):")
         for _loc, kind, path in root_level:
             print(f"  {kind:<5} {path}")
 

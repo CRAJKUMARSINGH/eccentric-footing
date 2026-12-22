@@ -683,24 +683,134 @@ def evaluate_holds(p: PebInput, out_dir: str | None = None) -> dict:
     }
 
 
+_HOLD_ACTIONS = {
+    "staad_verification": (
+        "Run STAAD.Pro batch analysis on `02_model/<name>.std`. "
+        "Place the `.ANL` output in `04_staad_results/`. "
+        "Re-run `python -m peb.run` to re-evaluate this hold. "
+        "Check for any STAAD WARNING/ERROR messages and resolve before proceeding."
+    ),
+    "code_checks": (
+        "IS 800:2007 member code checks failed. Required actions: "
+        "(1) Increase rafter section (e.g. ISMB600 or BU600) until N-M utilisation ≤ 1.0. "
+        "(2) Re-run STAAD analysis with the revised section and confirm updated forces. "
+        "(3) Check LTB restraint spacing — purlin spacing ≤ 1.5 m at compression flange. "
+        "(4) If column check also fails, increase column section or add haunches. "
+        "Verify all 17 load combinations (IS 800 Table 4) in STAAD — "
+        "the portal estimate used here is indicative only."
+    ),
+    "connection_checks": (
+        "IS 800:2007 connection checks failed. Required actions: "
+        "(1) Increase knee bolt rows or bolt diameter until V-T interaction ≤ 1.0. "
+        "(2) Increase end-plate thickness to at least the required value shown above. "
+        "(3) Replace fillet weld at column-rafter flange junction with a full-penetration "
+        "butt weld (CJP) wherever weld utilisation > 1.0. "
+        "(4) Re-check with STAAD knee-joint moments after any section change. "
+        "Connection design must be performed by a qualified structural engineer."
+    ),
+    "anchor_layout": (
+        "Anchor layout cleared on current forces. "
+        "Verify anchor bolt embedment and edge distances on the structural drawing "
+        "before concrete pour. Confirm pedestal dimensions with foundation designer."
+    ),
+    "soil_foundation": (
+        "Required inputs: `foundation.sbc_kpa` (net allowable bearing capacity from "
+        "geotechnical report), `foundation.founding_depth_m`, and `foundation.source_ref` "
+        "(geotechnical report number and date). "
+        "Do not assume or estimate SBC without a site investigation. "
+        "Once inputs are added to the input JSON, re-run to size the pad and check "
+        "bearing, overturning, and sliding. Set `foundation.verified = true` only after "
+        "a qualified geotechnical / structural engineer has reviewed the foundation design."
+    ),
+    "fabrication_dimensions": (
+        "Fabrication dimensions require engineer sign-off before shop drawing issue. "
+        "Required actions: (1) Confirm all section properties against mill certificates "
+        "or fabricated plate dimensions — `BU` sections in this tool use approximate "
+        "handbook values. (2) Verify weld sizes against the actual plate thicknesses "
+        "supplied by the fabricator. (3) Confirm bolt gauge fits inside the flange "
+        "with adequate edge distance and spanner clearance. "
+        "Set `signoff.engineer`, `signoff.licence`, and `signoff.date` in the input "
+        "file once the responsible engineer has reviewed the fabrication data."
+    ),
+}
+
+_STATUS_LABEL = {
+    "CLEARED":                  "✓ CLEARED",
+    "OPEN_FAIL":                "✗ OPEN — CODE FAILURE",
+    "OPEN_STAAD_PENDING":       "⏳ OPEN — STAAD PENDING",
+    "OPEN_INPUT_MISSING":       "⚠ OPEN — INPUT MISSING",
+    "OPEN_ENGINEER_SIGNOFF":    "⚠ OPEN — ENGINEER SIGN-OFF REQUIRED",
+}
+
+
 def hold_register_markdown(reg: dict) -> str:
+    status_line = reg["issue_status"]
+    n_open = len(reg["open_holds"])
+
     lines = [
         f"# {reg['project']} — PEB Engineering Hold Register",
         "",
-        f"- **Issue status:** `{reg['issue_status']}`",
-        f"- **Force source:** `{reg['force_source']}`",
-        f"- **Design code:** `{reg['design_code']}`",
-        f"- **Engineer sign-off:** `{'YES' if reg['signed_off'] else 'PENDING'}`",
+        "> **ENGINEERING NOTICE — READ BEFORE USE**",
+        ">",
+        "> All PEB drawings and calculations in this package are **SCREENING-ONLY** outputs.",
+        "> They are generated from a simplified portal-frame model and indicative section",
+        "> properties. They have **not** been verified in STAAD.Pro or by a qualified",
+        "> structural engineer. The following items **must** be completed before these",
+        "> documents may be used for construction, procurement, fabrication, or tendering:",
+        ">",
+        "> - Full STAAD.Pro analysis and member code checks (IS 800:2007)",
+        "> - Connection force checks and detailed connection design",
+        "> - Anchor bolt layout verification on foundation drawing",
+        "> - Soil investigation and foundation design by a geotechnical engineer",
+        "> - Fabrication dimensions verified against actual mill / plate sizes",
+        "> - Review and sign-off by a qualified structural engineer",
         "",
-        "| Hold | Status | Detail |",
+        "---",
+        "",
+        f"**Issue status:** `{status_line}`  |  "
+        f"**Open holds:** {n_open}  |  "
+        f"**Force source:** `{reg['force_source']}`  |  "
+        f"**Design code:** `{reg['design_code']}`  |  "
+        f"**Engineer sign-off:** `{'YES' if reg['signed_off'] else 'PENDING'}`",
+        "",
+        "---",
+        "",
+        "## Hold Status",
+        "",
+        "| Hold | Status | Findings |",
         "|---|---|---|",
     ]
     for name, item in reg["holds"].items():
-        lines.append(f"| `{name}` | `{item['status']}` | {item['detail']} |")
+        label = _STATUS_LABEL.get(item["status"], item["status"])
+        lines.append(f"| `{name}` | {label} | {item['detail']} |")
+
+    lines += ["", "---", "", "## Required Actions per Hold", ""]
+    for name, item in reg["holds"].items():
+        label = _STATUS_LABEL.get(item["status"], item["status"])
+        action = _HOLD_ACTIONS.get(name, "")
+        lines += [
+            f"### {name.replace('_', ' ').title()}",
+            f"**Status:** {label}",
+            "",
+            f"**Findings:** {item['detail']}",
+            "",
+        ]
+        if action:
+            lines += [f"**Action required:** {action}", ""]
+
+    lines += ["---", ""]
+    if reg["issue_status"] == "FOR-CONSTRUCTION":
+        lines.append(
+            "> This register has been signed off and all holds are cleared. "
+            "Issued for construction."
+        )
+    else:
+        lines += [
+            "> **NOT ISSUED** for construction, procurement, fabrication, or tendering.",
+            "> All holds must be `CLEARED` and the register signed off by a qualified",
+            "> structural engineer before issue.",
+        ]
     lines.append("")
-    if reg["issue_status"] != "FOR-CONSTRUCTION":
-        lines.append("> Not issued for construction, procurement, or tendering until every hold is `CLEARED` and signed off.")
-        lines.append("")
     return "\n".join(lines)
 
 

@@ -48,9 +48,9 @@ The one-line grouping rule lives in the request, not in the code. An optional `c
 }
 ~~~
 
-- `match` lists the fields that must be equal before members share a bucket. It is an ordered, duplicate-free subset of `plan`, `orientation`, `span`, `section`, `shape`, `context`. The default is `["plan", "section", "shape", "context"]`.
-- `plan` and `section` are the strict key: beams on the same directed grid segment, stacked across storeys. This is the default multi-storey screen.
-- `orientation` and `span` replace `plan` when parallel beams sit at different plan positions. `orientation` is the dominant plan axis with its sense; `span` is the rounded plan length in mm. Use this to shortlist parallel beams that are not stacked, then confirm separate bays, reversed connectivity, offsets and continuity as section 8 of the review standard requires.
+- `match` lists the fields that must be equal before members share a bucket. It is an ordered, duplicate-free subset of `plan`, `orientation`, `span`, `section`, `shape`, `context`. The default is `["orientation", "span", "section", "shape", "context"]`.
+- `orientation` and `span` are the default key: parallel beams that are identical in section, load shape and context, with near-identical loading, group once and are applied consistently across storeys — including parallel beams that are not stacked. `orientation` is the dominant plan axis with its sense; `span` is the rounded plan length in mm. Confirm separate bays, reversed connectivity, offsets and continuity as section 8 of the review standard requires.
+- Swap in `plan` for the stricter stacked-only screen: `["plan", "section", "shape", "context"]` groups only beams on the same directed grid segment, stacked across storeys.
 - `storey` is `distinct` (the default) to require one member per elevation, or `any` to drop that requirement. Every other object field is rejected, and an empty, unknown or repeated `match` value, or an unknown `storey` value, returns HTTP 422.
 
 A wider `match` is not a stronger design. It only widens a candidate bucket, and the response still returns `approved` false. The engine records the instruction it used; a grouping result never authorises a bulk redesign.

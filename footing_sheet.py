@@ -369,7 +369,7 @@ def _draw_frame(d: _SheetDraw, rec, status: str, scale_note: str) -> None:
            TITLE_Y0 + 2.2, TH_TITLE, "TITLE")
     y = FRAME_Y0 + 2.2
     cells = [
-        ("PROJECT", "RAJAT VILLA"),
+        ("PROJECT", "design-projects/rajat-villa/input"),
         ("DRG NO", f"{name}-S1"),
         ("SCALE", scale_note),
         ("DATE", _date.today().isoformat()),

@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {'.git', '.venv', 'node_modules', '__pycache__', '.ruff_cache',
-        'design-projects', 'JINLY', 'Jinalaya', 'CODE-JUNCTION', '.hypothesis'}
+        'design-projects', 'JINLY', 'design-projects/rajat-villa/jinalaya', 'CODE-JUNCTION', '.hypothesis'}
 
 
 def main():
