@@ -8,10 +8,18 @@ Self-contained module `peb/` for pre-engineered building portal frames (STAAD).
 3. With STAAD: `python -m peb.run --input <file> --out out/peb --staad-cmd <exe>` (or set `STAAD_CMD`).
 4. Test: `python -m pytest tests/test_peb.py -q`
 
-Exit codes: 0 ok, 2 bad input, 3 STAAD missing (non dry-run).
+Exit codes: 0 ok, 2 bad input, 3 STAAD missing (non dry-run), 4 generated .std failed bridge checks.
+Shortcut: `make peb` (dry-run on the example input, output in `out/peb`, which is git-ignored).
 
 ## Output layout
-`01_input` · `02_model` (.std) · `03_summary` · `04_staad_results` (drop STAAD .anl/.out here) · `05_report/results.json`
+`01_input` · `02_model` (.std) · `03_summary` · `04_staad_results` (drop STAAD .anl/.out here) · `05_report/results.json` · `07_drawings` (SVG sheets, combined PDF, per-sheet DXF, `drawing_index.json`)
+
+## Detailed drawings
+Every `peb.run` writes `07_drawings/`: 15 review sheets covering GA, portal elevation, column/rafter details, knee/ridge connections, base plate/anchors, purlins/girts, roof/wall bracing, crane runway, foundation/pedestal schematic, bolt/weld schedule and material take-off. If `--optimize` wrote `06_optimization/best.json`, the drawings use that candidate input while keeping the project name.
+
+Exports are **screening only**: member sizes, connection geometry, bolt/weld quantities and foundation sizes are indicative and must be verified in STAAD / engineering design before construction. PDF needs `pymupdf`; DXF needs `ezdxf` (both are in the `collections` extra). Missing optional exporters are recorded in `drawing_index.json.errors` without failing the run.
+
+The Flask app also serves the same sheets at `/peb/drawings` and exports `/api/peb/drawings/<name>.pdf` or `.dxf` (zip) for the bundled examples.
 
 ## STAAD input folder (all example projects)
 A separate module exports the STAAD deck for **every** example project into one folder:
@@ -66,3 +74,19 @@ Catalog/limits (`fy_mpa`, `gamma_m0`, sway and deflection ratios) are editable i
 `python -m peb.samples --all` regenerates 15 illustrative samples (`peb/samples/*.json`), their dry-run models and
 optimisation under `out/samples/`, and `docs/SAMPLE_PORTFOLIO.md`. Sample data is invented, not from real projects.
 `BU<depth>` sections are approximate built-up I-sections (250x16 flanges, 8 mm web) - replace with real fabricated sizes.
+
+## How PEB connects to the existing STRUDS -> STAAD flow
+Follows `STRUDS-INPUT-BRIDGE.md`: repo data -> native `.std` -> STAAD.Pro / STRUDS -> design output.
+
+| Step | Existing | PEB module |
+|---|---|---|
+| Generate `.std` | `src/struds/staad_generators.py` (`emit_staad`, `StaadFile`) | `peb/generator.py`; `peb/bridge.py` wraps the result in the same `StaadFile` (when `struds` is importable) |
+| Units / terminator | `UNIT METER KN`, `PERFORM ANALYSIS`, `FINISH` | same, enforced by `peb.bridge.check_std` (run exit code 4) |
+| Open in STAAD/STRUDS | `run_struds_pipeline.py`, `struds_session.py`, `RUN_STRUDS_ROBOT_ELEVATED.bat` | copy `out/peb/02_model/<name>.std` in, or pass `--staad-cmd`; no change to those scripts |
+| Read results | `tools/staad_report.py`, `tools/std_sections.py` | `peb/aggregate.py` reads `04_staad_results` into `05_report/results.json` |
+| Output convention | `out/` (git-ignored) | `out/peb/NN_<stage>/` |
+
+Differences, on purpose: `emit_staad` writes a concrete material block, so it is not reused for steel.
+PEB `.std` files carry a fixed job date (byte-identical reruns) where `emit_staad` stamps today's date.
+`tools/std_sections.py` matches concrete `B/C <w>x<h>` labels only, so it does not read ISMB/BU names.
+PEB is deliberately outside `src/struds` (no edits to existing modules, no packaged-layer impact).

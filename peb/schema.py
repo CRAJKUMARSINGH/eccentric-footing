@@ -84,6 +84,69 @@ class Optimization:
 
 
 @dataclass
+class Foundation:
+    """Soil / geotechnical inputs for foundation verification.
+
+    Leaving ``sbc_kpa``, ``founding_depth_m`` or ``source_ref`` unset keeps
+    the ``SOIL_FOUNDATION_DATA`` engineering hold explicitly OPEN.
+    """
+    sbc_kpa: Optional[float] = None
+    sbc_basis: str = "net"            # net | gross
+    founding_depth_m: Optional[float] = None
+    water_table_m: Optional[float] = None
+    fck_mpa: float = 25.0
+    fy_mpa: float = 415.0
+    soil_unit_weight: float = 18.0    # kN/m3
+    pedestal_height_m: float = 0.6
+    source_ref: str = ""              # geotechnical report ID / date
+    verified: bool = False
+
+
+@dataclass
+class Connection:
+    """Fastener / plate inputs for knee, ridge and base-plate checks."""
+    bolt_dia_mm: int = 24
+    bolt_grade: str = "8.8"           # 4.6 | 8.8 | 10.9
+    bolt_type: str = "HSFG"           # HSFG | bearing
+    anchor_dia_mm: int = 24
+    anchor_grade: str = "8.8"
+    anchor_embed_mm: float = 450.0
+    n_anchor_bolts: int = 4
+    base_plate_thk_mm: float = 25.0
+    end_plate_thk_mm: float = 20.0
+    weld_size_mm: float = 8.0
+    weld_fu_mpa: float = 410.0        # E41/E70 electrode ultimate strength
+    knee_bolt_rows: int = 4           # rows per flange/web group (2 cols)
+    ridge_bolt_rows: int = 3
+    grout_thk_mm: float = 40.0
+
+
+@dataclass
+class SignOff:
+    """Responsible engineer sign-off required to release IFC status."""
+    engineer: str = ""
+    licence: str = ""
+    date: str = ""
+    status: str = ""
+
+
+# Approximate rolled/built-up plate dimensions (mm) & status for checks:
+# (bf_mm, tf_mm, tw_mm, table_status)
+SECTION_GEOMETRY = {
+    "ISMB300": (140.0, 13.1, 7.7,  "IS808-rounded"),
+    "ISMB350": (140.0, 14.2, 8.1,  "IS808-rounded"),
+    "ISMB400": (140.0, 16.0, 8.9,  "IS808-rounded"),
+    "ISMB450": (150.0, 17.4, 9.4,  "IS808-rounded"),
+    "ISMB500": (180.0, 17.2, 10.2, "IS808-rounded"),
+    "ISMB550": (190.0, 19.3, 11.2, "IS808-rounded"),
+    "ISMB600": (210.0, 20.8, 12.0, "IS808-rounded"),
+    "ISWB600": (250.0, 21.3, 11.2, "approximate"),
+}
+for _d in (700, 800, 900, 1000, 1200):
+    SECTION_GEOMETRY[f"BU{_d}"] = (250.0, 16.0, 8.0, "illustrative-builtup")
+
+
+@dataclass
 class PebInput:
     name: str = "PEB1"
     location: str = ""             # free text label, e.g. "Pune, Maharashtra"
@@ -100,6 +163,9 @@ class PebInput:
     crane: Crane = field(default_factory=Crane)
     haunch_factor: float = 1.0     # rafter eave-depth multiplier (recorded; not modelled in .std props)
     optimization: Optimization = field(default_factory=Optimization)
+    foundation: Foundation = field(default_factory=Foundation)
+    connection: Connection = field(default_factory=Connection)
+    signoff: SignOff = field(default_factory=SignOff)
 
 
 def validate(d: dict) -> PebInput:
@@ -108,12 +174,17 @@ def validate(d: dict) -> PebInput:
     loads = Loads(**d.pop("loads", {}))
     seismic = Seismic(**d.pop("seismic", {}))
     crane = Crane(**d.pop("crane", {}))
+    foundation = Foundation(**d.pop("foundation", {}))
+    connection = Connection(**d.pop("connection", {}))
+    signoff = SignOff(**d.pop("signoff", {}))
     od = dict(d.pop("optimization", {}))
     for k in ("columns", "rafters", "haunch_factors", "bay_spacings"):
         if k in od and not isinstance(od[k], list):
             od[k] = [od[k]]
     try:
-        p = PebInput(loads=loads, seismic=seismic, crane=crane, optimization=Optimization(**od), **d)
+        p = PebInput(loads=loads, seismic=seismic, crane=crane,
+                     optimization=Optimization(**od), foundation=foundation,
+                     connection=connection, signoff=signoff, **d)
     except TypeError as e:
         raise ValueError(f"bad input field: {e}") from e
     errs = []
@@ -144,6 +215,29 @@ def validate(d: dict) -> PebInput:
     if sm.soil not in ("hard", "medium", "soft"): errs.append("seismic.soil must be hard|medium|soft")
     if not 0.1 <= sm.zone_factor <= 0.36: errs.append("seismic.zone_factor must be 0.10..0.36")
     if sm.response_reduction <= 0 or sm.importance <= 0: errs.append("seismic I and R must be > 0")
+    fn = p.foundation
+    if fn.sbc_basis not in ("net", "gross"):
+        errs.append("foundation.sbc_basis must be net|gross")
+    if fn.sbc_kpa is not None and fn.sbc_kpa <= 0:
+        errs.append("foundation.sbc_kpa must be > 0")
+    if fn.founding_depth_m is not None and fn.founding_depth_m <= 0:
+        errs.append("foundation.founding_depth_m must be > 0")
+    if fn.fck_mpa <= 0 or fn.fy_mpa <= 0:
+        errs.append("foundation.fck_mpa and fy_mpa must be > 0")
+    cn = p.connection
+    cn.bolt_grade = str(cn.bolt_grade)
+    cn.anchor_grade = str(cn.anchor_grade)
+    if cn.bolt_grade not in ("4.6", "8.8", "10.9"):
+        errs.append("connection.bolt_grade must be 4.6|8.8|10.9")
+    if cn.anchor_grade not in ("4.6", "8.8", "10.9"):
+        errs.append("connection.anchor_grade must be 4.6|8.8|10.9")
+    if cn.bolt_type not in ("HSFG", "bearing"):
+        errs.append("connection.bolt_type must be HSFG|bearing")
+    if cn.n_anchor_bolts < 4 or cn.n_anchor_bolts % 2 != 0:
+        errs.append("connection.n_anchor_bolts must be an even integer >= 4")
+    if min(cn.bolt_dia_mm, cn.anchor_dia_mm, cn.anchor_embed_mm,
+           cn.base_plate_thk_mm, cn.end_plate_thk_mm, cn.weld_size_mm) <= 0:
+        errs.append("connection dimensions must be > 0")
     if errs:
         raise ValueError("; ".join(errs))
     return p
@@ -151,6 +245,12 @@ def validate(d: dict) -> PebInput:
 
 def _coerce(v: str):
     v = v.strip()
+    if v.lower() == "none":
+        return None
+    if v.lower() == "true":
+        return True
+    if v.lower() == "false":
+        return False
     if ";" in v:
         return [_coerce(x) for x in v.split(";") if x.strip()]
     for fn in (int, float):
@@ -199,12 +299,12 @@ def flat_template() -> dict:
     out = {}
     for k, v in to_dict(PebInput()).items():
         if isinstance(v, dict):
-            out.update({f"{k}.{kk}": vv for kk, vv in v.items() if not isinstance(vv, dict)})
+            out.update({f"{k}.{kk}": ("" if vv is None else vv) for kk, vv in v.items() if not isinstance(vv, dict)})
             for kk, vv in v.items():
                 if isinstance(vv, dict):
-                    out.update({f"{k}.{kk}.{k3}": v3 for k3, v3 in vv.items()})
+                    out.update({f"{k}.{kk}.{k3}": ("" if v3 is None else v3) for k3, v3 in vv.items()})
         else:
-            out[k] = v
+            out[k] = "" if v is None else v
     return out
 
 

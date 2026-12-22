@@ -8,14 +8,44 @@ Layout written under --out:
     01_input/input.json   02_model/<name>.std   03_summary/summary.json
     04_staad_results/ (filled by STAAD, absent in dry run)   05_report/results.json
     06_optimization/ (only with --optimize): candidates_ranked.csv, best.json, best_<name>.std
+    07_drawings/ drawing_index.json, DRAWING_INDEX.md, SVG sheets, combined PDF, DXF sheets
 """
 from __future__ import annotations
 import argparse, json, os, shutil, subprocess, sys
 from .schema import load_file, to_dict
+from .bridge import check_std
 from .generator import build_std, build_summary
 from .aggregate import aggregate
+from .checks import evaluate_holds, write_hold_register
+from .drawings import write_run_drawings
 
-FOLDERS = ["01_input", "02_model", "03_summary", "04_staad_results", "05_report"]
+FOLDERS = ["01_input", "02_model", "03_summary", "04_staad_results", "05_report", "07_drawings"]
+
+
+def _resolve_staad(staad_cmd: str) -> str | None:
+    if not staad_cmd:
+        return None
+    if os.path.isfile(staad_cmd):
+        return staad_cmd
+    return shutil.which(staad_cmd)
+
+
+def _run_staad(exe: str, std_path: str, out_dir: str) -> None:
+    """Invoke STAAD (Bentley SProStaad batch syntax) into 04_staad_results."""
+    res_dir = os.path.abspath(os.path.join(out_dir, "04_staad_results"))
+    os.makedirs(res_dir, exist_ok=True)
+    abs_std = os.path.abspath(std_path)
+    name = os.path.basename(abs_std)
+    if os.path.basename(exe).lower() == "sprostaad.exe":
+        work_std = os.path.join(res_dir, name)
+        shutil.copyfile(abs_std, work_std)
+        proc = subprocess.run([exe, "STAAD", work_std, "/s"], cwd=res_dir,
+                              capture_output=True, text=True, errors="replace", timeout=180)
+    else:
+        proc = subprocess.run([exe, abs_std], cwd=res_dir,
+                              capture_output=True, text=True, errors="replace", timeout=180)
+    if proc.returncode:
+        print(f"WARNING: STAAD exited {proc.returncode}", file=sys.stderr)
 
 
 def _w(path: str, text: str) -> None:
@@ -58,15 +88,21 @@ def main(argv=None) -> int:
         os.makedirs(os.path.join(a.out, d), exist_ok=True)
     _w(os.path.join(a.out, "01_input", "input.json"), json.dumps(to_dict(p), indent=2, sort_keys=True) + "\n")
     std = os.path.join(a.out, "02_model", f"{p.name}.std")
-    _w(std, build_std(p))
+    text = build_std(p)
+    bad = check_std(text)
+    if bad:
+        print("ERROR: generated .std failed bridge checks: " + "; ".join(bad), file=sys.stderr)
+        return 4
+    _w(std, text)
     _w(os.path.join(a.out, "03_summary", "summary.json"),
        json.dumps(build_summary(p), indent=2, sort_keys=True) + "\n")
     status = "dry-run"
     if not a.dry_run:
-        if not a.staad_cmd or not shutil.which(a.staad_cmd):
+        exe = _resolve_staad(a.staad_cmd)
+        if not exe:
             print("STAAD not available; use --dry-run or set --staad-cmd/STAAD_CMD", file=sys.stderr)
             return 3
-        subprocess.run([a.staad_cmd, std], check=False)
+        _run_staad(exe, std, a.out)
         status = "staad-run"
     if a.optimize:
         from .optimize import optimize, write_outputs
@@ -76,8 +112,12 @@ def main(argv=None) -> int:
         print(f"OPTIMIZED: {b['column']}/{b['rafter']} haunch x{b['haunch_factor']} "
               f"bay {b['bay_spacing']} m -> {b['steel_kg']} kg, util {b['utilization']} "
               f"({'PASS' if b['passed'] else 'NO PASSING CANDIDATE'}) [simplified; verify in STAAD]")
+    reg = evaluate_holds(p, a.out)
+    write_hold_register(reg, a.out)
+    write_run_drawings(a.out, p, status, hold_register=reg)
     rep = aggregate(a.out, status)
-    print(f"OK [{status}] {p.name}: {rep['n_files']} files -> {a.out}")
+    print(f"OK [{status}] {p.name}: {rep['n_files']} files, "
+          f"issue={reg['issue_status']} ({len(reg['open_holds'])} open hold(s)) -> {a.out}")
     return 0
 
 

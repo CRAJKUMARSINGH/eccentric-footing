@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PEB Detailed Drawings | STRUDS Design Automation</title>
+<style>
+/* ── Design tokens (DESIGN.md) ───────────────────────────────────────────── */
+:root{
+  --primary:#f35815;--on-primary:#fff;--canvas:#fafafa;--ink:#414141;
+  --ink-contrast:#000;--ink-muted:#737373;--hairline:#c1c1c1;--rule:#414141;
+  --field-line:#818181;--surface-white:#fff;--surface-soft:#ebebeb;
+  --link:#0b6ec5;--link-soft:#ddf2ff;--note-soft:#f3fbff;
+  --announcement:#fbca00;--success:#13862e;--warn:#c0392b;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--canvas);color:var(--ink);
+     font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+h1,h2,h3,p{margin:0}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;cursor:pointer}
+button:disabled{cursor:wait;opacity:.65}
+
+/* ── Announcement bar ────────────────────────────────────────────────────── */
+.announce{background:var(--announcement);color:#111;font-weight:500;text-align:center;
+          padding:0 24px;height:40px;display:flex;align-items:center;justify-content:center;gap:8px}
+.announce a{color:#111;font-weight:600}
+
+/* ── Nav / header ────────────────────────────────────────────────────────── */
+.wrap{width:min(1140px,calc(100% - 48px));margin:auto}
+header{background:var(--canvas);border-bottom:1px solid var(--hairline)}
+.bar{padding:0;min-height:72px;display:flex;align-items:center;
+     justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-weight:700;color:var(--ink-contrast);
+       border-left:2px solid var(--rule);padding-left:16px}
+nav{display:flex;flex-wrap:wrap;gap:0;font-weight:600;font-size:14px}
+nav a{color:var(--ink);padding:0 10px;border-right:1px solid var(--hairline)}
+nav a:first-child{border-left:1px solid var(--hairline)}
+nav a:hover{color:var(--link);text-decoration:none}
+
+/* ── Page title ──────────────────────────────────────────────────────────── */
+.hero{padding:32px 0 24px;border-bottom:1px dotted var(--rule)}
+.hero h1{font-size:16px;font-weight:700;border-left:2px solid var(--rule);
+         padding-left:16px;color:var(--ink-contrast);margin-bottom:12px}
+.hero p{color:var(--ink);max-width:80ch}
+.flag-warn{border-left:3px solid var(--warn);padding:10px 14px;
+           background:#fff8f8;color:var(--warn);margin:12px 0;max-width:900px}
+
+/* ── Controls bar ────────────────────────────────────────────────────────── */
+.controls-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+              padding:16px 0;border-bottom:1px solid var(--hairline);margin-bottom:0}
+.controls-bar label{color:var(--ink-muted)}
+select{padding:6px 10px;border:1px solid var(--field-line);
+       background:var(--surface-white);color:var(--ink-contrast);min-width:200px}
+.btn{display:inline-block;background:var(--primary);color:var(--on-primary);
+     border:0;padding:0 16px;height:36px;line-height:36px;font-weight:600;cursor:pointer}
+.btn:hover{opacity:.88}
+.secondary{background:var(--canvas);color:var(--link);border:1px solid var(--hairline)}
+.secondary:hover{background:var(--link-soft);color:var(--link)}
+
+/* ── Sheet navigation ────────────────────────────────────────────────────── */
+.sheet-nav{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--rule);
+           margin:0 0 0;overflow:hidden}
+.sheet-nav button{flex:1 1 auto;min-width:140px;padding:8px 10px;
+                  background:var(--canvas);border:0;border-right:1px solid var(--hairline);
+                  border-bottom:1px solid var(--hairline);
+                  text-align:left;color:var(--ink);font-size:12px;line-height:1.3}
+.sheet-nav button:hover{background:var(--link-soft);color:var(--link)}
+.sheet-nav button.active{background:var(--ink-contrast);color:#fff}
+.sheet-nav button:last-child{border-right:0}
+
+/* ── Drawing area ────────────────────────────────────────────────────────── */
+main{padding:0 0 80px}
+.drawing-area{margin-top:0;border:1px solid var(--rule);background:var(--surface-white);
+              overflow:auto;min-height:400px;position:relative}
+.drawing-area svg{display:block;width:100%;height:auto}
+#sheet-title{padding:12px 16px;border-bottom:1px dotted var(--rule);
+             font-weight:700;color:var(--ink-contrast);display:flex;
+             justify-content:space-between;align-items:center}
+#sheet-title span{font-weight:400;color:var(--ink-muted);font-size:14px}
+
+/* ── Status / spinner ────────────────────────────────────────────────────── */
+#status{padding:12px 16px;color:var(--ink-muted);min-height:48px}
+#status.error{color:var(--warn)}
+
+/* ── Zoom controls ───────────────────────────────────────────────────────── */
+.zoom-bar{display:flex;gap:8px;align-items:center;padding:8px 16px;
+          border-bottom:1px solid var(--hairline);background:var(--surface-soft)}
+.zoom-bar button{background:var(--canvas);border:1px solid var(--hairline);
+                 padding:2px 10px;font-size:13px}
+.zoom-bar button:hover{background:var(--link-soft);color:var(--link)}
+#zoom-label{color:var(--ink-muted);font-size:13px;min-width:50px}
+
+/* ── Side panel ──────────────────────────────────────────────────────────── */
+.layout{display:grid;grid-template-columns:220px 1fr;gap:0;border:1px solid var(--rule);margin-top:16px}
+.sidebar{border-right:1px solid var(--rule);background:var(--surface-soft)}
+.sidebar h3{padding:12px 14px 6px;font-weight:700;border-bottom:1px solid var(--hairline)}
+.sidebar .sheet-list{margin:0;padding:0;list-style:none}
+.sidebar .sheet-list li button{width:100%;background:none;border:0;border-bottom:1px solid var(--hairline);
+  padding:8px 14px;text-align:left;color:var(--ink);font-size:12px;line-height:1.4;cursor:pointer}
+.sidebar .sheet-list li button:hover{background:var(--link-soft);color:var(--link)}
+.sidebar .sheet-list li.active button{background:var(--ink-contrast);color:#fff}
+.content-panel{display:flex;flex-direction:column;min-width:0}
+
+/* ── All sheets / print ──────────────────────────────────────────────────── */
+#all-sheets-panel{display:none}
+#all-sheets-panel .sheet-block{border-bottom:1px dotted var(--rule);padding:16px 0}
+#all-sheets-panel h4{font-weight:700;margin-bottom:8px;color:var(--ink-contrast)}
+#all-sheets-panel svg{width:100%;height:auto;display:block}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+footer .wrap{border-top:1px dashed var(--rule);padding:20px 0;color:var(--ink-muted);font-size:14px}
+@media print{
+  .announce,.controls-bar,.sidebar,.zoom-bar,.hero,.btn{display:none!important}
+  .layout{display:block}
+  .drawing-area svg{page-break-after:always}
+  #all-sheets-panel{display:block!important}
+  .drawing-area{display:none}
+}
+@media(max-width:780px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{border-right:0;border-bottom:1px solid var(--rule)}
+  .wrap{width:calc(100% - 24px)}
+}
+</style>
+</head>
+<body>
+
+<div class="announce">
+  SCREENING DRAWINGS — dimensions and quantities are INDICATIVE. Not issued for construction.
+  <a href="/">← Home</a>
+</div>
+
+<header>
+  <div class="bar wrap">
+    <span class="brand">STRUDS Design Automation</span>
+    <nav aria-label="Sections">
+      <a href="/">Home</a>
+      <a href="/#peb">PEB steel</a>
+      <a href="/workflow">A–Z workflow</a>
+      <a href="/design/">Component designer</a>
+      <a href="/calculator/">Pressure calculator</a>
+      <a href="/console" style="font-weight:700;color:var(--primary)">ECC Console</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero wrap">
+  <h1>PEB Detailed Drawings</h1>
+  <p>
+    15 drawing sheets per project: general arrangement, portal frame elevation, column and rafter details,
+    knee and ridge connections, base plate, purlin and girt layouts, roof and wall bracing,
+    crane runway, foundation pedestal, and bolt/material schedules.
+  </p>
+  <div class="flag-warn">
+    All dimensions, member sizes, bolt quantities and steel weights are INDICATIVE and derived from the
+    building envelope only. No STAAD analysis has been performed. These drawings are for review and
+    planning purposes and must not be used for construction, procurement or tendering.
+  </div>
+</div>
+
+<div class="wrap" id="main-wrap">
+
+  <!-- Project selector + actions -->
+  <div class="controls-bar">
+    <label for="project-sel">Project</label>
+    <select id="project-sel" disabled><option>Loading…</option></select>
+    <button class="btn" id="btn-generate" disabled>Generate drawings</button>
+    <button class="btn secondary" id="btn-all" disabled>View all sheets</button>
+    <button class="btn secondary" id="btn-dl-svg" disabled>Download SVG (current)</button>
+    <button class="btn secondary" id="btn-dl-pdf" disabled>Download PDF</button>
+    <button class="btn secondary" id="btn-dl-dxf" disabled>Download DXF ZIP</button>
+    <button class="btn secondary" id="btn-print" onclick="window.print()">Print / PDF</button>
+    <span id="status">Select a project and click Generate drawings.</span>
+  </div>
+
+  <!-- Two-column layout: sheet list sidebar + drawing panel -->
+  <div class="layout" id="drawing-layout">
+    <div class="sidebar">
+      <h3>Sheets</h3>
+      <ul class="sheet-list" id="sheet-list">
+        <li><button disabled>No sheets loaded</button></li>
+      </ul>
+    </div>
+    <div class="content-panel">
+      <div id="sheet-title">
+        <span id="current-title">—</span>
+        <span id="current-num"></span>
+      </div>
+      <div class="zoom-bar">
+        <button id="zoom-out">−</button>
+        <button id="zoom-reset">100%</button>
+        <button id="zoom-in">+</button>
+        <span id="zoom-label">100%</span>
+        <button id="zoom-fit">Fit width</button>
+      </div>
+      <div class="drawing-area" id="drawing-area">
+        <div id="svg-slot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- All sheets (print / full view) -->
+  <div id="all-sheets-panel"></div>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    STRUDS Design Automation · PEB module · Detailed drawings (screening)
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let _projects   = [];
+  let _sheets     = [];    // [{title, svg, slug}]
+  let _current    = 0;
+  let _zoom       = 1.0;
+  let _allVisible = false;
+
+  // ── DOM refs ──────────────────────────────────────────────────────────────
+  const sel      = id => document.getElementById(id);
+  const projSel  = sel('project-sel');
+  const btnGen   = sel('btn-generate');
+  const btnAll   = sel('btn-all');
+  const btnDlSvg = sel('btn-dl-svg');
+  const btnDlPdf = sel('btn-dl-pdf');
+  const btnDlDxf = sel('btn-dl-dxf');
+  const statusEl = sel('status');
+  const sheetList = sel('sheet-list');
+  const svgSlot  = sel('svg-slot');
+  const titleEl  = sel('current-title');
+  const numEl    = sel('current-num');
+  const allPanel = sel('all-sheets-panel');
+  const zoomLabel = sel('zoom-label');
+
+  function setStatus(msg, isError) {
+    statusEl.textContent = msg;
+    statusEl.className   = isError ? 'error' : '';
+  }
+
+  // ── Load project list ──────────────────────────────────────────────────
+  async function loadProjects() {
+    try {
+      const r = await fetch('/api/peb/examples');
+      if (!r.ok) throw new Error('API unavailable');
+      _projects = await r.json();
+      if (!_projects.length) throw new Error('No examples');
+      projSel.replaceChildren(
+        ..._projects.map(p => Object.assign(document.createElement('option'),
+                                            {value: p.name, textContent: p.title || p.name}))
+      );
+      projSel.disabled = false;
+      btnGen.disabled  = false;
+      setStatus('Select a project and click Generate drawings.');
+    } catch (e) {
+      projSel.replaceChildren(Object.assign(document.createElement('option'),
+                                            {textContent: 'Examples unavailable'}));
+      setStatus('Could not load examples — open this page through the Flask app (python app_server.py).', true);
+    }
+  }
+
+  // ── Generate drawing sheets for selected project ───────────────────────
+  async function generateSheets() {
+    btnGen.disabled  = true;
+    btnAll.disabled  = true;
+    btnDlSvg.disabled = true;
+    btnDlPdf.disabled = true;
+    btnDlDxf.disabled = true;
+    setStatus('Generating drawing sheets…');
+    _sheets = [];
+    _allVisible = false;
+    allPanel.innerHTML = '';
+    allPanel.style.display = 'none';
+
+    const name = projSel.value;
+    try {
+      const r = await fetch(`/api/peb/drawings/${encodeURIComponent(name)}`);
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.error || `HTTP ${r.status}`);
+      }
+      const data = await r.json();   // {project, sheets: [{title, svg, slug}]}
+      _sheets = data.sheets;
+      buildSheetNav();
+      showSheet(0);
+      btnAll.disabled   = false;
+      btnDlSvg.disabled = false;
+      btnDlPdf.disabled = false;
+      btnDlDxf.disabled = false;
+      setStatus(`${_sheets.length} sheets generated for ${data.project}.`);
+    } catch (e) {
+      setStatus(`Failed: ${e.message}`, true);
+    } finally {
+      btnGen.disabled = false;
+    }
+  }
+
+  // ── Build sidebar list ─────────────────────────────────────────────────
+  function buildSheetNav() {
+    sheetList.replaceChildren(
+      ..._sheets.map((s, i) => {
+        const li  = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.textContent = s.title;
+        btn.addEventListener('click', () => showSheet(i));
+        li.appendChild(btn);
+        return li;
+      })
+    );
+  }
+
+  // ── Show one sheet ─────────────────────────────────────────────────────
+  function showSheet(idx) {
+    if (!_sheets.length) return;
+    _current = Math.max(0, Math.min(idx, _sheets.length - 1));
+    const s  = _sheets[_current];
+    svgSlot.innerHTML = s.svg;
+    titleEl.textContent = s.title;
+    numEl.textContent   = `${_current + 1} of ${_sheets.length}`;
+    // update sidebar active state
+    Array.from(sheetList.children).forEach((li, i) => {
+      li.classList.toggle('active', i === _current);
+    });
+    applyZoom(_zoom);
+  }
+
+  // ── Zoom ──────────────────────────────────────────────────────────────
+  function applyZoom(z) {
+    _zoom = Math.max(0.3, Math.min(3.0, z));
+    const svg = svgSlot.querySelector('svg');
+    if (!svg) return;
+    svg.style.width  = (_zoom * 100) + '%';
+    svg.style.height = 'auto';
+    zoomLabel.textContent = Math.round(_zoom * 100) + '%';
+  }
+
+  sel('zoom-in').addEventListener('click',    () => applyZoom(_zoom + 0.15));
+  sel('zoom-out').addEventListener('click',   () => applyZoom(_zoom - 0.15));
+  sel('zoom-reset').addEventListener('click', () => applyZoom(1.0));
+  sel('zoom-fit').addEventListener('click',   () => applyZoom(1.0));
+
+  // ── View all sheets ───────────────────────────────────────────────────
+  btnAll.addEventListener('click', () => {
+    _allVisible = !_allVisible;
+    if (_allVisible) {
+      allPanel.style.display = 'block';
+      allPanel.innerHTML = _sheets.map(s =>
+        `<div class="sheet-block"><h4>${s.title}</h4>${s.svg}</div>`
+      ).join('');
+      btnAll.textContent = 'Hide all sheets';
+    } else {
+      allPanel.style.display = 'none';
+      allPanel.innerHTML     = '';
+      btnAll.textContent     = 'View all sheets';
+    }
+  });
+
+  // ── Download current SVG ──────────────────────────────────────────────
+  btnDlSvg.addEventListener('click', () => {
+    if (!_sheets.length) return;
+    const s    = _sheets[_current];
+    const blob = new Blob([s.svg], {type: 'image/svg+xml'});
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'),
+                               {href: url, download: `${projSel.value}_${s.slug}.svg`});
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  });
+
+  function downloadExport(ext) {
+    if (!_sheets.length) return;
+    const a = Object.assign(document.createElement('a'), {
+      href: `/api/peb/drawings/${encodeURIComponent(projSel.value)}.${ext}`,
+    });
+    a.download = `${projSel.value}_DRAWINGS.${ext === 'dxf' ? 'zip' : ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  btnDlPdf.addEventListener('click', () => downloadExport('pdf'));
+  btnDlDxf.addEventListener('click', () => downloadExport('dxf'));
+
+  // ── Keyboard navigation ───────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  showSheet(_current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    showSheet(_current - 1);
+    if (e.key === '+' || e.key === '=') applyZoom(_zoom + 0.15);
+    if (e.key === '-')                   applyZoom(_zoom - 0.15);
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────
+  btnGen.addEventListener('click', generateSheets);
+  loadProjects();
+})();
+</script>
+</body>
+</html>

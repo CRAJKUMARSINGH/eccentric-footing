@@ -106,9 +106,15 @@ def build_std(p: PebInput) -> str:
         return (q * (L.cpe_windward_wall - cpi), q * (L.cpe_leeward_wall - cpi), q * (L.cpe_roof - cpi))
     o = ["STAAD PLANE " + p.name, "START JOB INFORMATION", "ENGINEER DATE 01-JAN-2000",
          "END JOB INFORMATION", "UNIT METER KN", "JOINT COORDINATES",
-         f"1 0 0 0; 2 0 {h:.4f} 0; 3 {s/2:.4f} {h + r:.4f} 0; 4 {s:.4f} {h:.4f} 0; 5 {s:.4f} 0 0; "
-         f"6 0 {cr.bracket_height:.4f} 0; 7 {s:.4f} {cr.bracket_height:.4f} 0",
-         "MEMBER INCIDENCES", "1 1 6; 5 6 2; 2 2 3; 3 3 4; 4 4 7; 6 7 5",
+         "1 0 0 0",
+         f"2 0 {h:.4f} 0",
+         f"3 {s/2:.4f} {h + r:.4f} 0",
+         f"4 {s:.4f} {h:.4f} 0",
+         f"5 {s:.4f} 0 0",
+         f"6 0 {cr.bracket_height:.4f} 0",
+         f"7 {s:.4f} {cr.bracket_height:.4f} 0",
+         "MEMBER INCIDENCES",
+         "1 1 6", "5 6 2", "2 2 3", "3 3 4", "4 4 7", "6 7 5",
          "MEMBER PROPERTY INDIAN",
          f"1 4 5 6 PRIS AX {ax_c} IX {ix_c} IZ {iz_c}",
          f"2 3 PRIS AX {ax_r} IX {ix_r} IZ {iz_r}",

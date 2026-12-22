@@ -3,6 +3,7 @@ from peb.schema import validate
 from peb.generator import build_std, wind_pressure, geometry
 from peb.aggregate import parse_reactions
 from peb.run import main
+from peb.drawings import all_sheets, write_exports
 
 
 def test_wind_pressure():
@@ -157,3 +158,156 @@ def test_staad_inputs_cli(tmp_path):
     assert si_main(["--out", str(tmp_path)]) == 0
     assert (tmp_path / "PEB1.std").exists() and (tmp_path / "INDEX.md").exists()
 
+
+def test_drawing_sheets_are_screening_svg():
+    sheets = all_sheets(validate({}))
+    assert len(sheets) == 15
+    assert len({s["slug"] for s in sheets}) == 15
+    assert all(s["svg"].startswith("<svg") and "VERIFY IN STAAD" in s["svg"] for s in sheets)
+
+
+def test_drawing_exports_pdf_and_dxf(tmp_path):
+    pytest.importorskip("pymupdf")
+    pytest.importorskip("ezdxf")
+    idx = write_exports(validate({}), str(tmp_path))
+    assert idx["errors"] == {}
+    assert len(idx["svg_files"]) == 15
+    assert len(idx["dxf_files"]) == 15
+    assert (tmp_path / idx["pdf"]).read_bytes().startswith(b"%PDF")
+    assert b"EOF" in (tmp_path / idx["dxf_files"][0]["file"]).read_bytes()
+
+
+def test_run_writes_drawing_set(tmp_path):
+    pytest.importorskip("pymupdf")
+    pytest.importorskip("ezdxf")
+    out = tmp_path / "o"
+    assert main(["--input", "peb/example_input.json", "--out", str(out), "--dry-run"]) == 0
+    d = out / "07_drawings"
+    assert (d / "drawing_index.json").exists()
+    assert len(list(d.glob("*.svg"))) == 15
+    assert (d / "PEB1_DRAWINGS.pdf").exists()
+    assert len(list(d.glob("*.dxf"))) == 15
+
+
+def test_peb_drawings_api(client):
+    response = client.get("/api/peb/drawings/PEB1")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["n_sheets"] == 15 and "VERIFY" in data["warning"]
+    assert client.get("/peb/drawings").status_code == 200
+    pytest.importorskip("pymupdf")
+    pdf = client.get("/api/peb/drawings/PEB1.pdf")
+    assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")
+
+
+
+def test_bridge_checks_and_staadfile():
+    from peb.bridge import as_staad_file, check_std
+    assert check_std(build_std(validate({}))) == []
+    assert check_std("STAAD PLANE X\n") != []
+    f = as_staad_file(validate({}))
+    if f is not None:
+        assert f.filename == "PEB1.std" and f.as_dict()["text"].startswith("STAAD PLANE")
+
+
+def test_std_lines_within_staad_72_char_limit():
+    """STAAD.Pro CONNECT splits lines > ~79 chars and aborts JOINT COORDINATES."""
+    std = build_std(validate({}))
+    assert all(len(ln) <= 72 for ln in std.splitlines()), [
+        (i + 1, len(ln), ln) for i, ln in enumerate(std.splitlines()) if len(ln) > 72
+    ]
+
+
+def test_parse_multiline_staad_anl_reactions_and_forces():
+    from peb.aggregate import parse_anl_diagnostics, parse_member_forces
+    sample = """
+   SUPPORT REACTIONS -UNIT KN   METE    STRUCTURE TYPE = PLANE
+   -----------------
+ JOINT  LOAD   FORCE-X   FORCE-Y   FORCE-Z     MOM-X     MOM-Y     MOM Z
+      1    1      9.05     30.71      0.00      0.00      0.00      0.00
+          13    -68.86   -111.53      0.00      0.00      0.00      0.00
+      5    1     -9.05     30.71      0.00      0.00      0.00      0.00
+          13     20.11     45.10      0.00      0.00      0.00      0.00
+   MEMBER END FORCES    STRUCTURE TYPE = PLANE
+  MEMBER  LOAD  JT     AXIAL   SHEAR-Y  SHEAR-Z   TORSION     MOM-Y      MOM-Z
+      1    1     1     30.71     -9.05     0.00      0.00      0.00       0.00
+                 6    -24.71      9.05     0.00      0.00      0.00     -45.27
+          13     1   -111.53     68.86     0.00      0.00      0.00       0.00
+                 6    116.93    -60.65     0.00      0.00      0.00     323.79
+      2   13     2     80.00     50.00     0.00      0.00      0.00     200.00
+                 3    -80.00    -50.00     0.00      0.00      0.00      40.00
+   *********** END OF THE STAAD.Pro RUN ***********
+"""
+    rx = parse_reactions(sample)
+    assert len(rx) == 4
+    assert min(r["fy"] for r in rx) == pytest.approx(-111.53)
+    mf = parse_member_forces(sample)
+    assert len(mf) == 6
+    assert max(abs(m["mom_z"]) for m in mf) == pytest.approx(323.79)
+    diag = parse_anl_diagnostics(sample)
+    assert diag["completed"] and diag["n_errors"] == 0
+
+
+def test_hold_register_never_fakes_missing_inputs(tmp_path):
+    from peb.checks import evaluate_holds
+    out = tmp_path / "o"
+    assert main(["--input", "peb/example_input.json", "--out", str(out), "--dry-run"]) == 0
+    reg = json.loads((out / "05_report" / "hold_register.json").read_text())
+    assert reg["issue_status"] == "SCREENING-ONLY"
+    assert reg["holds"]["staad_verification"]["status"] == "OPEN_STAAD_PENDING"
+    assert reg["holds"]["soil_foundation"]["status"] == "OPEN_INPUT_MISSING"
+    assert (out / "05_report" / "HOLD_REGISTER.md").exists()
+    idx = json.loads((out / "07_drawings" / "drawing_index.json").read_text())
+    assert idx["issue_status"] == "SCREENING-ONLY"
+    assert idx["hold_register_file"] == "05_report/hold_register.json"
+    # Standalone evaluate_holds without STAAD dir also stays honest
+    assert evaluate_holds(validate({}))["issue_status"] == "SCREENING-ONLY"
+
+
+def test_hold_register_promotes_only_when_verified_and_signed(tmp_path):
+    from peb.checks import evaluate_holds
+    res = tmp_path / "04_staad_results"
+    res.mkdir()
+    (res / "PEB1.ANL").write_text("""
+   SUPPORT REACTIONS -UNIT KN   METE    STRUCTURE TYPE = PLANE
+      1    1      9.05     30.71      0.00      0.00      0.00      0.00
+          11     10.00    120.00      0.00      0.00      0.00      0.00
+          13    -12.00    -20.00      0.00      0.00      0.00      0.00
+      5    1     -9.05     30.71      0.00      0.00      0.00      0.00
+          11    -10.00    120.00      0.00      0.00      0.00      0.00
+          13     12.00     30.00      0.00      0.00      0.00      0.00
+   MEMBER END FORCES    STRUCTURE TYPE = PLANE
+      1   11     1    120.00     10.00     0.00      0.00      0.00       0.00
+                 6   -120.00    -10.00     0.00      0.00      0.00      80.00
+      2   11     2     40.00     50.00     0.00      0.00      0.00      90.00
+                 3    -40.00    -50.00     0.00      0.00      0.00      40.00
+   *********** END OF THE STAAD.Pro RUN ***********
+""", encoding="utf-8")
+    base = {
+        "foundation": {
+            "sbc_kpa": 200.0,
+            "sbc_basis": "net",
+            "founding_depth_m": 1.8,
+            "source_ref": "GEO-2026-01",
+            "verified": True,
+        },
+        "connection": {
+            "bolt_dia_mm": 24, "bolt_grade": "8.8", "bolt_type": "bearing",
+            "anchor_dia_mm": 24, "anchor_grade": "8.8", "anchor_embed_mm": 600.0,
+            "n_anchor_bolts": 4, "base_plate_thk_mm": 25.0, "end_plate_thk_mm": 22.0,
+            "weld_size_mm": 6.0, "knee_bolt_rows": 4, "ridge_bolt_rows": 3,
+        },
+    }
+    p_unsigned = validate(base)
+    r1 = evaluate_holds(p_unsigned, str(tmp_path))
+    assert r1["holds"]["staad_verification"]["status"] == "CLEARED"
+    assert r1["holds"]["soil_foundation"]["status"] == "CLEARED"
+    assert r1["issue_status"] == "REVIEW-READY"
+    assert not r1["signed_off"]
+
+    p_signed = validate({**base, "signoff": {
+        "engineer": "A. Engineer", "licence": "PE-1234", "date": "2026-12-22",
+    }})
+    r2 = evaluate_holds(p_signed, str(tmp_path))
+    assert r2["issue_status"] == "FOR-CONSTRUCTION"
+    assert r2["signed_off"] and r2["open_holds"] == []
