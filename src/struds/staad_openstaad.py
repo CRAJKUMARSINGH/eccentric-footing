@@ -134,7 +134,7 @@ def _connect(create: bool = False):
         from comtypes import client
         try:
             return client.GetActiveObject(PROG_ID) if not create else client.CreateObject(PROG_ID)
-        except OSError as exc:  # COM error — no running STAAD to attach to
+        except Exception as exc:  # noqa: BLE001 - comtypes raises _ctypes.COMError, not OSError
             raise StaadError(
                 "No live STAAD.Pro session. Open STAAD.Pro with the model loaded "
                 "(or pass --create to start it), then retry."
