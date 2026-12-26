@@ -626,8 +626,8 @@ def _positive(**vals):
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             raise InputError(f"{name} must be a number, got {value!r}", field=name)
         if not math.isfinite(value) or value <= 0:
-            raise InputError(f"{field} must be positive and finite, got {value!r}",
-                             field=field)
+            raise InputError(f"{name} must be positive and finite, got {value!r}",
+                             field=name)
 
 
 def _validate_material(fck, fy, bar_dia):
@@ -646,7 +646,7 @@ def _validate_weights(**weights):
         low, high = GAMMA_BANDS[name]
         if not low <= value <= high:
             raise InputError(
-                f"{field} {value:g} kN/m3 is outside {low:g}-{high:g}", field=field)
+                f"{name} {value:g} kN/m3 is outside {low:g}-{high:g}", field=name)
 
 
 def _validate_caps(max_dimension_mm, max_depth_mm):
