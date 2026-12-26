@@ -1,0 +1,68 @@
+name: footing-peb-golden
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: footing-peb-golden-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  golden:
+    name: RAJAT + PEB goldens + envelope smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f pyproject.toml ]; then
+            pip install -e ".[dev]" 2>/dev/null || pip install -e . 2>/dev/null || true
+          fi
+          pip install pytest reportlab ezdxf numpy
+
+      - name: Ensure src on PYTHONPATH
+        run: |
+          echo "PYTHONPATH=${{ github.workspace }}/src:${{ github.workspace }}" >> "$GITHUB_ENV"
+
+      - name: RAJAT eccentric-footing goldens
+        run: |
+          pytest tests/test_eccentric_footing_golden.py tests/test_golden_footing.py -v --tb=short
+
+      - name: PEB sample goldens
+        run: |
+          pytest tests/test_peb_golden.py -v --tb=short
+
+      - name: Design Envelope smoke (s01_warehouse)
+        run: |
+          mkdir -p output/ci_envelope_s01
+          python scripts/run_peb_footing_envelope.py \
+            peb/samples/s01_warehouse.json \
+            -o output/ci_envelope_s01 \
+            --project "CI Smoke S01"
+          test -s output/ci_envelope_s01/DESIGN_ENVELOPE.md
+          grep -q "Design Envelope" output/ci_envelope_s01/DESIGN_ENVELOPE.md
+          grep -q "SCREENING-ONLY\|HOLDS OPEN\|NOT FOR CONSTRUCTION" output/ci_envelope_s01/DESIGN_ENVELOPE.md
+          echo "Envelope OK ($(wc -c < output/ci_envelope_s01/DESIGN_ENVELOPE.md) bytes)"
+
+      - name: Upload envelope artefact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-envelope-s01
+          path: output/ci_envelope_s01/DESIGN_ENVELOPE.md
+          if-no-files-found: ignore
+          retention-days: 14

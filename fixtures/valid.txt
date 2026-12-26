@@ -1,0 +1,35 @@
+# RAJAT VILLA — valid instruction fixture (Week-1 acceptance set)
+# One line = one intent = one atomic, reversible, logged operation.
+
+COLUMN C1 size=230x450 grade=M20 steel=Fe415 from=+0.000 to=+3.300 grid=A1 group=CG-1 zone=Z3
+COLUMN C2 size=230x450 grade=M20 steel=Fe415 from=+0.000 to=+3.300 grid=B1 group=CG-1 zone=Z3
+COLUMN C3 size=380x450 grade=M25 steel=Fe500 from=+0.000 to=+3.300 grid=C1 group=CG-2 zone=Z2
+
+BEAM B1 size=230x450 grade=M20 steel=Fe415 from=A1 to=B1 load=UDL25.5 support=C1,C2 group=BG-1
+BEAM B2 size=230x450 grade=M20 steel=Fe415 from=B1 to=C1 load=UDL18.0 support=C2,C3 group=BG-1
+
+SLAB S1 type=2WAY span=3810x4060 thick=150 grade=M20 steel=Fe415 support=B1,B2,C1,C2 load=DL4.5,LL3.0 group=SG-1
+SLAB S2 type=1WAY span=4060x3810 thick=175 grade=M25 steel=Fe500 support=B2,C2,C3 load=DL5.0,LL4.0 group=SG-2
+
+FOOTING F1 size=1500x1500x750 grade=M20 steel=Fe415 under=C1 sbc=250 depth=-1.800 group=FG-1
+FOOTING F2 size=2200x2300x900 grade=M25 steel=Fe500 under=C2 sbc=250 depth=-1.800 group=FG-2
+FOOTING F3 size=1150x1200x600 grade=M20 steel=Fe415 under=C3 sbc=250 depth=-1.500 group=FG-3
+
+@GROUP SLABS auto tol=50 maxspan=4000 tiers=3 by=span group=SL-*
+@GROUP COLUMNS auto tol=25 by=load_band drift=0.05 group=CG-*
+@GROUP FOOTINGS auto tol=50 by=sbc sbc_band=50 group=FG-*
+
+@OPTIMISE SLABS group=SL-1 objective=min_steel constraint=IS456:23.2,deflection,gap seed=7
+@OPTIMISE FOOTING F2 objective=min_plan constraint=IS456:25,punching,one_way_shear allow_thick_var=50
+
+@SHEET ADD type=COL_PLAN scope=ALL project=P-101 include_in=A,B scale=1:100
+@SHEET ADD type=FOOTING_SCHEDULE scope=FG-1 project=P-101 include_in=A scale=1:50 after=COL_SCHEDULE
+@SHEET ORDER type=BBS_SUMMARY scope=ALL project=P-101 include_in=B
+
+@BINDER BUILD A project=P-101 rev=R1 title="RAJAT VILLA - G+3 RCC" pdfa=2b sign=true sha256=true
+@BINDER MANIFEST B project=P-101 rev=R1
+
+@CHECK RUN project=P-101 ruleset=IS456:23.2,IS456:26.5 fail_on=ERROR
+@REVIEW GATE project=P-101 required=PE_1 status=HOLD
+@ISSUE project=P-101 rev=R1 approver="A. Singh" stamp=true
+@UNDO TX-1a2b3c4d --note="revert last batch"

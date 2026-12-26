@@ -1,0 +1,75 @@
+{
+  "name": "ARBITRARY_WORKSHOP",
+  "location": "Custom demo building — arbitrary input",
+  "design_code": "IS",
+  "span": 22.0,
+  "bay_spacing": 7.0,
+  "n_bays": 6,
+  "eave_height": 9.0,
+  "roof_slope_deg": 5.0,
+  "column": "ISMB550",
+  "rafter": "ISMB450",
+  "haunch_factor": 1.25,
+  "loads": {
+    "dead": 0.18,
+    "live": 0.60,
+    "wind_vb": 42.0,
+    "wind_k1": 1.0,
+    "wind_k2": 1.0,
+    "wind_k3": 1.0,
+    "wind_k4": 1.0,
+    "cpe_windward_wall": 0.7,
+    "cpe_leeward_wall": -0.25,
+    "cpe_roof": -0.8,
+    "cpi": 0.5
+  },
+  "seismic": {
+    "zone_factor": 0.24,
+    "importance": 1.0,
+    "response_reduction": 3.0,
+    "soil": "medium",
+    "sds": 0.40,
+    "sd1": 0.20
+  },
+  "crane": {
+    "capacity_kn": 50.0,
+    "bracket_height": 6.5,
+    "vertical_kn": 55.0,
+    "min_vertical_kn": 18.0,
+    "lateral_kn": 5.0
+  },
+  "foundation": {
+    "sbc_kpa": 180.0,
+    "sbc_basis": "net",
+    "founding_depth_m": 1.0,
+    "fck_mpa": 25.0,
+    "fy_mpa": 415.0,
+    "soil_unit_weight": 18.0,
+    "pedestal_height_m": 0.6,
+    "source_ref": "GEOTECH-DEMO-2026-01",
+    "verified": true
+  },
+  "connection": {
+    "bolt_dia_mm": 24,
+    "bolt_grade": "8.8",
+    "bolt_type": "HSFG",
+    "anchor_dia_mm": 24,
+    "anchor_grade": "8.8",
+    "anchor_embed_mm": 400.0,
+    "n_anchor_bolts": 4,
+    "base_plate_thk_mm": 25.0,
+    "end_plate_thk_mm": 25.0,
+    "weld_size_mm": 8.0,
+    "weld_type": "butt",
+    "weld_fu_mpa": 410.0,
+    "knee_bolt_rows": 5,
+    "ridge_bolt_rows": 3,
+    "grout_thk_mm": 40.0
+  },
+  "signoff": {
+    "engineer": "Demo Engineer",
+    "licence": "DEMO-000",
+    "date": "2026-12-25",
+    "status": "Fellow IE(I)"
+  }
+}

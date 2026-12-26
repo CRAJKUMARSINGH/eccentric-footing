@@ -1,0 +1,8 @@
+# Development dependencies for the struds repository.
+# Canonical source: pyproject.toml [project.optional-dependencies].dev
+# Preferred install: pip install -e ".[dev]"
+pytest>=7
+ruff==0.17.6
+pre-commit
+pytest-timeout>=2.3
+pytest-xdist>=3.5
