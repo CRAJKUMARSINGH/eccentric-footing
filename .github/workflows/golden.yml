@@ -1,0 +1,30 @@
+name: golden
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  footing-goldens:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the root layer
+        run: pip install -e ".[ci]"
+      - name: Golden contract gate
+        run: python -m tools.gate_golden --check
+      - name: Golden audit (expected vs actual)
+        run: python -m tools.golden_diff --out docs/audit/golden-diff.md
+      - name: Run the footing golden suite
+        run: pytest tests/test_golden_footing.py tests/test_golden_sensitivity.py tests/test_golden_status_matrix.py tests/test_oracles.py -q
+      - name: Upload the drift table
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-diff
+          path: docs/audit/golden-diff.md
+          if-no-files-found: error

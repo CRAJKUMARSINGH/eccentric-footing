@@ -1,0 +1,431 @@
+{
+  "schema": 1,
+  "symbols": {
+    "ColumnStub": {
+      "fields": {
+        "bx": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "by": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "cover_mm": {
+          "default": "optional",
+          "type": "float"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "Constraints": {
+      "fields": {
+        "growth_step_mm": {
+          "default": "optional",
+          "type": "float"
+        },
+        "max_depth_mm": {
+          "default": "optional",
+          "type": "float"
+        },
+        "max_iterations": {
+          "default": "optional",
+          "type": "int"
+        },
+        "max_plan_mm": {
+          "default": "optional",
+          "type": "float"
+        },
+        "min_depth_mm": {
+          "default": "optional",
+          "type": "float"
+        },
+        "outer_overhang_mm": {
+          "default": "optional",
+          "type": "float"
+        },
+        "position": {
+          "default": "optional",
+          "type": "str"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "ContactStatus": {
+      "fields": {},
+      "frozen": true,
+      "kind": "enum",
+      "members": [
+        "FULL_CONTACT",
+        "NO_NET_COMPRESSION",
+        "PARTIAL_CONTACT",
+        "RESULTANT_OUTSIDE",
+        "SOLVER_DID_NOT_CONVERGE"
+      ],
+      "slots": true
+    },
+    "DesignRequest": {
+      "fields": {
+        "column": {
+          "default": "REQUIRED",
+          "type": "ColumnStub"
+        },
+        "constraints": {
+          "default": "optional",
+          "type": "Constraints"
+        },
+        "loads": {
+          "default": "REQUIRED",
+          "type": "Loads"
+        },
+        "material": {
+          "default": "optional",
+          "type": "Material"
+        },
+        "soil": {
+          "default": "REQUIRED",
+          "type": "Soil"
+        },
+        "start_B": {
+          "default": "optional",
+          "type": "_Optional[float]"
+        },
+        "start_D": {
+          "default": "optional",
+          "type": "_Optional[float]"
+        },
+        "start_L": {
+          "default": "optional",
+          "type": "_Optional[float]"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "DesignResult": {
+      "fields": {
+        "B": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "D": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "L": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "d_eff": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "iterations": {
+          "default": "REQUIRED",
+          "type": "int"
+        },
+        "pressure": {
+          "default": "REQUIRED",
+          "type": "PressureResult"
+        },
+        "raw": {
+          "default": "optional",
+          "type": "dict"
+        },
+        "rebar": {
+          "default": "REQUIRED",
+          "type": "Reinforcement"
+        },
+        "shear": {
+          "default": "REQUIRED",
+          "type": "ShearResult"
+        },
+        "single_pad_ok": {
+          "default": "REQUIRED",
+          "type": "bool"
+        },
+        "strap_recommended": {
+          "default": "REQUIRED",
+          "type": "bool"
+        },
+        "warnings": {
+          "default": "optional",
+          "type": "_Sequence[str]"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "Loads": {
+      "fields": {
+        "Hx": {
+          "default": "optional",
+          "type": "float"
+        },
+        "Hy": {
+          "default": "optional",
+          "type": "float"
+        },
+        "Mx": {
+          "default": "optional",
+          "type": "float"
+        },
+        "My": {
+          "default": "optional",
+          "type": "float"
+        },
+        "N": {
+          "default": "REQUIRED",
+          "type": "float"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "Material": {
+      "fields": {
+        "fck": {
+          "default": "optional",
+          "type": "float"
+        },
+        "fy": {
+          "default": "optional",
+          "type": "float"
+        },
+        "gamma_c": {
+          "default": "optional",
+          "type": "float"
+        },
+        "gamma_s": {
+          "default": "optional",
+          "type": "float"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "PressureResult": {
+      "fields": {
+        "contact_fraction": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "corners": {
+          "default": "optional",
+          "type": "dict"
+        },
+        "e_x_mm": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "e_y_mm": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "q_max_kpa": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "q_min_kpa": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "status": {
+          "default": "REQUIRED",
+          "type": "ContactStatus"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "Reinforcement": {
+      "fields": {
+        "As_top_x_mm2": {
+          "default": "optional",
+          "type": "float"
+        },
+        "As_top_y_mm2": {
+          "default": "optional",
+          "type": "float"
+        },
+        "As_x_mm2": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "As_y_mm2": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "bar_suggestion": {
+          "default": "optional",
+          "type": "str"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "ShearResult": {
+      "fields": {
+        "one_way_ok": {
+          "default": "REQUIRED",
+          "type": "bool"
+        },
+        "punching_ok": {
+          "default": "REQUIRED",
+          "type": "bool"
+        },
+        "v_ed_one_way": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "v_ed_punch": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "v_rd_one_way": {
+          "default": "REQUIRED",
+          "type": "float"
+        },
+        "v_rd_punch": {
+          "default": "REQUIRED",
+          "type": "float"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "Soil": {
+      "fields": {
+        "gamma_soil": {
+          "default": "optional",
+          "type": "float"
+        },
+        "sbc_kpa": {
+          "default": "REQUIRED",
+          "type": "float"
+        }
+      },
+      "frozen": true,
+      "kind": "class",
+      "members": [],
+      "slots": true
+    },
+    "bearing_pressure": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "L",
+        "B",
+        "N",
+        "Mx",
+        "My"
+      ]
+    },
+    "bearing_pressure_typed": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "L",
+        "B",
+        "N",
+        "Mx",
+        "My"
+      ]
+    },
+    "check": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "req",
+        "L",
+        "B",
+        "D"
+      ]
+    },
+    "check_typed": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "req",
+        "L",
+        "B",
+        "D"
+      ]
+    },
+    "design": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "req",
+        "iterate"
+      ]
+    },
+    "design_typed": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "req",
+        "iterate"
+      ]
+    },
+    "eccentricity": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "N",
+        "Mx",
+        "My"
+      ]
+    },
+    "from_qty": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "kwargs"
+      ]
+    },
+    "kern_ok": {
+      "fields": {},
+      "kind": "function",
+      "members": [],
+      "params": [
+        "L",
+        "B",
+        "e_x",
+        "e_y"
+      ]
+    }
+  },
+  "version": [
+    1,
+    0
+  ]
+}

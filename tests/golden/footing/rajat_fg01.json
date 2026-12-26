@@ -1,0 +1,48 @@
+{
+  "id": "FG1_FG3",
+  "description": "Corner pad, moderate eccentric load (RAJAT VILLA)",
+  "request": {
+    "column": {
+      "bx": 230,
+      "by": 300,
+      "cover_mm": 50
+    },
+    "loads": {
+      "N": 1019.858,
+      "Mx": 10.995,
+      "My": 8.721
+    },
+    "soil": {
+      "sbc_kpa": 250,
+      "gamma_soil": 18
+    },
+    "material": {
+      "fck": 25,
+      "fy": 415
+    },
+    "constraints": {
+      "position": "corner",
+      "outer_overhang_mm": 50,
+      "max_depth_mm": 750,
+      "max_plan_mm": 6000,
+      "max_iterations": 200
+    }
+  },
+  "expected": {
+    "L": 2900.0,
+    "B": 2900.0,
+    "D": 600.0,
+    "q_max_kpa": 171.5,
+    "q_min_kpa": 112.2,
+    "contact_fraction": 1.0,
+    "status": "FULL_CONTACT",
+    "single_pad_ok": true,
+    "strap_recommended": false,
+    "tolerance": {
+      "L_mm": 50,
+      "B_mm": 50,
+      "D_mm": 50,
+      "q_kpa": 5
+    }
+  }
+}

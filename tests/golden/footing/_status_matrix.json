@@ -1,0 +1,22 @@
+{
+  "FULL_CONTACT": {
+    "pinned_by": "FG2",
+    "note": "Interior pad inside the kern on every captured RAJAT interior row."
+  },
+  "PARTIAL_CONTACT": {
+    "pinned_by": null,
+    "note": "No RAJAT row lands outside the kern after growth; construction of this status is property-tested in tests/test_props_contact.py instead of being pinned to a project number."
+  },
+  "NO_NET_COMPRESSION": {
+    "pinned_by": null,
+    "note": "Requires net tension at the pad base; outside the RAJAT load envelope. Recorded here so the member cannot silently disappear from the matrix."
+  },
+  "RESULTANT_OUTSIDE": {
+    "pinned_by": null,
+    "note": "Resultant at or beyond the pad edge; the engine raises CodeViolation before a fixture row can capture it. Covered by the CodeViolation rows."
+  },
+  "SOLVER_DID_NOT_CONVERGE": {
+    "pinned_by": null,
+    "note": "Numerical fallback status; cannot be constructed deterministically from a request. Presence is asserted, value is unreachable by design."
+  }
+}

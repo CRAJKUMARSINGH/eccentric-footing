@@ -270,6 +270,40 @@ def r19():
     return _p(not missing, f"missing {missing}")
 
 
+def r20():
+    """Demotions are quarantined, and the quarantine is never imported back."""
+    q = ROOT / "_quarantine"
+    if not q.is_dir():
+        return "fail", "_quarantine/ missing"
+    problems = []
+    for scope in ("src", "tools", "scripts"):
+        for path in (ROOT / scope).rglob("*.py"):
+            if path.name == "gate_repo.py":
+                continue  # this gate names the quarantine in its own rule text
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if "_quarantine" in text or "quarantine." in text:
+                problems.append(path.relative_to(ROOT).as_posix())
+    if not (q / "README.md").is_file():
+        problems.append("_quarantine/README.md missing")
+    return _p(not problems, f"importers {problems or '-'}")
+
+
+def r21():
+    """Oracles stay independent: no engine import inside tests/oracles."""
+    oracle_dir = ROOT / "tests" / "oracles"
+    if not oracle_dir.is_dir():
+        return "fail", "tests/oracles/ missing"
+    bad = []
+    for path in sorted(oracle_dir.glob("*.py")):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"(?m)^\s*(from|import)\s+struds", text):
+            bad.append(path.name)
+    differential = ROOT / "tests" / "test_oracles.py"
+    return _p(not bad and differential.is_file(),
+              f"engine-coupled oracles {bad or '-'}; differential "
+              f"{'present' if differential.is_file() else 'missing'}")
+
+
 GATES = (
     Gate("R01", "a workflow exists at the repository root", r01),
     Gate("R02", "every pyproject parses", r02),
@@ -290,6 +324,8 @@ GATES = (
     Gate("R17", "the .std readers are importable without a desktop", r17),
     Gate("R18", "every export outcome is handled", r18),
     Gate("R19", "phase 6 requires an advancing export", r19),
+    Gate("R20", "demoted code stays quarantined", r20),
+    Gate("R21", "oracles are independent of the engine", r21),
 )
 
 

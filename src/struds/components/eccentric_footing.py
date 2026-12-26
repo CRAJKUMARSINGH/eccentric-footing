@@ -27,7 +27,10 @@ from __future__ import annotations
 import dataclasses
 import math
 import numbers
-from dataclasses import dataclass
+import warnings
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from enum import Enum, auto
 
 from ..errors import CodeViolation, GeometryError, InputError
 from . import contact as _contact
@@ -619,9 +622,9 @@ def _grow(geom, governing, ex_mm, ey_mm, position, max_dimension_mm=None,
 
 
 def _positive(**vals):
-    for field, value in vals.items():
+    for name, value in vals.items():
         if not isinstance(value, (int, float)) or isinstance(value, bool):
-            raise InputError(f"{field} must be a number, got {value!r}", field=field)
+            raise InputError(f"{name} must be a number, got {value!r}", field=name)
         if not math.isfinite(value) or value <= 0:
             raise InputError(f"{field} must be positive and finite, got {value!r}",
                              field=field)
@@ -639,8 +642,8 @@ def _validate_material(fck, fy, bar_dia):
 
 
 def _validate_weights(**weights):
-    for field, value in weights.items():
-        low, high = GAMMA_BANDS[field]
+    for name, value in weights.items():
+        low, high = GAMMA_BANDS[name]
         if not low <= value <= high:
             raise InputError(
                 f"{field} {value:g} kN/m3 is outside {low:g}-{high:g}", field=field)
@@ -811,7 +814,7 @@ def _prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm,
                           patch_off_x_mm, patch_off_y_mm)
 
 
-def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+def _design_impl(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
            length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
            net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
            fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
@@ -822,33 +825,8 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
            patch_off_y_mm=None,
            iterate=True, max_iterations=None,
            max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM):
-    """Proportion a rectangular pad footing under service axial + biaxial moment.
-
-    ``Mx_kNm`` bends about the X axis (eccentricity along ``width``); ``My_kNm``
-    bends about the Y axis (eccentricity along ``length``). Bearing is compared
-    against the gross SBC (``net + γ_soil·Df`` unless ``sbc_gross_kpa`` given);
-    exactly one of the two bases must be supplied.
-
-    ``outer_overhang_mm`` is derived from the bearing requirement when None; a
-    stated value is used as given, including 50 mm.
-
-    ``held`` marks a pad a strap is holding down: the placement eccentricity is
-    dropped from the bearing solve, so the pressure stays uniform, while the
-    real per-side overhangs still govern development, punching and flexure. The
-    applied moments are unaffected. ``False`` is a pad carrying its own moment.
-
-    ``length_mm`` / ``width_mm`` / ``depth_mm`` are the starting size and are
-    grown (50 mm in plan, 25 mm in depth) until every check passes.
-    ``iterate=False`` does a single pass and returns the verdict unchanged.
-
-    The pass count is derived from the start size and clamped to the
-    ``MAX_ITERATIONS`` ceiling; an explicit ``max_iterations`` above the ceiling
-    is clamped too and the clamp is reported. Raises ``CodeViolation`` with the
-    last attempt in ``.result`` if the search cannot converge.
-
-    ``max_dimension_mm`` / ``max_depth_mm`` cap the search; depth also stops at
-    ``df_mm``, because a pad cannot be founded below the founding level.
-    """
+    """Engine implementation of ``design`` — callers should use the
+    deprecated-kwargs adapter ``design`` or ``struds.api.design``."""
     # W1 fix: coerce Qty inputs into the working units before any arithmetic.
     P_kN      = _qty_to_float(P_kN, "kN")
     Mx_kNm    = _qty_to_float(Mx_kNm, "kNm")
@@ -915,6 +893,185 @@ def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
         field=last["governing"], result=last)
 
 
+def _check_impl(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+          length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
+          net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
+          fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+          gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
+          pcc_thk_mm=100.0, pcc_ext_mm=150.0,
+          position="center", outer_overhang_mm=None, held=False,
+          patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
+          patch_off_y_mm=None):
+    """Engine implementation of ``check`` — callers should use the
+    deprecated-kwargs adapter ``check`` or ``struds.api.check``."""
+    return _check(_prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm,
+                           width_mm, depth_mm, net_sbc_kpa, sbc_gross_kpa, df_mm,
+                           fck, fy, cover_mm, bar_dia, gamma_concrete, gamma_soil,
+                           gamma_pcc, pcc_thk_mm, pcc_ext_mm, position,
+                           outer_overhang_mm, held,
+                           patch_x_mm, patch_y_mm, patch_off_x_mm, patch_off_y_mm))
+
+
+# ---------------------------------------------------------------------------
+# Deprecated kwargs adapter
+#
+# ``design()`` / ``check()`` below warn and delegate to the typed API
+# (``struds.api``) whenever the call fits the ``DesignRequest`` surface.
+# Anything the typed facade cannot express — held pads, patch loads, a
+# gross-SBC basis, non-default Df/bar/weights/PCC — stays on the engine
+# path unchanged.  One implementation, two entry points; the adapter owns
+# no arithmetic.
+# ---------------------------------------------------------------------------
+
+_TYPED_POS = {
+    "center": "interior", "interior": "interior",
+    "edge": "edge_x", "edge_x": "edge_x",
+    "edge_y": "edge_y", "corner": "corner",
+}
+
+# kwargs the typed facade cannot express; delegation requires each to hold
+# its engine default.  (name -> (default, coercion unit; "" = compare raw))
+_TYPED_SAFE = {
+    "sbc_gross_kpa": (None, "kPa"),
+    "df_mm": (750.0, "mm"),
+    "bar_dia": (12.0, ""),
+    "gamma_concrete": (25.0, ""),
+    "gamma_pcc": (24.0, ""),
+    "pcc_thk_mm": (100.0, "mm"),
+    "pcc_ext_mm": (150.0, "mm"),
+    "held": (False, ""),
+    "patch_x_mm": (None, "mm"),
+    "patch_y_mm": (None, "mm"),
+    "patch_off_x_mm": (None, "mm"),
+    "patch_off_y_mm": (None, "mm"),
+}
+
+
+def _warn_deprecated(fn: str) -> None:
+    warnings.warn(
+        f"eccentric_footing.{fn}() is deprecated; use "
+        "struds.api.design()/check() with a DesignRequest instead.",
+        DeprecationWarning, stacklevel=3)
+
+
+def _f(val, unit: str):
+    """Coerce a possibly-Qty value for request construction."""
+    return _qty_to_float(val, unit)
+
+
+def _within_typed(kw: dict):
+    """Return the typed position when ``kw`` fits DesignRequest, else None."""
+    pos = _TYPED_POS.get(kw["position"])
+    if pos is None:
+        return None
+    ov = kw.get("outer_overhang_mm")
+    if ov is not None:
+        try:
+            _f(ov, "mm")
+        except Exception:
+            return None
+        # design_typed forwards the overhang only for edge positions
+        if pos not in ("edge_x", "edge_y"):
+            return None
+    for name, (default, unit) in _TYPED_SAFE.items():
+        v = kw.get(name, default)
+        if unit:
+            try:
+                v = _f(v, unit)
+            except Exception:
+                return None
+        if v != default:
+            return None
+    return pos
+
+
+def _request_from_kw(kw: dict, pos: str):
+    """Map validated legacy kwargs onto a :class:`DesignRequest`."""
+    ov = kw.get("outer_overhang_mm")
+    mi = kw.get("max_iterations")
+    if mi is None:
+        # Mirror the engine's derived pass budget so delegation is exact.
+        mi = _iterations(
+            (_f(kw["length_mm"], "mm"), _f(kw["width_mm"], "mm"),
+             _f(kw["depth_mm"], "mm")),
+            kw["position"], None)
+    elif isinstance(mi, bool) or not isinstance(mi, numbers.Integral) or mi < 1:
+        return None
+    return DesignRequest(
+        column=ColumnStub(
+            bx=_f(kw["col_x_mm"], "mm"), by=_f(kw["col_y_mm"], "mm"),
+            cover_mm=_f(kw["cover_mm"], "mm")),
+        loads=Loads(N=_f(kw["P_kN"], "kN"), Mx=_f(kw["Mx_kNm"], "kNm"),
+                    My=_f(kw["My_kNm"], "kNm")),
+        soil=Soil(sbc_kpa=_f(kw["net_sbc_kpa"], "kPa"),
+                  gamma_soil=_f(kw["gamma_soil"], "")),
+        material=Material(fck=_f(kw["fck"], ""), fy=_f(kw["fy"], "")),
+        constraints=Constraints(
+            position=pos,
+            outer_overhang_mm=(None if ov is None else _f(ov, "mm")),
+            max_depth_mm=_f(kw.get("max_depth_mm", MAX_DEPTH_MM), "mm"),
+            max_plan_mm=_f(kw.get("max_dimension_mm", MAX_DIMENSION_MM), "mm"),
+            max_iterations=int(mi)),
+        start_L=_f(kw["length_mm"], "mm"),
+        start_B=_f(kw["width_mm"], "mm"),
+        start_D=_f(kw["depth_mm"], "mm"),
+    )
+
+
+def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+           length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
+           net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
+           fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+           gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
+           pcc_thk_mm=100.0, pcc_ext_mm=150.0,
+           position="center", outer_overhang_mm=None, held=False,
+           patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
+           patch_off_y_mm=None,
+           iterate=True, max_iterations=None,
+           max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM):
+    """Deprecated kwargs adapter — prefer ``struds.api.design``.
+
+    Proportion a rectangular pad footing under service axial + biaxial
+    moment.  Delegates to the typed API when the call fits the
+    ``DesignRequest`` surface; otherwise runs the engine path unchanged.
+    Returns the engine's result dict either way.
+    """
+    _warn_deprecated("design")
+    kw = dict(P_kN=P_kN, Mx_kNm=Mx_kNm, My_kNm=My_kNm,
+              col_x_mm=col_x_mm, col_y_mm=col_y_mm,
+              length_mm=length_mm, width_mm=width_mm, depth_mm=depth_mm,
+              net_sbc_kpa=net_sbc_kpa, sbc_gross_kpa=sbc_gross_kpa,
+              df_mm=df_mm, fck=fck, fy=fy, cover_mm=cover_mm,
+              bar_dia=bar_dia, gamma_concrete=gamma_concrete,
+              gamma_soil=gamma_soil, gamma_pcc=gamma_pcc,
+              pcc_thk_mm=pcc_thk_mm, pcc_ext_mm=pcc_ext_mm,
+              position=position, outer_overhang_mm=outer_overhang_mm,
+              held=held, patch_x_mm=patch_x_mm, patch_y_mm=patch_y_mm,
+              patch_off_x_mm=patch_off_x_mm, patch_off_y_mm=patch_off_y_mm,
+              max_dimension_mm=max_dimension_mm, max_depth_mm=max_depth_mm,
+              max_iterations=max_iterations)
+    pos = _within_typed(kw)
+    if pos is not None:
+        try:
+            req = _request_from_kw(kw, pos)
+        except Exception:
+            req = None
+        if req is not None:
+            return design_typed(req, iterate=iterate).raw
+    return _design_impl(
+        P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm,
+        length_mm=length_mm, width_mm=width_mm, depth_mm=depth_mm,
+        net_sbc_kpa=net_sbc_kpa, sbc_gross_kpa=sbc_gross_kpa, df_mm=df_mm,
+        fck=fck, fy=fy, cover_mm=cover_mm, bar_dia=bar_dia,
+        gamma_concrete=gamma_concrete, gamma_soil=gamma_soil,
+        gamma_pcc=gamma_pcc, pcc_thk_mm=pcc_thk_mm, pcc_ext_mm=pcc_ext_mm,
+        position=position, outer_overhang_mm=outer_overhang_mm, held=held,
+        patch_x_mm=patch_x_mm, patch_y_mm=patch_y_mm,
+        patch_off_x_mm=patch_off_x_mm, patch_off_y_mm=patch_off_y_mm,
+        iterate=iterate, max_iterations=max_iterations,
+        max_dimension_mm=max_dimension_mm, max_depth_mm=max_depth_mm)
+
+
 def check(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
           length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
           net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
@@ -924,19 +1081,44 @@ def check(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
           position="center", outer_overhang_mm=None, held=False,
           patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
           patch_off_y_mm=None):
-    """Check one stated geometry and return the verdict, valid or not.
+    """Deprecated kwargs adapter — prefer ``struds.api.check``.
 
-    The public single-pass entry point: validates like ``design`` does, then
-    evaluates once. ``design`` is this in a loop, so the two agree exactly at
-    the geometry they are both given. ``outer_overhang_mm`` is derived when None;
-    ``held`` is as on ``design``.
+    Single-pass verdict on one stated geometry; returns the engine's
+    result dict.  Delegates to the typed API when the call fits the
+    ``DesignRequest`` surface.
     """
-    return _check(_prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm,
-                           width_mm, depth_mm, net_sbc_kpa, sbc_gross_kpa, df_mm,
-                           fck, fy, cover_mm, bar_dia, gamma_concrete, gamma_soil,
-                           gamma_pcc, pcc_thk_mm, pcc_ext_mm, position,
-                           outer_overhang_mm, held,
-                           patch_x_mm, patch_y_mm, patch_off_x_mm, patch_off_y_mm))
+    _warn_deprecated("check")
+    kw = dict(P_kN=P_kN, Mx_kNm=Mx_kNm, My_kNm=My_kNm,
+              col_x_mm=col_x_mm, col_y_mm=col_y_mm,
+              length_mm=length_mm, width_mm=width_mm, depth_mm=depth_mm,
+              net_sbc_kpa=net_sbc_kpa, sbc_gross_kpa=sbc_gross_kpa,
+              df_mm=df_mm, fck=fck, fy=fy, cover_mm=cover_mm,
+              bar_dia=bar_dia, gamma_concrete=gamma_concrete,
+              gamma_soil=gamma_soil, gamma_pcc=gamma_pcc,
+              pcc_thk_mm=pcc_thk_mm, pcc_ext_mm=pcc_ext_mm,
+              position=position, outer_overhang_mm=outer_overhang_mm,
+              held=held, patch_x_mm=patch_x_mm, patch_y_mm=patch_y_mm,
+              patch_off_x_mm=patch_off_x_mm, patch_off_y_mm=patch_off_y_mm,
+              max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM,
+              max_iterations=None)
+    pos = _within_typed(kw)
+    if pos is not None:
+        try:
+            req = _request_from_kw(kw, pos)
+        except Exception:
+            req = None
+        if req is not None:
+            return check_typed(req, length_mm, width_mm, depth_mm).raw
+    return _check_impl(
+        P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm,
+        length_mm=length_mm, width_mm=width_mm, depth_mm=depth_mm,
+        net_sbc_kpa=net_sbc_kpa, sbc_gross_kpa=sbc_gross_kpa, df_mm=df_mm,
+        fck=fck, fy=fy, cover_mm=cover_mm, bar_dia=bar_dia,
+        gamma_concrete=gamma_concrete, gamma_soil=gamma_soil,
+        gamma_pcc=gamma_pcc, pcc_thk_mm=pcc_thk_mm, pcc_ext_mm=pcc_ext_mm,
+        position=position, outer_overhang_mm=outer_overhang_mm, held=held,
+        patch_x_mm=patch_x_mm, patch_y_mm=patch_y_mm,
+        patch_off_x_mm=patch_off_x_mm, patch_off_y_mm=patch_off_y_mm)
 
 
 def _check(attempt):
@@ -1132,3 +1314,409 @@ def _check(attempt):
     out["infeasible_reason"] = (None if governing is None
                                 else _REASONS[governing][1](out["checks"], bp))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Typed dataclass façade
+#
+# The engine above uses flat keyword arguments throughout.  The façade below
+# provides the structured DesignRequest / DesignResult surface described in
+# the component spec, so callers that prefer typed objects do not need to
+# remember 20-odd parameter names.  Every public function delegates directly
+# to the flat-kwargs engine; no new computation lives here.
+# ---------------------------------------------------------------------------
+
+
+
+class ContactStatus(Enum):
+    """Soil-contact classification returned by :func:`bearing_pressure`."""
+    FULL_CONTACT              = auto()
+    PARTIAL_CONTACT           = auto()
+    NO_NET_COMPRESSION        = auto()
+    RESULTANT_OUTSIDE         = auto()
+    SOLVER_DID_NOT_CONVERGE   = auto()
+
+
+_MODE_TO_STATUS = {
+    "full_contact":                      ContactStatus.FULL_CONTACT,
+    "partial_contact":                   ContactStatus.PARTIAL_CONTACT,
+    "no_net_compression":                ContactStatus.NO_NET_COMPRESSION,
+    "resultant_at_or_beyond_edge":       ContactStatus.RESULTANT_OUTSIDE,
+    "pressure_solver_did_not_converge":  ContactStatus.SOLVER_DID_NOT_CONVERGE,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnStub:
+    """Column cross-section dimensions at the top of the footing (mm)."""
+    bx: float            # dimension parallel to the footing L direction
+    by: float            # dimension parallel to the footing B direction
+    cover_mm: float = 50.0
+
+
+@dataclass(frozen=True, slots=True)
+class Loads:
+    """Factored loads at the base of the column (kN, kN·m).
+
+    Sign convention: N is compression-positive; Mx / My produce eccentricity
+    along the width / length respectively (consistent with the engine).
+    """
+    N: float
+    Mx: float = 0.0
+    My: float = 0.0
+    Hx: float = 0.0   # retained for future sliding check
+    Hy: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Soil:
+    """Bearing capacity and overburden parameters."""
+    sbc_kpa: float                # net allowable / design bearing pressure (kPa)
+    gamma_soil: float = 18.0      # kN/m³, used for gross-SBC derivation
+
+
+@dataclass(frozen=True, slots=True)
+class Material:
+    """Concrete and steel grades."""
+    fck: float = 25.0
+    fy: float  = 415.0
+    gamma_c: float = 1.5
+    gamma_s: float = 1.15
+
+
+@dataclass(frozen=True, slots=True)
+class Constraints:
+    """Hard limits for the iterative growth engine."""
+    min_depth_mm: float    = 300.0
+    max_depth_mm: float    = 2000.0
+    max_plan_mm: float     = 6000.0
+    max_iterations: int    = 40
+    growth_step_mm: float  = 50.0
+    outer_overhang_mm: float = 50.0
+    position: str          = "interior"   # "interior" | "edge_x" | "edge_y" | "corner"
+
+
+@dataclass(frozen=True, slots=True)
+class DesignRequest:
+    """Complete specification for one pad-footing design or check."""
+    column:      ColumnStub
+    loads:       Loads
+    soil:        Soil
+    material:    Material    = field(default_factory=Material)
+    constraints: Constraints = field(default_factory=Constraints)
+    # optional starting geometry (mm); engine defaults apply when None
+    start_L: float | None = None
+    start_B: float | None = None
+    start_D: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PressureResult:
+    """Soil-pressure summary from one bearing evaluation."""
+    q_max_kpa: float
+    q_min_kpa: float
+    contact_fraction: float
+    status: ContactStatus
+    e_x_mm: float
+    e_y_mm: float
+    corners: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class ShearResult:
+    """One-way and punching shear verdict."""
+    one_way_ok: bool
+    punching_ok: bool
+    v_ed_one_way: float
+    v_rd_one_way: float
+    v_ed_punch: float
+    v_rd_punch: float
+
+
+@dataclass(frozen=True, slots=True)
+class Reinforcement:
+    """Flexural reinforcement summary."""
+    As_x_mm2: float
+    As_y_mm2: float
+    As_top_x_mm2: float = 0.0
+    As_top_y_mm2: float = 0.0
+    bar_suggestion: str  = ""
+
+
+@dataclass(frozen=True, slots=True)
+class DesignResult:
+    """Fully-verified pad geometry and all check verdicts."""
+    # geometry (mm)
+    L: float
+    B: float
+    D: float
+    d_eff: float
+    # checks
+    pressure: PressureResult
+    shear: ShearResult
+    rebar: Reinforcement
+    # meta
+    iterations: int
+    single_pad_ok: bool
+    strap_recommended: bool
+    warnings: Sequence[str] = field(default_factory=tuple)
+    # raw dict for advanced callers / reporting
+    raw: dict = field(default_factory=dict, repr=False)
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _position_key(position: str) -> str:
+    """Map the Constraints.position vocabulary to the engine's vocabulary."""
+    return {
+        "interior": "center",
+        "center":   "center",
+        "edge":     "edge_x",    # generic alias
+        "edge_x":   "edge_x",
+        "edge_y":   "edge_y",
+        "corner":   "corner",
+    }.get(position, position)
+
+
+def _to_design_result(raw: dict, req: DesignRequest, iters: int) -> DesignResult:
+    """Convert the engine's raw result dict to a typed DesignResult."""
+    g = raw["geometry"]
+    c = raw["checks"]
+    ld = raw["loads"]
+    mx = raw["mesh"]["along_x"]
+    my = raw["mesh"]["along_y"]
+    mx_top = raw["mesh"]["along_x_top"]
+    my_top = raw["mesh"]["along_y_top"]
+
+    status = _MODE_TO_STATUS.get(ld["mode"], ContactStatus.SOLVER_DID_NOT_CONVERGE)
+    pressure = PressureResult(
+        q_max_kpa       = c.get("qmax_kpa", 0.0),
+        q_min_kpa       = c.get("qmin_kpa", 0.0),
+        contact_fraction= c.get("contact_fraction", 0.0),
+        status          = status,
+        e_x_mm          = ld.get("ex_mm", 0.0),
+        e_y_mm          = ld.get("ey_mm", 0.0),
+    )
+
+    one_way_ok = bool(c.get("oneway_x_ok") and c.get("oneway_y_ok"))
+    # Governing one-way demand: use the larger of the two shear stresses.
+    tv_x = c.get("oneway_x_tv", 0.0)
+    tv_y = c.get("oneway_y_tv", 0.0)
+    tc_x = c.get("oneway_x_tc", 0.0)
+    tc_y = c.get("oneway_y_tc", 0.0)
+    v_ed_1w = max(tv_x, tv_y)
+    v_rd_1w = tc_x if tv_x >= tv_y else tc_y
+
+    shear = ShearResult(
+        one_way_ok  = one_way_ok,
+        punching_ok = bool(c.get("punch_ok")),
+        v_ed_one_way= v_ed_1w,
+        v_rd_one_way= v_rd_1w,
+        v_ed_punch  = c.get("punch_tv", 0.0),
+        v_rd_punch  = c.get("punch_tau_all", 0.0),
+    )
+
+    # Build a human-readable bar suggestion from the mesh tables.
+    def _bar_str(mesh):
+        d = mesh.get("dia_mm", 0.0)
+        s = mesh.get("spacing_mm", 0.0)
+        if d and s:
+            return f"T{d:.0f}@{s:.0f}"
+        return ""
+
+    sug_x = _bar_str(mx)
+    sug_y = _bar_str(my)
+    suggestion = (
+        f"{sug_x} along B, {sug_y} along L"
+        if sug_x and sug_y else sug_x or sug_y
+    )
+
+    rebar = Reinforcement(
+        As_x_mm2    = mx.get("provided_mm2", 0.0),
+        As_y_mm2    = my.get("provided_mm2", 0.0),
+        As_top_x_mm2= mx_top.get("provided_mm2", 0.0),
+        As_top_y_mm2= my_top.get("provided_mm2", 0.0),
+        bar_suggestion = suggestion,
+    )
+
+    warnings_list = []
+    note = c.get("detail_note", "")
+    if note:
+        warnings_list.extend(note.split("; "))
+    if not raw["feasible"] and raw.get("infeasible_reason"):
+        warnings_list.append(str(raw["infeasible_reason"]))
+
+    single_pad_ok = raw["feasible"]
+    strap_recommended = not single_pad_ok
+
+    return DesignResult(
+        L              = g["length_mm"],
+        B              = g["width_mm"],
+        D              = g["depth_mm"],
+        d_eff          = float(g["d_mm"]),
+        pressure       = pressure,
+        shear          = shear,
+        rebar          = rebar,
+        iterations     = iters,
+        single_pad_ok  = single_pad_ok,
+        strap_recommended = strap_recommended,
+        warnings       = tuple(w for w in warnings_list if w),
+        raw            = raw,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Public typed API
+# ---------------------------------------------------------------------------
+
+def design_typed(req: DesignRequest, *, iterate: bool = True) -> DesignResult:
+    """Size and verify a pad footing from a :class:`DesignRequest`.
+
+    Grows the pad (50 mm plan / 25 mm depth per step) until every IS 456
+    check passes or a hard limit is hit.  Set ``iterate=False`` for a single-
+    pass check on the starting geometry.
+
+    Raises
+    ------
+    CodeViolation
+        When a geometric or iteration cap is reached.  The last attempt is
+        attached as ``.result`` on the exception.
+    ValueError / InputError / GeometryError
+        On obviously invalid input.
+    """
+    c = req.constraints
+    pos = _position_key(c.position)
+
+    # For corner pads with a None-derived overhang, the minimum viable starting
+    # size must be large enough to hold the derived overhang on both constrained
+    # sides.  Compute the minimum overhang using the same formula the engine
+    # uses so we seed the pad above the GeometryError threshold.
+    if pos == "corner":
+        df_mm = 750.0  # project default
+        gamma_c = 25.0
+        sbc_gross = req.soil.sbc_kpa + req.soil.gamma_soil * (df_mm / 1000.0)
+        min_ov = _min_overhang(
+            req.loads.N, sbc_gross, max(c.min_depth_mm, 400.0), gamma_c,
+            req.column.bx, req.column.by, pos,
+        )
+        # Starting size: overhang + column + overhang + a step, rounded up to
+        # the nearest 50 mm growth step.
+        min_start = min_ov * 2.0 + max(req.column.bx, req.column.by) + GROW_PLAN_MM
+        min_start = math.ceil(min_start / GROW_PLAN_MM) * GROW_PLAN_MM
+    else:
+        min_start = 1200.0
+
+    kwargs = dict(
+        P_kN          = req.loads.N,
+        Mx_kNm        = req.loads.Mx,
+        My_kNm        = req.loads.My,
+        col_x_mm      = req.column.bx,
+        col_y_mm      = req.column.by,
+        length_mm     = req.start_L if req.start_L is not None else max(
+                            req.column.bx * 4.0, min_start),
+        width_mm      = req.start_B if req.start_B is not None else max(
+                            req.column.by * 4.0, min_start),
+        depth_mm      = req.start_D if req.start_D is not None else max(
+                            c.min_depth_mm, 400.0),
+        net_sbc_kpa   = req.soil.sbc_kpa,
+        df_mm         = 750.0,              # project default; override via raw API
+        fck           = req.material.fck,
+        fy            = req.material.fy,
+        cover_mm      = req.column.cover_mm,
+        gamma_soil    = req.soil.gamma_soil,
+        position      = pos,
+        outer_overhang_mm = c.outer_overhang_mm if pos in ("edge_x", "edge_y") else None,
+        iterate       = iterate,
+        max_iterations= min(c.max_iterations, MAX_ITERATIONS),
+        max_dimension_mm = c.max_plan_mm,
+        max_depth_mm  = c.max_depth_mm,
+    )
+
+    raw = _design_impl(**kwargs)
+    # Estimate iterations from the geometry change.
+    start_L = kwargs["length_mm"]
+    start_B = kwargs["width_mm"]
+    start_D = kwargs["depth_mm"]
+    final_L = raw["geometry"]["length_mm"]
+    final_B = raw["geometry"]["width_mm"]
+    final_D = raw["geometry"]["depth_mm"]
+    iters = (
+        int((final_L - start_L) / GROW_PLAN_MM + 0.5)
+        + int((final_B - start_B) / GROW_PLAN_MM + 0.5)
+        + int((final_D - start_D) / GROW_DEPTH_MM + 0.5)
+    )
+    return _to_design_result(raw, req, max(1, iters))
+
+
+def check_typed(req: DesignRequest, L: float, B: float, D: float) -> DesignResult:
+    """Single-pass verification of an explicit geometry.
+
+    Equivalent to ``design_typed(req, iterate=False)`` with the given sizes.
+    """
+    c = req.constraints
+    pos = _position_key(c.position)
+    raw = _check_impl(
+        P_kN          = req.loads.N,
+        Mx_kNm        = req.loads.Mx,
+        My_kNm        = req.loads.My,
+        col_x_mm      = req.column.bx,
+        col_y_mm      = req.column.by,
+        length_mm     = L,
+        width_mm      = B,
+        depth_mm      = D,
+        net_sbc_kpa   = req.soil.sbc_kpa,
+        df_mm         = 750.0,
+        fck           = req.material.fck,
+        fy            = req.material.fy,
+        cover_mm      = req.column.cover_mm,
+        gamma_soil    = req.soil.gamma_soil,
+        position      = pos,
+        outer_overhang_mm = c.outer_overhang_mm if pos in ("edge_x", "edge_y") else None,
+    )
+    return _to_design_result(raw, req, 1)
+
+
+def bearing_pressure_typed(
+    L: float, B: float,
+    N: float, Mx: float, My: float,
+) -> PressureResult:
+    """Pure-function soil-pressure evaluation, useful for unit tests.
+
+    Parameters are in SI: L/B in metres, N in kN, Mx/My in kN·m.
+    Returns a :class:`PressureResult` populated from the contact-solver.
+    """
+    ex = My / N if N else 0.0
+    ey = Mx / N if N else 0.0
+    bp = bearing_pressure(N, L, B, ex, ey)
+    status = _MODE_TO_STATUS.get(bp["status"], ContactStatus.SOLVER_DID_NOT_CONVERGE)
+    return PressureResult(
+        q_max_kpa       = bp.get("qmax", 0.0),
+        q_min_kpa       = bp.get("qmin", 0.0),
+        contact_fraction= bp.get("contact_fraction", 0.0),
+        status          = status,
+        e_x_mm          = ex * 1000.0,
+        e_y_mm          = ey * 1000.0,
+        corners         = dict(zip(("NW", "NE", "SE", "SW"),
+                                   bp.get("pressures", [0.0] * 4), strict=False)),
+    )
+
+
+def eccentricity(N: float, Mx: float, My: float) -> tuple:
+    """Return (e_x_mm, e_y_mm) from column-base loads.
+
+    e_x is along the footing length (produced by My), e_y along the width
+    (produced by Mx).  Returns (0, 0) for zero axial load.
+    """
+    if N == 0.0:
+        return (0.0, 0.0)
+    return (My / N * 1000.0, Mx / N * 1000.0)
+
+
+def kern_ok(L: float, B: float, e_x: float, e_y: float) -> bool:
+    """True if the resultant lies inside the middle-third kern of the pad.
+
+    Parameters: L, B in metres; e_x, e_y in metres.
+    """
+    return abs(e_x) <= L / 6.0 and abs(e_y) <= B / 6.0

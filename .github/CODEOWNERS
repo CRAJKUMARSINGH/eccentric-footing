@@ -1,0 +1,15 @@
+# Default owner for all paths
+* @CRAJKUMARSINGH
+
+# Design engine and automation
+/src/struds/ @CRAJKUMARSINGH
+/peb/ @CRAJKUMARSINGH
+/tools/ @CRAJKUMARSINGH
+/tests/ @CRAJKUMARSINGH
+# Golden fixtures and their tooling: a moved number needs a declared reviewer
+/tests/golden/                @CRAJKUMARSINGH
+/tools/golden_*.py           @CRAJKUMARSINGH
+/tools/seed_goldens.py        @CRAJKUMARSINGH
+/gate_units.toml              @CRAJKUMARSINGH
+/docs/audit/                  @CRAJKUMARSINGH
+/docs/adr/                    @CRAJKUMARSINGH

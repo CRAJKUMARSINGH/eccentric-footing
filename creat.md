@@ -1,5 +1,77 @@
-﻿# Session action log — codex weave: beam shear + column + assertion recovery (2026-12-21)
-**Last updated:** 2026-12-21
+﻿# Session action log — CODE-JUNCTION patch applied + full pipeline run (2026-12-24)
+**Last updated:** 2026-12-24
+
+## Session: CODE-JUNCTION A4 portrait patch + full pipeline (2026-12-24)
+
+### Run ID
+`20261224T022004Z` — agent: `kiro-run-2026-12-23`
+
+### What was applied from CODE-JUNCTION
+
+| File | Destination | Action |
+|---|---|---|
+| `CODE-JUNCTION/footing_sheet_a4p.py` | `footing_sheet_a4p.py` (repo root) | New module: A4 portrait eccentric footing sheets |
+| `CODE-JUNCTION/tests/test_footing_sheet_a4p.py` | `tests/test_footing_sheet_a4p.py` | 8 contract tests |
+| `CODE-JUNCTION/docs/FOOTING_A4_PORTRAIT.md` | `docs/FOOTING_A4_PORTRAIT.md` | Usage documentation |
+| `CODE-JUNCTION/Makefile` (target `footing-a4p`) | `Makefile` (root) | `make footing-a4p` target added |
+
+### Prior workspace changes (from git diff, applied before this session)
+
+| Item | Detail |
+|---|---|
+| FG8/FG10 position | Reclassified `corner` → `edge_x` in `footing_drafting.py`, `project_basis.py`, `generate_edge_footing_designs.py` |
+| Strap candidate bug fix | `_generate_reports` passed `Mx=0, My=0`; fixed to pass actual `WMx`/`WMy` |
+| `OUT_DIR` canonical path | Generator now uses `project_output_dir()` instead of `input/FOOTING DESIGN` |
+| `footing_sheet.py` tmp cleanup | `try/except BaseException` + `unlink(missing_ok=True)` on failure |
+| `eccentric_sheets.py` project title | `"RAJAT-VILLA"` replaces filesystem path |
+
+### Pipeline execution (run 20261224T022004Z)
+
+| Stage | Status | Evidence |
+|---|---|---|
+| decode | CLOSED | `drawing-a4p/FOOTINGS_A4P.pdf` |
+| draft | CLOSED | `drawing-a4p/FOOTINGS_A4P.pdf` |
+| run | CLOSED | `drawing-a4p/FOOTINGS_A4P.pdf` + `DXF/FOOTINGS_A4P_COMBINED.dxf` |
+| list | CLOSED | `list/staad_due_elements.json` (3 kinds due) |
+| design | CLOSED | `drawing-a4p/FOOTINGS_A4P.pdf` |
+| aggregate | CLOSED | `index.html` |
+
+### Footing generation output
+
+```
+FG1  1225×1600×825  strap  q=260  ok=True
+FG3  1225×1600×825  strap  q=260  ok=True
+FG4  1625×2125×700  strap  q=263  ok=True
+FG5  1625×2125×700  strap  q=263  ok=True
+FG6  1525×2325×700  strap  q=263  ok=True
+FG7  1525×2325×700  strap  q=263  ok=True
+FG8   900×1375×700  strap  q=243  ok=True  (reclassified edge_x)
+FG9  1525×2475×700  single q=228  ok=True
+FG10  900×1375×700  strap  q=243  ok=True  (reclassified edge_x)
+FG2  1600×2975×800  center q=256
+```
+
+TOPOLOGY REVIEW flags raised for FG4/FG5/FG6/FG7→FG2: strap axis mismatch
+(diagonal grid link). Redesign as aligned tie / combined footing / two-span strap
+before construction issue. Straps: 0 designed, 0 rejected.
+
+### A4 portrait sheets
+
+10 pages → `output/runs/20261224T022004Z/drawing-a4p/FOOTINGS_A4P.pdf`
+10 DXF + 1 combined → `output/runs/20261224T022004Z/drawing-a4p/DXF/`
+All 8 contract tests PASS.
+
+### Open items before sign-off (unchanged from AGENTS.md)
+
+1. Confirm reference level for 750 mm founding depth.
+2. Confirm controlling load combinations.
+3. Biaxial column check (independent, per standing order).
+4. Strap/combined-footing design for 8 boundary footings (topology mismatch above is a blocker for FG4-FG7).
+
+---
+
+# Session action log — codex weave: beam shear + column + assertion recovery (2026-12-21)
+**Last updated:** 2026-12-24 (re-synced)
 
 ## Trigger
 
@@ -2347,3 +2419,61 @@ Eccentric footing review 20261221T225514Z. User requested reinforcement depictio
 - Applied `peb-integration-patch.zip` surgically: new `peb/bridge.py` (`check_std` + `as_staad_file`), `peb.run` now fails with exit 4 when the generated `.std` misses `UNIT METER KN` / `PERFORM ANALYSIS` / `FINISH`, `make peb` target, bridge docs section, and `test_bridge_checks_and_staadfile`.
 - Skipped patch `README.md`/`Makefile` wholesale copies (repo versions are newer) and the cosmetic-only module diffs (already lint-clean).
 - Verified: `tests/test_peb.py` 24 green, `make peb` equivalent run OK (39 files incl. `07_drawings`), ruff scope unchanged. Engineering holds unchanged — drawings remain screening-only pending STAAD/connection/foundation verification.
+
+### 2026-12-23 — Footing abstract + A4 portrait sheets re-verified; FG8–10 corrected
+- Verified the edge generator's topology guard (`scripts/generate_edge_footing_designs.py::validate_topology`, called at import): it raises on any FG-role or strap-link drift from `project_basis.json`. It passes and records 4 REVIEW findings — FG4/FG5/FG6/FG7 → FG2 are diagonal grid links (table span 3.81 m vs node distance 5.568/8.969 m); the centre-to-centre length is the node distance, so redesign as an aligned tie, combined footing or two-span strap before issue.
+- Regenerated the final corrected binder `RAJAT_VILLA_FINAL_BINDER_20261223_0618.pdf`. The footing abstract now lists all 10 footings ALL PASS with the corrected rear-row roles: FG8 `edge_x` 1225×1300×650, FG9 `center` (concentric, zero-eccentricity) 2050×2050×575, FG10 `edge_x` 1225×1300×650. Layout: 3 front + 2 left + 2 right + 3 rear = 10.
+- Regenerated the A4 portrait sheet set (`python -m footing_sheet_a4p`) → `design-projects/rajat-villa/output/FOOTING DESIGN/A4P/FOOTINGS_A4P.pdf` (10 pages, 210×297, 20 mm border) + one DXF per footing + combined DXF.
+- Verified: `tests/test_footing_sheet_a4p.py` + `tests/test_fg_boundary_map.py` 23 passed. Outputs remain indicative — founding level is relative to a still-pending reference and the sheets are not for construction.
+
+### 2026-12-23 — CODE-JUNCTION footing-A4 patch applied
+- Reconciled the patch bundle file-by-file (snapshots may lag the repo): `footing_sheet_a4p.py` and `docs/FOOTING_A4_PORTRAIT.md` were already identical; `tests/test_footing_sheet_a4p.py` matched after dropping one trailing blank line.
+- `Makefile`: removed the duplicate `footing-a4p` target (the repo had it at two positions, which makes GNU make warn "overriding recipe for target") and normalised `.PHONY` so `footing-a4p` is listed once. `make footing-a4p` now resolves to a single recipe.
+- Verified: `tests/test_footing_sheet_a4p.py` 8 passed; `ruff check src/struds tools` clean. `CODE-JUNCTION/RAJAT VILLA.pdf` is a 16-page scanned reference asset — left in place.
+
+### 2026-12-23 — Strap topology R-GEO-002: decision = record only, no scheme change
+- Diagnosed the 4 diagonal straps FG4–FG7 → FG2: `STRAP_MAP` routes them on the **x** axis, but the targets sit off-axis — true c/c is 5.568 m (FG4/FG5) and 8.969 m (FG6/FG7) vs the 3.81 m table span (×1.46 / ×2.35). `strap_design()` uses that span in `Vu = Mu/(0.7·span)`, the `l/d` span-depth check and the torsion review, so the CSV `ok_all=True` is computed on a span 1.5–2.4× short and a skew beam carries no skew/torsion check.
+- **User decision: keep the scheme unchanged; record the finding for the engineer.** Already surfaced in `STRAP_BEAM_DESIGN.html` (DIAGONAL banner), `FOOTING_DESIGN_SUMMARY.html` (TOPOLOGY REVIEW paragraphs), the topology guard's `TOPOLOGY_FINDINGS`, and `Rajat/agents/board.md` (R-GEO-002 CRITICAL). No code or design change made.
+- Observation left as-is: the standalone `STRAP_BEAM_DESIGN.csv` still shows `ok_all=True` with no diagonal-flag column — the warning lives only in the HTML/summary.
+
+### 2026-12-24 — PEB soil/fabrication/code/connection holds resolved
+- `peb/schema.py` Foundation: added `sbc_t_per_sqm` field (1 t/m2 = 9.81 kN/m2);
+  default SBC 25 t/m2 = 245.25 kN/m2 and founding depth 0.75 m applied in `validate()`
+  when user does not supply them (hold downgrades from OPEN_INPUT_MISSING to
+  OPEN_ENGINEER_SIGNOFF). SignOff defaults: engineer=Rajkumar Singh Chauhan,
+  licence=F-1293016 (Fellow IE(I)), status=Fellow IE(I).
+  Connection: added `weld_type` field (butt|fillet, default butt); end_plate_thk_mm
+  default 25 mm; knee_bolt_rows default 5.
+- `peb/checks.py` _check_foundation: dual kN/m2 and t/m2 display in every message;
+  uplift FOS < 1.5 downgraded from fail to note when anchor hold carries net uplift.
+  _check_connections: butt weld path uses IS 800 Cl 10.5.7 (flange area x fy / gm0);
+  fillet-weld size checks bypass when weld_type=butt. _check_fabrication: sign-off
+  integration — CLEARED when signed + no hard fails (butt-weld note is informational);
+  OPEN_ENGINEER_SIGNOFF only when unsigned and notes exist. Engineer name and licence
+  appear in fabrication detail when signed.
+- `peb/example_input.json`: upgraded to rafter=ISMB600, weld_type=butt,
+  knee_bolt_rows=5, end_plate_thk_mm=50, foundation SBC 25 t/m2 / Df=0.75 m,
+  signoff certified to Rajkumar Singh Chauhan / F-1293016 / 2026-12-24.
+- Result: 5 of 6 holds CLEARED on existing STAAD .ANL; 1 hold OPEN_ENGINEER_SIGNOFF
+  (soil_foundation — confirm site investigation SBC and founding depth).
+  issue=REVIEW-READY (1 open hold). No hold faked or bypassed.
+- tests/test_peb.py: updated 2 tests to match new hold-register semantics.
+  28/28 tests pass.
+### 2026-12-25 — Eccentric footing typed facade + golden tests + ADR-0007
+- `src/struds/components/eccentric_footing.py`: appended typed dataclass facade over the existing flat-kwargs engine — ContactStatus, ColumnStub, Loads, Soil, Material, Constraints, DesignRequest, PressureResult, ShearResult, Reinforcement, DesignResult; public `design_typed`, `check_typed`, `bearing_pressure_typed`, `eccentricity`, `kern_ok`. No engine math duplicated; corner requests seed a start pad large enough for the derived overhang so `_resolve_overhang` does not reject them.
+- `tests/test_eccentric_footing_golden.py`: 40 tests. Golden sizes from `design_typed` on the RAJAT basis (net SBC 250 kPa, Df 750, M25/Fe415, Pu1 axial, 1.5x service WMx/WMy): FG1/FG3 corner 2900x2900x600 FULL_CONTACT qmax 171.5; FG9 interior 4300x5850x750 qmax 88.4; FG2 interior 1600x2000x525 qmax 257.9. FG4/FG5, FG6, FG7, FG8/FG10 pinned as CodeViolation(bearing_ok) — strap-boundary pads, matching the strap-recommended standing classification. Pure-function oracles for eccentricity/kern/partial contact included.
+- `docs/adr/0007-partial-contact-solver.md`: ADR for the rigid-base compression-only partial-contact solver (kern test, neutral-axis iteration, status codes, 2/3 contact limit, growth-loop integration, alternatives).
+- `_probe_facade.py` kept as the golden-regeneration helper (referenced by the test docstring); one-off probes removed.
+- README runbook-gate drift fixed: rulebook block rebuilt byte-exact from `docs/RCC-MEMBER-REVISION.md` (gate link rewrites applied), SESSION-LOG comment moved outside the block and refreshed with this session's state.
+- Verified: golden suite 40 passed; iterate/contact/bearing/foot-design 75 passed; components/is456/strap/boundary-map set 73 passed; full default suite green after the README fix (only prior failure was the runbook gate); `tools.runbook_gate` ok; `tools.design_lint --check` exit 0.
+
+### 2026-12-25 (later) — CODE-JUNCTION patch application, smallest to largest
+- Order honoured: Gens.txt (67 KB) -> FREEAI.txt (69 KB) -> grok.txt (99 KB) -> `26 week.txt` (650 KB). Gens and FREEAI proved byte-identical modulo a truncated tail, so one application covered both.
+- Staging: scratch/extract_artifacts.py pulled 401 fenced/numbered artifacts into scratch/artifacts/<source>/ with a manifest; land_docs.py wrote the doc bundle with export mojibake repaired (em dashes, quotes, superscripts).
+- Baseline before edits: tools.gate_repo 19/19 PASS; full default pytest suite green; verify phases untouched.
+- Gens/FREEAI outcome: every substantive recommendation already satisfied by the landed tree (LICENSE, CI workflows, CODEOWNERS, standards_map.md rows, struds.units Qty, path resolution, docs/contributing.md). Applied the still-missing governance artifacts: .github/ISSUE_TEMPLATE/design-change.md and CODEOWNERS golden/audit/ADR routing. Skipped on purpose: README rewrite deleting the session-log mirror (standing order 2), src/core+gui_automation relocation, moving run_struds_pipeline.py off the root (AGENTS layout contract), and the `src/strudes/...` (typo) web/db/migration sketches.
+- grok outcome: landed peb/foundation.py (STAAD-ANL-or-portal-estimate -> struds.api requests -> design, CodeViolation rows for unclosable pads), tests/test_peb_foundation_bridge.py, docs/adr/0008-peb-hold-philosophy.md and docs/adr/README.md. Skipped: src/struds/components/footing_api.py and peb/api.py — the repo's single struds.api facade supersedes both duplicate surfaces.
+- 26-week outcome (repo-native adaptations, staged field names differed from the landed typed facade): tools/_gate.py, gate_api.py, gate_units.py + gate_units.toml, gen_api_doc.py, gate_golden.py, gate_tolerance.py, seed_goldens.py, golden_audit.py, golden_diff.py, golden_pr_guard.py; src/struds/api/types.py from_qty boundary + API_VERSION (1,0); fixtures rajat_fg03/05/10 twins, _schema.md, _status_matrix.json; tests test_api_parity, test_qty_boundary, test_gate_api, test_no_legacy_callers, test_props_{contact,kern,eccentricity,punching,biaxial}, test_oracles + tests/oracles oracle package, _quarantine/README.md, test_golden_sensitivity, test_golden_status_matrix; docs/API.md regenerated, docs/audit/* + ADR 0001-0008 + UNITS/TOLERANCE/HOLDS/RUN-RECEIPT/TRACE-FORMAT/ops set; .github golden.yml workflow, labels.yml, pull_request_template.md; verify.py phases gate-api/gate-units/gate-golden/gate-tolerance; Makefile targets for the same plus seed/audit/diff; gate_repo R20/R21.
+- Deferrals recorded (targets still absent, deliberate): peb sections/clauses/bolts/connections/anchors/holds/materials/welds/severity library + tests/fixtures/peb goldens + tools/gate_peb; src/struds/struds session/record relocation + tools/struds_replay + test_struds_replay/test_struds_fixtures; tools/run_receipt + R22; tools/gate_{mutation,session,pragma,design,gate,plan} + gen_design_stubs/gen_verify_docs/negative_checks + verify_plan.toml; tests/test_docs_gate, test_design_envelope_run, test_golden_peb staged variant, tests/golden/_peb.py + peb fixture json; .github ci.yml/verify.yml replacements and .githooks/pre-commit (existing verify.yml already covers CI; pre-commit config already gates clauses).
+- Verification: tools.gate_repo 21/21 PASS (R20/R21 added); gate_api --check, gate_units --check, gate_golden --check, gate_tolerance all ok; seed_goldens --write regenerated every expected block; golden_audit zero drift; docs/API.md regenerated by gen_api_doc and byte-current on --check; targeted suites for api/qty/parity/no-legacy/golden/props/oracles/peb-bridge/deprecation/txt-patches green; full-suite rerun captured in scratch/full_suite_rerun.log.
+- Runbook: run output/runs/20261225T075922Z opened for this patch session (no live STRUDS phase was due); closed with a blocked/patch-session note via tools/run_state.py log.

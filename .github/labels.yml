@@ -1,0 +1,18 @@
+# Labels synced by a label-sync action (e.g. crazy-max/ghaction-github-labeler).
+# Engineering rows exist so review routing and the hold register share one
+# vocabulary; do not rename them without updating docs/HOLDS.md.
+- name: engineering
+  color: "0b6ec5"
+  description: Touches a design check, load, or dimension
+- name: golden-drift
+  color: "fbca00"
+  description: A golden fixture moved; physics review required
+- name: api-change
+  color: "f35815"
+  description: Public struds.api surface changed
+- name: holds
+  color: "1d76db"
+  description: Engineering hold register touched
+- name: desktop
+  color: "5319e7"
+  description: Needs the STRUDS Windows host

@@ -1,0 +1,80 @@
+# Every entry needs a reason and an owner. An entry past `expires_week` fails
+# the gate with `allowlist.expired` so the debt cannot be forgotten.
+# Seed with: python -m tools.gate_units --seed
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "L"
+reason = "pure SI solver helpers: L and B in metres, N in kN, Mx/My in kNm, per docs/API.md"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "B"
+reason = "as L: metre-named physics parameters of the closed-form pressure check"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "N"
+reason = "axial load in kN on the pure pressure helper"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "Mx"
+reason = "moment in kNm about X on the pure pressure helper"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "My"
+reason = "moment in kNm about Y on the pure pressure helper"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "e_x"
+reason = "dimensionless eccentricity ratio along L on kern_ok / eccentricity helpers"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/pressure.py"
+name = "e_y"
+reason = "as e_x, along B"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/solver.py"
+name = "L"
+reason = "check(req, L, B, D): explicit pad geometry in mm for the single-pass check"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/solver.py"
+name = "B"
+reason = "as L, pad width in mm"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/solver.py"
+name = "D"
+reason = "as L, pad depth in mm"
+owner = "CRAJKUMARSINGH"
+expires_week = 0
+
+[[allow]]
+path = "src/struds/api/types.py"
+name = "kwargs"
+reason = "from_qty(**kwargs): the kwargs ARE the unit-suffixed request fields"
+owner = "CRAJKUMARSINGH"
+expires_week = 0

@@ -33,8 +33,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+_HERE = Path(__file__).resolve().parent
+_REPO = _HERE.parent.parent.parent  # jinalaya/ -> rajat-villa/ -> design-projects/ -> repo root
+if not (_REPO / "struds_ui.py").exists():
+    _REPO = _REPO.parent  # one more level if needed
+sys.path.insert(0, str(_REPO))
+sys.path.insert(0, str(_HERE))
 
 import ctypes
 import subprocess
@@ -98,19 +102,27 @@ elif _bld.exists() and _bld.stat().st_size > 0:
     sys.exit(0)
 
 # ---------------------------------------------------------------------------
-# Ensure STAAD SPACE header in target deck (repair in place before submit)
+# Ensure STAAD SPACE header + first-quadrant coordinates in target deck.
+# For jinly5s specifically: always restore from jinly5s_flat.std if it
+# exists (the flat file is the canonical corrected source; the pipeline's
+# phase 6 export may overwrite jinly5s.std with a stale STRUDS export).
 # ---------------------------------------------------------------------------
 import jinalaya as jl  # noqa: E402
 
 _p = Path(STD)
-if not _p.exists():
+_flat = _p.parent / (_p.stem + "_flat" + _p.suffix)
+if _flat.exists():
+    _p.write_text(_flat.read_text(encoding="utf-8"), encoding="utf-8")
+    print(f"STD: restored {_p.name} from {_flat.name}", flush=True)
+elif not _p.exists():
     print(f"ERROR: {STD} does not exist", flush=True)
     sys.exit(1)
-_txt = _p.read_text(encoding="utf-8", errors="replace")
-_fixed = jl.ensure_staad_header(_txt)
-if _fixed != _txt:
-    _p.write_text(_fixed, encoding="utf-8")
-    print(f"STD: prepended STAAD SPACE header to {_p.name}", flush=True)
+else:
+    _txt = _p.read_text(encoding="utf-8", errors="replace")
+    _fixed = jl.struds_ready(_txt)
+    if _fixed != _txt:
+        _p.write_text(_fixed, encoding="utf-8")
+        print(f"STD: applied struds_ready fixes to {_p.name}", flush=True)
 
 # ---------------------------------------------------------------------------
 # Logging helper — writes to both stdout and sidecar log

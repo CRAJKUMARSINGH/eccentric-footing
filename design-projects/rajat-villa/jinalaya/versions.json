@@ -98,6 +98,42 @@
       "status": "struds-ready",
       "track": "B",
       "note": "STRUDS-ready jinly3."
+    },
+    {
+      "version": "4",
+      "std": "jinly4.std",
+      "bld": null,
+      "sha256_std": "6c4b3e5214d2e616",
+      "size_bytes": 15213,
+      "mtime": "2026-12-19T18:03:30",
+      "parent_version": "3",
+      "status": "revision",
+      "track": "A",
+      "note": "Revision 4: beam cover 25->30 mm (218 beams, IS 456 Table 16 moderate exposure); column min steel 0.8% (IS 456 Cl 26.5.3.1) schedule comments; IS 1893 seismic zone III load cases 5-6 and combinations 7-14 (Banswara temple I=1.5); footing BEARING 174 kPa with F1-F8 schedule comment. Lint: PASS. 9 blocking columns carry jinly2 practical upsizes."
+    },
+    {
+      "version": "4s",
+      "std": "jinly4s.std",
+      "bld": null,
+      "sha256_std": "ef2643a98fd02611",
+      "size_bytes": 14142,
+      "mtime": "2026-12-19T18:03:30",
+      "parent_version": "4",
+      "status": "struds-ready",
+      "track": "B",
+      "note": "STRUDS-ready jinly4. Best current import candidate — carries all jinly4 concrete fixes plus the import canonicalisations from jinly2s."
+    },
+    {
+      "version": "5s",
+      "std": "jinly5s.std",
+      "bld": null,
+      "sha256_std": "630a1ec930bff67d",
+      "size_bytes": 7843,
+      "mtime": "2026-12-23T05:57:54",
+      "parent_version": "4s",
+      "status": "struds-ready",
+      "track": "B",
+      "note": "jinly5s: flat STRUDS-ready deck derived from pipeline run jinly5s. Awaiting re-analysis in STAAD/STRUDWIN to close the NOT OK verdict. Three designer confirmations still open: grid vs drawing, SBC, lateral-load applicability."
     }
   ]
 }

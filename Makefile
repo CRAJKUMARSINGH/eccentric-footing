@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-slow test-struds harness promote-xpasses test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav jinly-gate jinly-import preflight struds struds-live struds-list struds-staad aggregate runbook run-open run-status wall-marks wall-confirm peb
+.PHONY: footing-a4p gate-api gate-footing-peb gate-golden gate-peb gate-tolerance gate-units golden-audit golden-diff help seed-goldens docs docs-check codes lint lint-code lint-docs lint-codes prosefix test test-slow test-struds harness promote-xpasses test-packaged repo gate gate-footing e2e verify-fast verify bootstrap rebootstrap distclean distclean-dry distclean-all pack release release-check serve serve-debug nav jinly-gate jinly-import preflight struds struds-live struds-list struds-staad aggregate runbook run-open run-status wall-marks wall-confirm peb
 
 help:  ## List targets
 	@python tools/help.py
@@ -101,6 +101,12 @@ gate:  ## Repository invariants via verify
 gate-footing:  ## Footing component gates
 	python -m tools.verify --phase gate
 
+gate-footing-peb:  ## RAJAT + PEB goldens + envelope smoke (matches CI)	pytest tests/test_eccentric_footing_golden.py tests/test_golden_footing.py tests/test_peb_golden.py tests/test_envelope.py -v --tb=short
+	mkdir -p output/ci_envelope_s01
+	python scripts/run_peb_footing_envelope.py peb/samples/s01_warehouse.json -o output/ci_envelope_s01 --project "Local gate S01"
+	@test -s output/ci_envelope_s01/DESIGN_ENVELOPE.md
+	@echo "gate-footing-peb OK"
+
 e2e:  ## End-to-end CLI tests
 	python -m pytest tests -m e2e -q
 
@@ -140,3 +146,21 @@ release:  ## Tag a release; needs VERSION and its notes file
 
 release-check:  ## Dry-run the release path
 	python tools/release.py $(VERSION) --dry-run --no-ci
+
+footing-a4p:  ## Footing plan+section, A4 portrait, 1 per page, 20 mm border (PDF + DXF)
+	python -m footing_sheet_a4p --out out/footing_a4p
+
+gate-api:  ## Public API surface gate (snapshot + version discipline)
+python -m tools.gate_api --check
+gate-units:  ## Units boundary gate (U1-U5 + allowlist)
+python -m tools.gate_units --check
+gate-golden:  ## Footing golden fixture contract gate
+python -m tools.gate_golden --check
+gate-tolerance:  ## Property-file tolerance citations gate
+python -m tools.gate_tolerance
+seed-goldens:  ## Rebuild footing golden expected blocks from the engine
+python -m tools.seed_goldens --write
+golden-audit:  ## Expected-vs-actual table for every footing golden
+python -m tools.golden_audit
+golden-diff:  ## Write the golden drift table for a PR comment
+python -m tools.golden_diff --out docs/audit/golden-diff.md

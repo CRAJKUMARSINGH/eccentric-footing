@@ -70,6 +70,32 @@
   resultant is at or beyond the pad edge — no more `KeyError` (PATCH-W04).
 - `strap_footing.py` `_tau_c`: accepts `fck` grade parameter; delegates to
   corrected multi-grade table (PATCH-W02).
+- **Eccentric-footing drafting path rot.** `scripts/generate_edge_footing_designs.py`
+  wrote its deliverables to `design-projects/rajat-villa/input/FOOTING DESIGN`,
+  but the drafting-coverage gate, `app_server.py`, `Rajat/src/rjly/io/reader.py`
+  and the deliverable baseline all resolve to the canonical
+  `design-projects/rajat-villa/output/FOOTING DESIGN`. `OUT_DIR` now uses
+  `tools.project_paths.project_output_dir()`, so the A4 `FG*_SHEET.{dxf,pdf}`
+  set lands where `python -m tools.drafting_coverage` expects it (gate back to
+  green; the Plan + Section X-X + Section Y-Y + Elevation single-A4 sheets are
+  produced by `footing_sheet.py` under the 15 mm margin contract).
+- **`src/struds/errors.py` `CodeViolation` accepts the documented `field=`
+  keyword.** Its second positional argument was named `detail_or_field`, so
+  every canonical-style call — `strap.py`, `liftwell.py` and
+  `eccentric_footing.py`'s convergence raises — failed with `TypeError`,
+  reddening seven `gate-footing` checks. Canonical style is now selected when
+  `field=` or `result=` is supplied; the packaged
+  `CodeViolation(clause, detail)` style is unchanged. Covered by
+  `tests/test_txt_patches.py`.
+- **Lint and prose back to green.** `tools/test_peb_drawings.py` dropped a
+  redundant UTF-8 coding line (ruff UP009) and `readme.md`'s stray bare-LF
+  lines were normalised to the file's CRLF convention, so the `lint` and
+  `prose` phases pass.
+- **Legacy generator paths normalised.** `scripts/generate_footing_designs.py`,
+  `scripts/generate_pdf_binder.py` and `scripts/_binder_spotcheck.py` now
+  resolve their output through `tools.project_paths.project_output_dir()`
+  instead of the pre-migration `input/FOOTING DESIGN`, so no stray deliverables
+  land under `input/`.
 
 ### Fixed
 
@@ -105,8 +131,64 @@
   the reachable outcomes (G74/G88 uplift via capped rear, G95 via load,
   G99/G100 caps, G105 `_overloaded`, G107/G119 tolerances, G117 edge
   position).
+- **`src/struds/api/` public design API.** Thin re-export package over the
+  typed footing façade in `eccentric_footing.py` (`design`, `check`,
+  `bearing_pressure`, `DesignRequest`, `DesignResult`, `API_VERSION = 1`).
+  Gives callers a stable `struds.api` import path without duplicating engine
+  logic.
+- **RAJAT footing golden fixtures.** `tests/golden/footing/rajat_fg*.json`
+  lock FG1/FG3, FG2, FG4/FG5, FG6, FG7, FG8/FG10 and FG9 geometry, pressure
+  and contact status; boundary edge pads assert `CodeViolation`. Driven by
+  `tests/test_golden_footing.py` through `struds.api`.
+- **PEB sample golden fixtures.** `tests/test_peb_golden.py` locks schema,
+  STAAD deck contract, hold register and optimizer screening results for all
+  15 `peb/samples/` inputs (dry-run, no STAAD licence required).
+- **Design Envelope.** `docs/templates/DESIGN_ENVELOPE.md`,
+  `reports/envelope.py`, `reports/envelope_html.py` and
+  `scripts/run_peb_footing_envelope.py` produce a unified PEB + footing
+  markdown/HTML envelope with pad schedule, open holds and sign-off block.
+- **Repository scaffolding.** `LICENSE` (MIT + engineering-deliverable
+  notice), `standards_map.md`, `CONTRIBUTING.md`, `.github/CODEOWNERS` and
+  `tests/core/test_units.py` for the existing `struds.units.qty` system.
+- **CI / local gate.** `.github/workflows/footing-peb-golden.yml` and
+  `make gate-footing-peb` run the RAJAT + PEB goldens and envelope smoke on
+  every push/PR.
 
 Release notes: [docs/notes/0.1.2.md](docs/notes/0.1.2.md)
+
+## [Unreleased] — 2026-12-24 CODE-JUNCTION patch
+
+### Added
+
+- **`footing_sheet_a4p.py`** — A4 portrait eccentric footing sheet module
+  (CODE-JUNCTION patch, 2026-12-24). Writes one 210 × 297 mm page per footing:
+  PLAN + SECTION X-X at the largest standard scale (1:10…1:200) that fits, 20 mm
+  border on every edge. DXF layers BORDER / PLAN / SECTION / DIMS / REBAR / TEXT /
+  TITLE; one DXF per footing plus a combined DXF (sheets side by side, 1 unit = 1 mm).
+  PDF via reportlab. Run: `python -m footing_sheet_a4p --out out/footing_a4p` or
+  `make footing-a4p`. All 8 contract tests pass. Indicative only — not for construction.
+- **`docs/FOOTING_A4_PORTRAIT.md`** — usage and limits documentation for the new module.
+- **`tests/test_footing_sheet_a4p.py`** — 8 contract tests covering page size, border
+  exactness, DXF layer set, scale selection, title-block content, border-violation
+  rejection, unfittable record rejection, and infeasible-stub skipping.
+- **`make footing-a4p`** target in root `Makefile`.
+
+### Changed
+
+- **FG8/FG10 position reclassified `edge_x`** in `footing_drafting.py` `FG_POSITION`,
+  `project_basis.py` `FG_POSITION`, and `scripts/generate_edge_footing_designs.py`
+  `FOOTINGS`. Both were `corner`; revised to `edge_x` (side left/right boundary — pad
+  crosses the grid line, column sits at the pad edge). HTML summary text updated.
+  Canonical per AGENTS.md revised 2026-12-22.
+- **Strap candidate fix** in `generate_edge_footing_designs.py` `_generate_reports`:
+  `_ef.design()` now passes actual `WMx`/`WMy` moments (was `0, 0`), so
+  `needs_strap()` correctly detects eccentric plain pads.
+- **`OUT_DIR` moved to canonical `output/`**: generator resolves through
+  `tools.project_paths.project_output_dir()` instead of hard-coding `input/FOOTING DESIGN`.
+- **`footing_sheet.py` tmp-file cleanup**: `write_footing_sheet` now wraps DXF/PDF write
+  in `try/except BaseException` and unlinks the `.tmpwrite` on failure.
+- **`eccentric_sheets.py` project title**: `project` field changed from filesystem path to
+  `"RAJAT-VILLA"` so the packaged `footing_views.validate()` (1–24 printable ASCII) accepts it.
 
 ## [0.1.1] - 2026-12-15
 
@@ -186,3 +268,12 @@ Release notes: [docs/notes/0.1.2.md](docs/notes/0.1.2.md)
   added alongside as `avail_anchor_centroid_mm`.
 
 Release notes: [docs/notes/0.1.1.md](docs/notes/0.1.1.md)
+- **CODE-JUNCTION patch application (smallest to largest).** Gens.txt / FREEAI.txt / grok.txt / `26 week.txt` were staged artifact-by-artifact (`scratch/extract_artifacts.py`), triaged against the landed tree, and applied in size order with repo-native adaptations. Superseded or standing-order-conflicting items (root-layout restructuring, `struds.components.footing_api` duplicate surface, `src/struds/struds/` relocation) were skipped on purpose and recorded.
+- **Public API discipline.** `struds.api.API_VERSION` is now a `(1, 0)` pair; `struds.api.from_qty(...)` is the only `Qty` boundary (field-declared unit conversion, `UnitError` on clashes); `tools/gate_api.py` snapshots the effective exported surface to `docs/audit/api_snapshot.json` and diffs it against the merge-base with minor/major classification; `tools/gen_api_doc.py` regenerates `docs/API.md` from the live surface; `tests/test_api_parity.py` proves the API returns the engine's exact numbers.
+- **Units boundary gate.** `tools/gate_units.py` enforces U1-U5 (unit suffixes, `Qty` only at `struds.api.types`, no bare-float returns) with a reason-bearing allowlist in `gate_units.toml`.
+- **Golden fixture programme.** FG3/FG5/FG10 twin rows complete the FG1-FG10 footing register; `_schema.md` documents the fixture contract; `tools/seed_goldens.py`, `tools/golden_audit.py`, `tools/golden_diff.py` regenerate and audit expected blocks; `tools/gate_golden.py` fails on schema/group/status violations; sensitivity and contact-status-matrix tests (`_status_matrix.json`, `docs/audit/STATUS-MATRIX.md`) keep the goldens biting.
+- **Property suite with cited tolerances.** `tests/test_props_{contact,kern,eccentricity,punching,biaxial}.py` pin pressure/contact/kern/shear-verdict behaviour, every `pytest.approx` citing a `docs/TOLERANCE.md` section, enforced by `tools/gate_tolerance.py`.
+- **Oracles and quarantine.** `tests/oracles/` holds engine-independent closed-form oracles (strap-detect classification, two-column statics) with the differential `tests/test_oracles.py`; `_quarantine/README.md` frames demotion policy; gate rules R20 (quarantine never imported) and R21 (oracles import nothing from `struds`) enforce both.
+- **PEB foundation bridge.** `peb/foundation.py` maps PEB support envelopes (STAAD `.ANL` when present, portal estimate otherwise) to `struds.api` footing requests and designs each pad, returning CodeViolation rows instead of silent passes; `tests/test_peb_foundation_bridge.py` locks the estimate path and reaction-table shaping.
+- **Docs contract set.** `docs/adr/0001-0008` plus `TEMPLATE.md`/`README.md` (partial-contact ADR renumbered to 0002), `docs/audit/*` policy pages, `docs/{API,HOLDS,RUN-RECEIPT,TOLERANCE,TRACE-FORMAT,UNITS}.md`, `docs/ops/{GOLDEN-DRIFT,PLAN,RUNBOOK}.md`, `docs/examples/free2_reference.md`, `docs/design/SCOPE.md` landed from the patch exports with export mojibake repaired.
+- **CI and review surfaces.** `.github/workflows/golden.yml` runs the golden gates/audit/diff on every push and PR; PR template requires a Golden-impact section (`tools/golden_pr_guard.py`), labels file and design-change issue template added; CODEOWNERS routes golden/audit/ADR paths; Makefile and `tools/verify.py` gained `gate-api`, `gate-units`, `gate-golden`, `gate-tolerance`, `seed-goldens`, `golden-audit`, `golden-diff` targets/phases.

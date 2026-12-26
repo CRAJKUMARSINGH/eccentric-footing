@@ -205,6 +205,17 @@ def _run_redo(stem: str, bld: Path, std: Path) -> dict | None:
         return None
 
     out = Path(out)
+    # Kill STRUDS after import so phase 3's ensure_open launches fresh with
+    # jinly5s.bld (the import leaves STRUDS with "Strudw2" as the doc name,
+    # which does not match DOC_KEY="JINLY" and blocks phase 3).
+    try:
+        import psutil as _ps
+        for _p in _ps.process_iter(["name", "pid"]):
+            if (_p.info.get("name") or "").lower() in ("strudwin.exe", "design.exe"):
+                _p.kill()
+        import time as _t; _t.sleep(1.5)
+    except Exception:
+        pass
     return {"ok": True, "reason": "re-imported", "bld": str(out),
             "bld_size": out.stat().st_size if out.exists() else 0,
             "backup": str(backup) if backup else None}
@@ -229,7 +240,9 @@ def run_phases(stem: str, bld: Path, phases: list[int], execute: bool) -> dict:
 
     # Override BLD to point at the specific versioned file
     rsp.BLD = str(bld)
-    rsp.STD = str(bld.with_suffix(".std"))
+    # Export target: use a separate _out.std so the import source (jinly5s.std /
+    # jinly5s_flat.std) is never overwritten by the phase 6 STAAD export.
+    rsp.STD = str(bld.with_name(stem + "_out.std"))
     rsp.FDS = str(bld.with_name(stem + "D.fds"))
     rsp.LOG = str(ROOT / "struds_pipeline_log.txt")
     rsp.DOC_KEY = "JINLY"

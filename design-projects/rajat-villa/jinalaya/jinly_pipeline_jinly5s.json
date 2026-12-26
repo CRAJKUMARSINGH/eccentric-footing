@@ -1,9 +1,15 @@
 {
-  "redo": null,
+  "redo": {
+    "ok": true,
+    "reason": "re-imported",
+    "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
+    "bld_size": 38812,
+    "backup": null
+  },
   "preflight": {
     "stem": "jinly5s",
     "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-    "generated": "2026-12-21T22:37:41",
+    "generated": "2026-12-23T08:32:11",
     "ok": true,
     "checks": [
       {
@@ -14,7 +20,7 @@
       {
         "name": "bld-size",
         "ok": true,
-        "detail": "39743 B \u2014 OK"
+        "detail": "38812 B \u2014 OK"
       },
       {
         "name": "bld-magic",
@@ -50,33 +56,33 @@
       {
         "phase": 3,
         "label": "ANALYSE",
-        "status": "FAIL",
+        "status": "PASS",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-21T22:41:22"
+        "timestamp": "2026-12-23T08:38:55"
       },
       {
         "phase": 4,
         "label": "DESIGN",
         "status": "FAIL",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-21T22:42:01"
+        "timestamp": "2026-12-23T08:39:34"
       },
       {
         "phase": 5,
         "label": "FOOTING",
         "status": "FAIL",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-21T22:42:15"
+        "timestamp": "2026-12-23T08:39:49"
       },
       {
         "phase": 6,
         "label": "SAVE",
-        "status": "ERROR",
+        "status": "FAIL",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-21T22:42:27"
+        "timestamp": "2026-12-23T08:40:52"
       }
     ],
     "executed": true
   },
-  "generated": "2026-12-21T22:42:27"
+  "generated": "2026-12-23T08:40:52"
 }

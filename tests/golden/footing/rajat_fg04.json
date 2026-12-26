@@ -1,0 +1,21 @@
+{
+  "id": "FG4_FG5",
+  "description": "Boundary edge pad, strap beam required",
+  "request": {
+    "column": {"bx": 380, "by": 450, "cover_mm": 50},
+    "loads": {"N": 1917.451, "Mx": 9.9165, "My": 53.253},
+    "soil": {"sbc_kpa": 250, "gamma_soil": 18},
+    "material": {"fck": 25, "fy": 415},
+    "constraints": {
+      "position": "edge_x",
+      "outer_overhang_mm": 50,
+      "max_depth_mm": 750,
+      "max_plan_mm": 6000,
+      "max_iterations": 200
+    }
+  },
+  "expected": {
+    "raises": "CodeViolation",
+    "governing_field": "bearing_ok"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "FG9",
+  "description": "Interior center pad, high uniaxial moment",
+  "request": {
+    "column": {"bx": 230, "by": 450, "cover_mm": 50},
+    "loads": {"N": 1628.669, "Mx": 53.526, "My": 0.0},
+    "soil": {"sbc_kpa": 250, "gamma_soil": 18},
+    "material": {"fck": 25, "fy": 415},
+    "constraints": {
+      "position": "interior",
+      "outer_overhang_mm": 50,
+      "max_depth_mm": 750,
+      "max_plan_mm": 6000,
+      "max_iterations": 200
+    }
+  },
+  "expected": {
+    "L": 4300,
+    "B": 5850,
+    "D": 750,
+    "q_max_kpa": 88.4,
+    "q_min_kpa": 84.0,
+    "contact_fraction": 1.0,
+    "status": "FULL_CONTACT",
+    "single_pad_ok": true,
+    "strap_recommended": false,
+    "tolerance": {"L_mm": 50, "B_mm": 50, "D_mm": 50, "q_kpa": 5}
+  }
+}

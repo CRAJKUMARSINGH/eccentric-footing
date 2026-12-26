@@ -1,0 +1,9 @@
+[
+  {
+    "name": "check",
+    "since": "1.0",
+    "remove_in": 2,
+    "replacement": "struds.api.check (unchanged name; see notes)",
+    "note": "Kept as a named function on purpose — the registry dispatches by name."
+  }
+]
