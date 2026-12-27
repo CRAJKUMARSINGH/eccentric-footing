@@ -179,7 +179,7 @@ row cites the mechanism(s) it exercises.
 | ID | Item | Why it matters | Status |
 |----|------|----------------|--------|
 | OPEN-01 | `.bld` binary format beyond magic `85 EB D1 3F` is opaque; only existence/size checked | A wrong-version `.bld` could pass validation | **NOT TESTED** (see `FINDINGS.md` F-03, `docs/STD_BLD_FORMAT.md`) |
-| OPEN-02 | Single-controller lock for the **live `strudwin.exe` instance** (directive §3.3) | `run_struds_pipeline.py:2834` and `jinly_pipeline.py:255` acquire `SessionLock(owner=...)` around the GUI session; `scripts/repro_hang.py` does not yet acquire it | **PARTIAL** (offline-verified for the two main drivers) |
+| OPEN-02 | Single-controller lock for the **live `strudwin.exe` instance** (directive §3.3) | `run_struds_pipeline.py` and `jinly_pipeline.py` acquire `SessionLock(owner=...)` around the GUI session; `scripts/repro_hang.py` now pre-checks the lock non-destructively and fails fast (exit 11) instead of spawning children that block on it | **FIXED** (offline-verified by `tests/test_pipeline_hangs.py::TestReproHangSessionLock`) |
 | OPEN-03 | Reduced punching-shear perimeter for edge/corner footings | Engineering completeness; current prototype uses the full perimeter | **NOT TESTED** (see `AGENTS.md`) |
 | OPEN-04 | Excel-ODBC warning racing `design.exe` startup (§AFR-02 remaining gap) | Warning may appear before its window is enumerable | **PARTIAL** |
 | OPEN-05 | Live native STRUDS integration (Test 3) | Offline mocks do **not** prove native compatibility | **BLOCKED** — `C:\STRUDWIN\strudwin.exe` exists off-PATH on this host, but an elevated (High-integrity) console is required to drive `design.exe` past UIPI (`error(5)`) |

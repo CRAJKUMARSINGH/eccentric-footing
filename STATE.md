@@ -12,9 +12,19 @@ OPEN-01..05). Automation failures and their guards live across:
 - `struds_dialogs.py` — `choose_button` (by label), `PHASE_TIMEOUTS`/`phase_timeout`
   (attach 90 s, analysis/design 180 s, default 120 s), `watch_stall`, `RunLog`.
 - `struds_session.py` — `SessionLock`, `atomic_write_bytes` (no 0-byte `.bld`).
-- `scripts/repro_hang.PipelineStage` — heartbeat watchdog + stall JSON; `--execute` for live.
+- `scripts/repro_hang.PipelineStage` — heartbeat watchdog + stall JSON; `--execute` for live;
+  `active_session_holder()` also pre-checks the `SessionLock` non-destructively and fails
+  fast (exit 11) when another driver holds the session (AFR OPEN-02).
 - `run_struds_pipeline.py` (**kiro-main, IN PROGRESS**) — state-machine wiring and
   `--resume-from PHASE` checkpoint still pending; interfaces in `HANDOFF.md`.
+- **P0 solver-unavailable gate (2026-12-27, devin):** `tools/preflight.py` gained
+  `usable_exe` (rejects missing/0-byte exes), `find_design_exe` (`design.exe` next to
+  strudwin.exe / `STRUDS_DESIGN_EXE`), and a `design_exe` report field + warning.
+  `run_struds_pipeline.py --execute` now resolves strudwin.exe via preflight (PATH +
+  Program Files fallbacks, STRUDS_EXE/monkeypatch preserved), fails fast when phase 4
+  is selected without design.exe, and writes `status=PREFLIGHT_FAILED` to
+  `output/pipeline_state.json` so the failure is a durable receipt, not a hang.
+  Offline tests: `tests/test_preflight_solver_gate.py` (15 green).
 
 ### Execution dashboard (§J, 2026-12-19)
 
@@ -298,4 +308,14 @@ order, and never before W22.
 | 20261221T231106Z | run | blocked | Devin | 2026-12-21T23:26:33+00:00 | PEB drawing workflow continued; STRUDS live stages not applicable to this companion task |
 | 20261221T231106Z | run | done | Devin | 2026-12-21T23:55:00+00:00 | G3 packaged-test parity restored offline: 28 missing test ids ported to root tests/ (tests/golden + test_struds_*); cli twins xfail pending cli.py MERGE; test_layer_parity G3 gate now enforced green. STRUDS live stages remain not applicable |
 | 20261221T231106Z | run | done | Devin | 2026-12-22T00:05:00+00:00 | PEB integration patch applied surgically: peb/bridge.py + run.py exit-4 std check + make peb + bridge docs + bridge test. Engineering holds unchanged (screening-only). STRUDS live stages remain not applicable |
+| 20261222T041056Z | run | opened | Codex-footing-drawing | 2026-12-22T04:11:07+00:00 |  |
+| output/runs/20261223T003553Z | run | opened | unknown | 2026-12-23T00:36:06+00:00 |  |
+| output/runs/20261223T003553Z | run | started | unknown | 2026-12-23T00:48:37+00:00 | Applied CODE-JUNCTION A4 portrait patch: module, test, docs, Makefile target. |
+| 20261223T003553Z | run | done | kiro-code-junction-patch | 2026-12-23T00:49:14+00:00 | Offline verification of CODE-JUNCTION A4-portrait footing patch: footing_sheet_a4p.py + tests green (23), final binder regenerated (footing abstract FG1-FG10 ALL PASS, FG8/FG10 edge_x, FG9 center), A4P 10-page PDF + DXF set regenerated, edge topology guard passes with 4 diagonal strap-link review findings. STRUDS live stages not applicable. |
+| output/runs/20261223T003553Z | run | started | unknown | 2026-12-23T08:27:45+00:00 | Applied CODE-JUNCTION patch (footing_sheet_a4p): all 8 contract tests PASS, PDF+DXF generated. |
+| 20261224T022004Z | run | opened | kiro-run-2026-12-23 | 2026-12-24T03:34:42+00:00 | Full pipeline run: dry-run chain + footing generation + A4P sheets |
+| 20261224T022004Z | aggregate | done | kiro-run-2026-12-23 | 2026-12-24T08:39:15+00:00 | All 6 stages CLOSED. CODE-JUNCTION patch applied. CHANGELOG+creat.md+readme.md synced. |
+| 20261226T070753Z | run | done | devin | 2026-12-26T07:20:02+00:00 | lessons-learned audit: verified F-01/F-02/F-03/E6 statuses, updated FINDINGS.md and docs/LESSONS-LEARNED.md |
+| output/runs/20261225T075922Z | run | blocked | unknown | 2026-12-26T08:05:10+00:00 | CODE-JUNCTION patch application (Gens, FREEAI, grok, 26 week) landed smallest-to-largest; no live STRUDS desktop phase was due in this patch session. Gates green: repo R01-R21, gate_api, gate_units, gate_golden, gate_tolerance, changelog, prose, lint (verify reported 13 phases passed). Open deferrals recorded in the session log: peb section/connection library + tools/gate_peb, STRUDS session/record relocation + replay tooling, tools/run_receipt.py + gate rule R22, and the mutation/session/pragma gate family. |
+| 20261227T065439Z | run | done | devin | 2026-12-27T06:54:46+00:00 | P0 solver-unavailable hardening: preflight usable_exe/find_design_exe, pipeline STRUDS resolution + design.exe gate + PREFLIGHT_FAILED receipt; 15 new offline tests green |
 <!-- RUN-LOG:END -->

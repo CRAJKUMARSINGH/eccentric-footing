@@ -14,6 +14,7 @@ Coverage:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
@@ -869,3 +870,69 @@ class TestConversionRegressionGuards:
         bad = tmp_path / "bad.bld"
         bad.write_bytes(b"NOTBLD!!" + b"\x00" * 16)
         assert jp._check_magic(bad) is False
+
+
+# ===========================================================================
+# GROUP 12 — repro_hang session-lock pre-check (AFR OPEN-02)
+# ===========================================================================
+
+class TestReproHangSessionLock:
+    """repro_hang must fail fast with an actionable message when another driver
+    already holds the STRUDWIN session lock, instead of spawning children that
+    block forever on ``SessionLock.acquire(block=True)`` and appear as a stall.
+    The pre-check is non-destructive so the child can still take the lock."""
+
+    def _import_repro(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "repro_hang", str(_SCRIPTS / "repro_hang.py")
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_no_lock_file_returns_none(self, tmp_path):
+        repro = self._import_repro()
+        assert repro.active_session_holder(str(tmp_path / "absent.lock")) is None
+
+    def test_live_lock_reported_and_left_in_place(self, tmp_path):
+        ss = pytest.importorskip("struds_session")
+        repro = self._import_repro()
+        lock_path = tmp_path / "session.lock"
+
+        held = ss.SessionLock(path=lock_path, owner="other-driver")
+        try:
+            assert held.acquire(block=True)["acquired"] is True
+            holder = repro.active_session_holder(str(lock_path))
+            assert holder is not None, "live lock must be reported as held"
+            assert holder["owner"] == "other-driver"
+            assert int(holder["pid"]) == os.getpid()
+            # Non-destructive: the pre-check must not clear the holder's lock.
+            assert lock_path.exists()
+        finally:
+            held.release(force=True)
+
+    def test_stale_lock_ignored(self, tmp_path):
+        repro = self._import_repro()
+        lock_path = tmp_path / "session.lock"
+        lock_path.write_text(
+            json.dumps({"pid": 999999, "owner": "dead", "ts": 0}),
+            encoding="utf-8",
+        )
+        assert repro.active_session_holder(str(lock_path)) is None
+
+    def test_main_fails_fast_when_locked(self, monkeypatch, capsys):
+        """With a live holder, main(--execute) must exit EXIT_SESSION_LOCKED and
+        never spawn a phase child."""
+        repro = self._import_repro()
+        monkeypatch.setattr(
+            repro, "active_session_holder",
+            lambda *a, **k: {"pid": 4321, "owner": "other-driver"},
+        )
+        monkeypatch.setattr(sys, "argv",
+                            ["repro_hang.py", "--phase", "1", "--execute"])
+        with pytest.raises(SystemExit) as excinfo:
+            repro.main()
+        assert excinfo.value.code == repro.EXIT_SESSION_LOCKED
+        err = capsys.readouterr().err
+        assert "4321" in err and "release --force" in err

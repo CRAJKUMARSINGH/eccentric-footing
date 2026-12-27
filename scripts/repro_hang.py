@@ -257,6 +257,35 @@ def _run_phase(
 
 
 # ---------------------------------------------------------------------------
+# Session-lock pre-check (AFR OPEN-02)
+# ---------------------------------------------------------------------------
+
+# Exit code when the STRUDWIN session is already locked by another driver;
+# mirrors run_struds_pipeline's EXIT_PREFLIGHT_FAIL (nothing was executed).
+EXIT_SESSION_LOCKED = 11
+
+
+def active_session_holder(lock_path: str | None = None) -> dict | None:
+    """Return the live holder of the STRUDWIN session lock, or ``None``.
+
+    Non-destructive: this only reads and staleness-checks
+    ``struds_session.lock``; it never writes the lock.  ``repro_hang`` spawns
+    ``run_struds_pipeline.py``, which acquires the lock itself, so holding it
+    here would deadlock the child.  A stale lock (dead PID or older than the
+    stale window) is treated as free.
+    """
+    try:
+        from struds_session import SessionLock
+    except Exception:  # struds_session unavailable — cannot check the lock
+        return None
+    lock = SessionLock(path=lock_path) if lock_path else SessionLock()
+    info = lock.read()
+    if info is None or lock.is_stale(info):
+        return None
+    return info
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -306,6 +335,19 @@ def main() -> None:
 
     # Install faulthandler dump when actually driving the desktop
     if args.execute:
+        # Fail fast if another driver already holds the STRUDWIN session: the
+        # per-phase children below acquire the lock themselves and would
+        # otherwise block forever waiting for it, surfacing as a stall instead
+        # of a clear message (AFR OPEN-02).
+        holder = active_session_holder()
+        if holder is not None:
+            print(
+                f"STRUDWIN session is locked by pid={holder.get('pid')} "
+                f"owner={holder.get('owner')!r}; wait, or release with "
+                f"`python struds_session.py release --force`",
+                file=sys.stderr,
+            )
+            raise SystemExit(EXIT_SESSION_LOCKED)
         faulthandler.dump_traceback_later(30, exit=True)
         logger.info("faulthandler dump_traceback_later(30s) armed")
 
