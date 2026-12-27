@@ -96,11 +96,16 @@ It is **not** a consumer SaaS, marketing site, or playful product.
 Source of design system: https://github.com/VoltAgent/awesome-design-md (PlanetScale entry)
 Reference: https://getdesign.md/planetscale/design-md
 
+## Decisions you must read before changing
+
+0002 contact solver · 0003 growth · 0006 API surface · 0005 units · 0004/0008 holds.
+Full index: docs/adr/README.md.
+
 ## Standing orders (never override)
 
 **Mandatory A–Z design register.** Follow [the project procedure](docs/DESIGN-WORKFLOW.md) at /workflow for fresh design, revision and review plus revision. Preserve the original submission. Declare the component inventory at I, reconcile every family J–T and repeat affected analysis before U. Reopen changed decisions and require independent review before preparing binders.
 1. **Keep folders always, even if empty.** Never delete a project folder just because it contains no files. In particular `ATTACHED ASSETS\` and `CODE-JUNCTION\` must always exist. If tidying is needed, delete files inside a folder but leave the folder itself.
-2. **Session log sync.** `creat.md` and `SESSION-LOG.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
+2. **Session log sync.** `creat.md` and `docs/ops/SESSION-LOG.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
 3. **The runbook is mandatory.** Every agent, every run: open a run with `python tools/run_state.py open --agent "<name>"` and follow `STRUDS-RUNBOOK.md` end to end. `make runbook` enforces that the file exists and stays complete; `make run-status RUN=<id>` enforces that the run actually progressed. A run reported without green `run-status` is an abandoned attempt, not a result.
 
 4. **Beam shear redesign applies to every project in this repository (standing order, 2026-12-21).** A section or stirrup arrangement that worked on one beam can fail on another beam or project. Use this trial order independently for each affected beam. Never copy a PASS or apply changes to a whole grid.
@@ -110,6 +115,15 @@ Reference: https://getdesign.md/planetscale/design-md
 - Respect project geometry and clearance limits. Stop on unsupported sections, uncertain beam identity, conflicting dimensions, exhausted options or unresolved errors. Never use Ignore for shear failure. Record each trial, update the analysis model for changed sections, rerun analysis and verify all relevant checks before sign-off. A cleared dialog alone establishes no design approval.
 
 5. **Standing beam and column revision order for every project.** Follow [RCC member revision standard](docs/RCC-MEMBER-REVISION.md). Column longitudinal steel has a project ceiling of 4.0% or the stricter applicable limit. Check biaxial interaction independently. For rectangular column resizing use the shared width and depth trial order subject to local axes, seismic requirements and project limits. Never transfer a PASS across groups. Record every trial, reanalyse changed sections and require independent review before issue.
+
+## Pipeline hardening docs (gw.txt programme)
+
+Product surface, solver requirements and the stable exit-code table:
+[docs/PRODUCT.md](docs/PRODUCT.md). Resumable state machine, invariants I1–I7
+and resume rules R1–R6: [docs/PIPELINE_STATE.md](docs/PIPELINE_STATE.md).
+Phase-0 probe: `python struds_preflight.py --run-dir <dir> --offline`.
+AFR regressions are executable via `tests/test_afr_regressions.py`; CI lanes
+in `docs/CI_TRIAGE.md`; release procedure in `docs/RELEASE.md`.
 
 ## Workspace layout
 - Root: `E:\Rajkumar\eccentric-footing` (git: `github.com/CRAJKUMARSINGH/eccentric-footing`, single branch `main` — `master` retired 2026-12-14)

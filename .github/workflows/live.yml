@@ -1,0 +1,28 @@
+name: live
+
+# Real solver/STAAD runs. Manual trigger only, on the self-hosted Windows
+# runner that has STRUDS 2009 + STAAD installed and an elevated session.
+
+on:
+  workflow_dispatch:
+    inputs:
+      marker:
+        description: "pytest marker expression"
+        default: "live"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  live-tests:
+    runs-on: [self-hosted, struds]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[ci]"
+      - name: live suite
+        run: python -m pytest -m "${{ github.event.inputs.marker || 'live' }}" -q

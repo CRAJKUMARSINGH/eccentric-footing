@@ -1,0 +1,31 @@
+name: offline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[ci]"
+      - name: offline suite
+        run: python -m pytest -m offline -q
+      - name: receipt summary
+        if: always()
+        run: python tools/receipt_summary.py runs output --out receipt-summary.md || exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receipt-summary
+          path: receipt-summary.md
+          if-no-files-found: ignore
