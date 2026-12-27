@@ -50,9 +50,13 @@ CASES = [
 
 @pytest.mark.golden
 @pytest.mark.parametrize("kind,scope", CASES)
-def test_sheet_matches_golden(kind, scope, tmp_path):
+def test_sheet_matches_golden(kind, scope, tmp_path, monkeypatch):
     if not _HARNESS_OK:
         pytest.skip("golden harness not available in canonical tree")
+    # The packaged goldens under struds-design-automation/tests/golden/expected
+    # are rendered at STRUDS_DPI=72 (set by that package's conftest). Render at
+    # the same DPI so this canonical twin compares like-for-like.
+    monkeypatch.setenv("STRUDS_DPI", "72")
     reg = Registry()
     reg.add(SheetRecord(kind, scope, "P-1042", ("A",), "1:100", 0, "R3", ""))
     out = render_all(reg, fixture_model(), tmp_path)[0]

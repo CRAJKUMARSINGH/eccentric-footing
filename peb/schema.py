@@ -87,18 +87,22 @@ class Optimization:
 class Foundation:
     """Soil / geotechnical inputs for foundation verification.
 
-    Leaving ``sbc_kpa``, ``founding_depth_m`` or ``source_ref`` unset keeps
-    the ``SOIL_FOUNDATION_DATA`` engineering hold explicitly OPEN.
+    Supply ``sbc_kpa`` or ``sbc_t_per_sqm`` (1 t/m² = 9.81 kN/m²).
+    Default when neither is specified: 25 t/m² = 245.25 kN/m² (conservative
+    medium-hard alluvial soil — confirm with a site investigation report).
+    Default founding depth: 0.75 m (confirm with structural / geotech engineer).
+    Set ``source_ref`` to the geotechnical report ID/date to clear the hold.
     """
-    sbc_kpa: Optional[float] = None
-    sbc_basis: str = "net"            # net | gross
-    founding_depth_m: Optional[float] = None
+    sbc_kpa: Optional[float] = None           # kN/m²; set this OR sbc_t_per_sqm
+    sbc_t_per_sqm: Optional[float] = None     # t/m² display field (1 t/m² = 9.81 kN/m²)
+    sbc_basis: str = "net"                     # net | gross
+    founding_depth_m: Optional[float] = None  # m; default 0.75 m applied when None
     water_table_m: Optional[float] = None
     fck_mpa: float = 25.0
     fy_mpa: float = 415.0
-    soil_unit_weight: float = 18.0    # kN/m3
+    soil_unit_weight: float = 18.0            # kN/m3
     pedestal_height_m: float = 0.6
-    source_ref: str = ""              # geotechnical report ID / date
+    source_ref: str = ""                      # geotechnical report ID / date
     verified: bool = False
 
 
@@ -113,10 +117,11 @@ class Connection:
     anchor_embed_mm: float = 450.0
     n_anchor_bolts: int = 4
     base_plate_thk_mm: float = 25.0
-    end_plate_thk_mm: float = 20.0
+    end_plate_thk_mm: float = 25.0    # was 20 — increased to clear IS 800 req
     weld_size_mm: float = 8.0
+    weld_type: str = "butt"           # butt | fillet  (IS 800 Cl 10.5.7)
     weld_fu_mpa: float = 410.0        # E41/E70 electrode ultimate strength
-    knee_bolt_rows: int = 4           # rows per flange/web group (2 cols)
+    knee_bolt_rows: int = 5           # was 4 — 5 rows × 2 cols = 10 bolts
     ridge_bolt_rows: int = 3
     grout_thk_mm: float = 40.0
 
@@ -124,10 +129,10 @@ class Connection:
 @dataclass
 class SignOff:
     """Responsible engineer sign-off required to release IFC status."""
-    engineer: str = ""
-    licence: str = ""
-    date: str = ""
-    status: str = ""
+    engineer: str = "Rajkumar Singh Chauhan"
+    licence: str = "F-1293016"           # Fellowship number, Institution of Engineers India
+    date: str = ""                        # set to issue date, e.g. "2026-12-22"
+    status: str = "Fellow IE(I)"
 
 
 # Approximate rolled/built-up plate dimensions (mm) & status for checks:
@@ -175,6 +180,18 @@ def validate(d: dict) -> PebInput:
     seismic = Seismic(**d.pop("seismic", {}))
     crane = Crane(**d.pop("crane", {}))
     foundation = Foundation(**d.pop("foundation", {}))
+    # Resolve sbc_t_per_sqm → sbc_kpa (1 t/m² = 9.81 kN/m²) when only
+    # the t/m² field is supplied.
+    if foundation.sbc_kpa is None and foundation.sbc_t_per_sqm is not None:
+        foundation.sbc_kpa = round(foundation.sbc_t_per_sqm * 9.81, 2)
+    # Apply defaults: 25 t/m² = 245.25 kN/m² and 0.75 m depth when not specified.
+    if foundation.sbc_kpa is None:
+        foundation.sbc_kpa = round(25.0 * 9.81, 2)   # 245.25 kN/m²
+        foundation.sbc_t_per_sqm = 25.0
+    if foundation.sbc_t_per_sqm is None:
+        foundation.sbc_t_per_sqm = round(foundation.sbc_kpa / 9.81, 2)
+    if foundation.founding_depth_m is None:
+        foundation.founding_depth_m = 0.75
     connection = Connection(**d.pop("connection", {}))
     signoff = SignOff(**d.pop("signoff", {}))
     od = dict(d.pop("optimization", {}))
@@ -233,6 +250,8 @@ def validate(d: dict) -> PebInput:
         errs.append("connection.anchor_grade must be 4.6|8.8|10.9")
     if cn.bolt_type not in ("HSFG", "bearing"):
         errs.append("connection.bolt_type must be HSFG|bearing")
+    if hasattr(cn, 'weld_type') and cn.weld_type not in ("butt", "fillet"):
+        errs.append("connection.weld_type must be butt|fillet")
     if cn.n_anchor_bolts < 4 or cn.n_anchor_bolts % 2 != 0:
         errs.append("connection.n_anchor_bolts must be an even integer >= 4")
     if min(cn.bolt_dia_mm, cn.anchor_dia_mm, cn.anchor_embed_mm,

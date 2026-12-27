@@ -170,7 +170,19 @@ def aggregate(out: str, status: str) -> dict:
             "issue_status": hr.get("issue_status"),
             "force_source": hr.get("force_source"),
             "open_holds": hr.get("open_holds", []),
+            "hold_register_markdown": "HOLD_REGISTER.md",
         }
+        if hr.get("issue_status") != "FOR-CONSTRUCTION":
+            hold_summary["usage"] = (
+                "SCREENING / VERIFY ONLY — permitted for study and review. "
+                "NOT permitted for construction, procurement, fabrication, "
+                "or tendering until every hold is CLEARED and the register is signed off."
+            )
+        else:
+            hold_summary["usage"] = (
+                "All engineering holds cleared and register signed off — "
+                "issued for construction."
+            )
     rep = {
         "status": status,
         "name": summ["input"]["name"],

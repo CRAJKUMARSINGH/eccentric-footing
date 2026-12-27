@@ -12,6 +12,16 @@ Layout written under --out:
 """
 from __future__ import annotations
 import argparse, json, os, shutil, subprocess, sys
+from pathlib import Path
+
+# Repo-root shim: prefer this repo's src/struds (which carries struds.api)
+# over the installed struds-design-automation distribution of the same name.
+# Must run before .bridge binds ``struds`` in sys.modules.
+_REPO = Path(__file__).resolve().parents[1]
+for _p in (str(_REPO / "src"), str(_REPO)):
+    if Path(_p).is_dir() and _p not in sys.path:
+        sys.path.insert(0, _p)
+
 from .schema import load_file, to_dict
 from .bridge import check_std
 from .generator import build_std, build_summary
@@ -19,7 +29,7 @@ from .aggregate import aggregate
 from .checks import evaluate_holds, write_hold_register
 from .drawings import write_run_drawings
 
-FOLDERS = ["01_input", "02_model", "03_summary", "04_staad_results", "05_report", "07_drawings"]
+FOLDERS = ["01_input", "02_model", "03_summary", "04_staad_results", "05_report", "07_drawings", "08_envelope"]
 
 
 def _resolve_staad(staad_cmd: str) -> str | None:
@@ -64,6 +74,9 @@ def main(argv=None) -> int:
                     help="search section/haunch/spacing catalog; write 06_optimization (SIMPLIFIED checks)")
     ap.add_argument("--staad-cmd", default=os.environ.get("STAAD_CMD", ""),
                     help="STAAD executable (or env STAAD_CMD); ignored with --dry-run")
+    ap.add_argument("--envelope", action="store_true",
+                    help="also emit 08_envelope/DESIGN_ENVELOPE.md + .html "
+                         "(PEB holds + representative footing design)")
     a = ap.parse_args(argv)
     if a.write_template:
         from .schema import flat_template
@@ -115,6 +128,21 @@ def main(argv=None) -> int:
     reg = evaluate_holds(p, a.out)
     write_hold_register(reg, a.out)
     write_run_drawings(a.out, p, status, hold_register=reg)
+    try:
+        from .drawings_gallery import build_gallery
+        gal = build_gallery(os.path.join(a.out, "07_drawings"))
+        print(f"gallery: {gal}")
+    except Exception as exc:  # gallery is best-effort; never fail the run
+        print(f"WARNING: drawings gallery failed ({exc})", file=sys.stderr)
+    if a.envelope:
+        try:
+            from reports.envelope_runner import build_envelope
+            env = build_envelope(
+                p, os.path.join(a.out, "08_envelope"),
+                html=True, run_optimize=False)
+            print(f"envelope: {env['md']}" + (f" + {env['html']}" if env["html"] else ""))
+        except Exception as exc:  # envelope is best-effort; never fail the run
+            print(f"WARNING: design envelope failed ({exc})", file=sys.stderr)
     rep = aggregate(a.out, status)
     print(f"OK [{status}] {p.name}: {rep['n_files']} files, "
           f"issue={reg['issue_status']} ({len(reg['open_holds'])} open hold(s)) -> {a.out}")

@@ -2,8 +2,10 @@
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-folder = ROOT / "design-projects/rajat-villa/input" / "FOOTING DESIGN"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from tools.project_paths import project_output_dir
+
+folder = project_output_dir() / "FOOTING DESIGN"
 pdfs = sorted(folder.glob("BINDER_A_CALCULATIONS_*.pdf"))
 if not pdfs:
     sys.exit("no dated Binder A PDF found")

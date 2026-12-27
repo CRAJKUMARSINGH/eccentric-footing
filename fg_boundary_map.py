@@ -309,38 +309,40 @@ def _derive_lattice(
 def _classify_position(i: int, j: int, max_i: int, max_j: int) -> str:
     """Return position class string for a node at lattice position (i, j).
 
-    * ``"corner"``  — on both X and Y extremes
+    * ``"corner"``  — on an X extreme AND the front grid line
     * ``"edge_x"``  — on one X extreme only (left/right wall)
-    * ``"interior"`` — not on any grid extreme
+    * ``"interior"`` — not on any X extreme
+
+    Only the X extremes (left/right plot walls) and the FRONT grid line are
+    plot boundaries.  The REAR grid line sits inside the rear plot set-back
+    (the plot is 2,820 mm longer than the grid), so a rear-row column is an
+    ``edge_x`` footing — its pad crosses the side grid line and the column
+    sits at the pad edge — not a corner.  This is the corrected classification
+    (user decision 2026-12-22): FG8/FG10 edge_x, FG9 interior.
     """
     on_x = i == 0 or i == max_i
-    on_j = j == 0 or j == max_j
-    if on_x and on_j:
+    on_front = j == 0
+    if on_x and on_front:
         return "corner"
     if on_x:
         return "edge_x"
-    # NOTE: "edge_y" (front/rear only) is not present in RAJAT VILLA but is
-    # coded as "interior" here because FG2/FG9 sit on j extremes but are
-    # classified "interior" per the verified map (they are concentric pads
-    # that project into the set-back).  The verified classification is the
-    # authority; this function alone would call them "edge_y", but the
-    # cross-check would catch any divergence.
+    # Mid-X nodes on a front/rear grid line are concentric pads projecting
+    # into the plot set-back and carry no constrained side (FG2, FG9).
     return "interior"
 
 
 def _boundary_sides(i: int, j: int, max_i: int, max_j: int) -> list[str]:
     """Boundary side list for a node at lattice position (i, j).
 
-    Returns a subset of ``["left", "right", "front", "rear"]`` corresponding
-    to the grid extremes the node sits on.
+    Returns a subset of ``["left", "right", "front"]`` (the rear grid line is
+    inside the rear set-back and is NOT a boundary side).
 
-    * Corner nodes (on both X and Y extremes) return two sides.
+    * Corner nodes (on an X extreme and the front line) return two sides.
     * Edge-X nodes (on one X extreme only) return one side.
-    * Interior nodes return an empty list — even if they sit on a Y-extreme
+    * Interior nodes return an empty list — even if they sit on a front/rear
       grid line, they are concentric pads projecting into the plot set-back
       and have no constrained side.  FG2 (j=0, i=1) and FG9 (j=3, i=1)
-      are the RAJAT VILLA interior pads.  ``_classify_position`` already
-      resolves them as ``"interior"``; this function mirrors that decision.
+      are the RAJAT VILLA interior pads.
     """
     pos = _classify_position(i, j, max_i, max_j)
     if pos == "interior":
@@ -352,8 +354,6 @@ def _boundary_sides(i: int, j: int, max_i: int, max_j: int) -> list[str]:
         sides.append("right")
     if j == 0:
         sides.append("front")
-    if j == max_j:
-        sides.append("rear")
     return sides
 
 
@@ -381,7 +381,7 @@ def _cross_check(
         _RAJAT_POS = {
             "FG1": "corner", "FG2": "interior", "FG3": "corner",
             "FG4": "edge_x", "FG5": "edge_x", "FG6": "edge_x", "FG7": "edge_x",
-            "FG8": "corner", "FG9": "interior", "FG10": "corner",
+            "FG8": "edge_x", "FG9": "interior", "FG10": "edge_x",
         }
 
     try:

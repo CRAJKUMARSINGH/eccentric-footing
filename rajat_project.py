@@ -106,9 +106,14 @@ def project_review(model=None):
         x_mm, depth_mm = round((x - x0) * 1000), round((z0 - z) * 1000)
         if abs(y) > 0.001 or (x_mm, depth_mm) != (3810 * col, 4060 * row):
             raise ValueError(f"Node {node} differs from the binder grid")
+        # Only the X extremes (left/right plot walls) and the FRONT grid line
+        # are plot boundaries; the REAR grid line sits inside the rear set-back
+        # (the plot is 2,820 mm longer than the grid), so a rear-row column is
+        # an edge footing — its pad crosses the side grid line and the column
+        # sits at the pad edge — not a corner (corrected 2026-12-22).
         sides = [name for value, target, name in (
             (col, 0, "Left"), (col, 2, "Right"),
-            (row, 0, "Front"), (row, 3, "Rear"),
+            (row, 0, "Front"),
         ) if value == target]
         nodes.append({
             "node": node, "column": f"C{node}", "footing": f"FG{node}",

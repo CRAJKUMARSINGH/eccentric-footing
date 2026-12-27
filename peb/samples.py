@@ -61,6 +61,21 @@ def crane_cap(d):
     return None if c == _NOMINAL else c["capacity_kn"]
 
 
+def load_sample(name: str):
+    """Validated ``PebInput`` for one portfolio sample.
+
+    ``name`` is an exact key (``s01_warehouse``) or a unique prefix (``s01``),
+    matching the ``--sample s01`` form used by ``tools/design_envelope_run``.
+    """
+    match = [row for row in build_inputs() if row[0] == name]
+    if not match:
+        match = [row for row in build_inputs() if row[0].startswith(name)]
+    if len(match) != 1:
+        raise KeyError(f"load_sample: {name!r} matches {len(match)} samples")
+    _key, _title, d = match[0]
+    return validate({k: v for k, v in d.items() if k not in ("_note", "title")})
+
+
 def run_all(out_root: str) -> list:
     os.makedirs(SAMPLES_DIR, exist_ok=True)
     rows = []

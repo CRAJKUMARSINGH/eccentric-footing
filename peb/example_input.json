@@ -1,29 +1,64 @@
 {
-  "name": "PEB1",
-  "span": 24.0,
   "bay_spacing": 6.0,
-  "n_bays": 5,
-  "eave_height": 8.0,
-  "roof_slope_deg": 5.71,
   "column": "ISMB600",
-  "rafter": "ISMB500",
+  "connection": {
+    "anchor_dia_mm": 24,
+    "anchor_embed_mm": 450.0,
+    "anchor_grade": "8.8",
+    "base_plate_thk_mm": 25.0,
+    "bolt_dia_mm": 24,
+    "bolt_grade": "8.8",
+    "bolt_type": "HSFG",
+    "end_plate_thk_mm": 50.0,
+    "grout_thk_mm": 40.0,
+    "knee_bolt_rows": 5,
+    "n_anchor_bolts": 4,
+    "ridge_bolt_rows": 3,
+    "weld_fu_mpa": 410.0,
+    "weld_size_mm": 8.0,
+    "weld_type": "butt"
+  },
+  "crane": {
+    "bracket_height": 5.0,
+    "capacity_kn": 100,
+    "lateral_kn": 8,
+    "min_vertical_kn": 40,
+    "vertical_kn": 120
+  },
+  "design_code": "IS",
+  "eave_height": 8.0,
+  "foundation": {
+    "fck_mpa": 25.0,
+    "founding_depth_m": 0.75,
+    "fy_mpa": 415.0,
+    "pedestal_height_m": 0.6,
+    "sbc_basis": "net",
+    "sbc_kpa": 245.25,
+    "sbc_t_per_sqm": 25.0,
+    "soil_unit_weight": 18.0,
+    "source_ref": "DEFAULT 25 t/m2 - confirm with site investigation",
+    "verified": false
+  },
   "loads": {
     "dead": 0.15,
     "live": 0.57,
     "wind_vb": 39.0
   },
-  "crane": {
-    "capacity_kn": 100,
-    "bracket_height": 5.0,
-    "vertical_kn": 120,
-    "min_vertical_kn": 40,
-    "lateral_kn": 8
-  },
+  "n_bays": 5,
+  "name": "PEB1",
+  "rafter": "ISMB600",
+  "roof_slope_deg": 5.71,
   "seismic": {
-    "zone_factor": 0.16,
     "importance": 1.0,
     "response_reduction": 3.0,
-    "soil": "medium"
+    "soil": "medium",
+    "zone_factor": 0.16
   },
-  "design_code": "IS"
+  "signoff": {
+    "date": "2026-12-24",
+    "engineer": "Rajkumar Singh Chauhan",
+    "licence": "F-1293016",
+    "status": "Fellow IE(I)"
+  },
+  "span": 24.0
 }

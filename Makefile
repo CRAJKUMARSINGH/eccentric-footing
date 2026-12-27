@@ -101,7 +101,8 @@ gate:  ## Repository invariants via verify
 gate-footing:  ## Footing component gates
 	python -m tools.verify --phase gate
 
-gate-footing-peb:  ## RAJAT + PEB goldens + envelope smoke (matches CI)	pytest tests/test_eccentric_footing_golden.py tests/test_golden_footing.py tests/test_peb_golden.py tests/test_envelope.py -v --tb=short
+gate-footing-peb:  ## RAJAT + PEB goldens + envelope smoke (matches CI)
+	pytest tests/test_eccentric_footing_golden.py tests/test_golden_footing.py tests/test_peb_golden.py tests/test_envelope.py -v --tb=short
 	mkdir -p output/ci_envelope_s01
 	python scripts/run_peb_footing_envelope.py peb/samples/s01_warehouse.json -o output/ci_envelope_s01 --project "Local gate S01"
 	@test -s output/ci_envelope_s01/DESIGN_ENVELOPE.md
@@ -151,16 +152,16 @@ footing-a4p:  ## Footing plan+section, A4 portrait, 1 per page, 20 mm border (PD
 	python -m footing_sheet_a4p --out out/footing_a4p
 
 gate-api:  ## Public API surface gate (snapshot + version discipline)
-python -m tools.gate_api --check
+	python -m tools.gate_api --check
 gate-units:  ## Units boundary gate (U1-U5 + allowlist)
-python -m tools.gate_units --check
+	python -m tools.gate_units --check
 gate-golden:  ## Footing golden fixture contract gate
-python -m tools.gate_golden --check
+	python -m tools.gate_golden --check
 gate-tolerance:  ## Property-file tolerance citations gate
-python -m tools.gate_tolerance
+	python -m tools.gate_tolerance
 seed-goldens:  ## Rebuild footing golden expected blocks from the engine
-python -m tools.seed_goldens --write
+	python -m tools.seed_goldens --write
 golden-audit:  ## Expected-vs-actual table for every footing golden
-python -m tools.golden_audit
+	python -m tools.golden_audit
 golden-diff:  ## Write the golden drift table for a PR comment
-python -m tools.golden_diff --out docs/audit/golden-diff.md
+	python -m tools.golden_diff --out docs/audit/golden-diff.md

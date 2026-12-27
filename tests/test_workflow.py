@@ -133,7 +133,7 @@ def test_revised_project_basis_and_reference_grid():
     assert project["grid_mm"] == [7620, 12180]
     assert project["plot_minus_grid_mm"] == [0, 2820]
     assert [node["footing"] for node in project["nodes"] if node["position"] == "Corner"] == [
-        "FG1", "FG3", "FG8", "FG10",
+        "FG1", "FG3",
     ]
     assert project["nodes"][1]["grid_sides"] == ["Front"]
     assert project["reference_pads_deeper_than_founding_level"] == [

@@ -7,6 +7,8 @@ The concrete-only ``emit_staad`` is NOT reused: it writes a CONCRETE material bl
 """
 from __future__ import annotations
 
+import dataclasses
+
 from .generator import build_std, build_summary
 from .schema import PebInput
 
@@ -38,3 +40,25 @@ def as_staad_file(p: PebInput):
             ("Frames", str(s["n_frames"])), ("Code", p.design_code),
             ("Base shear (kN)", str(s["seismic"]["base_shear_kn"]))]
     return StaadFile(title=f"PEB {p.name}", filename=f"{p.name}.std", text=text, summary=rows)
+
+
+def reactions_to_footings(best, spec):
+    """Best optimised frame -> ``struds.api`` footing ``DesignRequest`` list.
+
+    ``best`` is one ``peb.optimize.optimize(spec)["best"]`` row (its ``_p``
+    carries the chosen column/rafter/bay); ``spec`` is the base ``PebInput``
+    used when no frame was optimised.
+
+    Base condition: a PEB portal column is **pinned at the base**, so the
+    footing takes the axial compression and base shear only.  The portal
+    estimate reports the *eave* moment under ``col_moment_kNm`` — a two-hinged
+    base carries no base moment — so that internal moment is not passed to the
+    pad.  With real STAAD support reactions the same function is used, but
+    ``estimate_support_loads`` is the screening source when ``04_staad_results``
+    is absent (see ``peb/foundation.py``).
+    """
+    from .foundation import estimate_support_loads, to_design_requests
+    frame = best.get("_p", spec) if isinstance(best, dict) else spec
+    reqs = to_design_requests(frame, estimate_support_loads(frame))
+    return [dataclasses.replace(r, loads=dataclasses.replace(r.loads, Mx=0.0, My=0.0))
+            for r in reqs]

@@ -10,6 +10,7 @@ Both are *deselected*, not skipped, so a default run reports neither a skip
 count nor dead time. ``-m struds`` and ``-m slow`` still work as aliases.
 """
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -55,15 +56,28 @@ def struds_exe():
     return shutil.which(STRUDS_EXE)
 
 
+def _named(markexpr: str, marker: str) -> bool:
+    """True when ``marker`` is named in a ``-m`` expression and not negated.
+
+    Plain substring matching is wrong here: the default ``addopts`` is
+    ``-m 'not pinned and not live'``, which *contains* the text ``live``. The
+    negative lookbehind keeps that from selecting the live lane.
+    """
+    return re.search(rf"(?<!\bnot )\b{re.escape(marker)}\b", markexpr) is not None
+
+
 def _opted_in(config, option, marker):
-    """True when the flag was passed, or the marker is named in ``-m``."""
-    if config.getoption(option):
+    """True when the flag was passed, or the marker is positively named in ``-m``."""
+    if option and config.getoption(option):
         return True
-    return marker in str(getattr(config.option, "markexpr", "") or "")
+    return _named(str(getattr(config.option, "markexpr", "") or ""), marker)
 
 
 def pytest_collection_modifyitems(config, items):
-    want_struds = _opted_in(config, "live_struds", "struds")
+    # ``-m live`` is the CI lane (live.yml); ``--live-struds``/``-m struds`` is
+    # the local opt-in. Both must keep the desktop tests rather than drop them.
+    want_struds = (_opted_in(config, "live_struds", "struds")
+                   or _opted_in(config, None, "live"))
     want_slow = _opted_in(config, "slow", "slow")
 
     # Asking for the desktop lane on a host that cannot run it is an error, not

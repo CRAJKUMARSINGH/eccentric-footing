@@ -32,7 +32,13 @@ def build(venv=None, force=False):
     if not py.exists():
         raise BootstrapError(f"venv built but {py} is missing")
     subprocess.run([str(py), "-m", "pip", "install", "-q", "--upgrade", "pip"], check=True)
-    subprocess.run([str(py), "-m", "pip", "install", "-q", "-e", ".[dev,docs]"], check=True)
+    extras = ["dev", "docs", "collections"]
+    if os.name == "nt":
+        # Single-user Windows drives the STRUDS desktop app, so the venv needs
+        # pywin32/pyautogui/pywinauto/pytesseract — not just the test toolchain.
+        extras.append("desktop")
+    target = ".[" + ",".join(extras) + "]"
+    subprocess.run([str(py), "-m", "pip", "install", "-q", "-e", target], check=True)
     return py
 
 

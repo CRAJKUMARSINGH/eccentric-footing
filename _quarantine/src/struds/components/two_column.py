@@ -1,4 +1,12 @@
-"""Service equilibrium screens for two-column footing systems."""
+"""Service equilibrium screens for two-column footing systems.
+
+DEMOTED 2026-12-27 (week-3 parallel-calculator audit,
+docs/audit/PARALLEL-CALCULATOR-AUDIT.md): ``combined()`` re-implements the
+contact pressure closed form instead of calling ``struds.components.contact``.
+Superseded by ``combined_footing.design`` / ``strap_footing.design``, which
+route through the shared solver and add the ULS section checks. Teaching copy
+lives at ``tests/oracles/two_column.py``; delete this file at v1.1.
+"""
 
 from math import isfinite
 

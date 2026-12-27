@@ -50,9 +50,9 @@ _VERIFIED_POSITION = {
     "FG5":  "edge_x",
     "FG6":  "edge_x",
     "FG7":  "edge_x",
-    "FG8":  "corner",
+    "FG8":  "edge_x",
     "FG9":  "interior",
-    "FG10": "corner",
+    "FG10": "edge_x",
 }
 
 _VERIFIED_BOUNDARIES: dict[str, list[str]] = {
@@ -63,9 +63,9 @@ _VERIFIED_BOUNDARIES: dict[str, list[str]] = {
     "FG5":  ["right"],
     "FG6":  ["left"],
     "FG7":  ["right"],
-    "FG8":  ["left", "rear"],
+    "FG8":  ["left"],
     "FG9":  [],
-    "FG10": ["right", "rear"],
+    "FG10": ["right"],
 }
 
 _VERIFIED_LATTICE: dict[str, tuple[int, int]] = {
@@ -137,24 +137,27 @@ def test_node_coordinates_match_staad(entries):
 # 8.3 Lattice positions are consistent with extremes
 # ---------------------------------------------------------------------------
 def test_lattice_positions_consistent(entries):
-    """Requirements 2.2, 2.4 — corners on both extremes, edges on one, interior on neither."""
+    """Requirements 2.2, 2.4 — corners on both the X extreme and the FRONT line;
+    edges on one X extreme (front or rear row); interior on neither X extreme."""
     max_i = max(e["lattice_i"] for e in entries)
     max_j = max(e["lattice_j"] for e in entries)
     for e in entries:
         i, j = e["lattice_i"], e["lattice_j"]
         on_x = i == 0 or i == max_i
-        on_j = j == 0 or j == max_j
+        on_front = j == 0
         pos = e["position"]
         if pos == "corner":
-            assert on_x and on_j, f"{e['fg']} is corner but not on both extremes (i={i},j={j})"
+            assert on_x and on_front, (
+                f"{e['fg']} is corner but not on an X extreme and the front line (i={i},j={j})"
+            )
         elif pos == "edge_x":
-            assert on_x and not on_j, (
-                f"{e['fg']} is edge_x but not exactly on one X extreme (i={i},j={j})"
+            assert on_x and not on_front, (
+                f"{e['fg']} is edge_x but not exactly on one X extreme off the front line (i={i},j={j})"
             )
         else:
             assert pos == "interior", f"{e['fg']} has unknown position {pos!r}"
-            # Interior nodes may sit on the Y extreme (FG2/FG9 on j=0/j=3)
-            # but must not sit on an X extreme.
+            # Interior nodes may sit on a front/rear grid line (FG2/FG9 on
+            # j=0/j=max_j) but must not sit on an X extreme.
             assert not on_x, (
                 f"{e['fg']} is interior but sits on an X extreme (i={i})"
             )
@@ -298,9 +301,9 @@ def test_boundary_sides_correct(entries):
             f"{fg} boundaries: got {sorted(actual)}, expected {sorted(expected_sides)}"
         )
     # Cardinality check
-    for fg in ["FG1", "FG3", "FG8", "FG10"]:
+    for fg in ["FG1", "FG3"]:
         assert len(by_fg[fg]["boundaries"]) == 2, f"{fg} should have 2 boundary sides"
-    for fg in ["FG4", "FG5", "FG6", "FG7"]:
+    for fg in ["FG4", "FG5", "FG6", "FG7", "FG8", "FG10"]:
         assert len(by_fg[fg]["boundaries"]) == 1, f"{fg} should have 1 boundary side"
     for fg in ["FG2", "FG9"]:
         assert len(by_fg[fg]["boundaries"]) == 0, f"{fg} should have 0 boundary sides"

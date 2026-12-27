@@ -1,5 +1,12 @@
 # Contributing
 
+Branch `w<NN>-<slug>`; one PR per week; every PR green on `verify --all`; no
+`xfail` without a ticket; `KNOWN_RED` shrinks only; `git mv` to `_quarantine/`
+before any deletion; a CHANGELOG bullet that leads with Added, Changed, Fixed or
+Removed so `tools/changelog.py` classifies it; golden changes fill the **Golden
+impact** section; an `API_VERSION` bump in the same commit as any surface change;
+and an ADR before the second argument about the same thing.
+
 ## Before you push
 
 `make verify` runs lint, checks the clause index, and tests both applications.
@@ -12,6 +19,18 @@ directories because both expose a `struds` package.
 `docs/clauses.md` for you — you do not need to run the generator by hand.
 
 ## Running things
+
+A stock Windows box has no `make`. Run every target through the checked-in
+runner instead — it reads the `Makefile`, so the commands never drift:
+
+```
+python tools/run_task.py --list         # every target and its description
+python tools/run_task.py verify-fast    # lint, docs, gate, tests
+python tools/run_task.py verify         # every phase, packaged layer included
+python tools/run_task.py gate           # repository invariants only
+```
+
+With GNU make available, the same targets read:
 
 ```
 make verify-fast   # lint, docs, gate, tests — what CI runs on a push

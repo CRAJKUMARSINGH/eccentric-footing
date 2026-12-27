@@ -99,9 +99,9 @@ FG_POSITION: dict[str, str] = _roles_from_nodes() or {
     "FG5": "edge_x",
     "FG6": "edge_x",
     "FG7": "edge_x",
-    "FG8": "corner",
+    "FG8": "edge_x",
     "FG9": "interior",
-    "FG10": "corner",
+    "FG10": "edge_x",
 }
 
 

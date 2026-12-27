@@ -33,8 +33,10 @@ from reportlab.pdfgen import canvas as pdfcanvas
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 
 # ── Output path ────────────────────────────────────────────────────────────────
+from tools.project_paths import project_output_dir
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(BASE, 'design-projects/rajat-villa/input', 'FOOTING DESIGN')
+OUT_DIR = str(project_output_dir() / 'FOOTING DESIGN')
 os.makedirs(OUT_DIR, exist_ok=True)
 PDF_PATH = os.path.join(OUT_DIR, 'RAJAT_VILLA_DESIGN_BINDER.pdf')
 

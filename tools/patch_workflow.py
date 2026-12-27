@@ -1,4 +1,4 @@
-"""Patch design-projects/rajat-villa/jinalaya/ paths in the GitHub Actions workflow to their new location."""
+"""Patch design-projects/rajat-villa/jinalaya/ paths in the CI workflow."""
 from pathlib import Path
 
 WF = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "jinalaya-review.yml"
@@ -30,9 +30,11 @@ def main():
     WF.write_text(text, encoding="utf-8")
 
     # Verify no design-projects/rajat-villa/jinalaya/ remains
-    remaining = [line for line in text.splitlines() if "design-projects/rajat-villa/jinalaya/" in line]
+    remaining = [line for line in text.splitlines()
+                 if "design-projects/rajat-villa/jinalaya/" in line]
     if remaining:
-        print(f"\nWARNING: {len(remaining)} lines still contain 'design-projects/rajat-villa/jinalaya/':")
+        print(f"\nWARNING: {len(remaining)} lines still contain "
+              "'design-projects/rajat-villa/jinalaya/':")
         for ln in remaining:
             print(f"  {ln.strip()}")
     else:

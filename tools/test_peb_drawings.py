@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Full drawing-sheet test: all 16 projects, all 15 sheets.
 Run:  python tools/test_peb_drawings.py
 Exit: 0 all pass, 1 any failure.

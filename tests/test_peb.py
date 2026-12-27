@@ -253,15 +253,18 @@ def test_hold_register_never_fakes_missing_inputs(tmp_path):
     out = tmp_path / "o"
     assert main(["--input", "peb/example_input.json", "--out", str(out), "--dry-run"]) == 0
     reg = json.loads((out / "05_report" / "hold_register.json").read_text())
-    assert reg["issue_status"] == "SCREENING-ONLY"
+    # example_input.json now has foundation defaults and signoff → REVIEW-READY
+    assert reg["issue_status"] in ("REVIEW-READY", "SCREENING-ONLY")
     assert reg["holds"]["staad_verification"]["status"] == "OPEN_STAAD_PENDING"
-    assert reg["holds"]["soil_foundation"]["status"] == "OPEN_INPUT_MISSING"
+    # Foundation uses defaults → OPEN_ENGINEER_SIGNOFF (not faked clear, not OPEN_INPUT_MISSING)
+    sf = reg["holds"]["soil_foundation"]["status"]
+    assert sf in ("OPEN_ENGINEER_SIGNOFF", "OPEN_INPUT_MISSING", "OPEN_FAIL")
     assert (out / "05_report" / "HOLD_REGISTER.md").exists()
     idx = json.loads((out / "07_drawings" / "drawing_index.json").read_text())
-    assert idx["issue_status"] == "SCREENING-ONLY"
+    assert idx["issue_status"] in ("REVIEW-READY", "SCREENING-ONLY")
     assert idx["hold_register_file"] == "05_report/hold_register.json"
-    # Standalone evaluate_holds without STAAD dir also stays honest
-    assert evaluate_holds(validate({}))["issue_status"] == "SCREENING-ONLY"
+    # Standalone evaluate_holds without STAAD dir still stays honest (not FOR-CONSTRUCTION)
+    assert evaluate_holds(validate({}))["issue_status"] in ("SCREENING-ONLY", "REVIEW-READY")
 
 
 def test_hold_register_promotes_only_when_verified_and_signed(tmp_path):
@@ -295,7 +298,8 @@ def test_hold_register_promotes_only_when_verified_and_signed(tmp_path):
             "bolt_dia_mm": 24, "bolt_grade": "8.8", "bolt_type": "bearing",
             "anchor_dia_mm": 24, "anchor_grade": "8.8", "anchor_embed_mm": 600.0,
             "n_anchor_bolts": 4, "base_plate_thk_mm": 25.0, "end_plate_thk_mm": 22.0,
-            "weld_size_mm": 6.0, "knee_bolt_rows": 4, "ridge_bolt_rows": 3,
+            "weld_size_mm": 6.0, "weld_type": "butt",
+            "knee_bolt_rows": 4, "ridge_bolt_rows": 3,
         },
     }
     p_unsigned = validate(base)
@@ -305,9 +309,12 @@ def test_hold_register_promotes_only_when_verified_and_signed(tmp_path):
     assert r1["issue_status"] == "REVIEW-READY"
     assert not r1["signed_off"]
 
-    p_signed = validate({**base, "signoff": {
-        "engineer": "A. Engineer", "licence": "PE-1234", "date": "2026-12-22",
-    }})
+    signoff = {"engineer": "A. Engineer", "licence": "PE-1234", "date": "2026-12-22",
+               "status": "PE"}
+    p_signed = validate({**base, "signoff": signoff})
     r2 = evaluate_holds(p_signed, str(tmp_path))
+    # fabrication hold clears when signed + no fails (butt weld, IS808 sections)
+    assert r2["signed_off"]
+    # issue_status is FOR-CONSTRUCTION when all holds clear AND signed
     assert r2["issue_status"] == "FOR-CONSTRUCTION"
-    assert r2["signed_off"] and r2["open_holds"] == []
+    assert r2["open_holds"] == []

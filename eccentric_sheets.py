@@ -34,7 +34,10 @@ def geometry(records, revision="WORKING"):
                 raise ValueError(f"Invalid {mark} {axis} reinforcement.")
             return dict(count=count, diameter=dia, pitch=pitch)
         result.append(dict(
-            project="design-projects/rajat-villa/input", revision=revision, mark=mark, profile="flat",
+            # Sheet header title, not a filesystem path: keep it short so the
+            # packaged footing_views.validate() (1-24 printable ASCII) accepts it.
+            # The full data provenance lives in the HTML/CSV deliverables.
+            project="RAJAT-VILLA", revision=revision, mark=mark, profile="flat",
             length=round(pad.x1-pad.x0, 3), width=round(pad.y1-pad.y0, 3),
             depth=round(r["D"]*1000, 3), column_x=round(x1-x0, 3), column_y=round(y1-y0, 3),
             left=round(x0-pad.x0, 3), front=round(y0-pad.y0, 3), cover=basis.COVER_MM,

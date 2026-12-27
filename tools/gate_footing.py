@@ -574,9 +574,12 @@ def g61():
 
 def g62():
     """check and design share one validation path."""
-    src = inspect.getsource(ef.check)
-    return _p("_prepare(" in src and "_validate(" not in src,
-              "check delegates to _prepare")
+    # Post-adapter layout: the public names warn + delegate; the engine
+    # impls are the single path through _prepare.
+    pub = inspect.getsource(ef.check)
+    impl = inspect.getsource(ef._check_impl)
+    return _p("_prepare(" in impl and "_check_impl(" in pub,
+              "check delegates to _check_impl -> _prepare")
 
 
 def g63():

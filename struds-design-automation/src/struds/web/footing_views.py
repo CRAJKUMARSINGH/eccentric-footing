@@ -17,8 +17,8 @@ def validate(r):
     if not isinstance(r, dict) or not re.fullmatch(r"[A-Za-z0-9_-]{1,16}", str(r.get("mark", ""))):
         raise ValueError("Supply a unique footing mark of up to 16 letters, digits, underscores or hyphens.")
     for key in ("mark", "project", "revision"):
-        if not isinstance(r.get(key), str) or not re.fullmatch(r"[ -~]{1,24}", r[key]) or not r[key].strip():
-            raise ValueError(f"Invalid {key}. Use 1-24 printable ASCII characters.")
+        if not isinstance(r.get(key), str) or not re.fullmatch(r"[ -~]{1,64}", r[key]) or not r[key].strip():
+            raise ValueError(f"Invalid {key}. Use 1-64 printable ASCII characters.")
     for key in ("length", "width", "depth", "column_x", "column_y", "left", "front", "cover"):
         v = r.get(key)
         if type(v) not in (float, int) or not math.isfinite(v) or v < 0 or v > 10000 or round(v, 3) != v:

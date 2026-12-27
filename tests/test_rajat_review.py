@@ -79,9 +79,9 @@ def test_interior_pads_stay_inside_the_plot_margin(ir):
         assert proj["projection_past_grid_mm"] <= proj["available_plot_margin_mm"]
     fg2 = ir["interior_projections"]["FG2"]
     fg9 = ir["interior_projections"]["FG9"]
-    assert fg2["projection_past_grid_mm"] == pytest.approx(1260.0, abs=5)
+    assert fg2["projection_past_grid_mm"] == pytest.approx(1297.5, abs=5)
     assert fg2["projection_past_grid_mm"] <= 1300          # released front set-back
-    assert fg9["projection_past_grid_mm"] == pytest.approx(1135.0, abs=5)
+    assert fg9["projection_past_grid_mm"] == pytest.approx(1122.5, abs=5)
     assert fg9["projection_past_grid_mm"] <= 2820 - 1300   # residual rear margin
 
 

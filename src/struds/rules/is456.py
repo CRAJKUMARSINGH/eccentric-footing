@@ -335,7 +335,7 @@ def foot_checks(f: Footing) -> list[Finding]:
         )
 
     try:
-        res = ef.design(
+        res = ef._design_impl(
             P_kN=service,
             Mx_kNm=_flag_f(f, "m_x"),
             My_kNm=_flag_f(f, "m_y"),

@@ -44,11 +44,14 @@ from rajat_project import ISSUE_HOLD, hold_reason, load_basis
 
 from struds.components import strap
 from struds.errors import CodeViolation, GeometryError, InputError
+from tools.project_paths import project_output_dir
 
 BASIS = load_basis()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-OUT_DIR  = os.path.join(BASE_DIR, 'design-projects/rajat-villa/input', 'FOOTING DESIGN')
+# Canonical deliverables location: <project>/output/FOOTING DESIGN (the drafting
+# coverage gate, app_server and the Jinalaya reader all resolve to output/).
+OUT_DIR  = str(project_output_dir() / 'FOOTING DESIGN')
 
 # ---- constants (IS 456:2000, M25 / Fe415) — aligned to fieldReady sheet -----
 FCK      = 25.0        # N/mm^2  — M25 concrete (fieldReady input: 25 N/mm²)
@@ -149,9 +152,9 @@ FOOTINGS = [
     ('FG5',  0.450, 0.380,  833.711,  4.407, 23.668, 'edge_x'),
     ('FG6',  0.450, 0.380,  855.921,  2.133, 24.356, 'edge_x'),
     ('FG7',  0.525, 0.305,  855.921,  2.133, 24.356, 'edge_x'),
-    ('FG8',  0.300, 0.230,  272.961,  2.289,  3.661, 'corner'),
+    ('FG8',  0.300, 0.230,  272.961,  2.289,  3.661, 'edge_x'),
     ('FG9',  0.450, 0.230,  719.579, 23.789,  0.000, 'center'),
-    ('FG10', 0.300, 0.230,  272.961,  2.289,  3.661, 'corner'),
+    ('FG10', 0.300, 0.230,  272.961,  2.289,  3.661, 'edge_x'),
 ]
 FG2 = ('FG2', 0.450, 0.380, 1074.345, 16.825, 0.000, 'center')
 
@@ -1630,6 +1633,11 @@ def _generate_reports():
     # Strap junction (CODE-JUNCTION 0027): consume the strap-candidate flag on
     # a plain setback-pad result per boundary footing and write the strap
     # comparison schedule; rejected straps become evidence rows, not errors.
+    #
+    # Bug fix 2026-12-22: previously this called _ef.design(P1, Mx=0, My=0)
+    # which produced a *concentric* pad — needs_strap() always returned False
+    # and the schedule was always "0 designed". Pass the actual moments so the
+    # plain pad eccentricity triggers strap candidacy correctly.
     strap_rows = []
     try:
         from struds.components import eccentric_footing as _ef
@@ -1639,15 +1647,17 @@ def _generate_reports():
         if _ef is None or r.get('infeasible') or r['pos'] == 'center':
             continue
         try:
-            plain = _ef.design(r['P1'], 0.0, 0.0, r['l']*1000.0, r['b']*1000.0,
-                               net_sbc_kpa=SBC, df_mm=DF*1000.0,
-                               position=r['pos'],
-                               outer_overhang_mm=OUTER*1000.0)
+            plain = _ef.design(
+                r['P1'], r['WMx'], r['WMy'],
+                r['l'] * 1000.0, r['b'] * 1000.0,
+                net_sbc_kpa=SBC, df_mm=DF * 1000.0,
+                position=r['pos'],
+                outer_overhang_mm=OUTER * 1000.0)
         except Exception:
             continue
         span = r['straps'][0]['span'] if r['straps'] else None
         gap = None if span is None else max(
-            900, int(span*1000 - max(r['L'], r['B'])*1000))
+            900, int(span * 1000 - max(r['L'], r['B']) * 1000))
         row = strap_row(r['name'], plain, gap)
         if row is not None:
             strap_rows.append(row)
@@ -1709,7 +1719,7 @@ def _generate_reports():
     <b>single eccentric pad</b> (partial contact allowed, contact ≥ 2/3 per IS 1904:2021 Cl 15) or
     <b>strap / grade beam</b> (strap carries the out-of-balance moment, pad bears uniformly).
     Self weight = RC pad + PCC blinding ({PCC_EXT*1000:.0f} mm wider all round) + backfill above pad.</p>
-    <p>FG1,FG3,FG8,FG10 = corner | FG2,FG9 = interior (concentric flat pad) | FG4,FG5,FG6,FG7 = edge X boundary.</p>
+    <p>FG1,FG3 = corner | FG2,FG9 = interior (concentric flat pad; FG9 zero-eccentricity) | FG4,FG5,FG6,FG7,FG8,FG10 = edge X boundary.</p>
     {''.join(f'<p style="color:#996600;font-weight:bold">TOPOLOGY REVIEW — strap {f["strap"]}: '
              f'axis {f["axis"]}, designed span {f["span_table_m"]} m but the columns are '
              f'{f["span_nodes_m"]} m apart centre-to-centre. {f["note"]}</p>'

@@ -79,6 +79,10 @@ test_new_out.txt
 _*.txt
 !menus_full.txt
 
+# Root test-run scratch logs (regenerated, never committed)
+pytest_out.txt
+verify_*.txt
+
 # Windows NUL artifact (reserved name, breaks checkout)
 /nul
 

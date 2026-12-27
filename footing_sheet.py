@@ -614,12 +614,16 @@ def write_footing_sheet(rec, dxf_path=None, pdf_path=None):
         path = Path(raw)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(path.name + ".tmpwrite")
-        d = _SheetDraw(backend_cls(tmp))
-        _paint(d, rec)
-        _draw_frame(d, rec, status, scale_note)
-        d.verify()
-        d.be.save()
-        tmp.replace(path)
+        try:
+            d = _SheetDraw(backend_cls(tmp))
+            _paint(d, rec)
+            _draw_frame(d, rec, status, scale_note)
+            d.verify()
+            d.be.save()
+            tmp.replace(path)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
         out[key] = path
     out["scale"] = scale_note  # type: ignore[assignment]
     return out

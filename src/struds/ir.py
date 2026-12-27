@@ -12,7 +12,7 @@ class Sev(str, Enum):  # noqa: UP042 - preserve legacy str(Sev)
     WARN = "WARN"
 
 
-@dataclass(slots=True)
+@dataclass
 class Diag:
     code: str
     sev: Sev
@@ -61,14 +61,14 @@ def level(tok) -> int:
     return sign * (int(whole) * 1000 + int(frac))
 
 
-@dataclass(slots=True)
+@dataclass
 class Base:
     mark: str
     line: int
     flags: dict = field(default_factory=dict)
 
 
-@dataclass(slots=True)
+@dataclass
 class Column(Base):
     b: int = 0
     d: int = 0
@@ -82,7 +82,7 @@ class Column(Base):
     pu: float | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class Beam(Base):
     b: int = 0
     d: int = 0
@@ -95,7 +95,7 @@ class Beam(Base):
     group: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class Slab(Base):
     way: Literal["1WAY", "2WAY"] = "2WAY"
     span_a: int = 0
@@ -109,7 +109,7 @@ class Slab(Base):
     group: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class Footing(Base):
     l: int = 0  # noqa: E741 - public footing length field
     w: int = 0
@@ -200,11 +200,42 @@ def validate_footing(f: Footing) -> list[Diag]:
     return d
 
 
+def validate_beam(bm: Beam) -> list[Diag]:
+    d = []
+    if bm.b < 200 or bm.d < 300:
+        d.append(
+            Diag(Codes.DIM_RANGE, Sev.ERROR, bm.line, f"BEAM {bm.mark} below 200x300 mm")
+        )
+    if bm.b > bm.d:
+        d.append(Diag(Codes.DIM_ORDER, Sev.ERROR, bm.line, f"BEAM {bm.mark} width > depth"))
+    if bm.load_udl <= 0:
+        d.append(Diag(Codes.DIM_RANGE, Sev.ERROR, bm.line, f"BEAM {bm.mark} needs UDL > 0"))
+    return d
+
+
+def validate_refs(nodes: list, index: dict[str, type]) -> list[Diag]:
+    d = []
+    for n in nodes:
+        refs: list = []
+        if isinstance(n, Beam):
+            refs = n.support
+        elif isinstance(n, Slab):
+            refs = n.support
+        elif isinstance(n, Footing):
+            refs = [n.under]
+        for r in refs:
+            if r not in index:
+                d.append(
+                    Diag(Codes.UNRESOLVED, Sev.ERROR, n.line, f"{n.mark} references unknown {r}")
+                )
+    return d
+
+
 # ── Op / directive IR nodes (added for packaged-suite parity) ────────────────
 # These match the dataclasses in the packaged struds-design-automation/src/struds/ir.py
 # so that test_parser_acceptance (G3 twin) can import them from canonical struds.ir.
 
-@dataclass(slots=True)
+@dataclass
 class GroupOp(Base):
     kind: str = ""
     tol: int = 0
@@ -216,7 +247,7 @@ class GroupOp(Base):
     target: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class OptOp(Base):
     target_kind: str = ""
     target: str = ""
@@ -227,7 +258,7 @@ class OptOp(Base):
     seed: int = 0
 
 
-@dataclass(slots=True)
+@dataclass
 class SheetOp(Base):
     verb: str = ""
     type: str = ""
@@ -238,7 +269,7 @@ class SheetOp(Base):
     after: str | None = None
 
 
-@dataclass(slots=True)
+@dataclass
 class BinderOp(Base):
     verb: str = ""
     code: str = ""
@@ -249,21 +280,21 @@ class BinderOp(Base):
     sign: bool = True
 
 
-@dataclass(slots=True)
+@dataclass
 class CheckOp(Base):
     project: str = ""
     ruleset: list = field(default_factory=list)
     fail_on: str = "ERROR"
 
 
-@dataclass(slots=True)
+@dataclass
 class ReviewOp(Base):
     project: str = ""
     required: str = ""
     status: str = "HOLD"
 
 
-@dataclass(slots=True)
+@dataclass
 class IssueOp(Base):
     project: str = ""
     rev: str = ""
@@ -271,7 +302,7 @@ class IssueOp(Base):
     stamp: bool = True
 
 
-@dataclass(slots=True)
+@dataclass
 class UndoOp(Base):
     txid: str = ""
 
@@ -322,12 +353,15 @@ def _flags(children):
 
 
 def transform(tree) -> list:
-    """Walk a Lark parse tree and return a list of IR nodes.
+    """Return the IR node list for ``tree``.
 
-    Element verbs (COLUMN/BEAM/SLAB/FOOTING) produce typed dataclasses.
-    Other verbs (@GROUP, @OPTIMISE, @SHEET, @BINDER, @CHECK, @REVIEW,
-    @ISSUE, @UNDO) are returned as plain dicts keyed by rule name.
+    ``parser.parse()`` already returns typed IR nodes, so a node list is
+    passed through unchanged. A raw Lark ``Tree`` (legacy callers) is still
+    walked: element verbs become typed dataclasses and ``@``-verbs become
+    keyed dicts.
     """
+    if isinstance(tree, list):
+        return list(tree)
     nodes: list = []
     for line in tree.find_data("line"):
         inst = next((c for c in line.children if getattr(c, "data", None) == "instruction"), None)

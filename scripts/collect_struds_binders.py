@@ -1,8 +1,5 @@
 """Collect STRUDS HTML reports and DXF drawings into indexed, printable binders."""
 
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from __future__ import annotations
 
 import argparse
@@ -16,6 +13,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.request import urlopen
@@ -25,6 +23,8 @@ import ezdxf
 from ezdxf.addons.drawing import Frontend, RenderContext, config, layout, pymupdf
 import pymupdf as pdf
 import websocket
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 TITLE = "STRUDS HTML Collection"

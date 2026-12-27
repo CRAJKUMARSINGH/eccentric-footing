@@ -69,18 +69,13 @@ LW_THIN   = 1.5
 def _svg(w: int, h: int, body: str, title: str) -> str:
     """Wrap body in a full <svg> with standard attributes and title block."""
     n_open = len(_HOLD_CONTEXT.get("open_holds", []))
-    issue = _HOLD_CONTEXT.get("issue_status", "SCREENING-ONLY")
     if n_open:
-        hold_badge = (
-            f'  [{n_open} OPEN HOLD{"S" if n_open != 1 else ""} — '
-            f'see HOLD_REGISTER.md before use]'
-        )
+        hold_badge = f'  |  {n_open} OPEN HOLD{"S" if n_open != 1 else ""} - SEE HOLD_REGISTER.md'
     else:
         hold_badge = ""
     notice = (
-        f"SCREENING ONLY — {issue}{hold_badge}.  "
-        "Member sizes, connection geometry and dimensions are INDICATIVE — "
-        "VERIFY IN STAAD / engineering design before construction, procurement or tendering."
+        f"SCREENING ONLY - INDICATIVE OUTPUT{hold_badge}.  "
+        "VERIFY IN STAAD / ENGINEERING DESIGN BEFORE CONSTRUCTION USE."
     )
     # bottom title block: 40 px
     tb_y = h - 36
@@ -1851,6 +1846,19 @@ def _index_markdown(p: PebInput, index: dict) -> str:
         "",
         f"> {_WARNING}",
         "",
+    ]
+    if index.get("issue_status"):
+        n_open = len(index.get("open_holds", []))
+        lines += [
+            f"**Issue status:** `{index['issue_status']}`  |  "
+            f"**Open holds:** {n_open}  |  "
+            f"**Force source:** `{index.get('force_source', '-')}`",
+            "",
+            f"See `../05_report/HOLD_REGISTER.md` for per-hold findings and the "
+            f"required actions before any construction, procurement, or tendering use.",
+            "",
+        ]
+    lines += [
         "| Sheet | Title | SVG | DXF |",
         "|---:|---|---|---|",
     ]
@@ -1935,8 +1943,16 @@ def write_run_drawings(out_dir: str, p: PebInput, status: str,
             "force_source": hold_register.get("force_source"),
             "open_holds": hold_register.get("open_holds", []),
             "hold_register_file": "05_report/hold_register.json",
+            "hold_register_markdown": "../05_report/HOLD_REGISTER.md",
             "engineering_holds": [
                 f"{k}: {v['status']} — {v['detail']}" for k, v in holds.items()
             ] or _HOLDS,
         })
+        # Seed the per-sheet title-block badges before any sheet renders.
+        _HOLD_CONTEXT["open_holds"] = list(hold_register.get("open_holds", []))
+        _HOLD_CONTEXT["issue_status"] = hold_register.get("issue_status", "SCREENING-ONLY")
+    else:
+        # No register supplied — reset so a previous run cannot bleed through.
+        _HOLD_CONTEXT["open_holds"] = []
+        _HOLD_CONTEXT["issue_status"] = "SCREENING-ONLY"
     return write_exports(q, os.path.join(out_dir, "07_drawings"), meta)

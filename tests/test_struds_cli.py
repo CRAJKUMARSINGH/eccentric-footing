@@ -1,25 +1,15 @@
-"""Packaged-CLI twins — xfail until the cli.py MERGE row lands.
+"""Packaged-CLI twins for canonical ``src/struds/cli.py``.
 
-DELETE-COPIES.md lists ``apply``/``undo``/``review``/``draw-dxf`` as packaged
-subcommands still to be ported into canonical ``src/struds/cli.py``. These tests
-pin the expected behaviour; ``xfail_strict`` turns the eventual port into an
-XPASS failure so the marker cannot be forgotten.
+DELETE-COPIES.md listed ``apply``/``undo``/``review``/``draw-dxf`` as packaged
+subcommands to be ported into canonical ``src/struds/cli.py``. The port has
+landed, so these tests now pin the behaviour directly (no xfail marker).
 """
 import sqlite3
-
-import pytest
 
 from struds import cli
 from struds.txn import Journal
 
-_PEND = pytest.mark.xfail(
-    strict=True,
-    reason="canonical cli.py lacks apply/undo/review/draw-dxf "
-           "(DELETE-COPIES.md cli.py MERGE row still pending)",
-)
 
-
-@_PEND
 def test_undo_restores_element_kind_and_rejects_a_second_undo(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     source = tmp_path / "column.txt"
@@ -43,7 +33,6 @@ def test_undo_restores_element_kind_and_rejects_a_second_undo(tmp_path, monkeypa
     assert cli.main(["review", "--project", "DEMO", "--rev", "R1"]) == 0
 
 
-@_PEND
 def test_native_section_dxf_contains_editable_geometry(tmp_path, monkeypatch):
     from pathlib import Path
 

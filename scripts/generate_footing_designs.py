@@ -10,7 +10,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import math, os
 
-OUT_DIR = str(Path(__file__).resolve().parent.parent / "design-projects/rajat-villa/input" / "FOOTING DESIGN")
+from tools.project_paths import project_output_dir
+
+OUT_DIR = str(project_output_dir() / "FOOTING DESIGN")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ── design basis: read from project_basis (single source of truth) ───────────

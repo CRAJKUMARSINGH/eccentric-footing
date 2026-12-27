@@ -128,10 +128,12 @@ def _load_fg_node_from_artifact() -> "dict[str, tuple[int, int]] | None":
 FG_POSITION: dict[str, str] = {
     "FG1": "corner", "FG2": "center", "FG3": "corner",
     "FG4": "edge_x", "FG5": "edge_x", "FG6": "edge_x", "FG7": "edge_x",
-    "FG8": "corner", "FG9": "center", "FG10": "corner",
+    "FG8": "edge_x", "FG9": "center", "FG10": "edge_x",
 }
-"""Verified position classification (AGENTS.md, resolved 2026-12-11):
-FG1/FG3/FG8/FG10 corner, FG4-FG7 edge-X, FG2/FG9 interior concentric pads.
+"""Verified position classification (revised 2026-12-22): FG1/FG3 corner,
+FG4-FG7 AND FG8/FG10 edge-X (side left/right boundary — pad crosses the side
+grid line so the column sits at the pad edge), FG2/FG9 interior concentric
+pads (FG9 zero-eccentricity symmetric).
 Cross-check: this matches the record ``pos`` field produced by
 ``scripts/generate_edge_footing_designs.py``."""
 
