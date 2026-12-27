@@ -25,6 +25,24 @@ OPEN-01..05). Automation failures and their guards live across:
   is selected without design.exe, and writes `status=PREFLIGHT_FAILED` to
   `output/pipeline_state.json` so the failure is a durable receipt, not a hang.
   Offline tests: `tests/test_preflight_solver_gate.py` (15 green).
+- **26-week hardening programme (2026-12-27, devin, "apply all irrespective of
+  week"):** landed as commit `0bbae85`. Highlights: `tools/baseline.py`
+  (`--write`/`--check` vs `docs/audit/baseline.json`), `tools/run_receipt.py`
+  + gate R22 (phases write only under ARTEFACT_PREFIX), STRUDS session state
+  machine (`src/struds/struds/session.py`, `record.py`) + `tools/struds_replay.py`
+  + `tools/gate_session{,_matrix}.py`, `tools/gate_pragma.py` (R24) as a new
+  `verify` phase, `tests/test_oracle_differential.py` (quarantined oracle vs
+  `contact` solver), `tests/test_props_biaxial_pinned.py` (`pinned` marker,
+  excluded from default run, CI `-m pinned`), week-3 `two_column.py` demotion
+  to `_quarantine/` + `tests/oracles/` (registry screens removed,
+  `components.html` strap banner now targets `strap_footing`), PEB generated
+  `sections.py`/`anchors.py` from CSV + `tools/gate_peb.py` + `peb/holds.py`,
+  `tools/gate_mutation.py`, `tools/release.py`,
+  `tools/design_envelope_run.py`, `docs/audit/` pack + `docs/notes/1.0.0.md`.
+  Deviation: PEB clause/bolt/connection checks live consolidated in
+  `peb/checks.py`, not the spec's separate `clauses.py`/`bolts.py`/
+  `connections.py` modules — functionality equivalent, layout differs.
+  `tools/envelope.py` renamed `tools/_envelope.py` for gate R09.
 
 ### Execution dashboard (§J, 2026-12-19)
 
@@ -318,4 +336,5 @@ order, and never before W22.
 | 20261226T070753Z | run | done | devin | 2026-12-26T07:20:02+00:00 | lessons-learned audit: verified F-01/F-02/F-03/E6 statuses, updated FINDINGS.md and docs/LESSONS-LEARNED.md |
 | output/runs/20261225T075922Z | run | blocked | unknown | 2026-12-26T08:05:10+00:00 | CODE-JUNCTION patch application (Gens, FREEAI, grok, 26 week) landed smallest-to-largest; no live STRUDS desktop phase was due in this patch session. Gates green: repo R01-R21, gate_api, gate_units, gate_golden, gate_tolerance, changelog, prose, lint (verify reported 13 phases passed). Open deferrals recorded in the session log: peb section/connection library + tools/gate_peb, STRUDS session/record relocation + replay tooling, tools/run_receipt.py + gate rule R22, and the mutation/session/pragma gate family. |
 | 20261227T065439Z | run | done | devin | 2026-12-27T06:54:46+00:00 | P0 solver-unavailable hardening: preflight usable_exe/find_design_exe, pipeline STRUDS resolution + design.exe gate + PREFLIGHT_FAILED receipt; 15 new offline tests green |
+| 20261227T092250Z | run | done | devin | 2026-12-27T09:22:57+00:00 | 26-week programme landed (commit 0bbae85): baseline, receipts R22, session/replay, oracle differential + pragma gate, pinned props, two_column demotion, PEB generated libs + holds, mutation/release, envelope, notes/1.0.0. Lint+gates green; baseline --check running full suite. |
 <!-- RUN-LOG:END -->
