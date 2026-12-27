@@ -21,7 +21,7 @@ def test_missing_path_is_an_error(tmp_path):
 
 
 def test_default_scope_is_the_documented_paths():
-    assert _scope.DEFAULT == ("docs", "readme.md")
+    assert _scope.DEFAULT == ("docs", "README.md")
 
 
 def test_default_scope_resolves_under_the_repo():

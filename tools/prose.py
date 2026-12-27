@@ -15,7 +15,7 @@ def check(path):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="prose", description="prose checks for the docs")
     ap.add_argument("paths", nargs="*",
-                    help="files or directories (default: docs, readme)")
+                    help="files or directories (default: docs, README.md)")
     ap.add_argument("--check", action="store_true",
                     help="accepted for symmetry; nothing is ever written")
     args = ap.parse_args(argv)

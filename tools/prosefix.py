@@ -18,7 +18,7 @@ def fix(path):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="prosefix", description="mechanical prose fixes")
     ap.add_argument("paths", nargs="*",
-                    help="files or directories (default: docs, readme)")
+                    help="files or directories (default: docs, README.md)")
     ap.add_argument("--write", action="store_true", help="apply instead of reporting")
     ap.add_argument("--hook", action="store_true",
                     help="apply, re-stage, and exit 0 for pre-commit")

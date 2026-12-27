@@ -7,7 +7,7 @@ back to the same default scope. That is the whole point: `make prosefix` and
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT = ("docs", "readme.md")
+DEFAULT = ("docs", "README.md")
 
 #: Frozen prose. Linted, never rewritten — a dated note describes a release and
 #: must keep matching it. The changelog would be frozen by the same rule but is

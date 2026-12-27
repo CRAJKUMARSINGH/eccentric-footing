@@ -18,6 +18,10 @@ make struds-staad           # DESIGN: run the due list through STAAD
 make aggregate              # run index over the newest output/runs/<id>
 ```
 
+A stock Windows box has no `make`. Run the same targets through the checked-in
+runner instead — `python tools/run_task.py struds`, `python tools/run_task.py
+verify-fast` — which reads `Makefile` so the recipes never drift.
+
 The full procedure — preflight, attestation, elevated launch, resume, staleness
 verification, reporting — is `STRUDS-RUNBOOK.md` and is mandatory. `--execute`
 fails fast with an actionable message on non-Windows machines and when no run
@@ -96,7 +100,7 @@ Reference: https://getdesign.md/planetscale/design-md
 
 **Mandatory A–Z design register.** Follow [the project procedure](docs/DESIGN-WORKFLOW.md) at /workflow for fresh design, revision and review plus revision. Preserve the original submission. Declare the component inventory at I, reconcile every family J–T and repeat affected analysis before U. Reopen changed decisions and require independent review before preparing binders.
 1. **Keep folders always, even if empty.** Never delete a project folder just because it contains no files. In particular `ATTACHED ASSETS\` and `CODE-JUNCTION\` must always exist. If tidying is needed, delete files inside a folder but leave the folder itself.
-2. **Session log sync.** `creat.md` and `readme.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
+2. **Session log sync.** `creat.md` and `SESSION-LOG.md` are mirrors of the live session chat log and must be refreshed at least every 12 minutes with the latest conversation/action state.
 3. **The runbook is mandatory.** Every agent, every run: open a run with `python tools/run_state.py open --agent "<name>"` and follow `STRUDS-RUNBOOK.md` end to end. `make runbook` enforces that the file exists and stays complete; `make run-status RUN=<id>` enforces that the run actually progressed. A run reported without green `run-status` is an abandoned attempt, not a result.
 
 4. **Beam shear redesign applies to every project in this repository (standing order, 2026-12-21).** A section or stirrup arrangement that worked on one beam can fail on another beam or project. Use this trial order independently for each affected beam. Never copy a PASS or apply changes to a whole grid.
@@ -153,7 +157,7 @@ M20/Fe415; SBC = 250 kN/m² net (canonical — `design-projects/rajat-villa/inpu
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).
-- Position map (single source: `project_basis.FG_POSITION`, resolved 2026-12-11): FG1/FG3/FG8/FG10 = corner; FG4/FG5/FG6/FG7 = edge-X (left/right boundary); FG2/FG9 = interior (concentric flat pad).
+- Position map (single source: `project_basis.FG_POSITION`, revised 2026-12-22): FG1/FG3 = corner; FG4/FG5/FG6/FG7/FG8/FG10 = edge-X (left/right boundary — pad crosses the side grid line, column at the pad edge); FG2/FG9 = interior (concentric flat pad, FG9 zero-eccentricity symmetric).
 > **Source of truth for numbers and FG roles:** `design-projects/rajat-villa/input/project_basis.json` via `project_basis.py`. Do not hard-code SBC, Df, setback or FG classifications in generators or reports.
 - Include footing concrete + soil self-weight in pressure equilibrium; otherwise edge/corner resultants have no stable bearing solution.
 - Use rigid-footing biaxial pressure with partial contact (port of `src/calculate.js` or the root `.xls`) for qmax/qmin/contact fraction.
@@ -168,7 +172,7 @@ M20/Fe415; SBC = 250 kN/m² net (canonical — `design-projects/rajat-villa/inpu
 ## Revised RAJAT VILLA design basis
 
 - User confirmed 250 kN/m² **net**, 750 mm founding depth, 7,620 × 15,000 mm overall plot, and use of the attached drawing and populated STAAD file.
-- `rajat_project.py` verifies the supported grid using `RAJAT_FIXED.std` and drawing RV-SD-01-R1. FG1/FG3/FG8/FG10 are corners. FG2/FG9 are interior (concentric flat pads). FG4/FG5/FG6/FG7 are side edge positions. Earlier classifications in this file describe the legacy workflow.
+- `rajat_project.py` verifies the supported grid using `RAJAT_FIXED.std` and drawing RV-SD-01-R1. FG1/FG3 are corners. FG8/FG10 are edge-X (left/right boundary — a rear-row column whose pad crosses the side grid line, column at the pad edge). FG2/FG9 are interior (concentric flat pads; FG9 zero-eccentricity symmetric). FG4/FG5/FG6/FG7 are side edge positions. Earlier classifications in this file describe the legacy workflow.
 - RV-SD-01-R1 calculations use 300 kN/m² gross and 1,800 mm founding depth. Its schedules, detail sheets, and PASS marks are historical under the revised design basis.
 - The support centerline grid is 7,620 × 12,180 mm. The difference from the overall plot is 0 mm across and 2,820 mm longitudinally (the set-back; the release above assumes a front set-back ≥ 1300 mm for the FG2 pad).
 - Construction issue hold **RELEASED 2026-12-11** (`ISSUE_HOLD = False`): the user accepted grid = plot lines, FG2/FG9 as interior concentric pads, and the ~1300 mm FG2 projection past the front grid line (the plot is 2820 mm longer than the grid, so a front set-back fits). Still open before sign-off: confirm the reference level for the 750 mm depth, the controlling load combinations, the biaxial column check, and the strap/combined-footing design for the 8 boundary footings.
