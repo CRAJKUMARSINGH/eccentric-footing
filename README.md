@@ -95,66 +95,51 @@ Check the [BIS standards portal](https://standards.bis.gov.in/) for adopted edit
 Use the [member review sheet](docs/RCC-MEMBER-REVIEW-SHEET.md) to record each revision.
 <!-- RCC-RULEBOOK:END -->
 
-## Repository guide
+# eccentric-footing
 
-This repository contains the RAJAT VILLA RCC footing workflow, STRUDS/STAAD
-automation, PEB portal-frame engine and design-reporting tools.
+Eccentric and strap footing design to IS 456, plus a portal-frame engine, with
+gates that make the numbers hard to change by accident.
 
-- **License:** MIT for source code; engineering deliverables are not licensed
-  for reuse (see `LICENSE`).
-- **Changelog:** `CHANGELOG.md` (Keep a Changelog format).
-- **Standards traceability:** `standards_map.md` maps IS 456 / IS 800 clauses
-  to implementation and tests.
-- **Design Envelope:** `docs/templates/DESIGN_ENVELOPE.md` is the template;
-  `scripts/run_peb_footing_envelope.py` generates markdown/HTML envelopes.
-- **Golden gates:** `make gate-footing-peb` runs RAJAT + PEB golden fixtures
-  and an envelope smoke test (also runs in CI via
-  `.github/workflows/footing-peb-golden.yml`).
-
-Quick start:
+## Quickstart
 
 ```bash
-pip install -e ".[dev]"
-pytest tests/test_golden_footing.py tests/test_peb_golden.py tests/test_envelope.py -q
-python scripts/run_peb_footing_envelope.py peb/samples/s01_warehouse.json -o output/envelope_s01
+pip install -e .[dev]
+make verify                     # every gate (Windows: python -m tools.verify)
+python -m struds.cli design --help
 ```
 
-The mandatory design workflow follows. The live session log is kept in `SESSION-LOG.md`, mirrored by `creat.md`.
+## What is where
 
-<!-- SESSION-LOG: last updated 2026-12-25 — typed eccentric-footing facade added.
-     Added DesignRequest/DesignResult dataclass API (design_typed/check_typed/
-     bearing_pressure_typed/eccentricity/kern_ok) over the flat-kwargs engine;
-     golden tests tests/test_eccentric_footing_golden.py (40 tests) with
-     FG1/FG3 corner and FG2/FG9 interior golden sizes plus CodeViolation pins
-     for the FG4-FG10 strap-boundary pads; ADR docs/adr/0007-partial-contact-solver.md.
-     Earlier run 20261224T022004Z all stages CLOSED; CODE-JUNCTION patch applied
-     (footing_sheet_a4p.py + test + docs + make target); FG8/FG10 reclassified
-     edge_x, 10 pads OK, 4 topology flags.
-     See creat.md for full log. -->
-
-<!-- DESIGN-WORKFLOW:START -->
-## Mandatory A–Z design workflow
-
-Start at the [Flask work register](http://localhost:5000/workflow) or [packaged console register](http://localhost:8000/workflow). Read the [full procedure and evidence requirements](docs/DESIGN-WORKFLOW.md). Use one project ID and revision across both applications.
-
-| Task | Sequence | Starting point |
-|---|---|---|
-| Fresh design | A–B → E–Z | Original brief and source documents |
-| Revision | A–B → D–Z | Frozen prior issue and authorized changes |
-| Review + revision | A–Z | Independent review before changes |
-
-| Steps | Required work |
+| Path | Holds |
 |---|---|
-| A–D | A commission, B freeze sources, C independently review the submission when required, D map changes and affected work for revisions |
-| E–I | E approve the basis, F decode geometry and loads, G link the attested desktop run and model, H verify live analysis, I assign every component |
-| J–M | J slabs and roofs, K beams and transfers, L columns and joints, M shear walls and cores |
-| N–Q | N lift shaft and pit, O stairs and landings, P lintels, Q sunshades and balconies |
-| R–T | R plinth and tie beams, S special structures, T foundations and straps |
-| U–W | U reconcile the model and returned reactions, V coordinate drawings and schedules, W close findings and retests |
-| X–Z | X independent check, Y verify both draft binders, Z archive signed authorization and transmittal |
+| `src/struds/api/` | the public design entry point (ADR 0006) |
+| `src/struds/components/` | implementation, private |
+| `src/struds/struds/` | STRUDS desktop pipeline (see `docs/OPERATIONS.md`) |
+| `peb/` | portal-frame engine |
+| `tests/golden/` | frozen engineering decisions |
+| `tests/oracles/` | teaching references (ADR 0007) |
+| `tools/` | gates; `tools.verify` runs all of them |
+| `docs/adr/` | why things are the way they are |
+| `docs/DESIGN-WORKFLOW.md` | the mandatory A-Z design register |
+| `design-projects/rajat-villa/` | RAJAT VILLA input, output and review data |
 
-Record evidence for each decision. Document absent components with an exclusion. Log blockers without advancing. Changes invalidate later checks when the affected step is reopened. A signed record is locked. Start a new revision for further work.
-<!-- DESIGN-WORKFLOW:END -->
+## Gates
 
----
+`make verify` — `python -m tools.verify` on Windows — runs: lint, docs,
+codes-doc, docs-links, prose, repo, runbook, design, gate-api, gate-units,
+gate-golden, gate-tolerance, pragma, session, matrix, changelog, pack-sync,
+nav, test, packaged-test, gate, gate-footing, e2e.
 
+`gate` and the golden and tolerance gates are the ones that surprise you. Read
+`docs/CONTRIBUTING.md` before your first PR.
+
+## Contracts
+
+Units (ADR 0005) · API stability (`docs/audit/API-POLICY.md`) · goldens
+(`docs/audit/GOLDEN-POLICY.md`) · holds (`docs/HOLDS.md`) · tolerances
+(`docs/TOLERANCE.md`).
+
+## History
+
+Chronological log, append-only: `docs/ops/SESSION-LOG.md`. The live chat mirror
+is `creat.md`.
