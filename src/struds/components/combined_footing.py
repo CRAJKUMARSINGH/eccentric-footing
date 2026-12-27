@@ -2,8 +2,8 @@
 """Combined (two-column) rectangular footing designer — IS 456:2000, SI units.
 
 Ported from ``CODE-JUNCTION/strudwin-source/frontend/utils/footing/
-combined.ts``; the repo previously had only the service screen
-(``two_column.combined``).
+combined.ts``; the repo previously had only the service screen (now the
+oracle ``tests/oracles/two_column.py``).
 
 Rigid footing on a linear pressure field: both column loads (plus their
 longitudinal moments) collapse into one resultant and the bearing diagram —

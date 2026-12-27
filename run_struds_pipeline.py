@@ -164,13 +164,14 @@ ID_ATTACH_MAT   = 40611
 ID_SF_GENERATE  = 40646
 ID_ANAL_OPT     = 40019
 ID_ANAL_PERF    = 40031
+ID_SKEL         = 40167  # Modify > Building > Skeleton
 # Preprocessor-window IDs and design.exe-window IDs are different namespaces and
 # overlap numerically (40207 is both Mode>RCC and Design All). Every constant
 # below names the window it must be posted to.
 ID_MODE_RCC     = 40207  # main window
 ID_MODE_PREPRO  = 40025  # main window
 ID_DES_PARAM    = 40191  # design.exe window (prepro equivalent 40187)
-ID_DES_ALL      = 40207  # design.exe window (prepro equivalent 40390)
+ID_DES_ALL      = 40390  # design.exe window — Design All (menu_ids.json)
 ID_DES_SAVE     = 40342  # design.exe File>Save (0x9D96)
 ID_DES_PREPRO   = 40260  # design.exe Mode>Prepro (0x9D04)
 ID_FOOT_NEW     = 40013
@@ -695,6 +696,16 @@ def alive():
 def ensure_open():
     """Guarantee STRUDS is running with the target doc open.  Returns True on success."""
     if alive() and DOC_KEY in doc_title().upper():
+        # Restore the window if minimized so commands are processed.
+        try:
+            import win32con as _wc
+            h = hwnd()
+            if win32gui.GetWindowPlacement(h)[1] == _wc.SW_SHOWMINIMIZED:
+                win32gui.ShowWindow(h, _wc.SW_RESTORE)
+                time.sleep(0.5)
+                log('ensure_open: restored minimized STRUDS window')
+        except Exception:
+            pass
         return True
     if not alive():
         log('STRUDS not running -> relaunch + open')
@@ -1252,6 +1263,98 @@ def phase3_analyse():
     # Reset the wall-clock start AFTER ensure_open so the bld_ok mtime check
     # is not falsely failed by the time spent launching STRUDS (~15-20 s).
     _p3_start_wall = time.time()
+    log(f'  phase 3: p3_start_wall reset to {time.ctime(_p3_start_wall)} after ensure_open')
+
+    # --- Skeleton generation (Modify > Building > Skeleton) -----------------
+    # STRUDS 2009 disables the entire Mode menu (Prepro/Postpro/RCC Design)
+    # when no floor skeleton has been defined. After a STAAD import the
+    # "No floors are generated" dialog is dismissed but floors are not yet
+    # built. Running Skeleton once creates the floor plan from the imported
+    # joint grid and enables the Mode menu.  The Skeleton dialog opens, we
+    # accept defaults and click OK, then WAIT for the floor plan files
+    # (jinlNNN extensionless files beside the .bld) to appear on disk —
+    # that is the signal that STRUDS actually created the floor topology.
+    try:
+        _main_h = hwnd()
+        _bld_dir = Path(BLD).parent
+        _ctl_path = Path(BLD).with_suffix('.CTL')
+        log('  phase 3: Modify > Building > Skeleton ...')
+        win32gui.PostMessage(_main_h, WM_COMMAND, ID_SKEL, 0)
+        time.sleep(3.0)
+        # Find and confirm the Skeleton dialog — click OK but do NOT dismiss
+        # immediately; let STRUDS process the floor generation first.
+        _skel_dlg = None
+        for _try in range(10):
+            for _dh, _dt, _ in struds_dialogs():
+                if 'skeleton' in _dt.lower():
+                    _skel_dlg = _dh
+                    break
+            if _skel_dlg:
+                break
+            time.sleep(0.5)
+        if _skel_dlg:
+            # Dump the dialog to log what parameters it has
+            try:
+                from struds_dialogs import dump_diagnostics as _dd
+            except Exception:
+                pass
+            _skel_kids_raw: list[int] = []
+            def _skel_enum_cb(c: int, _: object) -> None:
+                _skel_kids_raw.append(c)
+            win32gui.EnumChildWindows(_skel_dlg, _skel_enum_cb, None)
+            _skel_kids = [(win32gui.GetDlgCtrlID(c),
+                           win32gui.GetClassName(c),
+                           win32gui.GetWindowText(c))
+                          for c in _skel_kids_raw]
+            log(f'    Skeleton dialog controls: {_skel_kids}')
+            # Click OK (id=1) to accept default floor levels
+            click_ctrl(_skel_dlg, 1, 0.5)
+            log(f'    Skeleton dialog OK clicked — waiting for floor files')
+        else:
+            log('    No Skeleton dialog found — trying direct OK on any open dialog')
+            for _dh, _dt, _ in struds_dialogs():
+                click_ctrl(_dh, 1, 0.3)
+
+        # Wait up to 30 s for floor plan files to appear beside the .bld.
+        # STRUDS writes jinl011, jinl021 … (no extension) when it creates floors.
+        _skel_deadline = time.monotonic() + 30.0
+        _floor_files_found = False
+        while time.monotonic() < _skel_deadline:
+            # Dismiss any follow-up info dialogs
+            for _dh2, _dt2, _ in struds_dialogs():
+                if any(k in _dt2.lower() for k in ('floor', 'creat', 'struds 2009',
+                                                     'information', 'generat')):
+                    click_ctrl(_dh2, 1, 0.3) or click_ctrl(_dh2, 2, 0.3)
+                    log(f'    post-skeleton dialog {_dt2!r} dismissed')
+            # Check if floor files have appeared
+            if _ctl_path.exists():
+                try:
+                    _ctl_lines = [l.strip() for l in
+                                  _ctl_path.read_text(encoding='windows-1252',
+                                                      errors='replace').splitlines()
+                                  if l.strip()]
+                    _floor_names = _ctl_lines[3:] if len(_ctl_lines) > 3 else []
+                    _existing = [n for n in _floor_names if (_bld_dir / n).exists()]
+                    if _existing:
+                        log(f'    floor files found: {_existing[:5]} '
+                            f'({len(_existing)}/{len(_floor_names)})')
+                        _floor_files_found = True
+                        break
+                except Exception:
+                    pass
+            time.sleep(0.5)
+
+        if not _floor_files_found:
+            log('    WARNING: no floor plan files appeared after 30 s — '
+                'RCC Design mode may remain disabled')
+        # Save so the skeleton is persisted before analysis.
+        win32gui.PostMessage(_main_h, WM_COMMAND, ID_FILE_SAVE, 0)
+        time.sleep(4.0)
+        dismiss(4)
+        log(f'  phase 3: skeleton + save done  (floor_files={_floor_files_found})')
+    except Exception as _sk_e:
+        log(f'  phase 3: skeleton step error (non-fatal): {_sk_e!r}')
+    # -------------------------------------------------------------------------
     t0 = mtime(ESR)
     log('ESR before: %s bytes @ %s' % (size(ESR), time.ctime(t0) if t0 else 'n/a'))
     dlg = find_dialog("Analysis Options", 0.8)
@@ -1278,20 +1381,54 @@ def phase3_analyse():
         log("Confirming the options requested by Perform Analysis")
         if not confirm_analysis_options(confirmation) or not wait_until_closed(confirmation, 5):
             return False
-    # Analysis timeout: jinly5s (60 joints, 128 members, 6 storeys, 2 load
-    # cases + 1 combination) consistently takes ~3 min (180 s) on this machine.
-    # Allow 300 s so a briefly-loaded machine never times out before the solver
-    # finishes writing its results.
-    deadline = time.monotonic() + 300
-    while time.monotonic() < deadline and mtime(ESR) <= t0:
+    # Analysis completion detection — two strategies in parallel:
+    #   (a) ESR file appears (large models with separate result files)
+    #   (b) The analysis progress dialog closes and STRUDS main window is
+    #       enabled/responsive (small models that store results in .bld)
+    # Watch for 360 s max; break as soon as either signal fires.
+    deadline = time.monotonic() + 360
+    _analysis_progress_seen = False
+    while time.monotonic() < deadline:
+        # Check ESR (strategy a)
+        if mtime(ESR) > t0:
+            log('  phase 3: ESR appeared — analysis complete')
+            break
+        # Check solver error
         if mtime(solver_error) > previous_error_mtime:
             diagnostic = solver_error.read_text(encoding="windows-1252", errors="replace").strip()
             if diagnostic:
                 log(f"Spaceframe solver: {diagnostic}")
                 return False
+        # Strategy b: watch for analysis progress window appearance then disappearance
+        active_dialogs = [title for _, title, _ in struds_dialogs()]
+        progress_titles = [t for t in active_dialogs
+                          if any(k in t.lower() for k in ('analys', 'perform', 'progress',
+                                                           'spaceframe', 'space frame',
+                                                           'generating', 'processing'))]
+        if progress_titles:
+            _analysis_progress_seen = True
+        elif _analysis_progress_seen:
+            # Progress dialog was present and is now gone — analysis done
+            log(f'  phase 3: analysis progress dialog closed — analysis complete')
+            break
+        # Strategy c: check if any "complete" / "finish" dialog appeared
+        complete_dialogs = [(h, t) for h, t, _ in struds_dialogs()
+                           if any(k in t.lower() for k in ('complete', 'finish', 'done',
+                                                            'generated', 'struds 2009',
+                                                            'information', 'staad'))]
+        if complete_dialogs:
+            log(f'  phase 3: completion dialog {complete_dialogs[0][1]!r} — dismissing')
+            for _cd_h, _cd_t in complete_dialogs:
+                click_ctrl(_cd_h, 1, 0.3) or click_ctrl(_cd_h, 2, 0.3)
+            log('  phase 3: analysis complete via dialog')
+            time.sleep(2.0)
+            break
         time.sleep(0.5)
     # Dismiss trailing info dialogs ('STAAD file generation is complete.') —
     # a modal left open here blocks the Mode>RCC handoff in phase 4.
+    # Also give STRUDS 10 s to finish flushing internal analysis state to
+    # the .bld before we post File→Save.
+    time.sleep(10.0)
     for _ in range(6):
         pending = [d for d, _, _ in struds_dialogs()]
         if not pending:
@@ -1320,14 +1457,16 @@ def phase3_analyse():
     try:
         import win32gui as _wg
         _h = hwnd()
-        _wg.PostMessage(_h, 0x0111, 40019, 0)  # ID_FILE_SAVE
-        import time as _t; _t.sleep(4.0)
-        dismiss(6)
-        log('  phase 3: file-save posted to advance .bld mtime')
+        _wg.PostMessage(_h, 0x0111, ID_FILE_SAVE, 0)  # Save Building
+        import time as _t; _t.sleep(5.0)
+        dismiss(8)
+        log('  phase 3: file-save posted (ID_FILE_SAVE=%d) to advance .bld mtime' % ID_FILE_SAVE)
     except Exception as _e:
         log(f'  phase 3: file-save failed: {_e!r}')
     bld_t = mtime(BLD)
     bld_ok = bld_t > _p3_start_wall
+    log(f'  phase 3 bld check: bld_t={time.ctime(bld_t) if bld_t else "n/a"} '
+        f'p3_start_wall={time.ctime(_p3_start_wall)} bld_ok={bld_ok}')
     if not bld_ok:
         # Last resort: check whether RCC mode is reachable (analysis done)
         try:
@@ -1567,7 +1706,7 @@ def matches_model_title(title, mode="rcc design"):
     return name.casefold() in {BUILDING.casefold(), BUILDING.casefold() + ".bld"}
 
 
-def wait_for_rcc_window(parent_pid, timeout=35):
+def wait_for_rcc_window(parent_pid, timeout=60):
     deadline = time.monotonic() + timeout
     acknowledged = set()
     while time.monotonic() < deadline:
@@ -1632,7 +1771,7 @@ def find_rcc_window(timeout=0):
         time.sleep(0.5)
 
 
-def rcc_window(timeout=35):
+def rcc_window(timeout=60):
     """Return the RCC Design window, entering RCC mode first if needed.
 
     If an RCC session already exists (design.exe survived a previous mode
@@ -1652,8 +1791,123 @@ def rcc_window(timeout=35):
         log("Refusing RCC switch for an unidentified or different building")
         return None
     parent_pid = win32process.GetWindowThreadProcessId(main)[1]
-    win32gui.PostMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
-    return wait_for_rcc_window(parent_pid, timeout=timeout)
+    # Restore the window if minimized — STRUDS ignores WM_COMMAND when
+    # the main window is iconic (rect = -32000, -32000).
+    try:
+        import win32con as _wc
+        import ctypes as _ct
+
+        placement = win32gui.GetWindowPlacement(main)
+        if placement[1] == _wc.SW_SHOWMINIMIZED:
+            win32gui.ShowWindow(main, _wc.SW_RESTORE)
+            time.sleep(0.5)
+            log('  rcc_window: restored minimized STRUDS window')
+
+        # Minimise every visible top-level window that is NOT owned by
+        # strudwin.exe so STRUDS gets unobstructed foreground focus.
+        # We record them and restore after the mode switch.
+        other_hwnds: list[int] = []
+        def _collect_others(h: int, _: object) -> None:
+            try:
+                if not win32gui.IsWindowVisible(h):
+                    return
+                p2, _ = win32process.GetWindowThreadProcessId(h)
+                if p2 == parent_pid:
+                    return
+                # Only minimise normal application windows (skip tray/shell)
+                cls2 = win32gui.GetClassName(h)
+                if cls2 in ('Shell_TrayWnd', 'DummyDWMListenerWindow',
+                            'Progman', 'WorkerW', 'EdgeUiInputTopWndClass'):
+                    return
+                if win32gui.GetWindowPlacement(h)[1] != _wc.SW_SHOWMINIMIZED:
+                    other_hwnds.append(h)
+            except Exception:
+                pass
+        win32gui.EnumWindows(_collect_others, None)
+        for _h in other_hwnds:
+            try:
+                win32gui.ShowWindow(_h, _wc.SW_MINIMIZE)
+            except Exception:
+                pass
+        if other_hwnds:
+            time.sleep(0.4)
+            log(f'  rcc_window: minimised {len(other_hwnds)} other window(s) for clean focus')
+
+        # Allow this process to set foreground, then escalate as needed.
+        try:
+            _ct.windll.user32.AllowSetForegroundWindow(parent_pid)
+        except Exception:
+            pass
+        try:
+            win32gui.SetForegroundWindow(main)
+            time.sleep(0.3)
+            log('  rcc_window: SetForegroundWindow ok')
+        except Exception as _e:
+            log(f'  rcc_window: SetForegroundWindow failed ({_e!r}), trying BringWindowToTop')
+            try:
+                win32gui.BringWindowToTop(main)
+                win32gui.ShowWindow(main, _wc.SW_SHOW)
+                time.sleep(0.5)
+                log('  rcc_window: BringWindowToTop+SW_SHOW ok')
+            except Exception as _e2:
+                log(f'  rcc_window: BringWindowToTop also failed ({_e2!r}), posting command anyway')
+    except Exception as _e:
+        log(f'  rcc_window: foreground/restore failed: {_e!r}')
+        other_hwnds = []
+
+    # Small extra pause so STRUDS processes any pending paint/focus messages
+    # before receiving the mode-switch command.
+    time.sleep(0.5)
+    # Poll up to 60 s for Mode→RCC to become enabled, clicking the instant
+    # it is enabled. The menu briefly enables as the .bld loads then disables
+    # if analysis results are absent — we must click in that window.
+    _mode_clicked = False
+    try:
+        import ctypes as _ct2, win32con as _wc3
+        from pywinauto import Desktop as _Desk2
+        _hmenu = win32gui.GetMenu(main)
+        _mode_sub = _ct2.windll.user32.GetSubMenu(_hmenu, 8)
+        _app_win2 = _Desk2(backend="win32").window(handle=main)
+        _t_poll = time.monotonic()
+        while time.monotonic() - _t_poll < 60.0:
+            _state = _ct2.windll.user32.GetMenuState(_mode_sub, 2, 0x400)
+            if not bool(_state & 1):   # not grayed — click NOW
+                log(f'  rcc_window: Mode→RCC enabled at {time.monotonic()-_t_poll:.1f}s — clicking immediately')
+                try:
+                    _app_win2.menu_select("Mode->RCC Design")
+                    log('  rcc_window: pywinauto menu_select ok')
+                    _mode_clicked = True
+                except Exception as _mc_e:
+                    log(f'  rcc_window: pywinauto click failed ({_mc_e!r}), SendMessage fallback')
+                    win32gui.SendMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
+                    _mode_clicked = True
+                break
+            time.sleep(0.2)
+        else:
+            log('  rcc_window: Mode→RCC still disabled after 60 s — SendMessage anyway')
+            win32gui.SendMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
+            _mode_clicked = True
+    except Exception as _pe:
+        log(f'  rcc_window: poll/click failed ({_pe!r}), last-resort SendMessage')
+        try:
+            win32gui.SendMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
+        except Exception:
+            win32gui.PostMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
+
+    result = wait_for_rcc_window(parent_pid, timeout=timeout)
+
+    # Restore previously minimised windows regardless of success/failure.
+    try:
+        import win32con as _wc2
+        for _h in other_hwnds:
+            try:
+                win32gui.ShowWindow(_h, _wc2.SW_RESTORE)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    return result
 
 
 def phase4_design():
@@ -1661,6 +1915,11 @@ def phase4_design():
     _p4_start = time.monotonic()
     log_event('PHASE_4_RCC_DESIGN', 'start', fds_bytes=size(FDS))
     t0 = mtime(FDS)
+    # Allow STRUDS 15 s to finalise internal state after phase 3's file-save
+    # before attempting Mode→RCC.  The menu item is transiently disabled
+    # immediately after the save completes; too early a click silently fails.
+    log('  phase 4: waiting 15 s for STRUDS post-analysis settle...')
+    time.sleep(15.0)
     design = rcc_window()
     if not design:
         log("RCC Design window did not become available")
@@ -2691,6 +2950,9 @@ def main(argv=None):
     parser.add_argument("--execute", action="store_true", help="run the selected phases live")
     parser.add_argument("--resume", action="store_true",
                         help="resume from the last phase completed in output/pipeline_state.json")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="plan the selected phases and write a dry_run "
+                             "receipt; mutates nothing else")
     parser.add_argument("--stage", choices=["decode", "draft", "run", "list", "design",
                                             "aggregate", "all"],
                         help="run one contract stage (decode -> draft -> run -> list -> "
@@ -2790,11 +3052,41 @@ def main(argv=None):
     problems = []
     needs_ui = any(phase != 0 for phase in phases)
     if needs_ui:
-        if not os.path.isfile(STRUDS):
-            problems.append(f"Missing executable: {STRUDS}")
+        # Resolve strudwin.exe through the shared preflight so PATH and the
+        # Program Files install dirs count, and a missing/0-byte exe fails
+        # here with a receipt instead of hanging the launch poll (P0).
+        # STRUDS is only overwritten when the configured path is unusable, so
+        # STRUDS_EXE and test monkeypatches keep working.
+        global STRUDS
+        try:
+            from tools.preflight import usable_exe, find_design_exe, find_struds_exe
+        except Exception:
+            def usable_exe(p):
+                try:
+                    return bool(p) and os.path.isfile(p) and os.path.getsize(p) > 0
+                except OSError:
+                    return False
+            find_struds_exe = lambda: None
+            find_design_exe = lambda *a, **k: None
+        if not usable_exe(STRUDS):
+            resolved = find_struds_exe()
+            if resolved:
+                STRUDS = resolved
+        if not usable_exe(STRUDS):
+            problems.append(
+                f"Missing executable: {STRUDS} "
+                "(set STRUDS_EXE or install STRUDS 2009; "
+                "see 'python tools/preflight.py')")
         for module in ("win32gui", "win32process", "pyautogui", "pywinauto"):
             if importlib.util.find_spec(module) is None:
                 problems.append(f"Missing Python module: {module}")
+        # Phase 4 hands off to design.exe; fail fast here rather than inside
+        # the Mode>RCC transition where a missing module looks like a hang.
+        if 4 in phases and not find_design_exe(STRUDS if usable_exe(STRUDS) else None):
+            problems.append(
+                "Missing RCC design module: design.exe not found next to "
+                f"{STRUDS} (phase 4 needs it; set STRUDS_DESIGN_EXE if installed "
+                "elsewhere)")
     if size(BLD) < MIN_MODEL_SIZE:
         backup_available = 0 in phases and any(
             size(os.path.join(PROJ, name)) >= MIN_MODEL_SIZE for name in BACKUP_NAMES
@@ -2804,7 +3096,26 @@ def main(argv=None):
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems:
+        if args.execute:
+            # Durable receipt so --resume / the dashboard see a clean
+            # 'solver unavailable' failure instead of a silent exit.
+            write_pipeline_state(status='PREFLIGHT_FAILED',
+                                 detail='; '.join(problems))
         return EXIT_PREFLIGHT_FAIL
+    if args.dry_run:
+        # Spec week 15: plan every selected phase, write a dry_run receipt,
+        # touch nothing else. Phase modules (phase_*.py) are not extracted
+        # yet, so the plan is the phase list itself.
+        from tools import run_receipt
+        declared = [PHASE_NAMES[p] for p in phases]
+        stamp = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())
+        run_dir = Path(BASE) / 'output' / 'runs' / stamp
+        for name in declared:
+            print(f"  plan {name}")
+        out = run_receipt.plan(run_dir, declared=declared,
+                               argv=[a for a in sys.argv[1:]])
+        print(f"dry-run receipt: {out.relative_to(Path(BASE))}")
+        return EXIT_PASS
     if not args.execute:
         print("Preflight passed. No live phases executed.")
         print(f"Exit {EXIT_PREFLIGHT_ONLY}: nothing was executed.")

@@ -304,6 +304,48 @@ def r21():
               f"{'present' if differential.is_file() else 'missing'}")
 
 
+def r22():
+    """R22: a phase module writes only under its declared ARTEFACT_PREFIX."""
+    import ast
+    phase_dir = ROOT / "src" / "struds" / "struds"
+    writers = {"write_text", "write_bytes", "mkdir", "touch", "replace", "rename"}
+
+    def declared(tree):
+        for node in tree.body:
+            if (isinstance(node, ast.AnnAssign)
+                    and getattr(node.target, "id", "") == "ARTEFACT_PREFIX"
+                    or isinstance(node, ast.Assign)
+                    and any(getattr(t, "id", "") == "ARTEFACT_PREFIX"
+                            for t in node.targets)):
+                value = node.value
+                if isinstance(value, (ast.Tuple, ast.List)):
+                    return tuple(e.value for e in value.elts
+                                 if isinstance(e, ast.Constant))
+        return ()
+
+    problems = []
+    for path in sorted(phase_dir.glob("phase_*.py")):
+        text = path.read_text(encoding="utf-8")
+        tree = ast.parse(text)
+        prefixes = declared(tree)
+        if not prefixes:
+            problems.append(f"{path.name}: no ARTEFACT_PREFIX")
+            continue
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call)
+                    and getattr(node.func, "attr", "") in writers):
+                continue
+            literal = (node.args[0].value if node.args
+                       and isinstance(node.args[0], ast.Constant) else None)
+            if literal is None:
+                if "noqa: r22" not in (ast.get_source_segment(text, node) or ""):
+                    problems.append(f"{path.name}:{node.lineno} non-literal path")
+            elif not literal.startswith(prefixes):
+                problems.append(f"{path.name}:{node.lineno} writes {literal!r} "
+                                f"outside {prefixes}")
+    return _p(not problems, "; ".join(problems) or "phase write scopes declared")
+
+
 GATES = (
     Gate("R01", "a workflow exists at the repository root", r01),
     Gate("R02", "every pyproject parses", r02),
@@ -326,6 +368,7 @@ GATES = (
     Gate("R19", "phase 6 requires an advancing export", r19),
     Gate("R20", "demoted code stays quarantined", r20),
     Gate("R21", "oracles are independent of the engine", r21),
+    Gate("R22", "phases write only under ARTEFACT_PREFIX", r22),
 )
 
 

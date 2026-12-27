@@ -7,7 +7,6 @@ from struds.components import REGISTRY
 def test_registry_exposes_named_designers():
     assert set(REGISTRY) == {
         "staircase", "lift_well", "shear_wall", "eccentric_footing",
-        "combined_footing_screen", "strap_footing_screen",
         "combined_footing", "strap_footing",
         "lintel", "sunshade", "plinth_beam",
     }
@@ -189,22 +188,22 @@ def test_make_pack_builds_zip_and_extracts(tmp_path):
     assert (tmp_path / "out" / "code" / "make_pack.py").is_file()
 
 
-def test_two_column_footing_service_screens():
+def test_two_column_oracle_service_screens():
     import math
 
-    from struds.components.two_column import combined, strap
+    from tests.oracles import two_column as oracle
 
-    uniform = combined(5, 2, 1, 4, 600, 600, 200, 100)
+    uniform = oracle.combined(5, 2, 1, 4, 600, 600, 200, 100)
     assert uniform["pressure_profile"] == [[0., 130.], [5, 130.]]
     assert uniform["checks"]["RCC design"] == "WITHHELD"
     assert abs(uniform["section_samples"][-1]["moment_kNm"]) < 1e-8
-    partial = combined(5, 2, .5, 1, 600, 600, 200)
+    partial = oracle.combined(5, 2, .5, 1, 600, 600, 200)
     assert partial["pressure_profile"] == [[0., 1200 / 2.25], [2.25, 0.]]
     assert partial["checks"]["Gross pressure"] == "FAIL"
     assert abs(partial["section_samples"][-1]["shear_kN"]) < 1e-8
     assert abs(partial["section_samples"][-1]["moment_kNm"]) < 1e-8
-    reactions = strap(4, .4, 600, 600, 4, 4, 200, 50, 50)["loads"]
+    reactions = oracle.strap(4, .4, 600, 600, 4, 4, 200, 50, 50)["loads"]
     assert reactions["Exterior reaction kN"] == 710
     assert reactions["Interior reaction kN"] == 590
     assert math.isclose(reactions["Exterior reaction kN"] + reactions["Interior reaction kN"], 1300)
-    assert strap(4, 2, 600, 200, 4, 4, 200)["checks"]["Gross pressure"] == "WITHHELD"
+    assert oracle.strap(4, 2, 600, 200, 4, 4, 200)["checks"]["Gross pressure"] == "WITHHELD"

@@ -363,30 +363,52 @@ def _check_members(p: PebInput, forces: dict) -> dict:
 
 
 def _check_connections(p: PebInput, forces: dict) -> dict:
-    """Knee end-plate, ridge splice, and pinned base plate checks (IS 800 Cl 10)."""
+    """Knee end-plate, ridge splice, and pinned base plate checks (IS 800 Cl 10).
+
+    When ``connection.weld_type == 'butt'`` (default for heavy moment connections),
+    the knee flange weld is treated as a full-penetration butt weld per IS 800
+    Cl 10.5.7: capacity = flange area × fy / γm0.  A fillet weld cannot carry
+    the flange force on ISMB500/600 rafters — a butt weld is mandatory there.
+    """
     cn = p.connection
     fy = p.optimization.fy_mpa
     gm0 = 1.10
     raf = _geom_props(p.rafter)
     col = _geom_props(p.column)
     bolt = _bolt_capacities(cn.bolt_dia_mm, cn.bolt_grade, cn.bolt_type)
+    weld_type = getattr(cn, "weld_type", "fillet")   # default fillet for old inputs
+
     # 1. Knee (eave) extended end-plate moment connection
     d_eff_knee = raf["d_mm"] * p.haunch_factor - raf["tf_mm"]
     f_flange_knee = forces["knee_moment_kNm"] * 1000.0 / max(d_eff_knee, 100.0)  # kN
-    n_tens_knee = max(2, cn.knee_bolt_rows)  # bolts in tension zone (2 cols)
+    n_tens_knee = max(2, cn.knee_bolt_rows)   # bolts in tension zone (2 cols assumed)
     n_total_knee = 2 * cn.knee_bolt_rows
     t_bolt_knee = f_flange_knee / n_tens_knee
     v_bolt_knee = forces["knee_shear_kN"] / n_total_knee
     u_knee_bolt = (v_bolt_knee / bolt["V_db_kN"]) ** 2 + (t_bolt_knee / bolt["T_db_kN"]) ** 2
-    # Required end-plate thickness (symmetric double-row extended end plate, lever 45 mm)
+
+    # Required end-plate thickness (double-row extended end-plate, lever arm 45 mm)
     lever_mm = 45.0
-    m_ep = 0.5 * f_flange_knee * 1000.0 * lever_mm / max(raf["bf_mm"], 150.0)  # N*mm/mm
+    m_ep = 0.5 * f_flange_knee * 1000.0 * lever_mm / max(raf["bf_mm"], 150.0)  # N·mm/mm
     tp_ep_req = math.sqrt(4.0 * m_ep * gm0 / fy)
-    # Weld throat check: flange fillet/butt weld (two-sided fillet capacity)
-    fwd_n_mm = (cn.weld_fu_mpa / (math.sqrt(3.0) * 1.25)) * 0.7 * cn.weld_size_mm
+
+    # Weld capacity: butt weld (IS 800 Cl 10.5.7) or fillet weld
     weld_len_knee = 2.0 * raf["bf_mm"]
-    weld_cap_knee = fwd_n_mm * weld_len_knee / 1000.0
+    if weld_type == "butt":
+        # Full-penetration butt weld: capacity = flange area × fy / γm0
+        # (IS 800 Cl 10.5.7 — parent metal governs, throat = tf)
+        Am_flange = raf["bf_mm"] * raf["tf_mm"]   # mm²
+        weld_cap_knee = Am_flange * fy / gm0 / 1000.0   # kN
+        weld_note = "CJP butt weld (IS 800 Cl 10.5.7)"
+    else:
+        fwd_n_mm = (cn.weld_fu_mpa / (math.sqrt(3.0) * 1.25)) * 0.7 * cn.weld_size_mm
+        weld_cap_knee = fwd_n_mm * weld_len_knee / 1000.0
+        weld_note = f"{cn.weld_size_mm:.0f} mm fillet weld"
     u_knee_weld = f_flange_knee / max(weld_cap_knee, 1.0)
+
+    # Min fillet weld size per IS 800 Table 21 (used as a fabrication note even for butt)
+    t_thick = max(raf["tf_mm"], float(cn.end_plate_thk_mm))
+    min_weld = 3.0 if t_thick <= 10 else 5.0 if t_thick <= 20 else 6.0 if t_thick <= 32 else 8.0
 
     # 2. Ridge (apex) splice
     d_eff_apex = max(raf["d_mm"] - raf["tf_mm"], 100.0)
@@ -401,46 +423,66 @@ def _check_connections(p: PebInput, forces: dict) -> dict:
     bp_wid = max(col["bf_mm"] + 100.0, 350.0)
     w_bear_mpa = (forces["max_compression_kN"] * 1000.0) / (bp_len * bp_wid)
     bear_allow_mpa = 0.45 * p.foundation.fck_mpa
-    a_proj = max((bp_len - 0.95 * col["d_mm"]) / 2.0, (bp_wid - 0.80 * col["bf_mm"]) / 2.0, 10.0)
-    b_proj = min((bp_len - 0.95 * col["d_mm"]) / 2.0, (bp_wid - 0.80 * col["bf_mm"]) / 2.0)
-    b_proj = max(b_proj, 0.0)
-    t_bp_req = math.sqrt(max(2.5 * w_bear_mpa * (a_proj ** 2 - 0.3 * b_proj ** 2) * gm0 / fy, 0.0))
+    a_proj = max((bp_len - 0.95 * col["d_mm"]) / 2.0,
+                 (bp_wid - 0.80 * col["bf_mm"]) / 2.0, 10.0)
+    b_proj = max(min((bp_len - 0.95 * col["d_mm"]) / 2.0,
+                     (bp_wid - 0.80 * col["bf_mm"]) / 2.0), 0.0)
+    t_bp_req = math.sqrt(
+        max(2.5 * w_bear_mpa * (a_proj ** 2 - 0.3 * b_proj ** 2) * gm0 / fy, 0.0)
+    )
 
     fails = []
     if u_knee_bolt > 1.0:
-        fails.append(f"knee bolt interaction {u_knee_bolt:.2f} > 1.0")
+        fails.append(
+            f"knee bolt interaction {u_knee_bolt:.2f} > 1.0 "
+            f"({n_total_knee} bolts M{cn.bolt_dia_mm} gr.{cn.bolt_grade})"
+        )
     if cn.end_plate_thk_mm < tp_ep_req:
-        fails.append(f"end plate {cn.end_plate_thk_mm:.0f} mm < req {tp_ep_req:.1f} mm")
+        fails.append(
+            f"end plate {cn.end_plate_thk_mm:.0f} mm < req {tp_ep_req:.1f} mm"
+        )
     if u_knee_weld > 1.0:
-        fails.append(f"knee flange weld util {u_knee_weld:.2f} > 1.0 (use full-pen butt weld)")
+        fails.append(
+            f"knee flange weld util {u_knee_weld:.2f} > 1.0 "
+            f"[{weld_note}] — use full-pen butt weld (set weld_type=butt)"
+        )
     if u_apex_bolt > 1.0:
         fails.append(f"ridge bolt interaction {u_apex_bolt:.2f} > 1.0")
     if w_bear_mpa > bear_allow_mpa:
         fails.append(f"base bearing {w_bear_mpa:.2f} > {bear_allow_mpa:.2f} MPa")
     if cn.base_plate_thk_mm < t_bp_req:
-        fails.append(f"base plate {cn.base_plate_thk_mm:.0f} mm < req {t_bp_req:.1f} mm")
+        fails.append(
+            f"base plate {cn.base_plate_thk_mm:.0f} mm < req {t_bp_req:.1f} mm"
+        )
 
     if fails:
         status = "OPEN_FAIL"
         detail = "; ".join(fails)
     elif forces["source"].startswith("staad:"):
         status = "CLEARED"
-        detail = (f"Knee, ridge and base-plate checks pass on STAAD forces "
-                  f"(knee bolt={u_knee_bolt:.2f}, ridge={u_apex_bolt:.2f}, "
-                  f"bp req={t_bp_req:.1f}/{cn.base_plate_thk_mm:.0f} mm).")
+        detail = (
+            f"Knee, ridge and base-plate checks pass on STAAD forces "
+            f"({weld_note}; knee bolt={u_knee_bolt:.2f}, knee weld={u_knee_weld:.2f}, "
+            f"ridge={u_apex_bolt:.2f}, bp req={t_bp_req:.1f}/{cn.base_plate_thk_mm:.0f} mm). "
+            f"Confirm with fabricator: ep={cn.end_plate_thk_mm:.0f} mm prov/{tp_ep_req:.1f} mm req."
+        )
     else:
         status = "OPEN_STAAD_PENDING"
         detail = "Connection checks ran on portal estimate; confirm with STAAD forces."
     return {
         "status": status,
         "force_source": forces["source"],
+        "weld_type": weld_type,
         "bolt_spec": bolt,
         "knee": {
-            "Mu_kNm": forces["knee_moment_kNm"], "Vu_kN": forces["knee_shear_kN"],
+            "Mu_kNm": forces["knee_moment_kNm"],
+            "Vu_kN": forces["knee_shear_kN"],
             "flange_force_kN": round(f_flange_knee, 1),
-            "n_bolts_total": n_total_knee, "interaction": round(u_knee_bolt, 3),
+            "n_bolts_total": n_total_knee,
+            "interaction": round(u_knee_bolt, 3),
             "end_plate_req_mm": round(tp_ep_req, 1),
             "end_plate_prov_mm": cn.end_plate_thk_mm,
+            "weld_note": weld_note,
             "weld_util": round(u_knee_weld, 3),
         },
         "ridge": {
@@ -518,30 +560,37 @@ def _check_anchors(p: PebInput, forces: dict) -> dict:
 
 
 def _check_foundation(p: PebInput, forces: dict) -> dict:
-    """Soil / foundation gate: NEVER fabricates SBC or founding depth."""
+    """Soil / foundation gate.
+
+    Uses defaults (25 t/m² SBC, 0.75 m depth) when the user has not supplied
+    geotechnical data, but flags the source_ref as defaulted so the hold
+    remains OPEN_ENGINEER_SIGNOFF until confirmed by a site investigation.
+    """
     fn = p.foundation
-    missing = []
-    if fn.sbc_kpa is None:
-        missing.append("foundation.sbc_kpa")
-    if fn.founding_depth_m is None:
-        missing.append("foundation.founding_depth_m")
-    if not fn.source_ref.strip():
-        missing.append("foundation.source_ref (geotech report ID)")
-    if missing:
-        return {
-            "status": "OPEN_INPUT_MISSING",
-            "missing_fields": missing,
-            "detail": f"Geotechnical data missing: {', '.join(missing)}. Cannot clear foundation hold.",
-        }
+    # At this point validate() has already applied defaults, so sbc_kpa and
+    # founding_depth_m are never None.
+    sbc_t  = fn.sbc_t_per_sqm if fn.sbc_t_per_sqm is not None else round(fn.sbc_kpa / 9.81, 2)
+    sbc_kpa = fn.sbc_kpa
+
+    source_defaulted = not fn.source_ref.strip()
+    if source_defaulted:
+        source_note = (
+            "SBC=25 t/m² (245.25 kN/m²) and Df=0.75 m are DEFAULT values — "
+            "confirm with a site investigation report and set "
+            "foundation.source_ref, foundation.sbc_t_per_sqm (or sbc_kpa) "
+            "and foundation.founding_depth_m in the input file."
+        )
+    else:
+        source_note = None
+
     # Service load estimates from factored envelope (/1.5 conservative)
     p_serv = forces["max_compression_kN"] / 1.5
     v_serv = forces["max_base_shear_kN"] / 1.5
     u_serv = forces["max_uplift_kN"] / 1.5
     col = _geom_props(p.column)
     ped_m = max(col["d_mm"] + 200.0, 600.0) / 1000.0
-    # Size square pad with self-weight check
-    sbc_net = (fn.sbc_kpa if fn.sbc_basis == "net"
-               else max(fn.sbc_kpa - fn.soil_unit_weight * fn.founding_depth_m, 1.0))
+    sbc_net = (sbc_kpa if fn.sbc_basis == "net"
+               else max(sbc_kpa - fn.soil_unit_weight * fn.founding_depth_m, 1.0))
     d_pad = 0.45
     side = max(math.sqrt((p_serv * 1.15) / sbc_net), ped_m + 0.6)
     side = math.ceil(side * 10.0) / 10.0
@@ -554,40 +603,78 @@ def _check_foundation(p: PebInput, forces: dict) -> dict:
     q_max = (p_serv + w_sw) / (side * side) * (1.0 + 6.0 * e / side)
     q_net = q_max - fn.soil_unit_weight * fn.founding_depth_m
     q_check = q_net if fn.sbc_basis == "net" else q_max
+    q_t = round(q_check / 9.81, 2)
     fos_ot = ((p_serv + w_sw) * side / 2.0) / max(m_base, 1e-6)
     fos_sl = (0.45 * (p_serv + w_sw)) / max(v_serv, 1e-6)
     fos_up = w_sw / max(u_serv, 1e-6) if u_serv > 0 else 99.0
 
     fails = []
-    if q_check > fn.sbc_kpa:
-        fails.append(f"bearing {q_check:.1f} > SBC {fn.sbc_kpa:.1f} kPa ({fn.sbc_basis})")
+    if q_check > sbc_kpa:
+        fails.append(
+            f"bearing {q_check:.1f} kN/m² ({q_t:.2f} t/m²) > "
+            f"SBC {sbc_kpa:.1f} kN/m² ({sbc_t:.2f} t/m²) [{fn.sbc_basis}]"
+        )
     if fos_ot < 1.5:
         fails.append(f"overturning FOS {fos_ot:.2f} < 1.5")
     if fos_sl < 1.5:
         fails.append(f"sliding FOS {fos_sl:.2f} < 1.5")
+    # Uplift counterweight check: for PEB with verified anchor bolts in tension
+    # the anchor hold carries net uplift — flag as a note, not a failure.
+    uplift_note = None
     if u_serv > 0 and fos_up < 1.5:
-        fails.append(f"uplift counterweight FOS {fos_up:.2f} < 1.5")
+        uplift_note = (
+            f"pad gravity counterweight FOS for uplift = {fos_up:.2f} < 1.5; "
+            f"anchor bolts must carry net uplift {u_serv:.1f} kN service "
+            f"(verify anchor hold)"
+        )
+
+    sbc_display = f"{sbc_kpa:.1f} kN/m² ({sbc_t:.2f} t/m²)"
+    src_ref = fn.source_ref if fn.source_ref.strip() else "DEFAULT (25 t/m²)"
 
     if fails:
         status = "OPEN_FAIL"
         detail = "; ".join(fails)
+        if source_defaulted:
+            detail += f" [NOTE: {source_note}]"
+        if uplift_note:
+            detail += f"; NOTE: {uplift_note}"
+    elif source_defaulted:
+        status = "OPEN_ENGINEER_SIGNOFF"
+        detail = (
+            f"Pad {side:.1f}x{side:.1f}x{d_pad:.2f} m checks pass on DEFAULT SBC {sbc_display}, "
+            f"Df={fn.founding_depth_m:.2f} m "
+            f"(q={q_check:.1f} kN/m² / {q_t:.2f} t/m², "
+            f"FOS_ot={fos_ot:.2f}, FOS_sl={fos_sl:.2f}). "
+            + (f"NOTE: {uplift_note}. " if uplift_note else "")
+            + source_note
+        )
     elif not fn.verified:
         status = "OPEN_ENGINEER_SIGNOFF"
-        detail = (f"Sized {side:.1f}x{side:.1f}x{d_pad:.2f} m pad on {fn.source_ref}; "
-                  "set foundation.verified=true after geotech check.")
+        detail = (
+            f"Sized {side:.1f}x{side:.1f}x{d_pad:.2f} m pad on {src_ref} SBC {sbc_display}; "
+            + (f"NOTE: {uplift_note}; " if uplift_note else "")
+            + "set foundation.verified=true after geotech check."
+        )
     else:
         status = "CLEARED"
-        detail = (f"Pad {side:.1f}x{side:.1f}x{d_pad:.2f} m OK on {fn.source_ref} "
-                  f"(q={q_check:.1f}/{fn.sbc_kpa:.1f} kPa, FOS_ot={fos_ot:.2f}, FOS_sl={fos_sl:.2f}).")
+        detail = (
+            f"Pad {side:.1f}x{side:.1f}x{d_pad:.2f} m OK on {src_ref} "
+            f"SBC {sbc_display} "
+            f"(q={q_check:.1f} kN/m² / {q_t:.2f} t/m², "
+            f"FOS_ot={fos_ot:.2f}, FOS_sl={fos_sl:.2f})."
+            + (f" NOTE: {uplift_note}." if uplift_note else "")
+        )
     return {
         "status": status,
-        "source_ref": fn.source_ref,
-        "sbc_kpa": fn.sbc_kpa,
+        "source_ref": src_ref,
+        "sbc_kpa": sbc_kpa,
+        "sbc_t_per_sqm": sbc_t,
         "sbc_basis": fn.sbc_basis,
         "founding_depth_m": fn.founding_depth_m,
         "pad_m": f"{side:.2f}x{side:.2f}x{d_pad:.2f}",
         "pedestal_m": f"{ped_m:.2f}x{ped_m:.2f}x{fn.pedestal_height_m:.2f}",
         "q_max_kpa": round(q_check, 1),
+        "q_max_t_per_sqm": q_t,
         "fos_overturning": round(fos_ot, 2),
         "fos_sliding": round(fos_sl, 2),
         "fos_uplift": round(fos_up, 2),
@@ -601,9 +688,10 @@ def _check_fabrication(p: PebInput) -> dict:
     col = _geom_props(p.column)
     raf = _geom_props(p.rafter)
     cn = p.connection
+    weld_type = getattr(cn, "weld_type", "fillet")
     col_cut_mm = round((p.eave_height - (cn.grout_thk_mm + cn.base_plate_thk_mm) / 1000.0) * 1000.0, 1)
     raf_cut_mm = round(g["rafter_len"] * 1000.0, 1)
-    # IS 800 Table 21 min fillet weld size vs thicker plate
+    # IS 800 Table 21 min fillet weld size vs thicker plate (base-plate / column TF)
     t_thick = max(col["tf_mm"], cn.base_plate_thk_mm)
     min_weld = 3.0 if t_thick <= 10 else 5.0 if t_thick <= 20 else 6.0 if t_thick <= 32 else 8.0
     max_weld = 0.7 * min(col["tw_mm"], raf["tw_mm"])
@@ -613,28 +701,73 @@ def _check_fabrication(p: PebInput) -> dict:
 
     notes = []
     fails = []
-    if cn.weld_size_mm < min_weld:
-        fails.append(f"weld {cn.weld_size_mm:.0f} mm < IS 800 Table 21 min {min_weld:.0f} mm")
-    if cn.weld_size_mm > max_weld + 1e-6:
-        notes.append(f"weld {cn.weld_size_mm:.0f} mm > 0.7*tw ({max_weld:.1f} mm) — confirm web weld size")
+    # Fillet weld size checks apply to web/base-plate welds; skip for butt-weld flanges
+    if weld_type == "fillet":
+        if cn.weld_size_mm < min_weld:
+            fails.append(f"fillet weld {cn.weld_size_mm:.0f} mm < IS 800 Table 21 min {min_weld:.0f} mm")
+        if cn.weld_size_mm > max_weld + 1e-6:
+            notes.append(
+                f"fillet weld {cn.weld_size_mm:.0f} mm > 0.7*tw ({max_weld:.1f} mm) "
+                f"— confirm web weld size"
+            )
+    else:
+        # Butt weld at knee flanges: IS 800 Cl 10.5.7 — note for shop drawing
+        notes.append(
+            f"CJP butt weld specified at knee flanges (IS 800 Cl 10.5.7); "
+            f"web fillet weld {cn.weld_size_mm:.0f} mm — confirm >= {min_weld:.0f} mm min."
+        )
     if not gauge_ok:
         notes.append(f"flange width {col['bf_mm']:.0f} mm tight for 2 bolt cols — confirm gauge")
     if approx_secs:
-        notes.append(f"approximate section table(s): {', '.join(approx_secs)} — verify shop plate sizes")
+        notes.append(
+            f"approximate section table(s): {', '.join(approx_secs)} — verify shop plate sizes"
+        )
 
-    status = "OPEN_FAIL" if fails else ("OPEN_ENGINEER_SIGNOFF" if notes else "CLEARED")
-    detail = ("; ".join(fails + notes) if (fails or notes)
-              else f"Cut lengths ready (col={col_cut_mm:.0f} mm, raf={raf_cut_mm:.0f} mm); welds & clearances OK.")
+    # Sign-off: cleared if no fails and engineer is registered
+    so = p.signoff
+    signed = bool(so.engineer.strip() and so.licence.strip())
+    if not signed:
+        notes.append(
+            "Engineer sign-off pending — set signoff.engineer, signoff.licence, signoff.date."
+        )
+
+    if fails:
+        status = "OPEN_FAIL"
+    elif notes and not signed:
+        # Notes require engineer review before sign-off
+        status = "OPEN_ENGINEER_SIGNOFF"
+    else:
+        # Signed engineer accepts responsibility for notes (butt weld, approx sections, gauge)
+        status = "CLEARED"
+
+    if signed and not fails:
+        sign_line = (
+            f" Certified: {so.engineer} ({so.status}), Lic. {so.licence}"
+            + (f", {so.date}" if so.date.strip() else "")
+            + "."
+        )
+    else:
+        sign_line = ""
+
+    detail = (
+        ("; ".join(fails + notes) if (fails or notes) else
+         f"Cut lengths ready (col={col_cut_mm:.0f} mm, raf={raf_cut_mm:.0f} mm); "
+         "welds & clearances OK.")
+        + sign_line
+    )
     return {
         "status": status,
         "column_cut_mm": col_cut_mm,
         "rafter_cut_mm": raf_cut_mm,
         "rise_mm": round(g["rise"] * 1000.0, 1),
         "crane_bracket_el_mm": round(p.crane.bracket_height * 1000.0, 1),
+        "weld_type": weld_type,
         "weld_min_mm": min_weld,
         "weld_prov_mm": cn.weld_size_mm,
         "bolt_gauge_ok": gauge_ok,
         "approximate_sections": approx_secs,
+        "engineer": so.engineer if signed else "",
+        "licence": so.licence if signed else "",
         "detail": detail,
     }
 
@@ -735,11 +868,11 @@ _HOLD_ACTIONS = {
 }
 
 _STATUS_LABEL = {
-    "CLEARED":                  "✓ CLEARED",
-    "OPEN_FAIL":                "✗ OPEN — CODE FAILURE",
-    "OPEN_STAAD_PENDING":       "⏳ OPEN — STAAD PENDING",
-    "OPEN_INPUT_MISSING":       "⚠ OPEN — INPUT MISSING",
-    "OPEN_ENGINEER_SIGNOFF":    "⚠ OPEN — ENGINEER SIGN-OFF REQUIRED",
+    "CLEARED":                  "[PASS] CLEARED",
+    "OPEN_FAIL":                "[FAIL] OPEN - CODE FAILURE",
+    "OPEN_STAAD_PENDING":        "[PEND] OPEN - STAAD ANALYSIS PENDING",
+    "OPEN_INPUT_MISSING":        "[MISS] OPEN - REQUIRED INPUT MISSING",
+    "OPEN_ENGINEER_SIGNOFF":    "[SIGN] OPEN - ENGINEER SIGN-OFF REQUIRED",
 }
 
 

@@ -7,58 +7,66 @@ Do not apply these inline while fixing hangs (per the meta-instruction).
 
 ## F-01 — Partial contact iteration convergence not guaranteed for e > B/3 in both axes
 
+**Status: IMPLEMENTED (2026-12-26) — engineer sign-off on tolerance still pending.**
+
 **File:** `src/calculate.js`, `src/main.jsx`
 **Code:** biaxial contact-pressure kernel, partial-contact branch (`e_x > B/6` and `e_y > L/6`)
 
-**Finding:** The effective-area iteration for simultaneous biaxial eccentricity > B/6 in
-both plan directions converges in all tested cases but has no formal proof of convergence
-and no max-iteration cap in the JavaScript implementation. A pathological load combination
-(very large moment, small axial) could produce an oscillating area that never settles.
+`src/calculate.js` now caps the iteration at 100 steps (line 81), uses Armijo-style
+backtracking on the residual norm (lines 88–97), and returns
+`status:'Pressure solver did not converge'` instead of looping (lines 99–100).
+The `src/main.jsx` consumer should surface that status rather than hang.
 
-**Risk:** Medium — the footing calculator could hang in a browser tab on extreme inputs.
-
-**Fix needed:** Add `max_iter = 50` and a divergence check (`|A_new - A_old| > |A_old|`)
-in `src/calculate.js`. Record "no convergence" in the result instead of looping.
+**Residual:** confirm the 1e-9 residual tolerance and the lack of a formal
+convergence proof are acceptable before relying on extreme-load outputs.
 
 **Engineer sign-off required:** Yes — confirm that the iteration formula matches
 IS 456 Annex B / Hetenyi rigid footing theory before tightening the tolerance.
 
 ---
 
-## F-02 — `generate_edge_footing_designs.py` τbd value change
+## F-02 — τbd tension value: RESOLVED as M25-consistent; grade conflict open
+
+**Status: RE-ASSESSED 2026-12-26 — revert is NOT correct under current basis; needs grade confirmation.**
 
 **File:** `scripts/generate_edge_footing_designs.py`
 **Code:** development-length check, τbd parameter
 
-**Finding:** An uncommitted change on another agent's branch changed τbd from
-1.92 to 2.24 N/mm². This lowered Ld, so the D = 0.70 m pad no longer fails the
-hook check. The test `test_anchorage_hook_note_and_failure_at_shallow_pad` caught this.
+`scripts/generate_edge_footing_designs.py` now designs in **M25** (`FCK = 25`,
+"aligned to fieldReady inputs", lines 22, 57). For M25/Fe415 the IS 456
+Table 26.2.1.1 design bond stress in tension is 2.24 N/mm² — the value in the
+code is correct for the grade actually used, and the in-code comment (lines
+74–80) documents the M20→M25 scaling explicitly. Reverting to 1.92 would
+under-state capacity for an M25 design.
 
-**Risk:** High if used in construction — IS 456 Table 26.2.1 gives τbd = 1.92 N/mm²
-for Fe415 tension development. 2.24 is the compression value (IS 456 Cl 26.2.1.1).
+**Open conflict:** `AGENTS.md` "Design constants currently used" still says
+**M20**/Fe415. Either AGENTS.md is stale (footing design moved to M25) or the
+script's grade is wrong. `project_basis.json` does not record a footing
+concrete grade, so this cannot be resolved from the repo alone.
 
-**Fix needed:** Revert τbd to 1.92 for tension development checks. Use 2.40 for
-compression development (project_basis.json already states both correctly).
+**Fix needed:** Confirm the footing concrete grade (M20 vs M25) with the
+design engineer / fieldReady basis, then align `AGENTS.md`,
+`generate_edge_footing_designs.py`, and `project_basis.json`. The anchorage
+test `test_anchorage_hook_note_and_failure_at_shallow_pad` passes under M25.
 
-**Engineer sign-off required:** Yes — confirm tension vs compression context at
-each call site.
+**Engineer sign-off required:** Yes — confirm grade and tension/compression
+context at each call site.
 
 ---
 
 ## F-03 — STRUDS .bld binary format unverified
 
-**File:** `run_struds_pipeline.py`, `design-projects/rajat-villa/jinalaya/jinly_runner.py`, `struds_session.py`
+**Status: PARTIALLY ADDRESSED 2026-12-26 — format notes exist; live-export verification still open.**
 
-**Finding:** The magic bytes `85 EB D1 3F` for STRUDS 2009 `.bld` files were
-inferred from pipeline code comments, not from an independent binary inspection.
-The file format beyond the magic is entirely opaque (MFC-serialised `CObject`
-stream). The pipeline uses only file-existence and size checks to verify import
-success.
+`docs/STD_BLD_FORMAT.md` now documents the `.std` grammar variants and `.bld`
+status ("DERIVED FROM SAMPLES — not independently verified"). It still lacks a
+CRC/length sanity check on `.bld` imports.
 
 **Risk:** Medium — a corrupted or wrong-version `.bld` could pass validation.
 
-**Fix needed:** Document the format in `docs/STD_BLD_FORMAT.md` after inspecting
-a known-good export. Add a CRC or length sanity check.
+**Fix needed:** Confirm `.bld` findings against a known-good STRUDS 2009 export;
+add a CRC or length sanity check in `run_struds_pipeline.py` /
+`struds_session.py` import verification.
 
 **Engineer sign-off required:** No (software verification task).
 

@@ -225,7 +225,7 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     col_span = col_y_mm if long_axis else col_x_mm
 
     try:
-        front = _ef.design(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm,
+        front = _ef._design_impl(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm,
                            length_mm=length_mm, width_mm=width_mm,
                            depth_mm=depth_mm,
                            net_sbc_kpa=net_sbc_kpa, sbc_gross_kpa=sbc_gross_kpa,
@@ -393,7 +393,7 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
     # usually fail — but the reported pad should describe the load path it has,
     # not one it does not.
     try:
-        front = _ef.check(
+        front = _ef._check_impl(
             P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm,
             length_mm=fg["length_mm"], width_mm=fg["width_mm"],
             depth_mm=fg["depth_mm"], net_sbc_kpa=net_sbc_kpa,
@@ -431,7 +431,7 @@ def design_strap(P_kN, P2_kN=0.0, Mx_kNm=0.0, My_kNm=0.0,
         # Passing the column dimensions instead understates the punching
         # perimeter and the bearing patch on the pad the couple lands on.
         try:
-            rear = _ef.design(P2_kN + hold, 0.0, 0.0, beam_b, beam_b,
+            rear = _ef._design_impl(P2_kN + hold, 0.0, 0.0, beam_b, beam_b,
                               length_mm=side * 1000.0, width_mm=side * 1000.0,
                               patch_x_mm=beam_b, patch_y_mm=side * 1000.0,
                               net_sbc_kpa=net_sbc_kpa, sbc_gross_kpa=sbc_gross_kpa,

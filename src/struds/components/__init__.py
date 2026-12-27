@@ -21,21 +21,16 @@ from . import (  # noqa: F401
     strap_detect,
     strap_footing,
     sunshade,
-    two_column,
 )
 
 # name -> (design function, one-line description)
 REGISTRY = {
     "combined_footing": (combined_footing.design, "Combined footing design checks"),
     "strap_footing": (strap_footing.design, "Strap footing design checks"),
-    "combined_footing_screen": (two_column.combined,
-                                "Combined pad service pressure and section actions"),
-    "strap_footing_screen": (two_column.strap,
-                             "Idealized strap transfer and pad reactions"),
     "staircase": (staircase.design, "Dog-legged RCC staircase (IS 456)"),
     "lift_well": (liftwell.design, "RCC lift shaft walls + pit base (IS 456)"),
     "shear_wall": (shear_wall.design, "Rectangular shear wall (IS 456 Cl 32)"),
-    "eccentric_footing": (eccentric_footing.design,
+    "eccentric_footing": (eccentric_footing._design_impl,
                           "Pad footing, axial + biaxial moment, field-integrated ULS "
                           "demands (IS 456/1904)"),
     "lintel": (lintel.design, "RCC lintel over an opening (IS 456)"),
@@ -55,5 +50,5 @@ __all__ = [
     "eccentric_footing", "is456",
     "liftwell", "lintel", "plinth_beam",
     "shear_wall", "staircase", "strap_detect",
-    "strap_footing", "sunshade", "two_column",
+    "strap_footing", "sunshade",
 ]

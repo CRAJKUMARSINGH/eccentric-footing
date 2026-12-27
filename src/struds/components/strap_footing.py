@@ -2,8 +2,8 @@
 """Strap (cantilever) footing designer — IS 456:2000, SI units.
 
 Ported from ``CODE-JUNCTION/strudwin-source/frontend/utils/footing/strap.ts``
-so the repo carries the full RCC design, not just the service screen in
-``two_column.strap``.
+so the repo carries the full RCC design, not just the service screen (now the
+oracle ``tests/oracles/two_column.py``).
 
 Balanced-pressure statics (textbook strap procedure):
 

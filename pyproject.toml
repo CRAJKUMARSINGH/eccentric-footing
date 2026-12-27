@@ -46,7 +46,7 @@ struds = ["grammar/*.lark", "web/static/*.html"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not pinned'"
 timeout = 900
 xfail_strict = true
 filterwarnings = [
@@ -62,6 +62,7 @@ markers = [
     "timeout: wall-clock timeout via pytest-timeout (install pytest-timeout to enforce)",
     "harness: asserts the test-harness contract itself",
     "golden: PDF golden-master comparison (STRUDS_GOLDEN=update regenerates)",
+    "pinned: property tests over the kern corner; excluded from the default run, run by CI -m pinned",
 ]
 
 [tool.struds]
@@ -83,3 +84,8 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.11"
 warn_unused_ignores = true
 disallow_untyped_defs = false
+
+[tool.mutmut]
+paths_to_mutate = "src/struds/components/contact.py,src/struds/components/eccentric_footing.py"
+runner = "python -m pytest -x -q -m 'not slow and not desktop and not pinned'"
+tests_dir = "tests/"

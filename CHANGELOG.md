@@ -4,6 +4,40 @@
 
 ### Changed
 
+- **Week-3 parallel-calculator demotion.** `src/struds/components/two_column.py`
+  moved to `_quarantine/` (delete at v1.1); its service screens
+  (`combined_footing_screen`, `strap_footing_screen`) left the component
+  `REGISTRY`, and `components.html` now routes the strap banner to the full
+  `strap_footing` designer. The teaching copy lives at
+  `tests/oracles/two_column.py`.
+- **P3 oracle/gate leftovers.** New `tools/gate_pragma.py` (R24: every
+  `# pragma: no cover` carries a reason) wired into `tools/verify.py`;
+  `tests/test_oracle_differential.py` compares the quarantined oracle against
+  `struds.components.contact` on a deterministic uniaxial grid;
+  `tests/test_props_biaxial_pinned.py` pins the biaxial kern corner (marked
+  `pinned`, excluded from the default run, run by CI `-m pinned`);
+  `docs/audit/oracle_divergence.md` is now the divergence register.
+- **P0 solver-unavailable gate.** `tools/preflight.py` rejects missing/0-byte
+  executables and resolves `design.exe`; `run_struds_pipeline.py --execute`
+  fails fast with a `PREFLIGHT_FAILED` receipt in `output/pipeline_state.json`.
+- **STRUDS session/replay.** `src/struds/struds/session.py` + `record.py`,
+  `tools/gate_session.py`, `tools/gate_session_matrix.py` and
+  `tools/struds_replay.py` with tests; pipeline receipt/dry-run/`--resume-from`
+  wiring and `.github/workflows/pipeline-replay.yml` mock CI.
+- **PEB/P6/P7 hardening.** `tools/baseline.py`, `tools/gate_peb.py`,
+  `tools/gate_mutation.py`, `tools/release.py`,
+  `tools/design_envelope_run.py`, generated `peb/sections.py`/`peb/anchors.py`
+  from CSV with provenance, `docs/audit/` pack (baseline, api snapshot,
+  AUDIT-PACK, REVIEW-CHECKLIST, mutation.md), `docs/notes/1.0.0.md`.
+
+### Fixed
+
+- **`tools/_envelope.py` helper prefix.** The envelope emitter moved from
+  `tools/envelope.py` to `tools/_envelope.py` (R09: non-CLI helpers are
+  underscore-prefixed); `design_envelope_run.py` import updated.
+
+
+
 - **Single design basis.** `project_basis.py` wraps
   `design-projects/rajat-villa/input/project_basis.json` — the sole source of truth for SBC
   (250 kN/m² net) and Df — plus the canonical FG position map.

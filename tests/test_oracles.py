@@ -32,21 +32,23 @@ def test_strap_oracle_classifies_like_the_engine(mx, my):
 
 
 def test_two_column_oracle_equilibrium_closes():
-    r = two_column_oracle.solve(4.0, 2.0, 800.0, 400.0, 0.8, 3.2)
-    assert 0.0 < r.resultant_from_left_m < 4.0
-    mean = (800.0 + 400.0) / (4.0 * 2.0)
-    # Trapezoid mean equals the average of the end ordinates.
-    assert (r.left_ordinate_kpa + r.right_ordinate_kpa) / 2.0 == pytest.approx(
-        mean, rel=1e-9)  # §5 ratios
+    out = two_column_oracle.combined(4.0, 2.0, 0.8, 3.2, 800.0, 400.0, 300.0)
+    samples = out["section_samples"]
+    assert abs(samples[-1]["shear_kN"]) < 1e-8
+    assert abs(samples[-1]["moment_kNm"]) < 1e-8
+    # Trapezoid mean equals total load over gross area.
+    q_left, q_right = (p[1] for p in out["pressure_profile"])
+    assert (q_left + q_right) / 2.0 == pytest.approx(
+        1200.0 / (4.0 * 2.0), rel=1e-9)  # §5 ratios
+    assert out["loads"]["Resultant X m"] == pytest.approx(1.6, rel=1e-9)
 
 
 def test_two_column_oracle_symmetric_loads_give_uniform_pressure():
-    r = two_column_oracle.solve(4.0, 2.0, 500.0, 500.0, 1.0, 3.0)
-    assert r.left_ordinate_kpa == pytest.approx(r.right_ordinate_kpa,
-                                                rel=1e-9)  # §5 ratios
-    assert r.resultant_from_left_m == pytest.approx(2.0, rel=1e-9)  # §5 ratios
+    out = two_column_oracle.combined(4.0, 2.0, 1.0, 3.0, 500.0, 500.0, 300.0)
+    assert out["pressure_profile"] == [[0.0, 125.0], [4.0, 125.0]]
+    assert out["loads"]["Resultant X m"] == pytest.approx(2.0, rel=1e-9)  # §5 ratios
 
 
 def test_two_column_oracle_rejects_degenerate_input():
     with pytest.raises(ValueError):
-        two_column_oracle.solve(0.0, 2.0, 1.0, 1.0, 0.0, 1.0)
+        two_column_oracle.combined(0.0, 2.0, 1.0, 3.0, 500.0, 500.0, 300.0)

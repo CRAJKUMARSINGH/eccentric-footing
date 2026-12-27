@@ -1,0 +1,33 @@
+name: pipeline-replay
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 4 * * *"   # nightly recovery-matrix replay
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline-mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -e ".[ci]"
+      - run: >
+          pytest tests/test_struds_replay.py tests/test_struds_state_machine.py
+          tests/test_struds_fixtures.py tests/test_struds_session.py -q
+
+  pipeline-recovery:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -e ".[ci]"
+      - run: pytest tests/test_struds_fixtures.py tests/test_struds_replay.py -q

@@ -19,11 +19,28 @@ from pathlib import Path
 
 WINDOWS_MODULES = ("win32gui", "win32con", "win32process", "pyautogui", "pywinauto")
 STRUDS_EXE = "strudwin.exe"
+DESIGN_EXE = "design.exe"
 DEFAULT_INSTALL_PATHS = (
     Path(r"C:\STRUDWIN\strudwin.exe"),
     Path(r"C:\Program Files (x86)\STRUDWIN\strudwin.exe"),
     Path(r"C:\Program Files\STRUDWIN\strudwin.exe"),
 )
+DEFAULT_DESIGN_PATHS = tuple(
+    Path(str(p)).with_name(DESIGN_EXE) for p in DEFAULT_INSTALL_PATHS
+)
+
+
+def usable_exe(path: Path | str | None) -> bool:
+    """True when ``path`` is an existing, non-empty executable file.
+
+    A 0-byte strudwin.exe/design.exe is a failed install or truncated copy —
+    it must fail preflight here, not hang the GUI automation later.
+    """
+    try:
+        p = Path(path)
+        return p.is_file() and p.stat().st_size > 0
+    except (OSError, TypeError, ValueError):
+        return False
 
 
 def missing_modules() -> list[str]:
@@ -34,14 +51,33 @@ def find_struds_exe() -> str | None:
     """Locate strudwin.exe via STRUDS_EXE, PATH, or standard install dirs."""
     env = os.environ.get("STRUDS_EXE")
     if env:
-        return env if Path(env).is_file() else None
+        return env if usable_exe(env) else None
     found = shutil.which(STRUDS_EXE)
-    if found:
+    if found and usable_exe(found):
         return found
     if platform.system() == "Windows":
         for candidate in DEFAULT_INSTALL_PATHS:
-            if candidate.is_file():
+            if usable_exe(candidate):
                 return str(candidate)
+    return None
+
+
+def find_design_exe(struds_exe: str | None = None) -> str | None:
+    """Locate the RCC design module (design.exe).
+
+    design.exe ships next to strudwin.exe in the STRUDWIN install; check the
+    resolved strudwin.exe's directory first, then the standard install dirs.
+    """
+    env = os.environ.get("STRUDS_DESIGN_EXE")
+    if env:
+        return env if usable_exe(env) else None
+    candidates = []
+    if struds_exe:
+        candidates.append(Path(struds_exe).parent / DESIGN_EXE)
+    candidates.extend(DEFAULT_DESIGN_PATHS)
+    for candidate in candidates:
+        if usable_exe(candidate):
+            return str(candidate)
     return None
 
 
@@ -60,9 +96,11 @@ def report() -> dict:
     missing = missing_modules()
     is_windows = platform.system() == "Windows"
     exe = find_struds_exe()
+    design_exe = find_design_exe(exe)
     elevated = is_elevated()
     live_ready = is_windows and not missing and bool(exe)
     reasons = []
+    warnings = []
     if not is_windows:
         reasons.append(f"platform is {platform.system()}, not Windows")
     if missing:
@@ -70,16 +108,23 @@ def report() -> dict:
     if not exe:
         reasons.append(f"{STRUDS_EXE} not found (set STRUDS_EXE or add to PATH)")
     if is_windows and exe and elevated is False:
-        reasons.append("shell is not elevated (UIPI may block High-integrity design.exe)")
+        warnings.append("shell is not elevated (UIPI may block High-integrity design.exe)")
+    if exe and not design_exe:
+        warnings.append(
+            f"{DESIGN_EXE} not found next to {exe} "
+            "(phase 4 RCC design will fail; set STRUDS_DESIGN_EXE if installed elsewhere)"
+        )
     return {
         "platform": platform.system(),
         "python": platform.python_version(),
         "missing_modules": missing,
         "struds_exe": exe,
+        "design_exe": design_exe,
         "elevated": elevated,
         "dry_run_ok": True,
         "live_ready": live_ready,
         "blocking_reasons": reasons,
+        "warnings": warnings,
     }
 
 
@@ -117,6 +162,11 @@ def main(argv=None) -> int:
         print(f"missing modules : {', '.join(data['missing_modules']) or 'none'}")
         for reason in data["blocking_reasons"]:
             print(f"  blocked: {reason}")
+        for warning in data.get("warnings", []):
+            print(f"  warning: {warning}")
+        if not shutil.which("make"):
+            print("  hint: no GNU make - run targets with "
+                  "'python tools/run_task.py <target>'")
     return 0
 
 

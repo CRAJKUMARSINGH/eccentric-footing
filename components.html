@@ -159,25 +159,6 @@ const SCHEMA = {
       field('strap_span_mm','Strap span','mm',3600),
     ],
   },
-  combined_footing_screen: {
-    blurb: 'Rigid rectangular pad with two axial service loads, centered weight, and uniaxial compression-only contact. Includes service shear and moment samples.',
-    fields: [
-      field('length_m','Pad length','m',5),field('width_m','Pad width','m',2),
-      field('x1_m','Column 1 from left edge','m',1),field('x2_m','Column 2 from left edge','m',4),
-      field('p1_kn','Column 1 service load','kN',600),field('p2_kn','Column 2 service load','kN',600),
-      field('weight_kn','Centered service weight','kN',100),field('gross_allowable_kpa','Gross allowable pressure','kPa',200),
-    ],
-  },
-  strap_footing_screen: {
-    blurb: 'Idealized equilibrium with concentric pad reactions and no strap contact with soil. Enter exterior column offset away from the interior pad.',
-    fields: [
-      field('spacing_m','Pad centroid spacing','m',4),field('exterior_offset_m','Exterior column outward offset','m',0.4),
-      field('p1_kn','Exterior column service load','kN',600),field('p2_kn','Interior column service load','kN',600),
-      field('area1_m2','Exterior bearing area','m²',4),field('area2_m2','Interior bearing area','m²',4),
-      field('weight1_kn','Exterior centered weight','kN',50),field('weight2_kn','Interior centered weight','kN',50),
-      field('gross_allowable_kpa','Gross allowable pressure','kPa',200),
-    ],
-  },
   eccentric_footing: {
     blurb: 'Rectangular pad footing under axial load + biaxial moment. A cover-only overhang on a constrained side makes the load genuinely eccentric.',
     fields: [
@@ -377,14 +358,13 @@ function componentActions(kind, inputs, result){
     strap.textContent = 'Review strap footing option';
     actions.prepend(strap);
     strap.addEventListener('click', () => {
-      const target = 'strap_footing_screen';
+      const target = 'strap_footing';
       const allowed = result.checks.sbc_gross_kpa;
       const offset = geometry.position === 'edge_x' ? Math.abs(result.loads?.ex_mm ?? 0)
         : geometry.position === 'edge_y' ? Math.abs(result.loads?.ey_mm ?? 0) : 0;
-      values[target] = {p1_kn: result.loads?.P_kN ?? inputs.P_kN,
-        area1_m2: geometry.length_mm * geometry.width_mm / 1e6,
-        exterior_offset_m: offset > 0 ? offset / 1000 : '',
-        gross_allowable_kpa: allowed ?? '', p2_kn:'',spacing_m:'',area2_m2:'',weight1_kn:'',weight2_kn:''};
+      values[target] = {p1_dead_kn: result.loads?.P_kN ?? inputs.P_kN,
+        e1_mm: offset > 0 ? offset : '',
+        sbc_kpa: allowed ?? '', p1_live_kn:'',p2_dead_kn:'',p2_live_kn:''};
       $('component').value = target;
       $('component').dispatchEvent(new Event('change'));
       $('hint').textContent = 'Enter the companion pad and verify the transfer direction before running checks.';

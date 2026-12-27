@@ -32,8 +32,8 @@ from math import isfinite
 
 CONTACT_TOL = 1e-6          # kPa tolerance on corner pressures
 CONTACT_MAX_STEPS = 60      # shrink-iteration step cap
-_SEARCH_BANDS = 48          # far-corner fallback: bands across Bc
-_BISECT_STEPS = 40          # far-corner fallback: bisection depth
+_SEARCH_BANDS = 20          # far-corner fallback: bands across Bc (20 × 24 = 480 exact calls)
+_BISECT_STEPS = 24          # far-corner fallback: bisection depth (2^-24 ≈ 0.1 µm accuracy)
 
 
 @dataclass(frozen=True)

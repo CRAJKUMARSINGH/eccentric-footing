@@ -19,6 +19,22 @@ Every `peb.run` writes `07_drawings/`: 15 review sheets covering GA, portal elev
 
 Exports are **screening only**: member sizes, connection geometry, bolt/weld quantities and foundation sizes are indicative and must be verified in STAAD / engineering design before construction. PDF needs `pymupdf`; DXF needs `ezdxf` (both are in the `collections` extra). Missing optional exporters are recorded in `drawing_index.json.errors` without failing the run.
 
+## Engineering hold gate (issue status)
+
+Every run evaluates six pre-issue holds (`peb/checks.py`) and writes
+`05_report/hold_register.json` + `05_report/HOLD_REGISTER.md`:
+
+1. `staad_verification` — parses `04_staad_results/*.anl` for zero errors, completion banner, reactions/member forces, DL equilibrium closure.
+2. `code_checks` — IS 800:2007 buckling (Cl 7.1.2.1), shear, bending, N-M interaction, section class (Table 2), slenderness (Table 3).
+3. `connection_checks` — knee end plate, ridge splice, base plate bearing/thickness (IS 800 Cl 10, IS 456 Cl 34.4).
+4. `anchor_layout` — anchor tension/shear/interaction, edge distance, pitch, embedment, pedestal clearance.
+5. `soil_foundation` — `OPEN_INPUT_MISSING` until `foundation.sbc_kpa`, `foundation.founding_depth_m` and `foundation.source_ref` (geotech report) are supplied; then bearing/overturning/sliding/uplift checks.
+6. `fabrication_dimensions` — cut lengths, bracket elevation, bolt gauge clearance, weld min/max (IS 800 Table 21), approximate-section flags.
+
+Overall `issue_status`: `SCREENING-ONLY` while any hold is `OPEN_FAIL` / `OPEN_INPUT_MISSING` / `OPEN_STAAD_PENDING`; `REVIEW-READY` when all technical holds pass; `FOR-CONSTRUCTION` only when every hold is `CLEARED` **and** `signoff.engineer/licence/date` are set. No hold is ever cleared by assumption — missing geotechnical data stays open.
+
+The register markdown carries an engineering notice, per-hold status table, and per-hold **required actions** (section upgrade path for failed code checks, connection redesign steps, required geotech inputs, sign-off fields). Every SVG/PDF/DXF sheet title block prints the live open-hold count and points to `HOLD_REGISTER.md`; `results.json` embeds `hold_summary.usage` stating permitted and prohibited uses.
+
 The Flask app also serves the same sheets at `/peb/drawings` and exports `/api/peb/drawings/<name>.pdf` or `.dxf` (zip) for the bundled examples.
 
 ## STAAD input folder (all example projects)

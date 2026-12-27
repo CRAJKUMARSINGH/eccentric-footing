@@ -1,3 +1,24 @@
+# Independent review checklist
+
+Run by someone who did not write the code, on a clean clone, in order, stopping
+at the first red. The author may not fill this in.
+
+## 0. Environment
+
+| Field | Value |
+|---|---|
+| reviewer | |
+| date | |
+| clone path | |
+| commit sha (`git rev-parse HEAD`) | |
+| python (`python -V`) | |
+| OS | |
+
+```bash
+git clone <repo> /tmp/review-$$ && cd /tmp/review-$$
+python -m venv .venv && . .venv/bin/activate && pip install -e .[dev]
+python -m tools.baseline --check
+```
 
 `baseline --check` must pass **first**: a regression before any gate means the
 rest is measuring a broken tree.
