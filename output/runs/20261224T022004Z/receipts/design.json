@@ -1,0 +1,10 @@
+{
+  "stage": "design",
+  "at": "2026-12-24T08:37:15+00:00",
+  "agent": "kiro-run-2026-12-23",
+  "evidence": [
+    "drawing-a4p/FOOTINGS_A4P.pdf"
+  ],
+  "note": "Edge/corner pads confirmed; FG8/FG10 edge_x; strap topology flagged for review.",
+  "status": "done"
+}

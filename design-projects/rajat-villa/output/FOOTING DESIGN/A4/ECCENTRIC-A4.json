@@ -1,6 +1,6 @@
 [
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG1",
     "profile": "flat",
@@ -25,7 +25,7 @@
     "links": "FG4"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG3",
     "profile": "flat",
@@ -50,7 +50,7 @@
     "links": "FG5"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG4",
     "profile": "flat",
@@ -75,7 +75,7 @@
     "links": "FG2"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG5",
     "profile": "flat",
@@ -100,7 +100,7 @@
     "links": "FG2"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG6",
     "profile": "flat",
@@ -125,7 +125,7 @@
     "links": "FG2"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG7",
     "profile": "flat",
@@ -150,7 +150,7 @@
     "links": "FG2"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG8",
     "profile": "flat",
@@ -160,7 +160,7 @@
     "column_x": 300.0,
     "column_y": 230.0,
     "left": 50.0,
-    "front": 1095.0,
+    "front": 572.5,
     "cover": 50,
     "mesh_x": {
       "count": 11,
@@ -168,14 +168,14 @@
       "pitch": 128
     },
     "mesh_y": {
-      "count": 8,
+      "count": 7,
       "diameter": 12,
-      "pitch": 114
+      "pitch": 133
     },
     "links": "FG6, FG9"
   },
   {
-    "project": "design-projects/rajat-villa/input",
+    "project": "RAJAT-VILLA",
     "revision": "WORKING",
     "mark": "FG10",
     "profile": "flat",
@@ -185,7 +185,7 @@
     "column_x": 300.0,
     "column_y": 230.0,
     "left": 550.0,
-    "front": 1095.0,
+    "front": 572.5,
     "cover": 50,
     "mesh_x": {
       "count": 11,
@@ -193,9 +193,9 @@
       "pitch": 128
     },
     "mesh_y": {
-      "count": 8,
+      "count": 7,
       "diameter": 12,
-      "pitch": 114
+      "pitch": 133
     },
     "links": "FG7, FG9"
   }

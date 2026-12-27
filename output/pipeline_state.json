@@ -1,8 +1,8 @@
 {
   "phase": 4,
   "phase_name": "RCC_DESIGN",
-  "status": "INCOMPLETE",
-  "detail": null,
-  "updated": "2026-12-21T13:05:19",
+  "status": "PREFLIGHT_FAILED",
+  "detail": "Missing executable: Z:\\nope\\strudwin.exe (set STRUDS_EXE or install STRUDS 2009; see 'python tools/preflight.py')",
+  "updated": "2026-12-27T12:23:36",
   "last_completed_phase": 3
 }

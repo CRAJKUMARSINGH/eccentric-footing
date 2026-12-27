@@ -1,0 +1,132 @@
+{
+  "issue": "REVIEW ONLY",
+  "sha256": {
+    "ECCENTRIC-A4.json": "bc7ae074c7b1d4061ebf49199d0ad2e10a9f00944a34cc69e71ab5f9b16b7141",
+    "ECCENTRIC-A4.pdf": "9e96b1836674ecb87824320299e97403dc95095b203601807d07e56c1fa39abf",
+    "ECCENTRIC-A4.zip": "3c01be948229f1ce5f735da86ed5d2f58559640e82019c4e3bd31c878793b48e",
+    "FG1-preview.png": "d2fcc08a079b4a7010b79214cd3dce1199619963c11c97d15590521668d2bb61",
+    "FG1.pdf": "3e5d038e19e0690ca81ed343a2f6e772f52cbc857277318778037cd26720ec8f",
+    "FG10-preview.png": "1c7b2e2c6dae191008169600cd3ccda54813620ebe6532a5a15c0bf7c99bf583",
+    "FG10.pdf": "8b2da017171193a9623d8c6b1f77cf41e7bf8f7dc6efcdd4c272e9c0f86532f9",
+    "FG3.pdf": "f1932c489df16f060113065b63b8ee91e28b6a4e4885c2a99c24d308e3248e7e",
+    "FG4.pdf": "1144cc23e5eca5f890825fe09844509a2c3400ebcffa3b0df9ee7cd1ac3f6944",
+    "FG5.pdf": "8b1fae10aa3fe7f0f5689b6e04bfda667a105f5f4e90efb0d90da09ce3bbaad4",
+    "FG6.pdf": "be514c59146f4839e862d291363ecc0ec3fc64a9c7f59632f1969244596f21c3",
+    "FG7.pdf": "1216fc965c4a01f0bcbc4b02c729f77c2da32a01f1927237d3418b62549b12e9",
+    "FG8.pdf": "0d00efed22dd6e52b5a19b02f8717013877ab4f0f0e0a4a67e829b7271eec336"
+  },
+  "layout": {
+    "FG1": {
+      "x": {
+        "count": 15,
+        "dia_mm": 12,
+        "scheduled_mm": 107,
+        "drawn_mm": 106.29
+      },
+      "y": {
+        "count": 14,
+        "dia_mm": 12,
+        "scheduled_mm": 87,
+        "drawn_mm": 85.62
+      }
+    },
+    "FG3": {
+      "x": {
+        "count": 15,
+        "dia_mm": 12,
+        "scheduled_mm": 107,
+        "drawn_mm": 106.29
+      },
+      "y": {
+        "count": 14,
+        "dia_mm": 12,
+        "scheduled_mm": 87,
+        "drawn_mm": 85.62
+      }
+    },
+    "FG4": {
+      "x": {
+        "count": 21,
+        "dia_mm": 12,
+        "scheduled_mm": 101,
+        "drawn_mm": 100.65
+      },
+      "y": {
+        "count": 13,
+        "dia_mm": 12,
+        "scheduled_mm": 127,
+        "drawn_mm": 126.08
+      }
+    },
+    "FG5": {
+      "x": {
+        "count": 21,
+        "dia_mm": 12,
+        "scheduled_mm": 101,
+        "drawn_mm": 100.65
+      },
+      "y": {
+        "count": 13,
+        "dia_mm": 12,
+        "scheduled_mm": 127,
+        "drawn_mm": 126.08
+      }
+    },
+    "FG6": {
+      "x": {
+        "count": 19,
+        "dia_mm": 12,
+        "scheduled_mm": 124,
+        "drawn_mm": 122.94
+      },
+      "y": {
+        "count": 12,
+        "dia_mm": 12,
+        "scheduled_mm": 130,
+        "drawn_mm": 128.45
+      }
+    },
+    "FG7": {
+      "x": {
+        "count": 18,
+        "dia_mm": 12,
+        "scheduled_mm": 131,
+        "drawn_mm": 130.18
+      },
+      "y": {
+        "count": 12,
+        "dia_mm": 12,
+        "scheduled_mm": 130,
+        "drawn_mm": 128.45
+      }
+    },
+    "FG8": {
+      "x": {
+        "count": 11,
+        "dia_mm": 12,
+        "scheduled_mm": 128,
+        "drawn_mm": 126.3
+      },
+      "y": {
+        "count": 8,
+        "dia_mm": 12,
+        "scheduled_mm": 114,
+        "drawn_mm": 112.57
+      }
+    },
+    "FG10": {
+      "x": {
+        "count": 11,
+        "dia_mm": 12,
+        "scheduled_mm": 128,
+        "drawn_mm": 126.3
+      },
+      "y": {
+        "count": 8,
+        "dia_mm": 12,
+        "scheduled_mm": 114,
+        "drawn_mm": 112.57
+      }
+    }
+  }
+}

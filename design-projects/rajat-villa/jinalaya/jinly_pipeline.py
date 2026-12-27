@@ -240,9 +240,7 @@ def run_phases(stem: str, bld: Path, phases: list[int], execute: bool) -> dict:
 
     # Override BLD to point at the specific versioned file
     rsp.BLD = str(bld)
-    # Export target: use a separate _out.std so the import source (jinly5s.std /
-    # jinly5s_flat.std) is never overwritten by the phase 6 STAAD export.
-    rsp.STD = str(bld.with_name(stem + "_out.std"))
+    rsp.STD = str(bld.with_suffix(".std"))   # phase 6 exports here; import restores from _flat.std
     rsp.FDS = str(bld.with_name(stem + "D.fds"))
     rsp.LOG = str(ROOT / "struds_pipeline_log.txt")
     rsp.DOC_KEY = "JINLY"

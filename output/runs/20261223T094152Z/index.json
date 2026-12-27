@@ -1,0 +1,70 @@
+{
+  "run": "20261223T094152Z",
+  "generated": "2026-12-23T09:41:53+00:00",
+  "phases": [
+    {
+      "phase": "decode",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "draft",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "run",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "list",
+      "receipt": true,
+      "files": [
+        {
+          "name": "list\\staad_due_elements.json",
+          "bytes": 746,
+          "mtime": "2026-12-23T09:41:53+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "design",
+      "receipt": true,
+      "files": [
+        {
+          "name": "design\\WALL-MARKS.md",
+          "bytes": 234,
+          "mtime": "2026-12-23T09:41:53+00:00"
+        },
+        {
+          "name": "design\\wall_marks.proposed.json",
+          "bytes": 4,
+          "mtime": "2026-12-23T09:41:53+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "aggregate",
+      "receipt": false,
+      "files": []
+    }
+  ],
+  "other": [
+    {
+      "phase": "receipts",
+      "files": [
+        {
+          "name": "receipts\\design.json",
+          "bytes": 182,
+          "mtime": "2026-12-23T09:41:53+00:00"
+        },
+        {
+          "name": "receipts\\list.json",
+          "bytes": 176,
+          "mtime": "2026-12-23T09:41:53+00:00"
+        }
+      ]
+    }
+  ]
+}

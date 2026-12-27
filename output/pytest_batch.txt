@@ -1,0 +1,27 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.13.17, pytest-9.2.0, pluggy-1.7.0
+strudwin.exe tests deselected (--live-struds to include)
+slow tests deselected (--slow to include)
+rootdir: E:\Rajkumar\eccentric-footing
+configfile: pyproject.toml
+plugins: anyio-4.16.0, hypothesis-6.170.27, timeout-2.4.0
+timeout: 45.0s
+timeout method: thread
+timeout func_only: False
+collected 52 items
+
+tests\test_design_register.py ..................                         [ 34%]
+tests\test_design_register_api.py .                                      [ 36%]
+tests\test_design_routes.py .........                                    [ 53%]
+tests\test_diff_engine.py ......                                         [ 65%]
+tests\test_docs.py ........                                              [ 80%]
+tests\test_drawings.py ......                                            [ 92%]
+tests\test_due_elements.py ....                                          [100%]
+
+============================== warnings summary ===============================
+C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\testclient.py:40
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 52 passed, 1 warning in 79.92s (0:01:19) ===================

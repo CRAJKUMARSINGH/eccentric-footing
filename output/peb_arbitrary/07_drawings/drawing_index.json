@@ -1,0 +1,273 @@
+{
+  "drawing_input_source": null,
+  "dxf_files": [
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_01_sheet_01.dxf",
+      "slug": "sheet_01",
+      "title": "Sheet 01 \u2014 General Arrangement"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_02_sheet_02.dxf",
+      "slug": "sheet_02",
+      "title": "Sheet 02 \u2014 Portal Frame Elevation"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_03_sheet_03.dxf",
+      "slug": "sheet_03",
+      "title": "Sheet 03 \u2014 Column Detail"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_04_sheet_04.dxf",
+      "slug": "sheet_04",
+      "title": "Sheet 04 \u2014 Rafter Detail"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_05_sheet_05.dxf",
+      "slug": "sheet_05",
+      "title": "Sheet 05 \u2014 Knee Connection"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_06_sheet_06.dxf",
+      "slug": "sheet_06",
+      "title": "Sheet 06 \u2014 Ridge Connection"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_07_sheet_07.dxf",
+      "slug": "sheet_07",
+      "title": "Sheet 07 \u2014 Base Plate & Anchor Bolts"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_08_sheet_08.dxf",
+      "slug": "sheet_08",
+      "title": "Sheet 08 \u2014 Purlin Layout"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_09_sheet_09.dxf",
+      "slug": "sheet_09",
+      "title": "Sheet 09 \u2014 Girt Layout"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_10_sheet_10.dxf",
+      "slug": "sheet_10",
+      "title": "Sheet 10 \u2014 Roof Bracing"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_11_sheet_11.dxf",
+      "slug": "sheet_11",
+      "title": "Sheet 11 \u2014 Wall Bracing"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_12_sheet_12.dxf",
+      "slug": "sheet_12",
+      "title": "Sheet 12 \u2014 Crane Runway"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_13_sheet_13.dxf",
+      "slug": "sheet_13",
+      "title": "Sheet 13 \u2014 Foundation & Pedestal"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_14_sheet_14.dxf",
+      "slug": "sheet_14",
+      "title": "Sheet 14 \u2014 Bolt, Weld & Anchor Schedule"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_15_sheet_15.dxf",
+      "slug": "sheet_15",
+      "title": "Sheet 15 \u2014 Material Schedule"
+    }
+  ],
+  "engineering_holds": [
+    "staad_verification: OPEN_STAAD_PENDING \u2014 No .ANL/.OUT file in 04_staad_results/; run STAAD.Pro batch analysis.",
+    "code_checks: OPEN_FAIL \u2014 column N-M util 1.23 > 1.0; rafter N-M util 1.80 > 1.0",
+    "connection_checks: OPEN_FAIL \u2014 end plate 25 mm < req 51.3 mm; knee flange weld util 1.68 > 1.0 [CJP butt weld (IS 800 Cl 10.5.7)] \u2014 use full-pen butt weld (set weld_type=butt); ridge bolt interaction 2.12 > 1.0",
+    "anchor_layout: OPEN_STAAD_PENDING \u2014 Anchor layout screened on portal estimate (interaction=0.04); verify on STAAD.",
+    "soil_foundation: CLEARED \u2014 Pad 1.4x1.4x0.45 m OK on GEOTECH-DEMO-2026-01 SBC 180.0 kN/m\u00b2 (18.35 t/m\u00b2) (q=136.6 kN/m\u00b2 / 13.93 t/m\u00b2, FOS_ot=2.95, FOS_sl=1.99). NOTE: pad gravity counterweight FOS for uplift = 0.44 < 1.5; anchor bolts must carry net uplift 100.2 kN service (verify anchor hold).",
+    "fabrication_dimensions: CLEARED \u2014 CJP butt weld specified at knee flanges (IS 800 Cl 10.5.7); web fillet weld 8 mm \u2014 confirm >= 6 mm min. Certified: Demo Engineer (Fellow IE(I)), Lic. DEMO-000, 2026-12-25."
+  ],
+  "errors": {},
+  "force_source": "estimated-portal",
+  "hold_register_file": "05_report/hold_register.json",
+  "hold_register_markdown": "../05_report/HOLD_REGISTER.md",
+  "issue_status": "SCREENING-ONLY",
+  "open_holds": [
+    "staad_verification",
+    "code_checks",
+    "connection_checks",
+    "anchor_layout"
+  ],
+  "pdf": "ARBITRARY_WORKSHOP_DRAWINGS.pdf",
+  "project": "ARBITRARY_WORKSHOP",
+  "run_status": "dry-run",
+  "sheets": [
+    {
+      "sheet": 1,
+      "slug": "sheet_01",
+      "title": "Sheet 01 \u2014 General Arrangement"
+    },
+    {
+      "sheet": 2,
+      "slug": "sheet_02",
+      "title": "Sheet 02 \u2014 Portal Frame Elevation"
+    },
+    {
+      "sheet": 3,
+      "slug": "sheet_03",
+      "title": "Sheet 03 \u2014 Column Detail"
+    },
+    {
+      "sheet": 4,
+      "slug": "sheet_04",
+      "title": "Sheet 04 \u2014 Rafter Detail"
+    },
+    {
+      "sheet": 5,
+      "slug": "sheet_05",
+      "title": "Sheet 05 \u2014 Knee Connection"
+    },
+    {
+      "sheet": 6,
+      "slug": "sheet_06",
+      "title": "Sheet 06 \u2014 Ridge Connection"
+    },
+    {
+      "sheet": 7,
+      "slug": "sheet_07",
+      "title": "Sheet 07 \u2014 Base Plate & Anchor Bolts"
+    },
+    {
+      "sheet": 8,
+      "slug": "sheet_08",
+      "title": "Sheet 08 \u2014 Purlin Layout"
+    },
+    {
+      "sheet": 9,
+      "slug": "sheet_09",
+      "title": "Sheet 09 \u2014 Girt Layout"
+    },
+    {
+      "sheet": 10,
+      "slug": "sheet_10",
+      "title": "Sheet 10 \u2014 Roof Bracing"
+    },
+    {
+      "sheet": 11,
+      "slug": "sheet_11",
+      "title": "Sheet 11 \u2014 Wall Bracing"
+    },
+    {
+      "sheet": 12,
+      "slug": "sheet_12",
+      "title": "Sheet 12 \u2014 Crane Runway"
+    },
+    {
+      "sheet": 13,
+      "slug": "sheet_13",
+      "title": "Sheet 13 \u2014 Foundation & Pedestal"
+    },
+    {
+      "sheet": 14,
+      "slug": "sheet_14",
+      "title": "Sheet 14 \u2014 Bolt, Weld & Anchor Schedule"
+    },
+    {
+      "sheet": 15,
+      "slug": "sheet_15",
+      "title": "Sheet 15 \u2014 Material Schedule"
+    }
+  ],
+  "status": "screening-only",
+  "svg_files": [
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_01_sheet_01.svg",
+      "sheet": 1,
+      "slug": "sheet_01",
+      "title": "Sheet 01 \u2014 General Arrangement"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_02_sheet_02.svg",
+      "sheet": 2,
+      "slug": "sheet_02",
+      "title": "Sheet 02 \u2014 Portal Frame Elevation"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_03_sheet_03.svg",
+      "sheet": 3,
+      "slug": "sheet_03",
+      "title": "Sheet 03 \u2014 Column Detail"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_04_sheet_04.svg",
+      "sheet": 4,
+      "slug": "sheet_04",
+      "title": "Sheet 04 \u2014 Rafter Detail"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_05_sheet_05.svg",
+      "sheet": 5,
+      "slug": "sheet_05",
+      "title": "Sheet 05 \u2014 Knee Connection"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_06_sheet_06.svg",
+      "sheet": 6,
+      "slug": "sheet_06",
+      "title": "Sheet 06 \u2014 Ridge Connection"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_07_sheet_07.svg",
+      "sheet": 7,
+      "slug": "sheet_07",
+      "title": "Sheet 07 \u2014 Base Plate & Anchor Bolts"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_08_sheet_08.svg",
+      "sheet": 8,
+      "slug": "sheet_08",
+      "title": "Sheet 08 \u2014 Purlin Layout"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_09_sheet_09.svg",
+      "sheet": 9,
+      "slug": "sheet_09",
+      "title": "Sheet 09 \u2014 Girt Layout"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_10_sheet_10.svg",
+      "sheet": 10,
+      "slug": "sheet_10",
+      "title": "Sheet 10 \u2014 Roof Bracing"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_11_sheet_11.svg",
+      "sheet": 11,
+      "slug": "sheet_11",
+      "title": "Sheet 11 \u2014 Wall Bracing"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_12_sheet_12.svg",
+      "sheet": 12,
+      "slug": "sheet_12",
+      "title": "Sheet 12 \u2014 Crane Runway"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_13_sheet_13.svg",
+      "sheet": 13,
+      "slug": "sheet_13",
+      "title": "Sheet 13 \u2014 Foundation & Pedestal"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_14_sheet_14.svg",
+      "sheet": 14,
+      "slug": "sheet_14",
+      "title": "Sheet 14 \u2014 Bolt, Weld & Anchor Schedule"
+    },
+    {
+      "file": "ARBITRARY_WORKSHOP_sheet_15_sheet_15.svg",
+      "sheet": 15,
+      "slug": "sheet_15",
+      "title": "Sheet 15 \u2014 Material Schedule"
+    }
+  ],
+  "warning": "SCREENING DRAWINGS \u2014 dimensions, member sizes, connection geometry and quantities are INDICATIVE. VERIFY IN STAAD / engineering design before construction; not issued for construction."
+}

@@ -1,0 +1,10 @@
+{
+  "stage": "list",
+  "at": "2026-12-23T14:40:29+00:00",
+  "agent": "kiro-code-junction-patch",
+  "evidence": [
+    "list/staad_due_elements.json"
+  ],
+  "due": 3,
+  "blocked": []
+}

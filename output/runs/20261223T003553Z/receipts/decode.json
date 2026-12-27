@@ -1,0 +1,10 @@
+{
+  "stage": "decode",
+  "at": "2026-12-23T15:25:50+00:00",
+  "agent": "kiro-code-junction-patch",
+  "evidence": [
+    "drawing-a4p/FOOTINGS_A4P.pdf"
+  ],
+  "note": "STAAD/STRUDS decoded inputs; footing records extracted from generate_edge_footing_designs.py",
+  "status": "done"
+}

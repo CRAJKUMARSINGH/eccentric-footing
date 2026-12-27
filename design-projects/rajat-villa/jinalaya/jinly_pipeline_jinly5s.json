@@ -1,15 +1,9 @@
 {
-  "redo": {
-    "ok": true,
-    "reason": "re-imported",
-    "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-    "bld_size": 38812,
-    "backup": null
-  },
+  "redo": null,
   "preflight": {
     "stem": "jinly5s",
     "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-    "generated": "2026-12-23T08:32:11",
+    "generated": "2026-12-25T08:50:30",
     "ok": true,
     "checks": [
       {
@@ -20,7 +14,7 @@
       {
         "name": "bld-size",
         "ok": true,
-        "detail": "38812 B \u2014 OK"
+        "detail": "39776 B \u2014 OK"
       },
       {
         "name": "bld-magic",
@@ -40,7 +34,7 @@
       {
         "name": "struds-free",
         "ok": true,
-        "detail": "No STRUDS instance detected"
+        "detail": "STRUDS already running \u2014 attach mode will be used (ensure no other job is importing)"
       }
     ]
   },
@@ -58,31 +52,31 @@
         "label": "ANALYSE",
         "status": "PASS",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-23T08:38:55"
+        "timestamp": "2026-12-25T08:57:50"
       },
       {
         "phase": 4,
         "label": "DESIGN",
         "status": "FAIL",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-23T08:39:34"
+        "timestamp": "2026-12-25T08:59:12"
       },
       {
         "phase": 5,
         "label": "FOOTING",
         "status": "FAIL",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-23T08:39:49"
+        "timestamp": "2026-12-25T09:00:05"
       },
       {
         "phase": 6,
         "label": "SAVE",
-        "status": "FAIL",
+        "status": "PASS",
         "bld": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\jinalaya\\jinly5s.bld",
-        "timestamp": "2026-12-23T08:40:52"
+        "timestamp": "2026-12-25T09:00:18"
       }
     ],
     "executed": true
   },
-  "generated": "2026-12-23T08:40:52"
+  "generated": "2026-12-25T09:00:18"
 }

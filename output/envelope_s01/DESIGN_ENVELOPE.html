@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design Envelope</title>
+<style>
+body { font-family: monospace; margin: 2rem; line-height: 1.4; }
+table { border-collapse: collapse; margin: 1rem 0; }
+th, td { border: 1px solid #ccc; padding: 0.25rem 0.5rem; }
+th { background: #f0f0f0; }
+h1, h2, h3 { border-bottom: 1px solid #ddd; padding-bottom: 0.2rem; }
+code { background: #f5f5f5; padding: 0 0.2rem; }
+</style>
+</head>
+<body>
+<h1>Design Envelope – s01_warehouse</h1>
+
+<p><strong>Generated:<strong> 2026-12-25 06:03 UTC</p>
+<p><strong>Engines:<strong> PEB portal-frame + Eccentric Footing</p>
+<p><strong>Status:<strong> HOLDS OPEN</p>
+
+<hr>
+
+<h2>1. Executive Summary</h2>
+
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>PEB issue status</td><td>SCREENING-ONLY</td></tr>
+<tr><td>Footings all OK</td><td>Yes</td></tr>
+<tr><td>Open holds (count)</td><td>5</td></tr>
+<tr><td>Strap beams required</td><td>No</td></tr>
+<tr><td>Max pad (L×B×D mm)</td><td>6000×4350×400</td></tr>
+<tr><td>Max PEB utilization</td><td>0.986</td></tr>
+</table>
+
+<hr>
+
+<h2>2. PEB Frame</h2>
+
+<p>- <strong>Building:<strong> s01_warehouse</p>
+<p>- <strong>Location:<strong> –</p>
+<p>- <strong>Geometry:<strong> Span 30 m · 8 bays @ 7.5 m · Eave 8 m</p>
+<p>- <strong>Roof slope:<strong> 5.71°</p>
+<p>- <strong>Column / Rafter:<strong> ISMB500 / BU700</p>
+<p>- <strong>Design code:<strong> IS</p>
+
+<h3>Summary metrics</h3>
+<table>
+<tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Frames</td><td>9</td></tr>
+<tr><td>Base shear (kN)</td><td>2.517</td></tr>
+<tr><td>Steel (primary, kg)</td><td>43190.9</td></tr>
+</table>
+
+<h3>Maximum support reactions (from PEB summary / estimate)</h3>
+<table>
+<tr><th>Node / Support</th><th>N (kN)</th><th>Mx (kN·m)</th><th>My (kN·m)</th></tr>
+<tr><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+</table>
+
+<hr>
+
+<h2>3. Foundation (Eccentric Footings)</h2>
+
+<p>- <strong>SBC:<strong> 245.25 kN/m² (net)</p>
+<p>- <strong>Founding depth:<strong> 0.75 m</p>
+<p>- <strong>Source:<strong> –</p>
+
+<h3>Pad schedule</h3>
+<table>
+<tr><th>Pad / Node</th><th>L (mm)</th><th>B (mm)</th><th>D (mm)</th><th>Contact</th><th>q_max (kPa)</th><th>Single-pad OK</th><th>Strap</th></tr>
+<tr><td>P1</td><td>6000</td><td>4350</td><td>400</td><td>PARTIAL_CONTACT</td><td>72.7</td><td>Yes</td><td>No</td></tr>
+</table>
+
+<hr>
+
+<h2>4. Open Engineering Holds</h2>
+
+<table>
+<tr><th>ID</th><th>Severity / Status</th><th>Message</th></tr>
+<tr><td>staad_verification</td><td>OPEN_STAAD_PENDING</td><td>No run folder supplied.</td></tr>
+<tr><td>code_checks</td><td>OPEN_FAIL</td><td>column N-M util 1.59 &gt; 1.0; rafter N-M util 2.42 &gt; 1.0</td></tr>
+<tr><td>connection_checks</td><td>OPEN_FAIL</td><td>knee bolt interaction 4.68 &gt; 1.0 (10 bolts M24 gr.8.8); end plate 25 mm &lt; req 69.3 mm; knee flange weld util 3.11 &gt; 1.0 [CJP butt weld (IS 800 Cl 10.5.7)] — use full-pen butt weld (set weld_type=butt); ridge bolt interaction 8.44 &gt; 1.0</td></tr>
+<tr><td>anchor_layout</td><td>OPEN_FAIL</td><td>embed 450 mm &lt; req 550 mm</td></tr>
+<tr><td>soil_foundation</td><td>OPEN_ENGINEER_SIGNOFF</td><td>Pad 1.4x1.4x0.45 m checks pass on DEFAULT SBC 245.2 kN/m² (25.00 t/m²), Df=0.75 m (q=143.1 kN/m² / 14.59 t/m², FOS_ot=2.25, FOS_sl=1.52). NOTE: pad gravity counterweight FOS for uplift = 0.25 &lt; 1.5; anchor bolts must carry net uplift 154.9 kN service (verify anchor hold). SBC=25 t/m² (245.25 kN/m²) and Df=0.75 m are DEFAULT values — confirm with a site investigation report and set foundation.source_ref, foundation.sbc_t_per_sqm (or sbc_kpa) and foundation.founding_depth_m in the input file.</td></tr>
+</table>
+
+<hr>
+
+<h2>5. Sign-off</h2>
+
+<table>
+<tr><th>Role</th><th>Name</th><th>Licence</th><th>Date</th><th>Status</th></tr>
+<tr><td>Design Engineer</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Proof Checker</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>Geotechnical</td><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<p><strong>Overall release status:<strong> NOT FOR CONSTRUCTION</p>
+
+<p>&gt; Sheets and this envelope are <strong>not for construction<strong> until all critical holds are cleared and sign-off is complete.</p>
+</body>
+</html>

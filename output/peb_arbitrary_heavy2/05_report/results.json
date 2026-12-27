@@ -1,0 +1,70 @@
+{
+  "files": {
+    "01_input": [
+      "input.json"
+    ],
+    "02_model": [
+      "ARBITRARY_WORKSHOP_HEAVY2.std"
+    ],
+    "03_summary": [
+      "summary.json"
+    ],
+    "04_staad_results": [],
+    "07_drawings": [
+      "ARBITRARY_WORKSHOP_HEAVY2_DRAWINGS.pdf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_01_sheet_01.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_01_sheet_01.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_02_sheet_02.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_02_sheet_02.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_03_sheet_03.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_03_sheet_03.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_04_sheet_04.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_04_sheet_04.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_05_sheet_05.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_05_sheet_05.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_06_sheet_06.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_06_sheet_06.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_07_sheet_07.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_07_sheet_07.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_08_sheet_08.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_08_sheet_08.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_09_sheet_09.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_09_sheet_09.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_10_sheet_10.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_10_sheet_10.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_11_sheet_11.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_11_sheet_11.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_12_sheet_12.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_12_sheet_12.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_13_sheet_13.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_13_sheet_13.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_14_sheet_14.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_14_sheet_14.svg",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_15_sheet_15.dxf",
+      "ARBITRARY_WORKSHOP_HEAVY2_sheet_15_sheet_15.svg",
+      "DRAWING_INDEX.md",
+      "drawing_index.json"
+    ]
+  },
+  "hold_summary": {
+    "force_source": "estimated-portal",
+    "hold_register_markdown": "HOLD_REGISTER.md",
+    "issue_status": "SCREENING-ONLY",
+    "open_holds": [
+      "staad_verification",
+      "code_checks",
+      "connection_checks",
+      "anchor_layout"
+    ],
+    "usage": "SCREENING / VERIFY ONLY \u2014 permitted for study and review. NOT permitted for construction, procurement, fabrication, or tendering until every hold is CLEARED and the register is signed off."
+  },
+  "max_horizontal_reaction": null,
+  "max_vertical_reaction": null,
+  "min_vertical_reaction": null,
+  "n_files": 36,
+  "n_member_force_rows": 0,
+  "name": "ARBITRARY_WORKSHOP_HEAVY2",
+  "staad_diagnostics": null,
+  "status": "dry-run",
+  "support_reactions": []
+}

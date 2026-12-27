@@ -1,6 +1,6 @@
-# STAAD due elements — run 20261220T041435Z
+# STAAD due elements — run 20261222T152424Z
 
-Generated 2026-12-20T04:14:35+00:00 from RAJAT VILLA\project_basis.json, STATE.md.
+Generated 2026-12-22T15:24:24+00:00 from design-projects\rajat-villa\input\project_basis.json, STATE.md.
 
 | Component | Design module | STAAD generator | Note |
 |---|---|---|---|

@@ -1,0 +1,10 @@
+{
+  "stage": "list",
+  "at": "2026-12-24T08:35:57+00:00",
+  "agent": "kiro-run-2026-12-23",
+  "evidence": [
+    "list/staad_due_elements.json"
+  ],
+  "due": 3,
+  "blocked": []
+}

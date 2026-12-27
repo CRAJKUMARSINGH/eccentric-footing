@@ -1,0 +1,165 @@
+{
+  "run": "20261223T003553Z",
+  "generated": "2026-12-23T15:26:04+00:00",
+  "phases": [
+    {
+      "phase": "decode",
+      "receipt": true,
+      "files": []
+    },
+    {
+      "phase": "draft",
+      "receipt": true,
+      "files": []
+    },
+    {
+      "phase": "run",
+      "receipt": true,
+      "files": []
+    },
+    {
+      "phase": "list",
+      "receipt": true,
+      "files": [
+        {
+          "name": "list\\staad_due_elements.json",
+          "bytes": 746,
+          "mtime": "2026-12-23T14:40:29+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "design",
+      "receipt": true,
+      "files": [
+        {
+          "name": "design\\WALL-MARKS.md",
+          "bytes": 234,
+          "mtime": "2026-12-23T14:40:31+00:00"
+        },
+        {
+          "name": "design\\wall_marks.proposed.json",
+          "bytes": 4,
+          "mtime": "2026-12-23T14:40:31+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "aggregate",
+      "receipt": true,
+      "files": []
+    }
+  ],
+  "other": [
+    {
+      "phase": "root",
+      "files": [
+        {
+          "name": "AGENT.json",
+          "bytes": 129,
+          "mtime": "2026-12-23T00:35:53+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "drawing-a4p",
+      "files": [
+        {
+          "name": "drawing-a4p\\DXF\\FG10_A4P.dxf",
+          "bytes": 72452,
+          "mtime": "2026-12-23T15:24:45+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG1_A4P.dxf",
+          "bytes": 75023,
+          "mtime": "2026-12-23T15:24:43+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG2_A4P.dxf",
+          "bytes": 78066,
+          "mtime": "2026-12-23T15:24:43+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG3_A4P.dxf",
+          "bytes": 75072,
+          "mtime": "2026-12-23T15:24:43+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG4_A4P.dxf",
+          "bytes": 82069,
+          "mtime": "2026-12-23T15:24:44+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG5_A4P.dxf",
+          "bytes": 82120,
+          "mtime": "2026-12-23T15:24:44+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG6_A4P.dxf",
+          "bytes": 79332,
+          "mtime": "2026-12-23T15:24:44+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG7_A4P.dxf",
+          "bytes": 79222,
+          "mtime": "2026-12-23T15:24:45+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG8_A4P.dxf",
+          "bytes": 72402,
+          "mtime": "2026-12-23T15:24:45+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FG9_A4P.dxf",
+          "bytes": 78863,
+          "mtime": "2026-12-23T15:24:45+00:00"
+        },
+        {
+          "name": "drawing-a4p\\DXF\\FOOTINGS_A4P_COMBINED.dxf",
+          "bytes": 384302,
+          "mtime": "2026-12-23T15:24:46+00:00"
+        },
+        {
+          "name": "drawing-a4p\\FOOTINGS_A4P.pdf",
+          "bytes": 51535,
+          "mtime": "2026-12-23T15:24:46+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "receipts",
+      "files": [
+        {
+          "name": "receipts\\aggregate.json",
+          "bytes": 178,
+          "mtime": "2026-12-23T15:18:57+00:00"
+        },
+        {
+          "name": "receipts\\decode.json",
+          "bytes": 292,
+          "mtime": "2026-12-23T15:25:50+00:00"
+        },
+        {
+          "name": "receipts\\design.json",
+          "bytes": 299,
+          "mtime": "2026-12-23T15:25:50+00:00"
+        },
+        {
+          "name": "receipts\\draft.json",
+          "bytes": 297,
+          "mtime": "2026-12-23T15:25:50+00:00"
+        },
+        {
+          "name": "receipts\\list.json",
+          "bytes": 193,
+          "mtime": "2026-12-23T14:40:29+00:00"
+        },
+        {
+          "name": "receipts\\run.json",
+          "bytes": 326,
+          "mtime": "2026-12-23T15:25:50+00:00"
+        }
+      ]
+    }
+  ]
+}

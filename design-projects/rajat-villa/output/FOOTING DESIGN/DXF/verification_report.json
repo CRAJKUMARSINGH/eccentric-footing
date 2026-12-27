@@ -4,7 +4,7 @@
   "files": [
     {
       "file": "FOOTING_LAYOUT.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FOOTING_LAYOUT.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FOOTING_LAYOUT.dxf",
       "checks": {
         "parse": "ok",
         "foot_pad_count": "ok",
@@ -23,7 +23,7 @@
     },
     {
       "file": "FOOTING_BBS.csv",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FOOTING_BBS.csv",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FOOTING_BBS.csv",
       "checks": {
         "present": "ok"
       },
@@ -32,7 +32,7 @@
     },
     {
       "file": "FOOTING_BBS.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FOOTING_BBS.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FOOTING_BBS.dxf",
       "checks": {
         "parse": "ok"
       },
@@ -43,7 +43,7 @@
     },
     {
       "file": "FG1_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG1_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG1_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
@@ -54,7 +54,7 @@
     },
     {
       "file": "FG3_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG3_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG3_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
@@ -65,62 +65,62 @@
     },
     {
       "file": "FG4_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG4_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG4_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 52
+        "total": 48
       },
       "status": "PASS"
     },
     {
       "file": "FG5_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG5_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG5_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 52
+        "total": 48
       },
       "status": "PASS"
     },
     {
       "file": "FG6_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG6_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG6_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 51
+        "total": 47
       },
       "status": "PASS"
     },
     {
       "file": "FG7_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG7_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG7_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 51
+        "total": 47
       },
       "status": "PASS"
     },
     {
       "file": "FG8_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG8_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG8_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 44
+        "total": 43
       },
       "status": "PASS"
     },
     {
       "file": "FG9_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG9_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG9_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
@@ -131,29 +131,181 @@
     },
     {
       "file": "FG10_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG10_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG10_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 44
+        "total": 43
       },
       "status": "PASS"
     },
     {
       "file": "FG2_DETAIL.dxf",
-      "path": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF\\FG2_DETAIL.dxf",
+      "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG2_DETAIL.dxf",
       "checks": {
         "parse": "ok"
       },
       "entities": {
-        "total": 51
+        "total": 52
       },
       "status": "PASS"
     }
   ],
   "bar_row_count": 40,
-  "dxf_dir": "E:\\Rajkumar\\eccentric-footing\\RAJAT VILLA\\FOOTING DESIGN\\DXF",
+  "sheets": {
+    "FG1": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG1_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG1_SHEET.pdf",
+      "scale": "1:14",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG1_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 136
+      }
+    },
+    "FG3": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG3_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG3_SHEET.pdf",
+      "scale": "1:14",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG3_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 136
+      }
+    },
+    "FG4": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG4_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG4_SHEET.pdf",
+      "scale": "1:19",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG4_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 142
+      }
+    },
+    "FG5": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG5_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG5_SHEET.pdf",
+      "scale": "1:19",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG5_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 142
+      }
+    },
+    "FG6": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG6_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG6_SHEET.pdf",
+      "scale": "1:21",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG6_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 137
+      }
+    },
+    "FG7": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG7_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG7_SHEET.pdf",
+      "scale": "1:21",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG7_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 136
+      }
+    },
+    "FG8": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG8_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG8_SHEET.pdf",
+      "scale": "1:12",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG8_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 128
+      }
+    },
+    "FG9": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG9_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG9_SHEET.pdf",
+      "scale": "1:22",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG9_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 135
+      }
+    },
+    "FG10": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG10_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG10_SHEET.pdf",
+      "scale": "1:12",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG10_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 128
+      }
+    },
+    "FG2": {
+      "dxf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG2_SHEET.dxf",
+      "pdf": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG2_SHEET.pdf",
+      "scale": "1:27",
+      "verified_dxf": {
+        "path": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG2_SHEET.dxf",
+        "extents": [
+          15.0,
+          15.0,
+          282.0,
+          195.0
+        ],
+        "entities": 149
+      }
+    }
+  },
+  "dxf_dir": "E:\\Rajkumar\\eccentric-footing\\design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF",
   "outputs": [
     "FG10_DETAIL.dxf",
     "FG1_DETAIL.dxf",

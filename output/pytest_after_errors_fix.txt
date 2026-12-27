@@ -1,0 +1,1046 @@
+﻿........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+...........................................F............................ [ 16%]
+........................................................................ [ 20%]
+....F................................................................... [ 24%]
+........................................................................ [ 28%]
+............F.............................F.........FFFF.F.............. [ 32%]
+.................................................................FFF.... [ 36%]
+........................................................................ [ 40%]
+........................................................................ [ 44%]
+........................................................................ [ 48%]
+...............................................sssssssssssssssssssssssss [ 52%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 56%]
+ssssssssssssssssssssssss................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+................................................s....................... [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+............................................................F..F........ [ 88%]
+................s............F.............F....F.F..............F..s... [ 92%]
+...........FF........................................................... [ 96%]
+.......................................................................  [100%]
+================================== FAILURES ===================================
+_______________________ test_component_routes_dispatch ________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000297010C06D0>
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_component_routes_dispatch0')
+
+    def test_component_routes_dispatch(monkeypatch, tmp_path):
+        import app_server
+        client = app_server.app.test_client()
+    
+        listing = client.get("/components")
+        assert listing.status_code == 200
+        assert "staircase" in listing.json
+    
+        ok = client.post("/component/shear_wall", json={"thickness_mm": 200})
+        assert ok.status_code == 200 and ok.json["feasible"]
+    
+        assert client.post("/component/unknown", json={}).status_code == 404
+        assert client.post("/component/shear_wall", json={"nope": 1}).status_code == 400
+>       assert client.post("/component/lift_well",
+                           json={"wall_mm": 50}).status_code == 422
+E       AssertionError: assert 400 == 422
+E        +  where 400 = <WrapperTestResponse streamed [400 BAD REQUEST]>.status_code
+E        +    where <WrapperTestResponse streamed [400 BAD REQUEST]> = post('/component/lift_well', json={'wall_mm': 50})
+E        +      where post = <FlaskClient <Flask 'app_server'>>.post
+
+tests\test_components.py:88: AssertionError
+_____________ test_hopeless_pad_is_unprocessable_with_the_attempt _____________
+
+client = <FlaskClient <Flask 'app_server'>>
+
+    def test_hopeless_pad_is_unprocessable_with_the_attempt(client):
+        r = client.post("/component/eccentric_footing", json={**GOOD, "P_kN": 20000.0})
+>       assert r.status_code == 422
+E       assert 400 == 422
+E        +  where 400 = <WrapperTestResponse streamed [400 BAD REQUEST]>.status_code
+
+tests\test_design_routes.py:60: AssertionError
+_____________________________ test_all_gates_pass _____________________________
+
+    def test_all_gates_pass():
+>       assert gate_footing.main([]) == 0
+E       assert 1 == 0
+E        +  where 1 = <function main at 0x000002977C2A4400>([])
+E        +    where <function main at 0x000002977C2A4400> = gate_footing.main
+
+tests\test_gate_footing.py:10: AssertionError
+---------------------------- Captured stdout call -----------------------------
+G01 PASS gross SBC reachable alone: gross basis accepted alone
+G02 PASS bad scalars reach the error tree: unrejected: []
+G03 PASS non-finite dimensions rejected: non-finite rejected
+G04 PASS unrun checks report None: reported as evaluated: []
+G05 PASS meshes unaliased, note in checks: aliased=False note_in_checks=True
+G06 PASS kern boundary: kern 1.0200
+G07 PASS field equilibrium closure: worst residual 3.79e-16
+G08 PASS contact monotonicity: qmax monotonic to 416.7
+G09 PASS perimeter ordering: 3.20 2.00 1.20
+G10 PASS development-length monotonicity: Ld 12mm 484 < 16mm 645
+G11 PASS status completeness: missing set(), extra set()
+G12 PASS convergence without shrinking: converged without shrinking
+G13 PASS depth grows in 25 mm steps: depth 650.0
+G14 PASS budget under the ceiling: worst budget 190
+G15 PASS pad not deeper than founding depth: pad below founding depth rejected
+G16 PASS zero soil term at founding depth: soil term -0.0000 kN
+G17 PASS flexure reason names the limit: Mu,x 180.0 > Mu,lim 95.0 kNm
+G18 PASS contact threshold is one constant: contact 0.70 < 0.667
+G19 PASS max_iterations validated unconditionally: unrejected: []
+G20 PASS check validates: depth with no effective depth rejected
+G21 PASS corner embedment is real: embed 620.0 mm
+G22 PASS dev growth order: dev grows the free side first
+G23 PASS uplift flagged: uplift flagged
+G24 PASS uplift reason names the load: net uplift: applied -600.0 kN is held by 697.2 kN self-weight
+G25 PASS cover floor: cover under 50 mm rejected
+G26 PASS PCC sanity: negative PCC rejected
+G27 PASS every reason clause indexed: unindexed: []
+G28 PASS one result shape: stop and full shapes match the table
+G29 PASS reasons render on both shapes: 0 unrenderable
+G30 PASS perimeter equals its own box: 3.060 vs 3.060
+G31 PASS ks invariant under d: ks should rise with the passed column: 1.104 vs 1.250
+G32 PASS flexure cap flagged: capped=True note='flexure x: doubly reinforced, Asc 6390 mm2 top over the column (844 > 411 kNm); flexure y: doubly reinforced, Asc 5426 mm2 top over the column (779 > 411 kNm); flexure x bottom: bumped to 25 mm for Ast 12204 mm2 in 2000 mm; flexure x top: bumped to 20 mm for Asc 6390 mm2 in 2000 mm; flexure y bottom: bumped to 25 mm for Ast 11240 mm2 in 2000 mm; flexure y top: bumped to 20 mm for Asc 5426 mm2 in 2000 mm'
+G33 FAIL depth capped by founding depth: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G34 PASS iteration ceiling applied: ceiling applied to an explicit request
+G35 PASS corner pad derives and converges: converged at 622 mm
+G36 FAIL cover-only corner pad rejected at load: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G37 PASS centre pad overhang untouched: centre pad untouched
+G38 PASS closure catches a real slip: slip residual 6.67e-03
+G39 PASS generator setback meets min overhang: generator setback 300 mm vs 50 mm required
+G40 PASS scheduled setback fits the plot: widest setback 50 mm
+G41 PASS no pad needs a strap: over-set: []
+G42 PASS derived pads are aspect-legal: 9 pads — assert ASPECT after regeneration
+G43 PASS generator and module agree on setback: 50 vs 50 mm
+G44 PASS capped pad reads true tension steel: 6298 mm2 vs floor 5814 mm2
+G45 PASS capped pad reports the real shear ratio: pt 2.501%, tau_c 0.88 N/mm2
+G46 PASS uncapped ratio is the schedule: pt 0.13
+G47 PASS generator force box equals its perimeter: per 530.614 from box 230x300
+G48 PASS capped pad closes in flexure: ok=True Asc=6390.0
+G49 PASS top mesh carries the compression steel: top 6597 vs Asc 6390
+G50 PASS poor lever arm refuses: d'/d limit enforced
+G51 PASS doubly reinforced flexure does not buy shear: shear still governs
+G52 PASS singly reinforced path unchanged: singly reinforced unchanged
+G53 PASS Asc clears the excess over Mu,lim: Asc 605 >= 605
+G54 PASS compression bond raised 25%: 386.8 vs 483.5
+G55 PASS capped pad reports a top length: capped 387 mm, uncapped pass
+G56 PASS top anchorage is governed: position 10
+G57 PASS top anchorage grows the free side: edge_y grows B
+G58 PASS lever arm names the fault: d'/d 0.230 > 0.20 — compression steel too close to the tension steel, deepen
+G59 PASS lever governs ahead of the moment: flexure_x_lever_ok
+G60 PASS mesh failure fails one direction: x 0, y 11
+G61 SKIP search resolves a mesh failure: no fixture reaches a mesh failure the search can resolve
+G62 PASS check and design share one path: check delegates to _prepare
+G63 PASS cap split held: cap split held
+G64 PASS both entry points reject bad cover: both reject
+G65 PASS both resolve the overhang identically: 622.1961057600176 vs 622.1961057600176
+G66 PASS detail_note is not a section check: excluded from SECTION_CHECKS
+G67 PASS clean pad evaluates every check: not True: []
+G68 PASS section check defaults are None: non-None defaults: []
+G69 PASS strap trigger fires past the overhang trigger: 640 -> True, 590 -> False
+G70 PASS centre and infeasible pads are not candidates: centre False, infeasible False
+G71 PASS beam meets the stiffness rule: depth 550.0 mm
+G72 PASS beam top steel is the couple: top 1571 > bottom 942
+G73 PASS feasible strap holds the rear pad down: net 43.1 kN
+G74 FAIL long gap that cannot hold down raises: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G75 PASS held pad is in full contact: contact 1.0
+G76 PASS unheld pad at the same setback is not: contact 0.3
+G77 PASS held keeps the real overhang: y_bot 50, eg_mm [0, -800]
+G78 PASS strap front pad is edge-placed and held: position edge_y, held True
+G79 PASS beam minimum exceeds the slab minimum: beam 307 > slab 180
+G80 PASS depth rule is span over ten: 230 vs 230
+G81 PASS short beam depth is its own verdict: beam_depth
+G82 PASS top bars are anchored into the rear pad: anchored True
+G83 PASS beam bottom steel meets the beam minimum: bottom 942 >= 405
+G84 PASS failed development is a strap candidate: strap True
+G85 PASS edge_y anchors on the rear width: avail 966.0 vs 966
+G86 PASS edge_x anchors on the rear length: avail 966.0 vs 966
+G87 PASS past-Mu,lim beam reports flexure: beam_flexure
+G88 FAIL uplift outranks anchorage: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G89 PASS negative beam width refused: refused
+G90 PASS centre pad produces no strap row: centre pad has no row
+G91 PASS strap row appears past the trigger: 500 -> False, 700 -> True
+G92 PASS strap eccentricity follows the front pad: ok
+G93 FAIL beam width capped at the front pad: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G94 PASS rear passes reach the dimension cap: ok
+G95 FAIL front pad failure is its own verdict: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G96 PASS private contact helpers are gone: ok
+G97 PASS under-trigger strap carries an advisory: ok
+G98 PASS beam depth past the maximum is reported: ok
+G99 PASS rear pad fits the rear boundary: ok
+G100 PASS both pads respect the dimension cap: ok
+G101 PASS setback and rear boundary are validated: ok
+G102 PASS beam depth rises with steel grade: ok
+G103 PASS past-limit beam goes doubly reinforced: ok
+G104 PASS lever arm too close reports beam flexure: ok
+G105 PASS beam bar fit is its own verdict: ok
+G106 PASS rear pad patch is the beam width: ok
+G107 PASS anchorage is measured from the beam face: avail 966.0 vs 966
+G108 PASS beam fit holds shear and width: ok
+G109 PASS beam width floor and explicit width: ok
+G110 FAIL beam wider than the pad reports beam_width: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+G111 PASS front pad respects its stated size: ok
+G112 PASS transverse clear is kept: ok
+G113 SKIP pad too narrow reports beam_transverse: no fixture reaches beam_transverse ahead of front_pad
+G114 PASS patch defaults to the column: ok
+G115 PASS beam patch is lighter than the column: ok
+G116 PASS strap front pad patch is the beam: ok
+G117 PASS patch offset lightens the outer strip: ok
+G118 PASS front patch spans to the free edge: ok
+G119 PASS rear patch spans the pad: ok
+G120 PASS shear above tc is carried by stirrups: sv 50.0 mm carries 269.7 kN
+G121 PASS stirrup spacing is practical at light shear: sv 225.0 mm
+
+114/121 not failed
+__________________ test_a_rejected_strap_records_its_reason ___________________
+
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_a_rejected_strap_records_0')
+
+    def test_a_rejected_strap_records_its_reason(tmp_path):
+>       row = gen.strap_row("P1", _plain(P_kN=2000.0, outer_overhang_mm=700.0), 9000.0)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_generator_strap.py:39: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\generate_edge_footing_designs.py:1264: in strap_row
+    r = strap.design_strap(
+src\struds\components\strap.py:228: in design_strap
+    front = _ef.design(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+P_kN = 2000.0, Mx_kNm = 0.0, My_kNm = 0.0, col_x_mm = 230.0, col_y_mm = 300.0
+length_mm = 2000.0, width_mm = 2000.0, depth_mm = 600.0, net_sbc_kpa = None
+sbc_gross_kpa = 263.5, df_mm = 750.0, fck = 25.0, fy = 415.0, cover_mm = 50.0
+bar_dia = 20.0, gamma_concrete = 25.0, gamma_soil = 18.0, gamma_pcc = 24.0
+pcc_thk_mm = 100.0, pcc_ext_mm = 150.0, position = 'edge_y'
+outer_overhang_mm = 700.0, held = True, patch_x_mm = None, patch_y_mm = None
+patch_off_x_mm = None, patch_off_y_mm = None, iterate = True
+max_iterations = None, max_dimension_mm = 6000.0, max_depth_mm = 2000.0
+
+    def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+               length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
+               net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
+               fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+               gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
+               pcc_thk_mm=100.0, pcc_ext_mm=150.0,
+               position="center", outer_overhang_mm=None, held=False,
+               patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
+               patch_off_y_mm=None,
+               iterate=True, max_iterations=None,
+               max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM):
+        """Proportion a rectangular pad footing under service axial + biaxial moment.
+    
+        ``Mx_kNm`` bends about the X axis (eccentricity along ``width``); ``My_kNm``
+        bends about the Y axis (eccentricity along ``length``). Bearing is compared
+        against the gross SBC (``net + γ_soil·Df`` unless ``sbc_gross_kpa`` given);
+        exactly one of the two bases must be supplied.
+    
+        ``outer_overhang_mm`` is derived from the bearing requirement when None; a
+        stated value is used as given, including 50 mm.
+    
+        ``held`` marks a pad a strap is holding down: the placement eccentricity is
+        dropped from the bearing solve, so the pressure stays uniform, while the
+        real per-side overhangs still govern development, punching and flexure. The
+        applied moments are unaffected. ``False`` is a pad carrying its own moment.
+    
+        ``length_mm`` / ``width_mm`` / ``depth_mm`` are the starting size and are
+        grown (50 mm in plan, 25 mm in depth) until every check passes.
+        ``iterate=False`` does a single pass and returns the verdict unchanged.
+    
+        The pass count is derived from the start size and clamped to the
+        ``MAX_ITERATIONS`` ceiling; an explicit ``max_iterations`` above the ceiling
+        is clamped too and the clamp is reported. Raises ``CodeViolation`` with the
+        last attempt in ``.result`` if the search cannot converge.
+    
+        ``max_dimension_mm`` / ``max_depth_mm`` cap the search; depth also stops at
+        ``df_mm``, because a pad cannot be founded below the founding level.
+        """
+        # W1 fix: coerce Qty inputs into the working units before any arithmetic.
+        P_kN      = _qty_to_float(P_kN, "kN")
+        Mx_kNm    = _qty_to_float(Mx_kNm, "kNm")
+        My_kNm    = _qty_to_float(My_kNm, "kNm")
+        col_x_mm  = _qty_to_float(col_x_mm, "mm")
+        col_y_mm  = _qty_to_float(col_y_mm, "mm")
+        length_mm = _qty_to_float(length_mm, "mm")
+        width_mm  = _qty_to_float(width_mm, "mm")
+        depth_mm  = _qty_to_float(depth_mm, "mm")
+        if net_sbc_kpa is not None:
+            net_sbc_kpa = _qty_to_float(net_sbc_kpa, "kPa")
+        if sbc_gross_kpa is not None:
+            sbc_gross_kpa = _qty_to_float(sbc_gross_kpa, "kPa")
+        df_mm             = _qty_to_float(df_mm, "mm")
+        max_dimension_mm  = _qty_to_float(max_dimension_mm, "mm")
+        max_depth_mm      = _qty_to_float(max_depth_mm, "mm")
+        if outer_overhang_mm is not None:
+            outer_overhang_mm = _qty_to_float(outer_overhang_mm, "mm")
+        _validate_caps(max_dimension_mm, max_depth_mm)
+        if max_iterations is not None:
+            if isinstance(max_iterations, bool) or not isinstance(max_iterations, numbers.Integral):
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+            if max_iterations < 1:
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+        # The tighter of the two ceilings binds, and the message says which one it was.
+        depth_cap = min(max_depth_mm, df_mm)
+        base = _prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm,
+                        depth_mm, net_sbc_kpa, sbc_gross_kpa, df_mm, fck, fy, cover_mm,
+                        bar_dia, gamma_concrete, gamma_soil, gamma_pcc, pcc_thk_mm,
+                        pcc_ext_mm, position, outer_overhang_mm, held,
+                        patch_x_mm, patch_y_mm, patch_off_x_mm, patch_off_y_mm)
+        geom = (length_mm, width_mm, depth_mm)
+        passes = _iterations(geom, position, max_iterations)
+        seen = {geom}
+        last = None
+        for _pass in range(passes if iterate else 1):
+            last = _check(base.sized(*geom))
+            if last["feasible"] or not iterate:
+                return last
+            nxt = _grow(geom, last["governing"], last["loads"]["ex_mm"],
+                        last["loads"]["ey_mm"], position, max_dimension_mm, depth_cap,
+                        remaining=passes - _pass)
+            if nxt == geom:
+>               raise CodeViolation(
+                    f"{last['governing']} at every cap "
+                    f"({max_dimension_mm:.0f} mm plan, {depth_cap:.0f} mm depth"
+                    f"{' — capped by founding depth' if depth_cap < max_depth_mm else ''}): "
+                    f"{last['infeasible_reason']}", field=last["governing"], result=last)
+E               TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+
+src\struds\components\eccentric_footing.py:899: TypeError
+___________________ test_sheet_matches_golden[COL_PLAN-ALL] ___________________
+
+kind = 'COL_PLAN', scope = 'ALL'
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_sheet_matches_golden_COL_5')
+
+    @pytest.mark.golden
+    @pytest.mark.parametrize("kind,scope", CASES)
+    def test_sheet_matches_golden(kind, scope, tmp_path):
+        if not _HARNESS_OK:
+            pytest.skip("golden harness not available in canonical tree")
+        reg = Registry()
+        reg.add(SheetRecord(kind, scope, "P-1042", ("A",), "1:100", 0, "R3", ""))
+        out = render_all(reg, fixture_model(), tmp_path)[0]
+        expected = GOLDEN / f"{kind}.pdf"
+    
+        if MODE == "update" or not expected.exists():
+            harness.accept(expected, out)
+            pytest.skip("golden written")
+    
+        res = harness.compare(expected, out)
+>       assert res.ok, f"{kind}\n{res.text()}"
+E       AssertionError: COL_PLAN
+E         page 0 geometry: 2 paths moved, e.g. (322.9, 47.9, 325.4, 48.1)->(322.6, 46.4, 325.1, 46.6)
+E       assert False
+E        +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='2 paths moved, e.g. (322.9, 47.9, 325.4, 48.1)->(322.6, 46.4, 325.1, 46.6)')]).ok
+
+tests\test_golden_sheets.py:66: AssertionError
+__________________ test_sheet_matches_golden[BEAM_PLAN-ALL] ___________________
+
+kind = 'BEAM_PLAN', scope = 'ALL'
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_sheet_matches_golden_BEAM4')
+
+    @pytest.mark.golden
+    @pytest.mark.parametrize("kind,scope", CASES)
+    def test_sheet_matches_golden(kind, scope, tmp_path):
+        if not _HARNESS_OK:
+            pytest.skip("golden harness not available in canonical tree")
+        reg = Registry()
+        reg.add(SheetRecord(kind, scope, "P-1042", ("A",), "1:100", 0, "R3", ""))
+        out = render_all(reg, fixture_model(), tmp_path)[0]
+        expected = GOLDEN / f"{kind}.pdf"
+    
+        if MODE == "update" or not expected.exists():
+            harness.accept(expected, out)
+            pytest.skip("golden written")
+    
+        res = harness.compare(expected, out)
+>       assert res.ok, f"{kind}\n{res.text()}"
+E       AssertionError: BEAM_PLAN
+E         page 0 geometry: 2 paths moved, e.g. (288.5, 48.5, 291.4, 48.8)->(288.0, 46.8, 290.9, 47.1)
+E       assert False
+E        +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='2 paths moved, e.g. (288.5, 48.5, 291.4, 48.8)->(288.0, 46.8, 290.9, 47.1)')]).ok
+
+tests\test_golden_sheets.py:66: AssertionError
+__________________ test_sheet_matches_golden[SLAB_PLAN-ALL] ___________________
+
+kind = 'SLAB_PLAN', scope = 'ALL'
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_sheet_matches_golden_SLAB4')
+
+    @pytest.mark.golden
+    @pytest.mark.parametrize("kind,scope", CASES)
+    def test_sheet_matches_golden(kind, scope, tmp_path):
+        if not _HARNESS_OK:
+            pytest.skip("golden harness not available in canonical tree")
+        reg = Registry()
+        reg.add(SheetRecord(kind, scope, "P-1042", ("A",), "1:100", 0, "R3", ""))
+        out = render_all(reg, fixture_model(), tmp_path)[0]
+        expected = GOLDEN / f"{kind}.pdf"
+    
+        if MODE == "update" or not expected.exists():
+            harness.accept(expected, out)
+            pytest.skip("golden written")
+    
+        res = harness.compare(expected, out)
+>       assert res.ok, f"{kind}\n{res.text()}"
+E       AssertionError: SLAB_PLAN
+E         page 0 geometry: 6 paths moved, e.g. (224.2, 152.7, 617.7, 152.7)->(223.4, 151.2, 618.5, 151.2)
+E       assert False
+E        +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='6 paths moved, e.g. (224.2, 152.7, 617.7, 152.7)->(223.4, 151.2, 618.5, 151.2)')]).ok
+
+tests\test_golden_sheets.py:66: AssertionError
+_________________ test_sheet_matches_golden[FOOTING_PLAN-ALL] _________________
+
+kind = 'FOOTING_PLAN', scope = 'ALL'
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_sheet_matches_golden_FOOT4')
+
+    @pytest.mark.golden
+    @pytest.mark.parametrize("kind,scope", CASES)
+    def test_sheet_matches_golden(kind, scope, tmp_path):
+        if not _HARNESS_OK:
+            pytest.skip("golden harness not available in canonical tree")
+        reg = Registry()
+        reg.add(SheetRecord(kind, scope, "P-1042", ("A",), "1:100", 0, "R3", ""))
+        out = render_all(reg, fixture_model(), tmp_path)[0]
+        expected = GOLDEN / f"{kind}.pdf"
+    
+        if MODE == "update" or not expected.exists():
+            harness.accept(expected, out)
+            pytest.skip("golden written")
+    
+        res = harness.compare(expected, out)
+>       assert res.ok, f"{kind}\n{res.text()}"
+E       AssertionError: FOOTING_PLAN
+E         page 0 geometry: 2 paths moved, e.g. (308.4, 48.1, 311.1, 48.3)->(308.1, 46.6, 310.7, 46.8)
+E       assert False
+E        +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='2 paths moved, e.g. (308.4, 48.1, 311.1, 48.3)->(308.1, 46.6, 310.7, 46.8)')]).ok
+
+tests\test_golden_sheets.py:66: AssertionError
+_________________ test_sheet_matches_golden[BEAM_SECTION-ALL] _________________
+
+kind = 'BEAM_SECTION', scope = 'ALL'
+tmp_path = WindowsPath('C:/Users/Rajkumar/AppData/Local/Temp/pytest-of-Rajkumar/pytest-8/test_sheet_matches_golden_BEAM5')
+
+    @pytest.mark.golden
+    @pytest.mark.parametrize("kind,scope", CASES)
+    def test_sheet_matches_golden(kind, scope, tmp_path):
+        if not _HARNESS_OK:
+            pytest.skip("golden harness not available in canonical tree")
+        reg = Registry()
+        reg.add(SheetRecord(kind, scope, "P-1042", ("A",), "1:100", 0, "R3", ""))
+        out = render_all(reg, fixture_model(), tmp_path)[0]
+        expected = GOLDEN / f"{kind}.pdf"
+    
+        if MODE == "update" or not expected.exists():
+            harness.accept(expected, out)
+            pytest.skip("golden written")
+    
+        res = harness.compare(expected, out)
+>       assert res.ok, f"{kind}\n{res.text()}"
+E       AssertionError: BEAM_SECTION
+E         page 0 geometry: 11 paths moved, e.g. (400.2, 72.8, 421.4, 121.5)->(400.2, 70.4, 402.2, 72.5)
+E       assert False
+E        +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='11 paths moved, e.g. (400.2, 72.8, 421.4, 121.5)->(400.2, 70.4, 402.2, 72.5)')]).ok
+
+tests\test_golden_sheets.py:66: AssertionError
+____________________________ test_plan_cap_raises _____________________________
+
+    def test_plan_cap_raises():
+        with pytest.raises(CodeViolation, match="cap"):
+>           ef.design(20000.0, length_mm=1000, width_mm=1000, depth_mm=400,
+                      **BASE)
+
+tests\test_iterate.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+P_kN = 20000.0, Mx_kNm = 0.0, My_kNm = 0.0, col_x_mm = 230.0, col_y_mm = 300.0
+length_mm = 1000, width_mm = 1000, depth_mm = 400, net_sbc_kpa = 250.0
+sbc_gross_kpa = None, df_mm = 750.0, fck = 25.0, fy = 415.0, cover_mm = 50.0
+bar_dia = 12.0, gamma_concrete = 25.0, gamma_soil = 18.0, gamma_pcc = 24.0
+pcc_thk_mm = 100.0, pcc_ext_mm = 150.0, position = 'center'
+outer_overhang_mm = None, held = False, patch_x_mm = None, patch_y_mm = None
+patch_off_x_mm = None, patch_off_y_mm = None, iterate = True
+max_iterations = None, max_dimension_mm = 6000.0, max_depth_mm = 2000.0
+
+    def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+               length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
+               net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
+               fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+               gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
+               pcc_thk_mm=100.0, pcc_ext_mm=150.0,
+               position="center", outer_overhang_mm=None, held=False,
+               patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
+               patch_off_y_mm=None,
+               iterate=True, max_iterations=None,
+               max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM):
+        """Proportion a rectangular pad footing under service axial + biaxial moment.
+    
+        ``Mx_kNm`` bends about the X axis (eccentricity along ``width``); ``My_kNm``
+        bends about the Y axis (eccentricity along ``length``). Bearing is compared
+        against the gross SBC (``net + γ_soil·Df`` unless ``sbc_gross_kpa`` given);
+        exactly one of the two bases must be supplied.
+    
+        ``outer_overhang_mm`` is derived from the bearing requirement when None; a
+        stated value is used as given, including 50 mm.
+    
+        ``held`` marks a pad a strap is holding down: the placement eccentricity is
+        dropped from the bearing solve, so the pressure stays uniform, while the
+        real per-side overhangs still govern development, punching and flexure. The
+        applied moments are unaffected. ``False`` is a pad carrying its own moment.
+    
+        ``length_mm`` / ``width_mm`` / ``depth_mm`` are the starting size and are
+        grown (50 mm in plan, 25 mm in depth) until every check passes.
+        ``iterate=False`` does a single pass and returns the verdict unchanged.
+    
+        The pass count is derived from the start size and clamped to the
+        ``MAX_ITERATIONS`` ceiling; an explicit ``max_iterations`` above the ceiling
+        is clamped too and the clamp is reported. Raises ``CodeViolation`` with the
+        last attempt in ``.result`` if the search cannot converge.
+    
+        ``max_dimension_mm`` / ``max_depth_mm`` cap the search; depth also stops at
+        ``df_mm``, because a pad cannot be founded below the founding level.
+        """
+        # W1 fix: coerce Qty inputs into the working units before any arithmetic.
+        P_kN      = _qty_to_float(P_kN, "kN")
+        Mx_kNm    = _qty_to_float(Mx_kNm, "kNm")
+        My_kNm    = _qty_to_float(My_kNm, "kNm")
+        col_x_mm  = _qty_to_float(col_x_mm, "mm")
+        col_y_mm  = _qty_to_float(col_y_mm, "mm")
+        length_mm = _qty_to_float(length_mm, "mm")
+        width_mm  = _qty_to_float(width_mm, "mm")
+        depth_mm  = _qty_to_float(depth_mm, "mm")
+        if net_sbc_kpa is not None:
+            net_sbc_kpa = _qty_to_float(net_sbc_kpa, "kPa")
+        if sbc_gross_kpa is not None:
+            sbc_gross_kpa = _qty_to_float(sbc_gross_kpa, "kPa")
+        df_mm             = _qty_to_float(df_mm, "mm")
+        max_dimension_mm  = _qty_to_float(max_dimension_mm, "mm")
+        max_depth_mm      = _qty_to_float(max_depth_mm, "mm")
+        if outer_overhang_mm is not None:
+            outer_overhang_mm = _qty_to_float(outer_overhang_mm, "mm")
+        _validate_caps(max_dimension_mm, max_depth_mm)
+        if max_iterations is not None:
+            if isinstance(max_iterations, bool) or not isinstance(max_iterations, numbers.Integral):
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+            if max_iterations < 1:
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+        # The tighter of the two ceilings binds, and the message says which one it was.
+        depth_cap = min(max_depth_mm, df_mm)
+        base = _prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm,
+                        depth_mm, net_sbc_kpa, sbc_gross_kpa, df_mm, fck, fy, cover_mm,
+                        bar_dia, gamma_concrete, gamma_soil, gamma_pcc, pcc_thk_mm,
+                        pcc_ext_mm, position, outer_overhang_mm, held,
+                        patch_x_mm, patch_y_mm, patch_off_x_mm, patch_off_y_mm)
+        geom = (length_mm, width_mm, depth_mm)
+        passes = _iterations(geom, position, max_iterations)
+        seen = {geom}
+        last = None
+        for _pass in range(passes if iterate else 1):
+            last = _check(base.sized(*geom))
+            if last["feasible"] or not iterate:
+                return last
+            nxt = _grow(geom, last["governing"], last["loads"]["ex_mm"],
+                        last["loads"]["ey_mm"], position, max_dimension_mm, depth_cap,
+                        remaining=passes - _pass)
+            if nxt == geom:
+>               raise CodeViolation(
+                    f"{last['governing']} at every cap "
+                    f"({max_dimension_mm:.0f} mm plan, {depth_cap:.0f} mm depth"
+                    f"{' — capped by founding depth' if depth_cap < max_depth_mm else ''}): "
+                    f"{last['infeasible_reason']}", field=last["governing"], result=last)
+E               TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+
+src\struds\components\eccentric_footing.py:899: TypeError
+__________________ test_cap_failure_carries_the_last_attempt __________________
+
+    def test_cap_failure_carries_the_last_attempt():
+        with pytest.raises(CodeViolation) as exc:
+>           ef.design(20000.0, length_mm=1000, width_mm=1000, depth_mm=400,
+                      max_iterations=300, **BASE)
+
+tests\test_iterate.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+P_kN = 20000.0, Mx_kNm = 0.0, My_kNm = 0.0, col_x_mm = 230.0, col_y_mm = 300.0
+length_mm = 1000, width_mm = 1000, depth_mm = 400, net_sbc_kpa = 250.0
+sbc_gross_kpa = None, df_mm = 750.0, fck = 25.0, fy = 415.0, cover_mm = 50.0
+bar_dia = 12.0, gamma_concrete = 25.0, gamma_soil = 18.0, gamma_pcc = 24.0
+pcc_thk_mm = 100.0, pcc_ext_mm = 150.0, position = 'center'
+outer_overhang_mm = None, held = False, patch_x_mm = None, patch_y_mm = None
+patch_off_x_mm = None, patch_off_y_mm = None, iterate = True
+max_iterations = 300, max_dimension_mm = 6000.0, max_depth_mm = 2000.0
+
+    def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+               length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
+               net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
+               fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+               gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
+               pcc_thk_mm=100.0, pcc_ext_mm=150.0,
+               position="center", outer_overhang_mm=None, held=False,
+               patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
+               patch_off_y_mm=None,
+               iterate=True, max_iterations=None,
+               max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM):
+        """Proportion a rectangular pad footing under service axial + biaxial moment.
+    
+        ``Mx_kNm`` bends about the X axis (eccentricity along ``width``); ``My_kNm``
+        bends about the Y axis (eccentricity along ``length``). Bearing is compared
+        against the gross SBC (``net + γ_soil·Df`` unless ``sbc_gross_kpa`` given);
+        exactly one of the two bases must be supplied.
+    
+        ``outer_overhang_mm`` is derived from the bearing requirement when None; a
+        stated value is used as given, including 50 mm.
+    
+        ``held`` marks a pad a strap is holding down: the placement eccentricity is
+        dropped from the bearing solve, so the pressure stays uniform, while the
+        real per-side overhangs still govern development, punching and flexure. The
+        applied moments are unaffected. ``False`` is a pad carrying its own moment.
+    
+        ``length_mm`` / ``width_mm`` / ``depth_mm`` are the starting size and are
+        grown (50 mm in plan, 25 mm in depth) until every check passes.
+        ``iterate=False`` does a single pass and returns the verdict unchanged.
+    
+        The pass count is derived from the start size and clamped to the
+        ``MAX_ITERATIONS`` ceiling; an explicit ``max_iterations`` above the ceiling
+        is clamped too and the clamp is reported. Raises ``CodeViolation`` with the
+        last attempt in ``.result`` if the search cannot converge.
+    
+        ``max_dimension_mm`` / ``max_depth_mm`` cap the search; depth also stops at
+        ``df_mm``, because a pad cannot be founded below the founding level.
+        """
+        # W1 fix: coerce Qty inputs into the working units before any arithmetic.
+        P_kN      = _qty_to_float(P_kN, "kN")
+        Mx_kNm    = _qty_to_float(Mx_kNm, "kNm")
+        My_kNm    = _qty_to_float(My_kNm, "kNm")
+        col_x_mm  = _qty_to_float(col_x_mm, "mm")
+        col_y_mm  = _qty_to_float(col_y_mm, "mm")
+        length_mm = _qty_to_float(length_mm, "mm")
+        width_mm  = _qty_to_float(width_mm, "mm")
+        depth_mm  = _qty_to_float(depth_mm, "mm")
+        if net_sbc_kpa is not None:
+            net_sbc_kpa = _qty_to_float(net_sbc_kpa, "kPa")
+        if sbc_gross_kpa is not None:
+            sbc_gross_kpa = _qty_to_float(sbc_gross_kpa, "kPa")
+        df_mm             = _qty_to_float(df_mm, "mm")
+        max_dimension_mm  = _qty_to_float(max_dimension_mm, "mm")
+        max_depth_mm      = _qty_to_float(max_depth_mm, "mm")
+        if outer_overhang_mm is not None:
+            outer_overhang_mm = _qty_to_float(outer_overhang_mm, "mm")
+        _validate_caps(max_dimension_mm, max_depth_mm)
+        if max_iterations is not None:
+            if isinstance(max_iterations, bool) or not isinstance(max_iterations, numbers.Integral):
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+            if max_iterations < 1:
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+        # The tighter of the two ceilings binds, and the message says which one it was.
+        depth_cap = min(max_depth_mm, df_mm)
+        base = _prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm,
+                        depth_mm, net_sbc_kpa, sbc_gross_kpa, df_mm, fck, fy, cover_mm,
+                        bar_dia, gamma_concrete, gamma_soil, gamma_pcc, pcc_thk_mm,
+                        pcc_ext_mm, position, outer_overhang_mm, held,
+                        patch_x_mm, patch_y_mm, patch_off_x_mm, patch_off_y_mm)
+        geom = (length_mm, width_mm, depth_mm)
+        passes = _iterations(geom, position, max_iterations)
+        seen = {geom}
+        last = None
+        for _pass in range(passes if iterate else 1):
+            last = _check(base.sized(*geom))
+            if last["feasible"] or not iterate:
+                return last
+            nxt = _grow(geom, last["governing"], last["loads"]["ex_mm"],
+                        last["loads"]["ey_mm"], position, max_dimension_mm, depth_cap,
+                        remaining=passes - _pass)
+            if nxt == geom:
+                raise CodeViolation(
+                    f"{last['governing']} at every cap "
+                    f"({max_dimension_mm:.0f} mm plan, {depth_cap:.0f} mm depth"
+                    f"{' — capped by founding depth' if depth_cap < max_depth_mm else ''}): "
+                    f"{last['infeasible_reason']}", field=last["governing"], result=last)
+            if nxt in seen:
+                raise CodeViolation(
+                    f"search oscillates between {geom} and {nxt}: "
+                    f"{last['infeasible_reason']}", field=last["governing"], result=last)
+            seen.add(nxt)
+            geom = nxt
+        clamp = (f" (ceiling {MAX_ITERATIONS}; asked for {max_iterations})"
+                 if max_iterations is not None and max_iterations > passes else "")
+>       raise CodeViolation(
+            f"{passes} iterations without convergence{clamp}, last "
+            f"{last['governing']}: {last['infeasible_reason']}",
+            field=last["governing"], result=last)
+E       TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+
+src\struds\components\eccentric_footing.py:912: TypeError
+__________________________ test_iteration_cap_raises __________________________
+
+    def test_iteration_cap_raises():
+        with pytest.raises(CodeViolation, match="without convergence"):
+>           ef.design(3000.0, length_mm=1000, width_mm=1000, depth_mm=400,
+                      max_iterations=100, **BASE)
+
+tests\test_iterate.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+P_kN = 3000.0, Mx_kNm = 0.0, My_kNm = 0.0, col_x_mm = 230.0, col_y_mm = 300.0
+length_mm = 1000, width_mm = 1000, depth_mm = 400, net_sbc_kpa = 250.0
+sbc_gross_kpa = None, df_mm = 750.0, fck = 25.0, fy = 415.0, cover_mm = 50.0
+bar_dia = 12.0, gamma_concrete = 25.0, gamma_soil = 18.0, gamma_pcc = 24.0
+pcc_thk_mm = 100.0, pcc_ext_mm = 150.0, position = 'center'
+outer_overhang_mm = None, held = False, patch_x_mm = None, patch_y_mm = None
+patch_off_x_mm = None, patch_off_y_mm = None, iterate = True
+max_iterations = 100, max_dimension_mm = 6000.0, max_depth_mm = 2000.0
+
+    def design(P_kN, Mx_kNm=0.0, My_kNm=0.0, col_x_mm=230.0, col_y_mm=300.0,
+               length_mm=2000.0, width_mm=2000.0, depth_mm=600.0,
+               net_sbc_kpa=None, sbc_gross_kpa=None, df_mm=750.0,
+               fck=25.0, fy=415.0, cover_mm=50.0, bar_dia=12.0,
+               gamma_concrete=25.0, gamma_soil=18.0, gamma_pcc=24.0,
+               pcc_thk_mm=100.0, pcc_ext_mm=150.0,
+               position="center", outer_overhang_mm=None, held=False,
+               patch_x_mm=None, patch_y_mm=None, patch_off_x_mm=None,
+               patch_off_y_mm=None,
+               iterate=True, max_iterations=None,
+               max_dimension_mm=MAX_DIMENSION_MM, max_depth_mm=MAX_DEPTH_MM):
+        """Proportion a rectangular pad footing under service axial + biaxial moment.
+    
+        ``Mx_kNm`` bends about the X axis (eccentricity along ``width``); ``My_kNm``
+        bends about the Y axis (eccentricity along ``length``). Bearing is compared
+        against the gross SBC (``net + γ_soil·Df`` unless ``sbc_gross_kpa`` given);
+        exactly one of the two bases must be supplied.
+    
+        ``outer_overhang_mm`` is derived from the bearing requirement when None; a
+        stated value is used as given, including 50 mm.
+    
+        ``held`` marks a pad a strap is holding down: the placement eccentricity is
+        dropped from the bearing solve, so the pressure stays uniform, while the
+        real per-side overhangs still govern development, punching and flexure. The
+        applied moments are unaffected. ``False`` is a pad carrying its own moment.
+    
+        ``length_mm`` / ``width_mm`` / ``depth_mm`` are the starting size and are
+        grown (50 mm in plan, 25 mm in depth) until every check passes.
+        ``iterate=False`` does a single pass and returns the verdict unchanged.
+    
+        The pass count is derived from the start size and clamped to the
+        ``MAX_ITERATIONS`` ceiling; an explicit ``max_iterations`` above the ceiling
+        is clamped too and the clamp is reported. Raises ``CodeViolation`` with the
+        last attempt in ``.result`` if the search cannot converge.
+    
+        ``max_dimension_mm`` / ``max_depth_mm`` cap the search; depth also stops at
+        ``df_mm``, because a pad cannot be founded below the founding level.
+        """
+        # W1 fix: coerce Qty inputs into the working units before any arithmetic.
+        P_kN      = _qty_to_float(P_kN, "kN")
+        Mx_kNm    = _qty_to_float(Mx_kNm, "kNm")
+        My_kNm    = _qty_to_float(My_kNm, "kNm")
+        col_x_mm  = _qty_to_float(col_x_mm, "mm")
+        col_y_mm  = _qty_to_float(col_y_mm, "mm")
+        length_mm = _qty_to_float(length_mm, "mm")
+        width_mm  = _qty_to_float(width_mm, "mm")
+        depth_mm  = _qty_to_float(depth_mm, "mm")
+        if net_sbc_kpa is not None:
+            net_sbc_kpa = _qty_to_float(net_sbc_kpa, "kPa")
+        if sbc_gross_kpa is not None:
+            sbc_gross_kpa = _qty_to_float(sbc_gross_kpa, "kPa")
+        df_mm             = _qty_to_float(df_mm, "mm")
+        max_dimension_mm  = _qty_to_float(max_dimension_mm, "mm")
+        max_depth_mm      = _qty_to_float(max_depth_mm, "mm")
+        if outer_overhang_mm is not None:
+            outer_overhang_mm = _qty_to_float(outer_overhang_mm, "mm")
+        _validate_caps(max_dimension_mm, max_depth_mm)
+        if max_iterations is not None:
+            if isinstance(max_iterations, bool) or not isinstance(max_iterations, numbers.Integral):
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+            if max_iterations < 1:
+                raise InputError(
+                    f"max_iterations must be a positive integer, got {max_iterations!r}",
+                    field="max_iterations")
+        # The tighter of the two ceilings binds, and the message says which one it was.
+        depth_cap = min(max_depth_mm, df_mm)
+        base = _prepare(P_kN, Mx_kNm, My_kNm, col_x_mm, col_y_mm, length_mm, width_mm,
+                        depth_mm, net_sbc_kpa, sbc_gross_kpa, df_mm, fck, fy, cover_mm,
+                        bar_dia, gamma_concrete, gamma_soil, gamma_pcc, pcc_thk_mm,
+                        pcc_ext_mm, position, outer_overhang_mm, held,
+                        patch_x_mm, patch_y_mm, patch_off_x_mm, patch_off_y_mm)
+        geom = (length_mm, width_mm, depth_mm)
+        passes = _iterations(geom, position, max_iterations)
+        seen = {geom}
+        last = None
+        for _pass in range(passes if iterate else 1):
+            last = _check(base.sized(*geom))
+            if last["feasible"] or not iterate:
+                return last
+            nxt = _grow(geom, last["governing"], last["loads"]["ex_mm"],
+                        last["loads"]["ey_mm"], position, max_dimension_mm, depth_cap,
+                        remaining=passes - _pass)
+            if nxt == geom:
+                raise CodeViolation(
+                    f"{last['governing']} at every cap "
+                    f"({max_dimension_mm:.0f} mm plan, {depth_cap:.0f} mm depth"
+                    f"{' — capped by founding depth' if depth_cap < max_depth_mm else ''}): "
+                    f"{last['infeasible_reason']}", field=last["governing"], result=last)
+            if nxt in seen:
+                raise CodeViolation(
+                    f"search oscillates between {geom} and {nxt}: "
+                    f"{last['infeasible_reason']}", field=last["governing"], result=last)
+            seen.add(nxt)
+            geom = nxt
+        clamp = (f" (ceiling {MAX_ITERATIONS}; asked for {max_iterations})"
+                 if max_iterations is not None and max_iterations > passes else "")
+>       raise CodeViolation(
+            f"{passes} iterations without convergence{clamp}, last "
+            f"{last['governing']}: {last['infeasible_reason']}",
+            field=last["governing"], result=last)
+E       TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+
+src\struds\components\eccentric_footing.py:912: TypeError
+_______________________________ test_gate[G33] ________________________________
+
+gate = Gate(id='G33', about='depth capped by founding depth', fn=<function g33 at 0x000002977C2A0AE0>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G33 depth capped by founding depth: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+_______________________________ test_gate[G36] ________________________________
+
+gate = Gate(id='G36', about='cover-only corner pad rejected at load', fn=<function g36 at 0x000002977C2A0CC0>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G36 cover-only corner pad rejected at load: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+_______________________________ test_gate[G74] ________________________________
+
+gate = Gate(id='G74', about='long gap that cannot hold down raises', fn=<function g74 at 0x000002977C2A2480>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G74 long gap that cannot hold down raises: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+_______________________________ test_gate[G88] ________________________________
+
+gate = Gate(id='G88', about='uplift outranks anchorage', fn=<function g88 at 0x000002977C2A2D40>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G88 uplift outranks anchorage: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+_______________________________ test_gate[G93] ________________________________
+
+gate = Gate(id='G93', about='beam width capped at the front pad', fn=<function g93 at 0x000002977C2A3060>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G93 beam width capped at the front pad: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+_______________________________ test_gate[G95] ________________________________
+
+gate = Gate(id='G95', about='front pad failure is its own verdict', fn=<function g95 at 0x000002977C2A31A0>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G95 front pad failure is its own verdict: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+_______________________________ test_gate[G110] _______________________________
+
+gate = Gate(id='G110', about='beam wider than the pad reports beam_width', fn=<function g110 at 0x000002977C2A3B00>)
+
+    @pytest.mark.parametrize("gate", PARAMS)
+    def test_gate(gate):
+        try:
+            outcome = gate.fn()
+            status, detail = ("pass", "ok") if outcome is None else outcome
+        except Exception as exc:  # noqa: BLE001 - the harness reports, pytest asserts
+            status, detail = "fail", f"{type(exc).__name__}: {exc}"
+        if status == "skip":
+            pytest.skip(detail)
+>       assert status == "pass", f"{gate.id} {gate.about}: {detail}"
+E       AssertionError: G110 beam wider than the pad reports beam_width: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+E       assert 'fail' == 'pass'
+E         
+E         - pass
+E         + fail
+
+tests\test_strap_gates.py:41: AssertionError
+__________ test_undo_restores_element_kind_and_rejects_a_second_undo __________
+[XPASS(strict)] canonical cli.py lacks apply/undo/review/draw-dxf (DELETE-COPIES.md cli.py MERGE row still pending)
+---------------------------- Captured stdout call -----------------------------
+applied 1 line(s)  TX-806b9d4f
+applied 1 line(s)  TX-116b1262
+reverted TX-116b1262
+review PE_1 HOLD
+---------------------------- Captured stderr call -----------------------------
+UNDO: C1 changed since this transaction
+_____________ test_native_section_dxf_contains_editable_geometry ______________
+[XPASS(strict)] canonical cli.py lacks apply/undo/review/draw-dxf (DELETE-COPIES.md cli.py MERGE row still pending)
+---------------------------- Captured stdout call -----------------------------
+C:\Users\Rajkumar\AppData\Local\Temp\pytest-of-Rajkumar\pytest-8\test_native_section_dxf_contai1\S1-section.dxf
+============================== warnings summary ===============================
+C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\testclient.py:40
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_components.py::test_component_routes_dispatch - AssertionError: assert 400 == 422
+ +  where 400 = <WrapperTestResponse streamed [400 BAD REQUEST]>.status_code
+ +    where <WrapperTestResponse streamed [400 BAD REQUEST]> = post('/component/lift_well', json={'wall_mm': 50})
+ +      where post = <FlaskClient <Flask 'app_server'>>.post
+FAILED tests/test_design_routes.py::test_hopeless_pad_is_unprocessable_with_the_attempt - assert 400 == 422
+ +  where 400 = <WrapperTestResponse streamed [400 BAD REQUEST]>.status_code
+FAILED tests/test_gate_footing.py::test_all_gates_pass - assert 1 == 0
+ +  where 1 = <function main at 0x000002977C2A4400>([])
+ +    where <function main at 0x000002977C2A4400> = gate_footing.main
+FAILED tests/test_generator_strap.py::test_a_rejected_strap_records_its_reason - TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+FAILED tests/test_golden_sheets.py::test_sheet_matches_golden[COL_PLAN-ALL] - AssertionError: COL_PLAN
+  page 0 geometry: 2 paths moved, e.g. (322.9, 47.9, 325.4, 48.1)->(322.6, 46.4, 325.1, 46.6)
+assert False
+ +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='2 paths moved, e.g. (322.9, 47.9, 325.4, 48.1)->(322.6, 46.4, 325.1, 46.6)')]).ok
+FAILED tests/test_golden_sheets.py::test_sheet_matches_golden[BEAM_PLAN-ALL] - AssertionError: BEAM_PLAN
+  page 0 geometry: 2 paths moved, e.g. (288.5, 48.5, 291.4, 48.8)->(288.0, 46.8, 290.9, 47.1)
+assert False
+ +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='2 paths moved, e.g. (288.5, 48.5, 291.4, 48.8)->(288.0, 46.8, 290.9, 47.1)')]).ok
+FAILED tests/test_golden_sheets.py::test_sheet_matches_golden[SLAB_PLAN-ALL] - AssertionError: SLAB_PLAN
+  page 0 geometry: 6 paths moved, e.g. (224.2, 152.7, 617.7, 152.7)->(223.4, 151.2, 618.5, 151.2)
+assert False
+ +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='6 paths moved, e.g. (224.2, 152.7, 617.7, 152.7)->(223.4, 151.2, 618.5, 151.2)')]).ok
+FAILED tests/test_golden_sheets.py::test_sheet_matches_golden[FOOTING_PLAN-ALL] - AssertionError: FOOTING_PLAN
+  page 0 geometry: 2 paths moved, e.g. (308.4, 48.1, 311.1, 48.3)->(308.1, 46.6, 310.7, 46.8)
+assert False
+ +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='2 paths moved, e.g. (308.4, 48.1, 311.1, 48.3)->(308.1, 46.6, 310.7, 46.8)')]).ok
+FAILED tests/test_golden_sheets.py::test_sheet_matches_golden[BEAM_SECTION-ALL] - AssertionError: BEAM_SECTION
+  page 0 geometry: 11 paths moved, e.g. (400.2, 72.8, 421.4, 121.5)->(400.2, 70.4, 402.2, 72.5)
+assert False
+ +  where False = Result(ok=False, diffs=[Diff(page=0, kind='geometry', detail='11 paths moved, e.g. (400.2, 72.8, 421.4, 121.5)->(400.2, 70.4, 402.2, 72.5)')]).ok
+FAILED tests/test_iterate.py::test_plan_cap_raises - TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+FAILED tests/test_iterate.py::test_cap_failure_carries_the_last_attempt - TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+FAILED tests/test_iterate.py::test_iteration_cap_raises - TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+FAILED tests/test_strap_gates.py::test_gate[G33] - AssertionError: G33 depth capped by founding depth: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_strap_gates.py::test_gate[G36] - AssertionError: G36 cover-only corner pad rejected at load: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_strap_gates.py::test_gate[G74] - AssertionError: G74 long gap that cannot hold down raises: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_strap_gates.py::test_gate[G88] - AssertionError: G88 uplift outranks anchorage: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_strap_gates.py::test_gate[G93] - AssertionError: G93 beam width capped at the front pad: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_strap_gates.py::test_gate[G95] - AssertionError: G95 front pad failure is its own verdict: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_strap_gates.py::test_gate[G110] - AssertionError: G110 beam wider than the pad reports beam_width: TypeError: CodeViolation.__init__() got an unexpected keyword argument 'field'
+assert 'fail' == 'pass'
+  
+  - pass
+  + fail
+FAILED tests/test_struds_cli.py::test_undo_restores_element_kind_and_rejects_a_second_undo - [XPASS(strict)] canonical cli.py lacks apply/undo/review/draw-dxf (DELETE-COPIES.md cli.py MERGE row still pending)
+FAILED tests/test_struds_cli.py::test_native_section_dxf_contains_editable_geometry - [XPASS(strict)] canonical cli.py lacks apply/undo/review/draw-dxf (DELETE-COPIES.md cli.py MERGE row still pending)

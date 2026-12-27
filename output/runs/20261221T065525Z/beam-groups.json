@@ -1,0 +1,521 @@
+{
+  "model_sha256": "8ca69c319d8861ca512c7905a80cc74e88b1693eca055f61d7d9d40b77cb746a",
+  "beam_count": 68,
+  "stage": "direct_load_screen",
+  "tolerance_percent": 5.0,
+  "groups": [
+    {
+      "plan_xz_mm": [
+        5569,
+        -9734,
+        9379,
+        -9734
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 1,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 13,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 31,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 55,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        5569,
+        -9734,
+        5569,
+        -13794
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 2,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 14,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 32,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 56,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -9734,
+        9379,
+        -13794
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 5,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 21,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 43,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 71,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -9734,
+        13189,
+        -9734
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 6,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 22,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 44,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 72,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        5569,
+        -13794,
+        9379,
+        -13794
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 9,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 28,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 52,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 78,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        5569,
+        -13794,
+        5569,
+        -17854
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 10,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 29,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 53,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 79,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -13794,
+        13189,
+        -13794
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 16,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 41,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 69,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 91,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -13794,
+        9379,
+        -17854
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 17,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 42,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 70,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 92,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        13189,
+        -9734,
+        13189,
+        -13794
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 18,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 39,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 65,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 88,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        5569,
+        -17854,
+        9379,
+        -17854
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 24,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 49,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 75,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 95,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        5569,
+        -17854,
+        5569,
+        -21914
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 25,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 50,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 76,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 96,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        13189,
+        -13794,
+        13189,
+        -17854
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 34,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 60,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 84,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 100,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -17854,
+        13189,
+        -17854
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 37,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 67,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 89,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 103,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -17854,
+        9379,
+        -21914
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 38,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 68,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 90,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 104,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        5569,
+        -21914,
+        9379,
+        -21914
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 46,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 73,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 93,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 105,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        13189,
+        -17854,
+        13189,
+        -21914
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 57,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 82,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 98,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 107,
+          "elevation_mm": 13200
+        }
+      ]
+    },
+    {
+      "plan_xz_mm": [
+        9379,
+        -21914,
+        13189,
+        -21914
+      ],
+      "depth_width_mm": [
+        450,
+        230
+      ],
+      "members": [
+        {
+          "member": 62,
+          "elevation_mm": 3300
+        },
+        {
+          "member": 86,
+          "elevation_mm": 6600
+        },
+        {
+          "member": 101,
+          "elevation_mm": 9900
+        },
+        {
+          "member": 108,
+          "elevation_mm": 13200
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "approved": false,
+  "warning": "Candidates only. Verify every member and load combination independently."
+}

@@ -1,0 +1,105 @@
+{
+  "run": "20261221T225514Z",
+  "generated": "2026-12-21T22:59:22+00:00",
+  "phases": [
+    {
+      "phase": "decode",
+      "receipt": true,
+      "files": [
+        {
+          "name": "decode\\inputs.json",
+          "bytes": 10427,
+          "mtime": "2026-12-21T22:56:31+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "draft",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "run",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "list",
+      "receipt": true,
+      "files": [
+        {
+          "name": "list\\staad_due_elements.json",
+          "bytes": 746,
+          "mtime": "2026-12-21T22:56:52+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "design",
+      "receipt": false,
+      "files": []
+    },
+    {
+      "phase": "aggregate",
+      "receipt": false,
+      "files": []
+    }
+  ],
+  "other": [
+    {
+      "phase": "root",
+      "files": [
+        {
+          "name": "AGENT.json",
+          "bytes": 126,
+          "mtime": "2026-12-21T22:55:14+00:00"
+        },
+        {
+          "name": "drawing-tests.log",
+          "bytes": 125,
+          "mtime": "2026-12-21T22:59:13+00:00"
+        },
+        {
+          "name": "reinforcement-review.json",
+          "bytes": 3401,
+          "mtime": "2026-12-21T22:56:33+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "drawing-review",
+      "files": [
+        {
+          "name": "drawing-review\\ECCENTRIC-A4.json",
+          "bytes": 3669,
+          "mtime": "2026-12-21T17:31:35+00:00"
+        },
+        {
+          "name": "drawing-review\\ECCENTRIC-A4.pdf",
+          "bytes": 230466,
+          "mtime": "2026-12-21T17:35:02+00:00"
+        },
+        {
+          "name": "drawing-review\\ECCENTRIC-A4.zip",
+          "bytes": 317348,
+          "mtime": "2026-12-21T17:35:02+00:00"
+        }
+      ]
+    },
+    {
+      "phase": "receipts",
+      "files": [
+        {
+          "name": "receipts\\decode.json",
+          "bytes": 235,
+          "mtime": "2026-12-21T22:56:31+00:00"
+        },
+        {
+          "name": "receipts\\list.json",
+          "bytes": 190,
+          "mtime": "2026-12-21T22:56:52+00:00"
+        }
+      ]
+    }
+  ]
+}

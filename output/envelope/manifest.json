@@ -1,0 +1,32 @@
+{
+  "mode": "dry_run",
+  "head": "0bbae8554ce5d9d00d9dfa7f7eebbc8eff0611fb",
+  "written_utc": "2026-12-27T09:27:29+00:00",
+  "tool": "design_envelope_run",
+  "argv": [],
+  "trace": null,
+  "phases_declared": [
+    "frame",
+    "reactions",
+    "bridge",
+    "footings",
+    "envelope"
+  ],
+  "phases_reached": [],
+  "missing_phases": [
+    "frame",
+    "reactions",
+    "bridge",
+    "footings",
+    "envelope"
+  ],
+  "planned": [
+    "frame",
+    "reactions",
+    "bridge",
+    "footings",
+    "envelope"
+  ],
+  "artefacts": [],
+  "verdict": "planned"
+}

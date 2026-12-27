@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" width="900" height="580" style="background:#fafafa;font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;display:block"><text x="122.9" y="36.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="700" fill="#414141" text-anchor="middle">CRANE RUNWAY — Plan &amp; Elevation</text>
+<text x="122.9" y="50.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="middle">EOT Crane: 50 kN  Vmax=55 kN  H=5 kN  Bracket ht=6.5 m</text>
+<text x="122.9" y="64.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="11" font-weight="700" fill="#414141" text-anchor="middle">PLAN</text>
+<rect x="60.0" y="74.0" width="125.7" height="240.0" fill="#f8f8ff" stroke="#c1c1c1" stroke-width="1.0"/>
+<line x1="72.6" y1="74.0" x2="72.6" y2="314.0" stroke="#2c4a7c" stroke-width="2.0"/>
+<text x="72.6" y="70.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="middle">RUNWAY GIRDER / RAIL</text>
+<line x1="173.1" y1="74.0" x2="173.1" y2="314.0" stroke="#2c4a7c" stroke-width="2.0"/>
+<text x="173.1" y="70.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="middle">RUNWAY GIRDER / RAIL</text>
+<line x1="60.0" y1="74.0" x2="185.7" y2="74.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="60.0" y1="114.0" x2="185.7" y2="114.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="60.0" y1="154.0" x2="185.7" y2="154.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="60.0" y1="194.0" x2="185.7" y2="194.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="60.0" y1="234.0" x2="185.7" y2="234.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="60.0" y1="274.0" x2="185.7" y2="274.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="60.0" y1="314.0" x2="185.7" y2="314.0" stroke="#2c4a7c" stroke-width="1.0" stroke-dasharray="4,3"/>
+<line x1="72.6" y1="170.0" x2="173.1" y2="170.0" stroke="#f35815" stroke-width="3.0"/>
+<text x="122.9" y="164.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#f35815" text-anchor="middle">CRANE BRIDGE 50 kN</text>
+<circle cx="122.9" cy="170.0" r="7" fill="#f35815" stroke="#2c4a7c" stroke-width="0.5"/>
+<text x="122.9" y="186.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#f35815" text-anchor="middle">HOIST</text>
+<line x1="60.0" y1="326.0" x2="185.7" y2="326.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="60.0" y1="322.0" x2="60.0" y2="330.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="185.7" y1="322.0" x2="185.7" y2="330.0" stroke="#0b6ec5" stroke-width="1.0"/><text x="122.9" y="344.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#0b6ec5" text-anchor="middle">22.0 m span</text>
+<line x1="36.0" y1="74.0" x2="36.0" y2="314.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="32.0" y1="74.0" x2="40.0" y2="74.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="32.0" y1="314.0" x2="40.0" y2="314.0" stroke="#0b6ec5" stroke-width="1.0"/><text x="48.0" y="198.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#0b6ec5" text-anchor="middle" transform="rotate(-90,48.0,198.0)">42.0 m length</text>
+<line x1="72.6" y1="342.0" x2="173.1" y2="342.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="72.6" y1="338.0" x2="72.6" y2="346.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="173.1" y1="338.0" x2="173.1" y2="346.0" stroke="#0b6ec5" stroke-width="1.0"/><text x="122.9" y="360.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#0b6ec5" text-anchor="middle">runway gauge ≈ 17.6 m (indicative)</text>
+<text x="365.7" y="64.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="11" font-weight="700" fill="#414141" text-anchor="middle">SIDE ELEVATION (schematic)</text>
+<rect x="245.7" y="74.0" width="240.0" height="51.4" fill="#f0f4f8" stroke="#2c4a7c" stroke-width="1.5"/>
+<line x1="235.7" y1="131.4" x2="495.7" y2="131.4" stroke="#737373" stroke-width="1.0" stroke-dasharray="2,2"/>
+<line x1="245.7" y1="88.3" x2="485.7" y2="88.3" stroke="#2c4a7c" stroke-width="1.5" stroke-dasharray="2,2"/>
+<text x="489.7" y="92.3" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="start">CRB @ 6.5 m</text>
+<rect x="245.7" y="82.3" width="240.0" height="6.0" fill="#c0c8d8" stroke="#2c4a7c" stroke-width="1.5"/>
+<text x="365.7" y="85.3" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="middle">RUNWAY GIRDER (ISMB / built-up)</text>
+<line x1="245.7" y1="74.0" x2="245.7" y2="125.4" stroke="#2c4a7c" stroke-width="2.0"/>
+<line x1="285.7" y1="74.0" x2="285.7" y2="125.4" stroke="#2c4a7c" stroke-width="1.0"/>
+<line x1="325.7" y1="74.0" x2="325.7" y2="125.4" stroke="#2c4a7c" stroke-width="1.0"/>
+<line x1="365.7" y1="74.0" x2="365.7" y2="125.4" stroke="#2c4a7c" stroke-width="1.0"/>
+<line x1="405.7" y1="74.0" x2="405.7" y2="125.4" stroke="#2c4a7c" stroke-width="1.0"/>
+<line x1="445.7" y1="74.0" x2="445.7" y2="125.4" stroke="#2c4a7c" stroke-width="1.0"/>
+<line x1="485.7" y1="74.0" x2="485.7" y2="125.4" stroke="#2c4a7c" stroke-width="2.0"/>
+<line x1="221.7" y1="74.0" x2="221.7" y2="125.4" stroke="#0b6ec5" stroke-width="1.0"/><line x1="217.7" y1="74.0" x2="225.7" y2="74.0" stroke="#0b6ec5" stroke-width="1.0"/><line x1="217.7" y1="125.4" x2="225.7" y2="125.4" stroke="#0b6ec5" stroke-width="1.0"/><text x="233.7" y="103.7" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#0b6ec5" text-anchor="middle" transform="rotate(-90,233.7,103.7)">9.0 m eave</text>
+<line x1="205.7" y1="88.3" x2="205.7" y2="125.4" stroke="#0b6ec5" stroke-width="1.0"/><line x1="201.7" y1="88.3" x2="209.7" y2="88.3" stroke="#0b6ec5" stroke-width="1.0"/><line x1="201.7" y1="125.4" x2="209.7" y2="125.4" stroke="#0b6ec5" stroke-width="1.0"/><text x="217.7" y="110.9" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#0b6ec5" text-anchor="middle" transform="rotate(-90,217.7,110.9)">6.5 m bracket</text>
+<text x="60.0" y="508.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="start">Crane capacity: 50 kN. Max wheel load: 55 kN (impact included, verify IS 875-1 impact factor).</text>
+<text x="60.0" y="523.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="start">Runway gauge indicative: confirm with crane supplier drawing. Girder section from moving-load analysis.</text>
+<text x="60.0" y="538.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#737373" text-anchor="start">Rail: CR80 or as per crane supplier. Clamps or clips; not welded to girder flange.</text>
+<text x="60.0" y="553.0" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" font-weight="400" fill="#c0392b" text-anchor="start">NOT ISSUED FOR CONSTRUCTION — girder and bracket design from STAAD moving-load run.</text><rect x="0" y="544" width="900" height="36" fill="#ebebeb" stroke="#414141" stroke-width="0.5"/><text x="8" y="559" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="13" font-weight="700" fill="#414141">Sheet 12 of 15 — Crane Runway  |  ARBITRARY_WORKSHOP</text><text x="8" y="574" font-family="ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace" font-size="9" fill="#c0392b">SCREENING ONLY - INDICATIVE OUTPUT  |  4 OPEN HOLDS - SEE HOLD_REGISTER.md.  VERIFY IN STAAD / ENGINEERING DESIGN BEFORE CONSTRUCTION USE.</text></svg>

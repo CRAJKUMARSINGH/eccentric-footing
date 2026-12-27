@@ -1,0 +1,10 @@
+{
+  "stage": "draft",
+  "at": "2026-12-23T15:25:50+00:00",
+  "agent": "kiro-code-junction-patch",
+  "evidence": [
+    "drawing-a4p/FOOTINGS_A4P.pdf"
+  ],
+  "note": "A4 portrait footing sheets: PLAN+SECTION, 20 mm border, PDF+DXF. Patch from CODE-JUNCTION applied.",
+  "status": "done"
+}

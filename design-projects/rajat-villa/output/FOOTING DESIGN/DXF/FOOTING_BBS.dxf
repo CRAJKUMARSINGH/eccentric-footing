@@ -489,7 +489,7 @@ $SKPOLY
   9
 $TDCREATE
  40
-2461393.5288541666
+2461399.587835648
   9
 $TDUCREATE
  40
@@ -497,7 +497,7 @@ $TDUCREATE
   9
 $TDUPDATE
  40
-2461393.5288541666
+2461399.587847222
   9
 $TDUUPDATE
  40
@@ -929,11 +929,11 @@ $PSTYLEMODE
   9
 $FINGERPRINTGUID
   2
-{B22ECE23-748B-40E8-A5FF-1EB11FDC9DD5}
+{1A1C9653-E929-4D85-85F5-80C8D3CE1571}
   9
 $VERSIONGUID
   2
-{EE17655F-BEEB-4839-92AC-5F8B55B48743}
+{27817EB2-EF88-400B-8193-D710F8F6C701}
   9
 $EXTNAMES
 290
@@ -1323,9 +1323,9 @@ ISM
   0
 CLASS
   1
-ACDBPLACEHOLDER
+LAYOUT
   2
-AcDbPlaceHolder
+AcDbLayout
   3
 ObjectDBX Classes
  90
@@ -1339,9 +1339,9 @@ ObjectDBX Classes
   0
 CLASS
   1
-LAYOUT
+ACDBPLACEHOLDER
   2
-AcDbLayout
+AcDbPlaceHolder
   3
 ObjectDBX Classes
  90
@@ -5781,7 +5781,7 @@ AcDbText
  40
 220.0
   1
-18
+15
 100
 AcDbText
   0
@@ -5805,7 +5805,7 @@ AcDbText
  40
 220.0
   1
-88
+107
 100
 AcDbText
   0
@@ -5853,7 +5853,7 @@ AcDbText
  40
 220.0
   1
-37.61
+31.34
 100
 AcDbText
   0
@@ -6645,7 +6645,7 @@ AcDbText
  40
 220.0
   1
-18
+15
 100
 AcDbText
   0
@@ -6669,7 +6669,7 @@ AcDbText
  40
 220.0
   1
-88
+107
 100
 AcDbText
   0
@@ -6717,7 +6717,7 @@ AcDbText
  40
 220.0
   1
-37.61
+31.34
 100
 AcDbText
   0
@@ -7509,7 +7509,7 @@ AcDbText
  40
 220.0
   1
-22
+21
 100
 AcDbText
   0
@@ -7533,7 +7533,7 @@ AcDbText
  40
 220.0
   1
-96
+101
 100
 AcDbText
   0
@@ -7557,7 +7557,7 @@ AcDbText
  40
 220.0
   1
-2778
+2753
 100
 AcDbText
   0
@@ -7581,7 +7581,7 @@ AcDbText
  40
 220.0
   1
-54.27
+51.33
 100
 AcDbText
   0
@@ -7725,7 +7725,7 @@ AcDbText
  40
 220.0
   1
-17
+13
 100
 AcDbText
   0
@@ -7749,7 +7749,7 @@ AcDbText
  40
 220.0
   1
-97
+127
 100
 AcDbText
   0
@@ -7797,7 +7797,7 @@ AcDbText
  40
 220.0
   1
-49.10
+37.55
 100
 AcDbText
   0
@@ -7941,7 +7941,7 @@ AcDbText
  40
 220.0
   1
-12
+11
 100
 AcDbText
   0
@@ -8013,7 +8013,7 @@ AcDbText
  40
 220.0
   1
-168.40
+154.37
 100
 AcDbText
   0
@@ -8373,7 +8373,7 @@ AcDbText
  40
 220.0
   1
-22
+21
 100
 AcDbText
   0
@@ -8397,7 +8397,7 @@ AcDbText
  40
 220.0
   1
-96
+101
 100
 AcDbText
   0
@@ -8421,7 +8421,7 @@ AcDbText
  40
 220.0
   1
-2778
+2753
 100
 AcDbText
   0
@@ -8445,7 +8445,7 @@ AcDbText
  40
 220.0
   1
-54.27
+51.33
 100
 AcDbText
   0
@@ -8589,7 +8589,7 @@ AcDbText
  40
 220.0
   1
-17
+13
 100
 AcDbText
   0
@@ -8613,7 +8613,7 @@ AcDbText
  40
 220.0
   1
-97
+127
 100
 AcDbText
   0
@@ -8661,7 +8661,7 @@ AcDbText
  40
 220.0
   1
-49.10
+37.55
 100
 AcDbText
   0
@@ -8805,7 +8805,7 @@ AcDbText
  40
 220.0
   1
-12
+11
 100
 AcDbText
   0
@@ -8877,7 +8877,7 @@ AcDbText
  40
 220.0
   1
-168.40
+154.37
 100
 AcDbText
   0
@@ -9237,7 +9237,7 @@ AcDbText
  40
 220.0
   1
-24
+19
 100
 AcDbText
   0
@@ -9261,7 +9261,7 @@ AcDbText
  40
 220.0
   1
-97
+124
 100
 AcDbText
   0
@@ -9285,7 +9285,7 @@ AcDbText
  40
 220.0
   1
-2678
+2653
 100
 AcDbText
   0
@@ -9309,7 +9309,7 @@ AcDbText
  40
 220.0
   1
-57.07
+44.76
 100
 AcDbText
   0
@@ -9453,7 +9453,7 @@ AcDbText
  40
 220.0
   1
-16
+12
 100
 AcDbText
   0
@@ -9477,7 +9477,7 @@ AcDbText
  40
 220.0
   1
-97
+130
 100
 AcDbText
   0
@@ -9525,7 +9525,7 @@ AcDbText
  40
 220.0
   1
-49.05
+36.79
 100
 AcDbText
   0
@@ -9669,7 +9669,7 @@ AcDbText
  40
 220.0
   1
-11
+10
 100
 AcDbText
   0
@@ -9741,7 +9741,7 @@ AcDbText
  40
 220.0
   1
-154.37
+140.34
 100
 AcDbText
   0
@@ -10101,7 +10101,7 @@ AcDbText
  40
 220.0
   1
-24
+18
 100
 AcDbText
   0
@@ -10125,7 +10125,7 @@ AcDbText
  40
 220.0
   1
-97
+131
 100
 AcDbText
   0
@@ -10149,7 +10149,7 @@ AcDbText
  40
 220.0
   1
-2678
+2653
 100
 AcDbText
   0
@@ -10173,7 +10173,7 @@ AcDbText
  40
 220.0
   1
-57.07
+42.40
 100
 AcDbText
   0
@@ -10317,7 +10317,7 @@ AcDbText
  40
 220.0
   1
-16
+12
 100
 AcDbText
   0
@@ -10341,7 +10341,7 @@ AcDbText
  40
 220.0
   1
-97
+130
 100
 AcDbText
   0
@@ -10389,7 +10389,7 @@ AcDbText
  40
 220.0
   1
-49.05
+36.79
 100
 AcDbText
   0
@@ -10965,7 +10965,7 @@ AcDbText
  40
 220.0
   1
-12
+11
 100
 AcDbText
   0
@@ -10989,7 +10989,7 @@ AcDbText
  40
 220.0
   1
-116
+128
 100
 AcDbText
   0
@@ -11013,7 +11013,7 @@ AcDbText
  40
 220.0
   1
-2003
+2028
 100
 AcDbText
   0
@@ -11037,7 +11037,7 @@ AcDbText
  40
 220.0
   1
-21.34
+19.81
 100
 AcDbText
   0
@@ -11181,7 +11181,7 @@ AcDbText
  40
 220.0
   1
-8
+7
 100
 AcDbText
   0
@@ -11205,7 +11205,7 @@ AcDbText
  40
 220.0
   1
-111
+133
 100
 AcDbText
   0
@@ -11253,7 +11253,7 @@ AcDbText
  40
 220.0
   1
-17.78
+15.56
 100
 AcDbText
   0
@@ -11397,7 +11397,7 @@ AcDbText
  40
 220.0
   1
-6
+2
 100
 AcDbText
   0
@@ -11469,7 +11469,7 @@ AcDbText
  40
 220.0
   1
-87.95
+29.32
 100
 AcDbText
   0
@@ -11613,7 +11613,7 @@ AcDbText
  40
 220.0
   1
-14
+15
 100
 AcDbText
   0
@@ -11637,7 +11637,7 @@ AcDbText
  40
 220.0
   1
-300
+275
 100
 AcDbText
   0
@@ -11661,7 +11661,7 @@ AcDbText
  40
 220.0
   1
-1560
+1460
 100
 AcDbText
   0
@@ -11685,7 +11685,7 @@ AcDbText
  40
 220.0
   1
-8.62
+8.64
 100
 AcDbText
   0
@@ -12261,7 +12261,7 @@ AcDbText
  40
 220.0
   1
-22
+19
 100
 AcDbText
   0
@@ -12285,7 +12285,7 @@ AcDbText
  40
 220.0
   1
-114
+132
 100
 AcDbText
   0
@@ -12309,7 +12309,7 @@ AcDbText
  40
 220.0
   1
-2603
+2653
 100
 AcDbText
   0
@@ -12333,7 +12333,7 @@ AcDbText
  40
 220.0
   1
-50.85
+44.76
 100
 AcDbText
   0
@@ -12501,7 +12501,7 @@ AcDbText
  40
 220.0
   1
-115
+119
 100
 AcDbText
   0
@@ -12525,7 +12525,7 @@ AcDbText
  40
 220.0
   1
-3628
+3603
 100
 AcDbText
   0
@@ -12549,7 +12549,7 @@ AcDbText
  40
 220.0
   1
-41.88
+41.59
 100
 AcDbText
   0
@@ -12693,7 +12693,7 @@ AcDbText
  40
 220.0
   1
-12
+11
 100
 AcDbText
   0
@@ -12717,7 +12717,7 @@ AcDbText
  40
 220.0
   1
-116
+128
 100
 AcDbText
   0
@@ -12741,7 +12741,7 @@ AcDbText
  40
 220.0
   1
-2003
+2028
 100
 AcDbText
   0
@@ -12765,7 +12765,7 @@ AcDbText
  40
 220.0
   1
-21.34
+19.81
 100
 AcDbText
   0
@@ -12909,7 +12909,7 @@ AcDbText
  40
 220.0
   1
-8
+7
 100
 AcDbText
   0
@@ -12933,7 +12933,7 @@ AcDbText
  40
 220.0
   1
-111
+133
 100
 AcDbText
   0
@@ -12981,7 +12981,7 @@ AcDbText
  40
 220.0
   1
-17.78
+15.56
 100
 AcDbText
   0
@@ -13125,7 +13125,7 @@ AcDbText
  40
 220.0
   1
-6
+2
 100
 AcDbText
   0
@@ -13197,7 +13197,7 @@ AcDbText
  40
 220.0
   1
-87.95
+29.32
 100
 AcDbText
   0
@@ -13341,7 +13341,7 @@ AcDbText
  40
 220.0
   1
-14
+15
 100
 AcDbText
   0
@@ -13365,7 +13365,7 @@ AcDbText
  40
 220.0
   1
-300
+275
 100
 AcDbText
   0
@@ -13389,7 +13389,7 @@ AcDbText
  40
 220.0
   1
-1560
+1460
 100
 AcDbText
   0
@@ -13413,7 +13413,7 @@ AcDbText
  40
 220.0
   1
-8.62
+8.64
 100
 AcDbText
   0
@@ -13989,7 +13989,7 @@ AcDbText
  40
 220.0
   1
-27
+26
 100
 AcDbText
   0
@@ -14013,7 +14013,7 @@ AcDbText
  40
 220.0
   1
-108
+115
 100
 AcDbText
   0
@@ -14061,7 +14061,7 @@ AcDbText
  40
 220.0
   1
-65.40
+62.98
 100
 AcDbText
   0
@@ -14205,7 +14205,7 @@ AcDbText
  40
 220.0
   1
-17
+18
 100
 AcDbText
   0
@@ -14229,7 +14229,7 @@ AcDbText
  40
 220.0
   1
-94
+88
 100
 AcDbText
   0
@@ -14253,7 +14253,7 @@ AcDbText
  40
 220.0
   1
-4028
+4103
 100
 AcDbText
   0
@@ -14277,7 +14277,7 @@ AcDbText
  40
 220.0
   1
-60.80
+65.57
 100
 AcDbText
   0
@@ -15405,7 +15405,7 @@ DictionaryVariables
 280
 0
   1
-1.3.4 @ 2026-12-18T07:11:33.741506+00:00
+1.3.4 @ 2026-12-24T08:36:29.978992+00:00
   0
 VISUALSTYLE
   5
@@ -16117,7 +16117,7 @@ DictionaryVariables
 280
 0
   1
-1.3.4 @ 2026-12-18T07:11:33.809620+00:00
+1.3.4 @ 2026-12-24T08:36:30.061012+00:00
   0
 ENDSEC
   0

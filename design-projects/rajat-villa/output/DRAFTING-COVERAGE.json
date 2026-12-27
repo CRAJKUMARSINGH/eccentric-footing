@@ -1,0 +1,178 @@
+{
+  "footings": {
+    "layout": {
+      "count": 1,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FOOTING_LAYOUT.dxf"
+      ]
+    },
+    "bbs_csv": {
+      "count": 1,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FOOTING_BBS.csv"
+      ]
+    },
+    "bbs_dxf": {
+      "count": 1,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FOOTING_BBS.dxf"
+      ]
+    },
+    "a4_sheets_pdf": {
+      "count": 10,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG10_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG1_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG2_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG3_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG4_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG5_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG6_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG7_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG8_SHEET.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\PDF\\FG9_SHEET.pdf"
+      ]
+    },
+    "a4_sheets_dxf": {
+      "count": 10,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG10_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG1_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG2_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG3_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG4_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG5_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG6_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG7_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG8_SHEET.dxf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\DXF\\FG9_SHEET.dxf"
+      ]
+    }
+  },
+  "lift": {
+    "dxf": {
+      "count": 1,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LIFT DESIGN\\RAJAT_VILLA_LIFT.dxf"
+      ]
+    },
+    "pdf": {
+      "count": 1,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LIFT DESIGN\\RAJAT_VILLA_LIFT_DRAWINGS.pdf"
+      ]
+    }
+  },
+  "staircase": {
+    "pdf": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\STAIRCASE DESIGN\\STAIR-1_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\STAIRCASE DESIGN\\STAIR-2_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\STAIRCASE DESIGN\\STAIR-3_DRAWINGS.pdf"
+      ]
+    },
+    "csv": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\STAIRCASE DESIGN\\STAIR-1_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\STAIRCASE DESIGN\\STAIR-2_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\STAIRCASE DESIGN\\STAIR-3_SCHEDULE.csv"
+      ]
+    }
+  },
+  "sunshade": {
+    "pdf": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SUNSHADE DESIGN\\SH-1_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SUNSHADE DESIGN\\SH-2_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SUNSHADE DESIGN\\SH-3_DRAWINGS.pdf"
+      ]
+    },
+    "csv": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SUNSHADE DESIGN\\SH-1_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SUNSHADE DESIGN\\SH-2_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SUNSHADE DESIGN\\SH-3_SCHEDULE.csv"
+      ]
+    }
+  },
+  "lintel": {
+    "pdf": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LINTEL DESIGN\\L-1_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LINTEL DESIGN\\L-2_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LINTEL DESIGN\\L-3_DRAWINGS.pdf"
+      ]
+    },
+    "csv": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LINTEL DESIGN\\L-1_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LINTEL DESIGN\\L-2_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\LINTEL DESIGN\\L-3_SCHEDULE.csv"
+      ]
+    }
+  },
+  "plinth_beam": {
+    "pdf": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\PLINTH BEAM DESIGN\\PB-1_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\PLINTH BEAM DESIGN\\PB-2_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\PLINTH BEAM DESIGN\\PB-3_DRAWINGS.pdf"
+      ]
+    },
+    "csv": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\PLINTH BEAM DESIGN\\PB-1_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\PLINTH BEAM DESIGN\\PB-2_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\PLINTH BEAM DESIGN\\PB-3_SCHEDULE.csv"
+      ]
+    }
+  },
+  "shear_wall": {
+    "pdf": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SHEAR WALL DESIGN\\SW-1_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SHEAR WALL DESIGN\\SW-2_DRAWINGS.pdf",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SHEAR WALL DESIGN\\SW-3_DRAWINGS.pdf"
+      ]
+    },
+    "csv": {
+      "count": 3,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SHEAR WALL DESIGN\\SW-1_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SHEAR WALL DESIGN\\SW-2_SCHEDULE.csv",
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\SHEAR WALL DESIGN\\SW-3_SCHEDULE.csv"
+      ]
+    }
+  },
+  "straps": {
+    "schedule": {
+      "count": 1,
+      "files": [
+        "design-projects\\rajat-villa\\output\\FOOTING DESIGN\\..\\FOOTING DESIGN\\STRAP_BEAM_DESIGN.csv"
+      ]
+    }
+  },
+  "_summary": {
+    "complete": true,
+    "missing": [],
+    "kinds": [
+      "footings",
+      "lift",
+      "lintel",
+      "plinth_beam",
+      "shear_wall",
+      "staircase",
+      "straps",
+      "sunshade"
+    ]
+  }
+}

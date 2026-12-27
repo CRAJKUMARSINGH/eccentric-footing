@@ -1,0 +1,11 @@
+{
+  "stage": "run",
+  "at": "2026-12-23T15:25:50+00:00",
+  "agent": "kiro-code-junction-patch",
+  "evidence": [
+    "drawing-a4p/FOOTINGS_A4P.pdf",
+    "drawing-a4p/DXF/FOOTINGS_A4P_COMBINED.dxf"
+  ],
+  "note": "footing_sheet_a4p: 10 pages, 10 DXF, 1 combined DXF. All 8 contract tests PASS.",
+  "status": "done"
+}

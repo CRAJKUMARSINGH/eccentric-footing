@@ -2,7 +2,7 @@
   "job": "design-projects/rajat-villa/input",
   "rev": 0,
   "stem": "RAJT0",
-  "generated": "2026-12-22T02:59:51",
+  "generated": "2026-12-27T19:05:23",
   "config": {
     "fg_count": 10,
     "strap_rows": 10,
@@ -14,12 +14,10 @@
   "verdict": "REJECT",
   "score": 0.0,
   "gates_tripped": [
-    "R-FND-001",
     "R-GEO-002"
   ],
   "blocking_rules": [
     "R-COL-001",
-    "R-FND-001",
     "R-FND-003",
     "R-GEO-002",
     "R-LOD-001"
@@ -37,96 +35,6 @@
       "confidence": 0.85
     },
     {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG1",
-      "observed": "q = 279.3 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG3",
-      "observed": "q = 279.3 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG4",
-      "observed": "q = 280.1 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG5",
-      "observed": "q = 280.1 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG6",
-      "observed": "q = 279.8 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG7",
-      "observed": "q = 279.8 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG8",
-      "observed": "q = 268.8 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG10",
-      "observed": "q = 268.8 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
-      "rule_id": "R-FND-001",
-      "severity": "CRITICAL",
-      "clause": "IS 1904:2021 Cl 18",
-      "location": "FG2",
-      "observed": "q = 280.5 kN/m\u00b2",
-      "required": "<= 263.5 kN/m\u00b2 gross",
-      "remedy": "grow the pad or revisit the founding depth",
-      "confidence": 1.0
-    },
-    {
       "rule_id": "R-FND-003",
       "severity": "MAJOR",
       "clause": "IS 1904:2021 Cl 15",
@@ -141,7 +49,7 @@
       "severity": "MINOR",
       "clause": "plot boundary",
       "location": "FG2",
-      "observed": "projects 1260 mm; limit 1300 mm on an assumed front/rear split",
+      "observed": "projects 1298 mm; limit 1300 mm on an assumed front/rear split",
       "required": "front/rear set-back split confirmed on site",
       "remedy": "survey the front/rear split before issue",
       "confidence": 0.8
@@ -151,7 +59,7 @@
       "severity": "MINOR",
       "clause": "plot boundary",
       "location": "FG9",
-      "observed": "projects 1135 mm; limit 1520 mm on an assumed front/rear split",
+      "observed": "projects 1122 mm; limit 1520 mm on an assumed front/rear split",
       "required": "front/rear set-back split confirmed on site",
       "remedy": "survey the front/rear split before issue",
       "confidence": 0.8

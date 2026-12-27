@@ -8,8 +8,6 @@ def emit(ir, template, field_map, path):
                 val = rec.get(key)
                 if val is None: raise ValueError(f"{kind}: missing {key}")
                 s = fmt.format(val)
-                row[col:col+len(s)] = s
+                row[col:col + len(s)] = s
             lines.append("".join(row).rstrip())
-    open(path, "w", encoding="latin-1", newline="
-").write("
-".join(lines))
+    open(path, "w", encoding="latin-1", newline="\n").write("\n".join(lines))

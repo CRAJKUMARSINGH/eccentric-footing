@@ -1,0 +1,136 @@
+{
+  "bay_spacing": 8.0,
+  "building_length_m": 40.0,
+  "column": "ISMB550",
+  "design_code": "IS",
+  "disclaimer": "SIMPLIFIED screening checks (not IS 800 / AISC member design). Verify the selected candidate in STAAD before use.",
+  "haunch_factor": 1.25,
+  "input": {
+    "bay_spacing": 8.0,
+    "column": "ISMB550",
+    "connection": {
+      "anchor_dia_mm": 24,
+      "anchor_embed_mm": 400.0,
+      "anchor_grade": "8.8",
+      "base_plate_thk_mm": 25.0,
+      "bolt_dia_mm": 24,
+      "bolt_grade": "8.8",
+      "bolt_type": "HSFG",
+      "end_plate_thk_mm": 25.0,
+      "grout_thk_mm": 40.0,
+      "knee_bolt_rows": 5,
+      "n_anchor_bolts": 4,
+      "ridge_bolt_rows": 3,
+      "weld_fu_mpa": 410.0,
+      "weld_size_mm": 8.0,
+      "weld_type": "butt"
+    },
+    "crane": {
+      "bracket_height": 6.5,
+      "capacity_kn": 50.0,
+      "lateral_kn": 5.0,
+      "min_vertical_kn": 18.0,
+      "vertical_kn": 55.0
+    },
+    "design_code": "IS",
+    "eave_height": 9.0,
+    "foundation": {
+      "fck_mpa": 25.0,
+      "founding_depth_m": 1.0,
+      "fy_mpa": 415.0,
+      "pedestal_height_m": 0.6,
+      "sbc_basis": "net",
+      "sbc_kpa": 180.0,
+      "sbc_t_per_sqm": 18.35,
+      "soil_unit_weight": 18.0,
+      "source_ref": "GEOTECH-DEMO-2026-01",
+      "verified": true,
+      "water_table_m": null
+    },
+    "haunch_factor": 1.25,
+    "loads": {
+      "cpe_leeward_wall": -0.25,
+      "cpe_roof": -0.8,
+      "cpe_windward_wall": 0.7,
+      "cpi": 0.5,
+      "dead": 0.18,
+      "live": 0.6,
+      "wind_k1": 1.0,
+      "wind_k2": 1.0,
+      "wind_k3": 1.0,
+      "wind_k4": 1.0,
+      "wind_kd": 0.85,
+      "wind_ke": 1.0,
+      "wind_kz": 1.0,
+      "wind_kzt": 1.0,
+      "wind_vb": 42.0
+    },
+    "location": "Custom demo building \u2014 arbitrary input",
+    "n_bays": 5,
+    "name": "ARBITRARY_WORKSHOP_ISMB550_ISMB500_h1p25_s8p0",
+    "optimization": {
+      "bay_spacings": [
+        5.0,
+        6.0,
+        7.5,
+        8.0
+      ],
+      "columns": [
+        "ISMB400",
+        "ISMB450",
+        "ISMB500",
+        "ISMB550",
+        "ISMB600"
+      ],
+      "deflection_limit_ratio": 180.0,
+      "fy_mpa": 250.0,
+      "gamma_m0": 1.1,
+      "haunch_factors": [
+        1.0,
+        1.25,
+        1.5
+      ],
+      "rafters": [
+        "ISMB300",
+        "ISMB350",
+        "ISMB400",
+        "ISMB450",
+        "ISMB500"
+      ],
+      "sway_limit_ratio": 180.0,
+      "utilization_limit": 1.0
+    },
+    "rafter": "ISMB500",
+    "roof_slope_deg": 5.0,
+    "seismic": {
+      "importance": 1.0,
+      "response_reduction": 3.0,
+      "sd1": 0.2,
+      "sds": 0.4,
+      "soil": "medium",
+      "zone_factor": 0.24
+    },
+    "signoff": {
+      "date": "2026-12-25",
+      "engineer": "Demo Engineer",
+      "licence": "DEMO-000",
+      "status": "Fellow IE(I)"
+    },
+    "span": 22.0
+  },
+  "n_bays": 5,
+  "n_candidates": 300,
+  "n_passing": 31,
+  "name": "ARBITRARY_WORKSHOP_ISMB550_ISMB500_h1p25_s8p0",
+  "passed": true,
+  "rafter": "ISMB500",
+  "rank": 1,
+  "std_sha1": "9afc99215f",
+  "steel_kg": 23459.4,
+  "util_column": 0.845,
+  "util_deflection": 0.949,
+  "util_rafter": 0.918,
+  "util_sway": 0.753,
+  "utilization": 0.949,
+  "utilization_limit": 1.0
+}

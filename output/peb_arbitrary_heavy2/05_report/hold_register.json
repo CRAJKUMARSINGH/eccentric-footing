@@ -1,0 +1,149 @@
+{
+  "design_code": "IS",
+  "force_source": "estimated-portal",
+  "governing_forces": {
+    "apex_moment_kNm": 426.87,
+    "apex_shear_kN": 29.02,
+    "col_axial_kN": 182.64,
+    "col_moment_kNm": 621.62,
+    "col_shear_kN": 58.04,
+    "knee_moment_kNm": 621.62,
+    "knee_shear_kN": 98.55,
+    "max_base_shear_kN": 58.04,
+    "max_compression_kN": 182.64,
+    "max_uplift_kN": 163.87,
+    "raf_axial_kN": 58.04,
+    "raf_moment_kNm": 621.62,
+    "raf_shear_kN": 155.23,
+    "source": "estimated-portal"
+  },
+  "holds": {
+    "anchor_layout": {
+      "detail": "Anchor layout screened on portal estimate (interaction=0.02); verify on STAAD.",
+      "edge_min_mm": 44.2,
+      "edge_prov_mm": 50.0,
+      "embed_prov_mm": 600.0,
+      "embed_req_mm": 288.0,
+      "gauge_x_mm": 600.0,
+      "gauge_y_mm": 250.0,
+      "interaction": 0.024,
+      "layout": "6xM24 gr.8.8",
+      "min_pedestal_mm": 850.0,
+      "shear_per_bolt_kN": 9.67,
+      "status": "OPEN_STAAD_PENDING",
+      "tension_per_bolt_kN": 27.31
+    },
+    "code_checks": {
+      "column": {
+        "KL_r_y": 127.4,
+        "KL_r_z": 49.9,
+        "Md_kNm": 757.6,
+        "Nd_kN": 1664.4,
+        "Vd_kN": 819.2,
+        "chi_min": 0.343,
+        "class": "plastic",
+        "section": "ISWB600",
+        "util_nm": 0.93,
+        "util_shear": 0.071
+      },
+      "detail": "Preliminary check on portal estimate: max util 0.93 (confirm with STAAD member forces & LTB restraint).",
+      "force_source": "estimated-portal",
+      "rafter": {
+        "KL_r_y": 33.0,
+        "KL_r_z": 45.5,
+        "Md_kNm": 695.6,
+        "Nd_kN": 3129.2,
+        "Vd_kN": 879.3,
+        "class": "plastic",
+        "section": "ISMB600",
+        "util_nm": 0.912,
+        "util_shear": 0.177
+      },
+      "slenderness_ok": true,
+      "status": "OPEN_STAAD_PENDING"
+    },
+    "connection_checks": {
+      "base_plate": {
+        "bearing_allow_mpa": 11.25,
+        "bearing_mpa": 0.75,
+        "size_mm": "700x350x40",
+        "thk_req_mm": 6.0
+      },
+      "bolt_spec": {
+        "Asb_mm2": 551.3,
+        "T_db_kN": 317.58,
+        "V_db_kN": 74.1,
+        "dia_mm": 30,
+        "grade": "8.8",
+        "type": "HSFG"
+      },
+      "detail": "Connection checks ran on portal estimate; confirm with STAAD forces.",
+      "force_source": "estimated-portal",
+      "knee": {
+        "Mu_kNm": 621.62,
+        "Vu_kN": 98.55,
+        "end_plate_prov_mm": 50.0,
+        "end_plate_req_mm": 36.5,
+        "flange_force_kN": 707.0,
+        "interaction": 0.15,
+        "n_bolts_total": 12,
+        "weld_note": "CJP butt weld (IS 800 Cl 10.5.7)",
+        "weld_util": 0.712
+      },
+      "ridge": {
+        "Mu_kNm": 426.87,
+        "Vu_kN": 29.02,
+        "interaction": 0.339,
+        "n_bolts_total": 8
+      },
+      "status": "OPEN_STAAD_PENDING",
+      "weld_type": "butt"
+    },
+    "fabrication_dimensions": {
+      "approximate_sections": [
+        "ISWB600"
+      ],
+      "bolt_gauge_ok": true,
+      "column_cut_mm": 8920.0,
+      "crane_bracket_el_mm": 6500.0,
+      "detail": "CJP butt weld specified at knee flanges (IS 800 Cl 10.5.7); web fillet weld 10 mm \u2014 confirm >= 8 mm min.; approximate section table(s): ISWB600 \u2014 verify shop plate sizes Certified: Demo Engineer (Fellow IE(I)), Lic. DEMO-000, 2026-12-25.",
+      "engineer": "Demo Engineer",
+      "licence": "DEMO-000",
+      "rafter_cut_mm": 11042.0,
+      "rise_mm": 962.4,
+      "status": "CLEARED",
+      "weld_min_mm": 8.0,
+      "weld_prov_mm": 10.0,
+      "weld_type": "butt"
+    },
+    "soil_foundation": {
+      "detail": "Pad 1.4x1.4x0.45 m OK on GEOTECH-DEMO-2026-01 SBC 180.0 kN/m\u00b2 (18.35 t/m\u00b2) (q=155.8 kN/m\u00b2 / 15.88 t/m\u00b2, FOS_ot=2.87, FOS_sl=1.94). NOTE: pad gravity counterweight FOS for uplift = 0.41 < 1.5; anchor bolts must carry net uplift 109.2 kN service (verify anchor hold).",
+      "fos_overturning": 2.87,
+      "fos_sliding": 1.94,
+      "fos_uplift": 0.41,
+      "founding_depth_m": 1.0,
+      "pad_m": "1.40x1.40x0.45",
+      "pedestal_m": "0.80x0.80x0.60",
+      "q_max_kpa": 155.8,
+      "q_max_t_per_sqm": 15.88,
+      "sbc_basis": "net",
+      "sbc_kpa": 180.0,
+      "sbc_t_per_sqm": 18.35,
+      "source_ref": "GEOTECH-DEMO-2026-01",
+      "status": "CLEARED"
+    },
+    "staad_verification": {
+      "detail": "No .ANL/.OUT file in 04_staad_results/; run STAAD.Pro batch analysis.",
+      "status": "OPEN_STAAD_PENDING"
+    }
+  },
+  "issue_status": "SCREENING-ONLY",
+  "open_holds": [
+    "staad_verification",
+    "code_checks",
+    "connection_checks",
+    "anchor_layout"
+  ],
+  "project": "ARBITRARY_WORKSHOP_HEAVY2",
+  "signed_off": true
+}

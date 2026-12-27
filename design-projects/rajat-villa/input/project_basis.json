@@ -104,10 +104,9 @@
       "column": "C8",
       "x_mm": 0,
       "from_front_mm": 12180,
-      "role": "corner",
+      "role": "edge_x",
       "boundaries": [
-        "left",
-        "rear"
+        "left"
       ]
     },
     {
@@ -126,10 +125,9 @@
       "column": "C10",
       "x_mm": 7620,
       "from_front_mm": 12180,
-      "role": "corner",
+      "role": "edge_x",
       "boundaries": [
-        "right",
-        "rear"
+        "right"
       ]
     }
   ],
