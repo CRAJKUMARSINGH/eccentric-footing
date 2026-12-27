@@ -1,0 +1,4 @@
+designation,d_mm,hef_mm,capacity_shear_kn,capacity_tension_kn,source,page,verified_by,verified_on
+M16,16,80,41.0,49.0,IS800 Table 5,131,,,
+M20,20,100,64.0,76.0,IS800 Table 5,131,,,
+M24,24,120,92.0,110.0,IS800 Table 5,131,,,

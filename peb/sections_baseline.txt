@@ -1,0 +1,16 @@
+# Designations accepted at the pre-hardening baseline. A designation that is both
+# used by an issued deck and unverified in peb/sections_is800.csv fires P01 unless
+# it is listed here. One designation per line; blank lines and # comments ignored.
+ISMB300
+ISMB350
+ISMB400
+ISMB450
+ISMB500
+ISMB550
+ISMB600
+ISWB600
+BU700
+BU800
+BU900
+BU1000
+BU1200
