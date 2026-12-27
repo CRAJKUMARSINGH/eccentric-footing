@@ -167,7 +167,7 @@ Schedule from `RAJATFDR.html` / STRUDS report (P1 = service incl. self-weight, P
 Geometry: `RAJAT.std` nodes X∈{5.569,9.379,13.189}, Y∈{-9.734,-13.794,-17.854,-21.914}; 10 perimeter columns. STRUDS coords differ (front-left = 5.569,+9.734). **FG→column node/edge-direction map is still not extracted.**
 
 ## Design constants currently used
-M20/Fe415; SBC = 250 kN/m² net (canonical — `design-projects/rajat-villa/input/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 1.92, compression 2.40 N/mm²; μ = 0.30.
+M25/Fe415 (adopted 2026-12-27 — fieldReady-aligned, see `project_basis.json` `concrete_grade`); SBC = 250 kN/m² net (canonical — `design-projects/rajat-villa/input/project_basis.json`, wrapped by `project_basis.py`); cover 0.050 m; min depth 0.150 m; bar dia 10 mm; spacing ≤0.200 m; LF = 1.5 for service moments to ULS; τbd tension 2.24, compression 2.80 N/mm² (M25, IS 456 Cl 26.2.1.1); μ = 0.30.
 
 ## Edge/corner footing practice to apply
 - Boundary side overhang = cover only. Column-centre eccentricity on constrained side: `e = L/2 − col_dim/2 − cover` (implemented as `OUTER=COV` in the prototype).

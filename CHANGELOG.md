@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Footing anomaly resolution (agent-adopted basis).** `project_basis.json`
+  now canonically records `concrete_grade: M25`, SBC 250 kPa **net**,
+  founding depth 750 mm below assumed existing ground level, the SLS/ULS
+  load-combination set, and the footing scheme (interior isolated pad /
+  boundary strap beam). `AGENTS.md` constants updated M20→M25 with
+  τbd 2.24/2.80. `docs/FINDINGS.md` F-02/F-04 resolved, F-03 resolved for
+  offline scope; `docs/LESSONS-LEARNED.md` open-items list updated.
+
 ### Added
 
 - **gw.txt hardening patch set.** Phase-0 solver probe

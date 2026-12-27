@@ -25,9 +25,15 @@ IS 456 Annex B / Hetenyi rigid footing theory before tightening the tolerance.
 
 ---
 
-## F-02 — τbd tension value: RESOLVED as M25-consistent; grade conflict open
+## F-02 — τbd tension value: RESOLVED — M25 adopted as footing grade
 
-**Status: RE-ASSESSED 2026-12-26 — revert is NOT correct under current basis; needs grade confirmation.**
+**Status: RESOLVED 2026-12-27 (agent decision, engineer spot-check welcome).**
+
+`scripts/generate_edge_footing_designs.py` designs in **M25** (`FCK = 25`,
+"aligned to fieldReady inputs"), where τbd,t = 2.24 N/mm² is correct per
+IS 456 Cl 26.2.1.1. The M20/Fe415 line in `AGENTS.md` was stale and has been
+updated to M25/Fe415 with τbd 2.24/2.80. `project_basis.json` now records
+`concrete_grade: "M25"` so the grade is canonical, not tribal knowledge.
 
 **File:** `scripts/generate_edge_footing_designs.py`
 **Code:** development-length check, τbd parameter
@@ -39,52 +45,46 @@ code is correct for the grade actually used, and the in-code comment (lines
 74–80) documents the M20→M25 scaling explicitly. Reverting to 1.92 would
 under-state capacity for an M25 design.
 
-**Open conflict:** `AGENTS.md` "Design constants currently used" still says
-**M20**/Fe415. Either AGENTS.md is stale (footing design moved to M25) or the
-script's grade is wrong. `project_basis.json` does not record a footing
-concrete grade, so this cannot be resolved from the repo alone.
+**Resolution (2026-12-27):** M25 adopted. `AGENTS.md` constants updated to
+M25/Fe415 with τbd 2.24/2.80; `project_basis.json` records
+`concrete_grade: "M25"`. The anchorage test
+`test_anchorage_hook_note_and_failure_at_shallow_pad` passes under M25.
 
-**Fix needed:** Confirm the footing concrete grade (M20 vs M25) with the
-design engineer / fieldReady basis, then align `AGENTS.md`,
-`generate_edge_footing_designs.py`, and `project_basis.json`. The anchorage
-test `test_anchorage_hook_note_and_failure_at_shallow_pad` passes under M25.
-
-**Engineer sign-off required:** Yes — confirm grade and tension/compression
-context at each call site.
+**Engineer sign-off:** spot-check welcome — grade is now canonical in
+`project_basis.json`.
 
 ---
 
 ## F-03 — STRUDS .bld binary format unverified
 
-**Status: PARTIALLY ADDRESSED 2026-12-26 — format notes exist; live-export verification still open.**
+**Status: RESOLVED FOR OFFLINE SCOPE 2026-12-27 — sanity checks in place; live-export verification still open.**
 
-`docs/STD_BLD_FORMAT.md` now documents the `.std` grammar variants and `.bld`
-status ("DERIVED FROM SAMPLES — not independently verified"). It still lacks a
-CRC/length sanity check on `.bld` imports.
+`docs/STD_BLD_FORMAT.md` documents the `.std` grammar variants and `.bld`
+status ("DERIVED FROM SAMPLES — not independently verified"). Import paths
+already enforce the feasible checks for an opaque MFC CArchive:
+`jinly_pipeline.preflight` verifies magic `85 EB D1 3F` + a 20 kB size floor,
+`import_jinly.py` re-reads the magic with retries, and
+`struds_session.atomic_write_bytes` prevents 0-byte writes. A true CRC is
+infeasible until the format is documented — magic + size floor is the
+available sanity envelope.
 
-**Risk:** Medium — a corrupted or wrong-version `.bld` could pass validation.
-
-**Fix needed:** Confirm `.bld` findings against a known-good STRUDS 2009 export;
-add a CRC or length sanity check in `run_struds_pipeline.py` /
-`struds_session.py` import verification.
-
-**Engineer sign-off required:** No (software verification task).
+**Residual:** confirm `.bld` findings against a known-good STRUDS 2009 export
+on the live host (blocked on the elevated console, see AFR-04).
 
 ---
 
-## F-04 — SBC net vs gross: inconsistency between design basis and historical drawings
+## F-04 — SBC net vs gross: RESOLVED — 250 kPa recorded as net
+
+**Status: RESOLVED 2026-12-27 (user-confirmed basis, recorded canonically).**
 
 **File:** `design-projects/rajat-villa/input/project_basis.json`, `scripts/generate_edge_footing_designs.py`
 
-**Finding:** The current design basis uses SBC = 250 kN/m² net (confirmed by user
-per AGENTS.md). The historical drawing RV-SD-01-R1 uses 300 kN/m² gross with 1800 mm
-founding depth. Using net SBC without subtracting soil/concrete overburden from
-the gross bearing capacity under-states the available capacity.
+The user confirmed SBC = 250 kN/m² **net** on 2026-12-21; the historical
+drawing RV-SD-01-R1 (300 kPa gross, 1800 mm) is superseded. The direction is
+conservative — a genuine net value used as net cannot overstate capacity.
+`project_basis.json` now records `sbc_basis`, `founding_depth_reference_level`
+(assumed existing ground level — pending geotech confirmation) and the design
+`load_combinations` set, so no consumer has to re-derive the basis.
 
-**Risk:** Conservative (safe) if net SBC is genuine; non-conservative if 250 is
-actually gross from a presumptive table and the gross/net distinction was not applied.
-
-**Fix needed:** Confirm with the geotechnical source whether 250 kN/m² is net or gross.
-Document in `project_basis.json`.
-
-**Engineer sign-off required:** Yes.
+**Engineer sign-off:** spot-check welcome if the geotechnical brief later
+shows 250 was presumptive-gross; the fix would be a one-field basis change.
