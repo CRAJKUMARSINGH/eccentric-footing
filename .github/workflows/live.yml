@@ -25,4 +25,6 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[ci]"
       - name: live suite
-        run: python -m pytest -m "${{ github.event.inputs.marker || 'live' }}" -q
+        # --live-struds opts the conftest struds lane in; -m live selects the
+        # marker. The runner must have strudwin.exe (conftest exits otherwise).
+        run: python -m pytest -m "${{ github.event.inputs.marker || 'live' }}" --live-struds -q

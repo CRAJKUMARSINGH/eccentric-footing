@@ -34,7 +34,7 @@ ATTACH_REPORT = PROJ / "attach_report.json"
 PHASE6_RECORD = PROJ / "phase6_export.json"
 PIPELINE = ROOT / "run_struds_pipeline.py"
 
-pytestmark = pytest.mark.struds
+pytestmark = [pytest.mark.struds, pytest.mark.live]
 
 
 # ---------------------------------------------------------------------------

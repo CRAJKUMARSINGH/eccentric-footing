@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- **gw.txt hardening patch set.** Phase-0 solver probe
+  (`struds_preflight.py`, exit codes 10–22, atomic receipts, solver pinning
+  via `solver_pins.json`/`tools/pin_solver.py`), resumable pipeline state
+  machine (`pipeline_state.py` + `pipeline.py` + `pipeline_phases.py`,
+  invariants I1–I7, resume rules R1–R6 → exit 17), canonical intake hashing
+  (`intake_hash.py`), real-driver adapter (`struds_driver.py`, phase hooks
+  marked ADAPT), executable AFR regressions (`tests/fakes/`,
+  `tests/test_afr_regressions.py`, machine table in
+  `AUTOMATION_FAILURE_REGISTER.md`, `tools/afr_migrate.py`/`afr_new.py`),
+  receipt summaries (`tools/receipt_summary.py`), release tooling
+  (`tools/release_gate.py`, `tools/bump_version.py`, `VERSION`,
+  `docs/RELEASE.md`), doc-contract guard (`tests/test_doc_contract.py`),
+  docs (`docs/PRODUCT.md`, `docs/PIPELINE_STATE.md`, `docs/CI_TRIAGE.md`,
+  `docs/AFR_TEMPLATE.md`), CI lanes (`offline.yml`, `live.yml`,
+  `release.yml`), pytest `offline`/`live` markers.
+
 ### Changed
 
 - **Week-3 parallel-calculator demotion.** `src/struds/components/two_column.py`

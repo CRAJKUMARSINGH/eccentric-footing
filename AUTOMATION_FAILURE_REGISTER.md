@@ -216,3 +216,23 @@ Add a new row immediately when a fresh failure is observed, and reference it in
 | **Corrective change** | (1) `answer_design_dialog` now attempts label-based Ignore recovery (`handle_assertions`) and only raises when the assertion box survives Ignore; (2) `beam_shear.TrialState` persists per-beam trial position to `output/beam_shear_trials.json` (atomic dump in phase 4, also dumped in `finally`), so a rerun resumes the aborted beam at its recorded trial; (3) column trials likewise persist their decision inputs via `column_resize.resolve_column_dialog` receipts with `requires_reanalysis=True`. |
 | **Regression test** | `tests/test_design_assertion_recovery.py`, `tests/test_beam_shear.py::test_trial_state_round_trips_through_disk` |
 | **Status** | **MITIGATED** (offline-verified) — live re-run pending on an elevated console (UIPI, see AFR-04) |
+
+## Machine-readable regression table
+
+One row per `### AFR-NN` section. `Scenario` names a
+`tests/fakes/fake_solver.py` scenario; `Expected` is the pipeline exit code.
+Rows with `FIXED` must keep a scenario + expected code
+(`tests/test_afr_regressions.py` enforces this).
+
+| ID | Symptom | Status | Scenario | Expected | Test | P0 |
+|---|---|---|---|---|---|---|
+| AFR-01 | MFC Debug Assertion kills strudwin.exe (floor2) | FIXED | mfc_assert_floor2 | 15 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-02 | rcc_window() 35 s timeout, design never starts | PARTIAL | hang | 14 | tests/test_afr_regressions.py::test_open_afr_row | P0 |
+| AFR-03 | strudwin.exe exits after Loading Building File, 0-byte .bld | FIXED | bld_zero_byte | 13 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-04 | PostMessage error(5) Access is denied | MITIGATED | access_denied | 16 | tests/test_afr_regressions.py::test_open_afr_row | P0 |
+| AFR-05 | Indefinite hang: no bounded per-phase deadline | FIXED | hang | 14 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-06 | Stale window handle after a dialog closes | FIXED | window_lost | 0 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-07 | Dismissal could close the main STRUDS window | FIXED | benign_modal | 0 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-08 | Partial / 0-byte BLD on crashed write; concurrent writers | FIXED | bld_zero_byte | 13 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-09 | Convergence loop could iterate forever | FIXED | convergence_loop | 18 | tests/test_afr_regressions.py::test_open_afr_row |  |
+| AFR-10 | design.exe MFC assertion mid shear trial (wincore.cpp:3475) | MITIGATED | mfc_assert_floor2 | 15 | tests/test_afr_regressions.py::test_open_afr_row |  |

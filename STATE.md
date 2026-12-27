@@ -43,6 +43,32 @@ OPEN-01..05). Automation failures and their guards live across:
   `peb/checks.py`, not the spec's separate `clauses.py`/`bolts.py`/
   `connections.py` modules — functionality equivalent, layout differs.
   `tools/envelope.py` renamed `tools/_envelope.py` for gate R09.
+- **gw.txt enterprise-hardening patch set (2026-12-27, devin, "apply all gw.txt
+  patches"): landed uncommitted.** New root modules: `struds_preflight.py`
+  (PF-01..08 probe, exit codes 0/10–22, atomic `receipt.json`, `--require-pin`),
+  `pipeline_state.py` (PHASES, two-phase commit, invariants I1–I7, resume
+  rules R1–R6 → exit 17, `terminate()` chmod 0444), `intake_hash.py`
+  (canonical `sha256:` identity, `NORMALIZER_VERSION`, unit canonicalization,
+  `diff_manifests`), `pipeline.py` (typed `PhaseError`s, staging/commit,
+  evidence-before-receipt, `new_run_id`), `pipeline_phases.py` (INTAKE..
+  EXPORT adapters; GUI hooks delegated to driver), `struds_driver.py` (real
+  adapter over `struds_ui`/`struds_dialogs`; phase hooks still ADAPT stubs).
+  AFR register gained a machine-readable table (ID|Symptom|Status|Scenario|
+  Expected|Test|P0); `tests/fakes/fake_solver.py` scenario driver +
+  `fake_runners.py` success runners; `tests/test_afr_regressions.py` executes
+  every OPEN/PARTIAL row. Tooling: `tools/afr_migrate.py`, `afr_new.py`,
+  `receipt_summary.py`, `pin_solver.py` (+ `solver_pins.json`),
+  `release_gate.py`, `bump_version.py` (+ `VERSION`=0.1.1). Docs:
+  `docs/PRODUCT.md` (canonical exit-code table; `docs/EXIT_CODES.json`
+  retired), `docs/PIPELINE_STATE.md`, `docs/CI_TRIAGE.md`,
+  `docs/AFR_TEMPLATE.md`, `docs/RELEASE.md`; `tests/test_doc_contract.py`
+  guards doc↔enum drift. CI: `.github/workflows/{offline,live,release}.yml`;
+  pytest markers `offline`/`live` added (`addopts` now excludes `live`).
+  **Deviation:** spec's rewritten `run_struds_pipeline.py` CLI
+  (`--resume-from`, exit-17 wiring) NOT applied — existing CLI/state files
+  kept; the new orchestrator (`pipeline.py`) is the resumable path. Live
+  driver phase hooks are typed stubs pending GUI-sequence wiring.
+  Offline tests: 42 green across the four new test files.
 
 ### Execution dashboard (§J, 2026-12-19)
 

@@ -46,7 +46,7 @@ struds = ["grammar/*.lark", "web/static/*.html"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = "-q -m 'not pinned'"
+addopts = "-q -m 'not pinned and not live'"
 timeout = 900
 xfail_strict = true
 filterwarnings = [
@@ -63,6 +63,8 @@ markers = [
     "harness: asserts the test-harness contract itself",
     "golden: PDF golden-master comparison (STRUDS_GOLDEN=update regenerates)",
     "pinned: property tests over the kern corner; excluded from the default run, run by CI -m pinned",
+    "offline: deterministic tests, no GUI or network (CI lane)",
+    "live: needs a real solver/STAAD host; excluded from the default run",
 ]
 
 [tool.struds]
