@@ -153,6 +153,13 @@ def _process_start_time(pid: int) -> int | None:
             ctypes.byref(kernel), ctypes.byref(user),
         ):
             return None
+        # A terminated process object persists while handles remain open
+        # (e.g. our own Popen child). STILL_ACTIVE == 259 means truly running.
+        exit_code = ctypes.c_uint32(0)
+        if not _kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+            return None
+        if exit_code.value != 259:  # STILL_ACTIVE
+            return None
         return (created.hi << 32) | created.lo
     finally:
         _kernel32.CloseHandle(handle)
@@ -201,14 +208,23 @@ def _visible_window_for(pid: int) -> int | None:
     return found[0] if found else None
 
 
-def _kill_tree(pid: int, grace: float = 5.0) -> None:
+def _kill_tree(pid: int, grace: float = 5.0) -> str | None:
+    """taskkill /T /F, then wait for the pid to disappear.
+
+    Returns taskkill stderr on failure, else None. STRUDS/MFC processes can
+    take several seconds to fully detach after /F — the caller should wait
+    longer before declaring an orphan.
+    """
     if not IS_WINDOWS:
-        return
-    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
-                   capture_output=True, timeout=grace + 5)
+        return None
+    proc = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                          capture_output=True, text=True, timeout=grace + 15)
     deadline = time.monotonic() + grace
     while time.monotonic() < deadline and _process_start_time(pid) is not None:
         time.sleep(0.1)
+    if _process_start_time(pid) is not None:
+        return (proc.stderr or proc.stdout or "taskkill failed").strip()
+    return None
 
 
 # ------------------------------------------------------------------- checks
@@ -395,14 +411,33 @@ def check_spawn(exe: Path, deadline: float = 60.0,
         return result, proc.pid
 
     _user32.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE
-    grace = time.monotonic() + 10
+    grace = time.monotonic() + 15
     while time.monotonic() < grace and proc.poll() is None:
         time.sleep(0.1)
     if proc.poll() is None:
-        _kill_tree(proc.pid)
+        kill_err = _kill_tree(proc.pid, grace=10.0)
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+        if kill_err:
+            result.warnings.append(f"taskkill: {kill_err}")
         result.warnings.append("solver ignored WM_CLOSE; tree-killed")
+    # MFC teardown can lag taskkill by seconds; give the pid time to vanish
+    # before declaring an orphan. proc.poll() is authoritative for our child;
+    # _process_start_time catches surviving grandchildren.
+    deadline = time.monotonic() + 15
+    while (_process_start_time(proc.pid) is not None
+           and time.monotonic() < deadline):
+        time.sleep(0.25)
     if _process_start_time(proc.pid) is not None:
-        return Result(Code.LAUNCH_FAIL, "PF-08", "orphan survived teardown"), proc.pid
+        return Result(Code.LAUNCH_FAIL, "PF-08",
+                      "orphan survived teardown",
+                      evidence={"pid": proc.pid}), proc.pid
     return result, proc.pid
 
 
