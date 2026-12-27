@@ -1,6 +1,6 @@
 # Audit pack — v1.0.0
 
-Prepared 27 Jun 2026. Baseline: tag `pre-hardening`, commit `_sha_`.
+Prepared 27 Jun 2026. Baseline: tag `pre-hardening`, commit `a5de616`.
 Re-run independently on 26 Jun by _name_ from a clean clone, using
 `docs/audit/REVIEW-CHECKLIST.md`.
 
@@ -8,13 +8,22 @@ Re-run independently on 26 Jun by _name_ from a clean clone, using
 
 | Metric | Baseline | Now | Δ |
 |---|---|---|---|
-| tests passed | _n_ | _n_ | + |
-| coverage, solver core | _x %_ | _y %_ | + |
-| `KNOWN_RED` | _k_ | _k'_ | − |
-| mutation score | 0.0 % | _m %_ | + |
+| tests passed | 2223 | 2223 | +0 |
+| coverage, solver core | not captured | not captured | — |
+| `KNOWN_RED` | 1 | 1 | −0 |
+| mutation score | 0.0 % | 0.0 % | +0 |
 | golden fixtures | 0 | 26 | +26 |
-| open holds, CRITICAL | — | _c_ | — |
-| open holds, MAJOR | — | _m_ | — |
+| open holds, CRITICAL | — | 12 | — |
+| open holds, MAJOR | — | 7 | — |
+
+`tests passed` and `KNOWN_RED` read the same at the tag and at v1.0 because the
+baseline was frozen on a tree that already carried the hardening; the phases
+that were meant to move the count are the fixtures and properties counted
+separately below. `coverage` is *not captured* — the `coverage` package is not
+installed on this workstation, so `baseline.json` records `percent: null` rather
+than a guess (see `BASELINE-NUMBERS.md`). `mutation score` stays 0.0 % because
+`mutmut` is not installed; `gate_mutation` ratchets the recorded figure and
+passes, but no mutant has been run.
 
 ## Gate results
 `gate_api` ✅ · `gate_golden` ✅ · `gate_units` ✅ · `gate_peb` ✅ ·
@@ -22,7 +31,24 @@ Re-run independently on 26 Jun by _name_ from a clean clone, using
 `gate_pragma` ✅ · `gate_gate` ✅ · `baseline --check` ✅
 
 ## Open holds
-_c by severity, CRITICAL first, each with clause and override status._
+The published severity register (`docs/HOLDS.md`, matched to `peb/severity.py`
+by `P09`), CRITICAL first. Nothing is overridden: `docs/audit/overrides.json`
+is empty, so every id below is open.
+
+**CRITICAL — 12.** `bolt_shear`, `bolt_bearing`, `block_shear`, `edge_distance`
+(IS 800 10.3.3–12.8.3.3) · `base_bearing`, `anchor_interaction`, `anchor_edge`
+(IS 456 34.4 / IS 800 10.2.4.2) · `one_way_shear`, `punch_ok`, `flexure_x`,
+`flexure_y` (IS 456 34.2.4 / 31.6.3 / 38.1) · `section-unverified` (project
+library — the designation has no source row). Every CRITICAL carries a clause;
+none is overridden.
+
+**MAJOR — 7.** `dev_ok` (ADR 0001: straight-bar embedment is the conservative
+reading) · `plate_bending`, `weld`, `haunch_depth`, `stiffener`, `apex_plate_t`
+(the plate or weld redistributes before it fails) ·
+`section-unverified-legacy` (approximate data, but the number exists). None
+overridden.
+
+**MINOR — 1.** `grout_pocket` (a construction instruction, not a capacity).
 
 ## Known limitations
 

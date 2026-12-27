@@ -1,5 +1,5 @@
 {
-  "captured_utc": "2026-12-27T08:45:28+00:00",
+  "captured_utc": "2026-12-27T09:34:40+00:00",
   "census": {
     "src\\struds\\__init__.py": 2,
     "src\\struds\\api\\__init__.py": 63,
@@ -19,7 +19,7 @@
     "src\\struds\\codes\\__init__.py": 63,
     "src\\struds\\codes\\tables.py": 87,
     "src\\struds\\column_symmetry.py": 149,
-    "src\\struds\\components\\__init__.py": 59,
+    "src\\struds\\components\\__init__.py": 54,
     "src\\struds\\components\\combined_footing.py": 242,
     "src\\struds\\components\\contact.py": 401,
     "src\\struds\\components\\eccentric_footing.py": 1722,
@@ -125,7 +125,7 @@
     "gate_tolerance",
     "gate_units"
   ],
-  "head": "a5de616795cc4d1575c2c29c04df01328cbf91ad",
+  "head": "0bbae8554ce5d9d00d9dfa7f7eebbc8eff0611fb",
   "known_red": [
     "G61"
   ],
@@ -133,10 +133,10 @@
   "tests": {
     "error": 0,
     "failed": 0,
-    "passed": 0,
+    "passed": 2223,
     "returncode": 0,
-    "skipped": 0,
-    "total": 0,
+    "skipped": 139,
+    "total": 2362,
     "xfailed": 0
   }
 }
