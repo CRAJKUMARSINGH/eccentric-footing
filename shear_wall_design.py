@@ -159,7 +159,7 @@ def _schedule(variant: dict, result: dict) -> dict:
         "actions_source": variant.get("actions_source", "trial values"),
         "govern": variant.get("govern", "moment"),
         "assessment": variant.get("assessment", "not screened"),
-        "shear_stress": f"{checks['shear_tv']:.3f} vs tc,max {checks['shear_tc_max']:.3f}",
+        "shear_stress": f"{checks['shear_stress_tv']:.3f} vs tc,max {checks['shear_tc_max']:.3f}",
         "boundary_elements": ("REQUIRED — detail per Cl 32.4.4"
                               if checks["boundary_elements_required"] else "not triggered"),
         "design_summary": "Feasible per IS 456" if result["feasible"] else "Review required",

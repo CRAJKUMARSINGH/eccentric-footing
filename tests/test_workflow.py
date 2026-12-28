@@ -39,6 +39,9 @@ def test_active_hold_stops_desktop_phases_before_live_execution(monkeypatch):
     # Selecting only the held phases leaves nothing runnable, so the run exits
     # before any live phase touches the desktop.
     monkeypatch.setattr(desktop, "ISSUE_HOLD", "surveyed plot-line offsets pending")
+    # Reach the hold gate on any OS; nothing here touches a real desktop.
+    monkeypatch.setattr("platform.system", lambda: "Windows")
+    monkeypatch.setattr("tools.preflight.missing_modules", lambda: [])
     monkeypatch.setattr("tools.run_state.require_open",
                         lambda rid: {"agent": "test", "runbook_version": "1"})
 

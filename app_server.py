@@ -32,6 +32,7 @@ import html
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -44,10 +45,10 @@ from rajat_project import hold_reason, project_review
 from tools.project_paths import project_output_dir, project_root
 
 try:
-    from flask import Flask, jsonify, request, send_file, send_from_directory
+    from flask import Flask, jsonify, redirect, request, send_file, send_from_directory
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "flask", "-q"])
-    from flask import Flask, jsonify, request, send_file, send_from_directory
+    from flask import Flask, jsonify, redirect, request, send_file, send_from_directory
 
 BASE    = Path(__file__).parent
 OUT_DIR = project_output_dir() / "FOOTING DESIGN"
@@ -197,9 +198,14 @@ def react_app(subpath="index.html"):
 
 # ── POST /parse — Lark grammar validation ─────────────────────────────────────
 @app.route("/calculator")
-@app.route("/calculator/")
 def calculator_alias():
-    """Public name used by landing page and Netlify — alias for /app/."""
+    """Short public name — sends users to the React calculator at /app/."""
+    return redirect("/app/")
+
+
+@app.route("/calculator/")
+def calculator_page():
+    """Landing-page and Netlify target; same content as /app/."""
     return react_app("index.html")
 
 
@@ -371,6 +377,9 @@ def new_building_run():
     try:
         brief, params = _brief_from_form(request.form)
         from scripts.generate_building_design import run as run_building
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,59}", brief["name"]):
+            raise _BriefError("Name: use up to 60 letters, digits, spaces, dots, "
+                              "underscores or hyphens.")
         outdir = Path(NEW_BUILDING_OUT_DIR) / brief["name"]
         summary = run_building(brief, outdir, params=params)
     except _BriefError as exc:
@@ -405,8 +414,8 @@ def parse_instruction():
         return jsonify({"ok": False, "nodes": 0, "errors": ["Empty input"], "warnings": []})
 
     try:
-        from struds.ir import Codes, validate_all
-        from struds.parser import ParseError, parse
+        from struds.ir import Codes
+        from struds.parser import ParseError, parse, validate
         from struds.resolve import resolve
 
         try:
@@ -420,7 +429,7 @@ def parse_instruction():
                           "suggestion": "Check the command and key=value fields against the sample."}
             return jsonify(ok=False, nodes=0, errors=[message], warnings=[], diagnostics=[diagnostic])
 
-        diags = validate_all(nodes) + resolve(nodes)
+        diags = validate(nodes) + resolve(nodes)
         suggestions = {
             Codes.DIM_ORDER: "Check the section orientation before swapping width and depth.",
             Codes.LEVEL_ORDER: "Set the top level above the bottom level using the project datum.",
@@ -437,8 +446,10 @@ def parse_instruction():
         return jsonify(ok=not errors, nodes=len(nodes), errors=errors, warnings=warnings,
                        diagnostics=diagnostics)
     except ImportError:
-        return jsonify({"ok": True, "nodes": 0, "errors": [],
-                        "warnings": ["struds grammar not installed — parse skipped"]})
+        app.logger.exception("instruction checker unavailable")
+        return jsonify(ok=False, nodes=0, warnings=[],
+                       errors=["Instruction checker unavailable. "
+                                "Nothing was validated."]), 503
     except Exception as exc:
         return jsonify({"ok": False, "nodes": 0, "errors": [str(exc)], "warnings": []})
 
@@ -961,6 +972,15 @@ def healthz():
     ok = writable
     return jsonify({"ok": ok, "output_writable": writable,
                     "optional_dependencies": optional}), 200 if ok else 503
+
+
+@app.get("/api/solver")
+def api_solver():
+    """Can this PC run a live STRUDS phase? Read-only; never touches the desktop."""
+    from tools.preflight import report
+    data = report()
+    return jsonify(status="ready" if data["live_ready"] else "unavailable",
+                   reasons=data["blocking_reasons"], struds_exe=data["struds_exe"])
 
 
 # ── Offline deploy pack ────────────────────────────────────────────────────────

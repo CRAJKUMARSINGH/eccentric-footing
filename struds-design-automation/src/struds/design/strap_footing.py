@@ -116,13 +116,16 @@ def _bars(Ast_mm2: float, width_mm: int, dia: int,
     """
     a1 = math.pi * dia ** 2 / 4
     clear = width_mm - 2 * cov
-    # start from steel demand
+    # start from steel demand. An over-reinforced section yields the 1e9
+    # sentinel from _ast(); ceil() of that must never enter a one-bar-at-a-time
+    # decrement loop, so demand is clamped to what the section can physically
+    # carry before spacing is resolved.
     n = max(2, math.ceil(Ast_mm2 / a1))
     # enforce maximum spacing — may add bars
     n = max(n, math.ceil(clear / max_spc) + 1)
-    # enforce minimum spacing — reduce bars only while clear between bars is OK
-    while n > 2 and (clear / (n - 1)) < min_spc:
-        n -= 1
+    # enforce minimum spacing — closed form of "reduce n until clear/(n-1) >= min_spc":
+    # spacing >= min_spc means n - 1 <= clear/min_spc, i.e. n <= floor(clear/min_spc) + 1.
+    n = max(2, min(n, int(clear // min_spc) + 1))
     spc = min(clear / (n - 1), max_spc) if n > 1 else clear
     provided = n * a1
     if provided < Ast_mm2 - 1e-3:

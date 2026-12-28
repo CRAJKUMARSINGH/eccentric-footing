@@ -50,16 +50,14 @@ def cmd_parse(args):
 
 def cmd_check(args):
     """Parse + semantic validate, print diagnostics, exit 1 on errors."""
-    from struds.ir import transform, validate_all
-    from struds.parser import parse_safe
+    from struds.parser import parse_safe, validate
     path = Path(args[0]) if args else None
     text = path.read_text(encoding="utf-8") if path else sys.stdin.read()
-    tree, err = parse_safe(text)
+    nodes, err = parse_safe(text)
     if err:
         print(f"PARSE ERROR:\n{err}", file=sys.stderr)
         sys.exit(1)
-    nodes = transform(tree)
-    diags = validate_all(nodes)
+    diags = validate(nodes)
     errors = [d for d in diags if d.sev.value == "ERROR"]
     warns  = [d for d in diags if d.sev.value == "WARN"]
     for d in diags:

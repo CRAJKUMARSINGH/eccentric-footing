@@ -11,6 +11,9 @@ import time
 import pytest
 
 ui = pytest.importorskip("struds_ui")
+needs_win32 = pytest.mark.skipif(
+    getattr(ui, "win32gui", None) is None,
+    reason="needs pywin32 (Windows)")
 
 
 @pytest.fixture(autouse=True)
@@ -51,6 +54,7 @@ def test_get_main_hwnd_backoff_recovers(monkeypatch):
 
 # --- Section A — MFC assertion handled by label, never Abort ---------------
 
+@needs_win32
 def test_handle_mfc_assertion_clicks_ignore_not_abort(monkeypatch):
     clicked = {}
     monkeypatch.setattr(
@@ -70,6 +74,7 @@ def test_handle_mfc_assertion_clicks_ignore_not_abort(monkeypatch):
     assert clicked["msg"] == ui._dialogs.BM_CLICK
 
 
+@needs_win32
 def test_handle_mfc_assertion_never_clicks_abort_only(monkeypatch):
     clicked = {}
     monkeypatch.setattr(
@@ -98,6 +103,7 @@ def test_settle_reacquire_calls_foreground(monkeypatch):
     assert seen["h"] == 7
 
 
+@needs_win32
 def test_close_stuck_dialog_never_closes_main(monkeypatch):
     posted = []
     monkeypatch.setattr(ui, "hwnd", lambda: 0x100)          # the main frame

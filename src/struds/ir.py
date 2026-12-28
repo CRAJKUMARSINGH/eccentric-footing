@@ -58,7 +58,8 @@ def level(tok) -> int:
     s = str(tok)
     sign = -1 if s.startswith("-") else 1
     whole, frac = s.lstrip("+-").split(".")
-    return sign * (int(whole) * 1000 + int(frac))
+    # Grammar allows 1-3 decimals; pad so -1.8 reads as 1800 mm, not 1008 mm.
+    return sign * (int(whole) * 1000 + int((frac + "000")[:3]))
 
 
 @dataclass
@@ -134,6 +135,9 @@ SLAB_MAX_RATIO = {"1WAY": 26, "2WAY": 30}
 
 def validate_slab(s: Slab) -> list[Diag]:
     d = []
+    if s.flags.get("type_assumed"):
+        d.append(Diag("W_SLAB_TYPE", Sev.WARN, s.line,
+                      f"SLAB {s.mark}: type= not given, assumed 2WAY"))
     if s.thick < SLAB_MIN_T[s.way]:
         d.append(
             Diag(

@@ -108,6 +108,8 @@ def _beam(t: Tree, line: int) -> Beam:
 
 def _slab(t: Tree, line: int) -> Slab:
     kv, fl = _collect_kv(t)
+    if "type" not in kv:
+        fl["type_assumed"] = True
     a, b = (int(x) for x in kv["span"].split("x"))
     dl, ll = kv["load"].split(",")
     return Slab(mark=_mark(t), line=line, flags=fl, way=kv.get("type", "2WAY").upper(),
