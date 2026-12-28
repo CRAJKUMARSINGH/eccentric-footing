@@ -97,6 +97,7 @@
     </div>
     <div class="legend" id="legend"></div>
     <p class="muted" id="blocknote"></p>
+    <p class="muted" id="solvernote"></p>
   </div>
 
   <hr class="rule">
@@ -179,6 +180,12 @@
     text("elapsed", s.elapsed_s);
     text("eventcount", (s.events || []).length);
     text("debugcount", (s.debug_dirs || []).length);
+    var sv = s.solver || {};
+    el("solvernote").textContent = "solver: " + (sv.state || "UNKNOWN") +
+      (sv.code_name ? " (" + sv.code + " " + sv.code_name + ")" : "") +
+      ((sv.reasons || []).length ? " — " + sv.reasons.join("; ") : "") +
+      (sv.remediation ? " — " + sv.remediation : "");
+    el("solvernote").className = sv.ready ? "muted" : "crash";
 
     var legend = el("legend"); legend.textContent = "";
     (s.statuses || []).forEach(function (st) {

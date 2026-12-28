@@ -22,4 +22,4 @@ jobs:
       - name: desktop lane
         env:
           STRUDS_EXE: ${{ vars.STRUDS_EXE }}
-        run: python -m pytest tests -q --live-struds --durations=25
+        run: python -m pytest tests -q -m struds --live-struds --durations=25

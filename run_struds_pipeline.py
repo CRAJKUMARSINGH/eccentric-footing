@@ -3177,13 +3177,18 @@ def main(argv=None):
     # the same strudwin.exe session / .bld file concurrently (struds_session.py).
     from struds_session import SessionLock
     _lock = SessionLock(owner=f"run_struds_pipeline:{BUILDING}")
-    _held = _lock.acquire(block=True)
+    # Patch 011 E4: block=True with no timeout waited forever on a live
+    # holder, so the "locked by pid=..." message below was unreachable.
+    _held = _lock.acquire(block=True, timeout_s=float(
+        os.environ.get("STRUDS_LOCK_WAIT_S", "30")))
     if not _held["acquired"]:
         h = _held["holder"] or {}
         print(f"STRUDWIN session is locked by pid={h.get('pid')} "
               f"owner={h.get('owner')!r}; wait, or release with "
               f"`python struds_session.py release --force`", file=sys.stderr)
         return EXIT_PREFLIGHT_FAIL
+    _beat = _lock.heartbeat()      # phase budgets outlast the lock's stale age
+    _beat.__enter__()
     try:
         for phase in phases:
             def _body(phase=phase):
@@ -3213,6 +3218,7 @@ def main(argv=None):
             _dump_phase(phase)
             return EXIT_PHASE_FAIL
     finally:
+        _beat.__exit__(None, None, None)
         _lock.release()
     sep('SUMMARY')
     log(f'phases executed OK: {phases}')

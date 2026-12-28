@@ -14,6 +14,16 @@
 
 ### Added
 
+- **Patch 011 — the honest solver state.** `solver_status.py` gives one
+  verdict (READY / BUSY / UNPINNED / UNAVAILABLE) to `/api/solver`, the
+  automation dashboard and `tools/lane_entry.py`. The desktop session lock is
+  exclusive and heart-beaten; a refused run always leaves a typed receipt;
+  recognised STRUDS dialogs no longer abort the delegated lane as
+  `DIALOG_HANG`; `--execute` on the fake lane needs `--simulate`; the
+  `test-struds` phase selects `-m struds`; `tools/gate_repo` gains R23
+  (no case-colliding tracked paths). Tests:
+  `tests/test_patch011_solver_state.py`.
+
 - **gw.txt hardening patch set.** Phase-0 solver probe
   (`struds_preflight.py`, exit codes 10–22, atomic receipts, solver pinning
   via `solver_pins.json`/`tools/pin_solver.py`), resumable pipeline state

@@ -39,7 +39,10 @@ PHASES = [
     ("nav", [sys.executable, "-m", "pytest", "tests/test_nav_contract.py", "-q"], ROOT),
     ("test", [sys.executable, "-m", "pytest", "tests/", "-q"], ROOT),
     ("test-slow", [sys.executable, "-m", "pytest", "tests/", "-m", "slow", "--slow", "-q"], ROOT),
-    ("test-struds", [sys.executable, "-m", "pytest", "tests/", "-q", "--live-struds"], ROOT),
+    # Patch 011 E7: ``-m struds`` — without it this phase re-ran the entire
+    # suite (the ``test`` phase, ~12-17 min) with the desktop tests appended.
+    ("test-struds", [sys.executable, "-m", "pytest", "tests/", "-q",
+                     "-m", "struds", "--live-struds"], ROOT),
     ("harness", [sys.executable, "-m", "pytest", "tests/test_harness_contract.py", "-q"], ROOT),
     ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),
     ("gate", [sys.executable, "-m", "tools.gate_repo"], ROOT),

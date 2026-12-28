@@ -20,6 +20,10 @@ TESTS = [
     # Patch 008 B2 — DXF saves are atomic (temp + replace + bounded retry),
     # so a held destination no longer loses a deliverable.
     "tests/test_atomic_saveas.py",
+    # Patch 011 — the honest solver state: dialog classification, hang
+    # attribution, exclusive + heart-beaten session lock, typed refusals,
+    # the single solver verdict, no unmarked fake runs.
+    "tests/test_patch011_solver_state.py",
 ]
 
 

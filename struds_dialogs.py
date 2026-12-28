@@ -362,7 +362,12 @@ class RunLog:
     """
 
     def __init__(self, path=None):
-        self.path = Path(path) if path else (
+        # Patch 011 E8: STRUDS_RUNLOG redirects the default log.  The test
+        # suite sets it, so a test run no longer appends synthetic "fail"
+        # events to the tracked log the dashboard derives its status from.
+        import os
+        override = os.environ.get("STRUDS_RUNLOG")
+        self.path = Path(path) if path else Path(override) if override else (
             Path(__file__).resolve().parent / "output" / "pipeline_run.jsonl")
 
     def event(self, phase, action, **fields) -> dict:

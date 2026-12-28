@@ -2237,3 +2237,39 @@ Evidence:
 
 Application records appended to CODE-JUNCTION/patch-009-react-vite.md and
 CODE-JUNCTION/patch-010-full-react.md.
+## 2026-12-28 - patch-011 round (honest solver state)
+
+Request: apply patch-011-honest-solver-state.md + .patch, honestly self-assess,
+sync and push to remote. Verdict: applied (21 files) applied from CODE-JUNCTION.
+
+Applied:
+- solver_status.py (NEW): one verdict availability() -> READY / BUSY / UNPINNED /
+  UNAVAILABLE carrying code, reasons, remedy, lock holder and newest receipt.
+  Read-only: never spawns the solver, never raises. Pin cache keyed on
+  (path, size, mtime_ns, pin-file mtime_ns).
+- tools/lane_entry.py: adds --simulate; --execute requires ECC_LANE=delegated
+  (else ap.error, exit 2); every refusal is a typed receipt + terminated state;
+  SessionLock(block=False) -> exit 19 when busy; fake lane stamps SIMULATED.json.
+- tests/test_patch011_solver_state.py (NEW, 37 tests); tests/test_lane_entry.py
+  and tests/conftest.py updated.
+- Dashboard/API surface the single verdict: app_server.py, automation_state.py,
+  automation.html, src/api.js, src/pages/Automation.jsx.
+- struds_session.py, struds_driver.py, struds_dialogs.py, pipeline.py,
+  run_struds_pipeline.py, tools/gate_repo.py (R23), tools/run_tests.py,
+  tools/verify.py, .github/workflows/struds.yml, docs/PRODUCT.md, CHANGELOG.md.
+
+Evidence (Windows):
+- pytest tests/test_patch011_solver_state.py -> 37 passed.
+- tools/run_tests.py 75 passed rc0 (was 38; +37). tools/gate_repo.py 23/23 rc0.
+- ruff check src/struds tools solver_status.py -> clean.
+- pnpm build rc0. Full verify: 19/20 phases rc0; only `changelog` red by design
+  (its bullet marker solver_status.py is not yet in a commit since v0.1.1).
+- live probe: solver_status.availability() -> UNPINNED (code 22 SOLVER_UNPINNED,
+  struds_exe C:\STRUDWIN\strudwin.exe, reason "no pin ... --require-pin");
+  `python tools/lane_entry.py` -> exit 0, receipt code 0 PF-03 "preflight only".
+
+Honest exclusions from the commit: two test-noise rewrites
+(Rajat/04_review/RAJT0.REV.json, jinalaya/import_ledger.json) and the probe run
+dir output/runs/20261228T125843Z-5ae5d2/. Acceptance table PARTIAL (5 of 9 rows);
+predictions L1/L2 NOT observed (no delegated run; solver unpinned). Application
+record filled in CODE-JUNCTION/patch-011-honest-solver-state.md.

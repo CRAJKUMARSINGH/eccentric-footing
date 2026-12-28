@@ -346,6 +346,29 @@ def r22():
     return _p(not problems, "; ".join(problems) or "phase write scopes declared")
 
 
+def r23():
+    """R23: no two tracked paths differ only by case (README.md / readme.md).
+
+    Git on Linux tracks both; a Windows or macOS checkout keeps one and the
+    other shows as permanently modified.  The repo was bitten once already.
+    """
+    import subprocess
+    try:
+        out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True,
+                             capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", timeout=60).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "skip", f"git unavailable ({type(exc).__name__})"
+    seen: dict[str, str] = {}
+    clashes = []
+    for path in filter(None, out.split("\0")):
+        key = path.casefold()
+        if key in seen and seen[key] != path:
+            clashes.append(f"{seen[key]} ~ {path}")
+        seen.setdefault(key, path)
+    return _p(not clashes, "; ".join(clashes[:5]) or "no case-colliding paths")
+
+
 GATES = (
     Gate("R01", "a workflow exists at the repository root", r01),
     Gate("R02", "every pyproject parses", r02),
@@ -369,6 +392,7 @@ GATES = (
     Gate("R20", "demoted code stays quarantined", r20),
     Gate("R21", "oracles are independent of the engine", r21),
     Gate("R22", "phases write only under ARTEFACT_PREFIX", r22),
+    Gate("R23", "no tracked paths collide by case", r23),
 )
 
 

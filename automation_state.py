@@ -216,6 +216,19 @@ def _revisions(root: Path) -> list[dict]:
     return data.get("versions", []) if isinstance(data, dict) else []
 
 
+def _solver(root: Path) -> dict:
+    """The single solver verdict (Patch 011 E5); a probe failure is a state."""
+    try:
+        import solver_status
+        return solver_status.availability(root)
+    except Exception as exc:
+        return {"state": "UNAVAILABLE", "ready": False, "code": 10,
+                "code_name": "NOT_INSTALLED",
+                "reasons": [f"status probe failed: {exc!r}"], "warnings": [],
+                "remediation": "", "struds_exe": None, "lock": None,
+                "last_receipt": None}
+
+
 def snapshot(repo_root: str | Path | None = None) -> dict:
     """One dashboard snapshot. Never raises."""
     root = Path(repo_root) if repo_root else _REPO
@@ -250,6 +263,7 @@ def snapshot(repo_root: str | Path | None = None) -> dict:
         "phase": phase,
         "lane": LANE,
         "lane_note": _LANE_NOTE.get(LANE, f"lane={LANE}"),
+        "solver": _solver(root),
         "stage": stage,
         "stage_index": index,
         "stages": list(STAGES),
@@ -273,7 +287,8 @@ def diagnostics_zip(repo_root: str | Path | None = None) -> bytes:
     root = Path(repo_root) if repo_root else _REPO
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for rel in ("output/pipeline_run.jsonl", "struds_pipeline_log.txt",
+        for rel in ("output/pipeline_run.jsonl", "output/pipeline_trigger.log",
+                    "struds_pipeline_log.txt",
                     "design-projects/rajat-villa/jinalaya/versions.json"):
             p = root / rel
             if p.is_file():

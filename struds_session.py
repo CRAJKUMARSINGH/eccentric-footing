@@ -17,16 +17,21 @@ CLI
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import socket
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
 
 DEFAULT_LOCK = Path(__file__).resolve().parent / "struds_session.lock"
 DEFAULT_STALE_S = 1800.0        # 30 min without a refresh = stale
+#: A lock file that exists but cannot be parsed is a writer caught between
+#: create and write.  Only an unreadable file older than this is reclaimable.
+UNREADABLE_GRACE_S = 5.0
 
 
 def _pid_alive(pid: int) -> bool:
@@ -51,6 +56,7 @@ class SessionLock:
         self.path = Path(path)
         self.owner = owner
         self.stale_after = stale_after
+        self._token = uuid.uuid4().hex      # proves a lock file is ours
 
     # -- inspection --------------------------------------------------------
     def read(self) -> dict | None:
@@ -90,13 +96,100 @@ class SessionLock:
         """
         deadline = time.monotonic() + timeout_s
         while True:
+            # Patch 011 E4: creation is exclusive, so two processes started
+            # in the same instant (a double-clicked trigger) cannot both win.
+            if self._create_exclusive():
+                return {"acquired": True, "holder": self.read()}
             info = self.read()
-            if info is None or self.is_stale(info):
-                self._write()
+            if self._reclaimable(info) and self._steal():
                 return {"acquired": True, "holder": self.read()}
             if not block or (timeout_s and time.monotonic() > deadline):
                 return {"acquired": False, "holder": info}
             time.sleep(poll_s)
+
+    def _payload(self) -> bytes:
+        exe = sys.executable
+        try:
+            import psutil
+
+            exe = psutil.Process(os.getpid()).exe() or exe
+        except Exception:
+            pass
+        return json.dumps({
+            "pid": os.getpid(),
+            "owner": self.owner,
+            "host": socket.gethostname(),
+            "exe": exe,
+            "ts": time.time(),
+            "token": self._token,
+        }).encode("utf-8")
+
+    def _create_exclusive(self) -> bool:
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            return False
+        except OSError:
+            return False
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(self._payload())
+        return True
+
+    def _reclaimable(self, info: dict | None) -> bool:
+        if info is not None:
+            return self.is_stale(info)
+        try:        # exists but unparseable: a writer mid-create, or debris
+            age = time.time() - self.path.stat().st_mtime
+        except OSError:
+            return False        # vanished: the next loop turn creates it
+        return age > UNREADABLE_GRACE_S
+
+    def _steal(self) -> bool:
+        """Replace a stale lock, then confirm we are the one who kept it."""
+        try:
+            atomic_write_bytes(self.path, self._payload())
+        except OSError:         # Windows: another handle has the file open
+            return False
+        time.sleep(0.2)         # let a simultaneous stealer's replace land
+        return (self.read() or {}).get("token") == self._token
+
+    def refresh(self) -> bool:
+        """Re-stamp ``ts`` while we still hold the lock (heartbeat body)."""
+        info = self.read()
+        if not info or info.get("token") != self._token:
+            return False
+        try:
+            atomic_write_bytes(self.path, self._payload())
+        except OSError:         # a reader held it; the next beat retries
+            return False
+        return True
+
+    @contextlib.contextmanager
+    def heartbeat(self, interval_s: float | None = None):
+        """Keep the lock fresh for the life of a run (Patch 011 E4).
+
+        The desktop phase budgets sum to more than ``stale_after``; without a
+        refresh a legitimate long run is reclaimed mid-flight and a second
+        driver starts on the same desktop.
+        """
+        interval = interval_s or max(1.0, min(60.0, self.stale_after / 4))
+        stop = threading.Event()
+
+        def _beat():
+            while not stop.wait(interval):
+                try:
+                    self.refresh()
+                except Exception:
+                    pass
+
+        thread = threading.Thread(target=_beat, daemon=True, name="session-lock-heartbeat")
+        thread.start()
+        try:
+            yield self
+        finally:
+            stop.set()
+            thread.join(timeout=2.0)
 
     def release(self, force: bool = False) -> bool:
         """Drop the lock.  With ``force`` remove it regardless of owner."""
@@ -112,21 +205,7 @@ class SessionLock:
             return False
 
     def _write(self) -> None:
-        exe = sys.executable
-        try:
-            import psutil
-
-            exe = psutil.Process(os.getpid()).exe() or exe
-        except Exception:
-            pass
-        payload = {
-            "pid": os.getpid(),
-            "owner": self.owner,
-            "host": socket.gethostname(),
-            "exe": exe,
-            "ts": time.time(),
-        }
-        atomic_write_bytes(self.path, json.dumps(payload).encode("utf-8"))
+        atomic_write_bytes(self.path, self._payload())
 
     # -- context manager ---------------------------------------------------
     def __enter__(self):

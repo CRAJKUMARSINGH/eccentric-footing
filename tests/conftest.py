@@ -40,6 +40,10 @@ def pytest_configure(config):
     the numbered scheme entirely, so repeated or concurrent runs cannot
     collide.
     """
+    # Patch 011 E8: tests must not write the operator's run log (the tracked
+    # output/pipeline_run.jsonl the automation dashboard reads its status from).
+    os.environ.setdefault("STRUDS_RUNLOG", os.path.join(
+        tempfile.gettempdir(), f"pytest-struds-runlog-{os.getpid()}.jsonl"))
     if not getattr(config.option, "basetemp", None):
         base = os.path.join(
             tempfile.gettempdir(),

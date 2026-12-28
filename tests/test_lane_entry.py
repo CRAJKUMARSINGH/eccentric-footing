@@ -23,6 +23,10 @@ from tools import lane_entry  # noqa: E402
 def _fake_solver(monkeypatch, tmp_path):
     """Stub PF-01/PF-03 so the lane runs with no STRUDWIN install."""
     import struds_preflight as pf
+    import struds_session
+    # Patch 011 E4: --execute takes the desktop session lock; keep the test's
+    # lock out of the repo root (and away from a real run on a solver box).
+    monkeypatch.setattr(struds_session, "DEFAULT_LOCK", tmp_path / "session.lock")
     exe = tmp_path / "strudwin.exe"
     exe.write_bytes(b"MZ" + b"\x00" * 62)
     monkeypatch.setattr(pf, "resolve_exe", lambda override=None: (exe, [str(exe)]))

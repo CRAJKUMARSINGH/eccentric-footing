@@ -20,6 +20,10 @@ const dash = (v) => (v === null || v === undefined || v === '') ? '—' : String
 const Badge = ({ status }) => (
   <span className={`badge ${STATUS_CLASS[status] || 'b-waiting'}`}>{status || 'WAITING'}</span>
 )
+// Patch 011 E5 — the solver verdict maps onto the existing badge classes.
+const SOLVER_BADGE = {
+  READY: 'b-completed', BUSY: 'b-running', UNPINNED: 'b-blocked', UNAVAILABLE: 'b-failed',
+}
 
 export default function Automation() {
   const [state, setState] = useState(null)
@@ -77,6 +81,37 @@ export default function Automation() {
         )}
         {s?.status === 'COMPLETED' && (
           <p className="muted">Last recorded operation completed. Verify the deliverables below before sign-off.</p>
+        )}
+      </div>
+
+      <hr className="rule" />
+
+      <h2>Solver</h2>
+      <div className="panel">
+        <div className="row">
+          <span className={`badge ${SOLVER_BADGE[s?.solver?.state] || 'b-waiting'}`}>
+            {s?.solver?.state || 'UNKNOWN'}
+          </span>
+          <span className="muted">code</span>
+          <strong>{dash(s?.solver?.code)} {dash(s?.solver?.code_name)}</strong>
+          <span className="muted">executable</span>
+          <span className="muted">{dash(s?.solver?.struds_exe)}</span>
+        </div>
+        {(s?.solver?.reasons || []).map((r, i) => <p key={i} className="crash">{r}</p>)}
+        {s?.solver?.remediation && <p className="muted">What to do: {s.solver.remediation}</p>}
+        {(s?.solver?.warnings || []).map((w, i) => <p key={i} className="muted">warning: {w}</p>)}
+        {s?.solver?.lock && (
+          <p className="muted">
+            Desktop held by pid {dash(s.solver.lock.pid)} ({dash(s.solver.lock.owner)}),
+            last heartbeat {dash(s.solver.lock.age_s)} s ago.
+          </p>
+        )}
+        {s?.solver?.last_receipt && (
+          <p className="muted">
+            Last receipt: run {dash(s.solver.last_receipt.run_id)} — {dash(s.solver.last_receipt.code)}{' '}
+            {dash(s.solver.last_receipt.code_name)} at {dash(s.solver.last_receipt.phase)}:{' '}
+            {dash(s.solver.last_receipt.message)}
+          </p>
         )}
       </div>
 

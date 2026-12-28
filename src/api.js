@@ -30,8 +30,15 @@ export const api = {
   automationState: () => fetch('/api/automation/state', { cache: 'no-store' }).then(j),
   // diagnostics is a zip file, not JSON: it is an anchor target, like download.
   automationDiag: () => '/api/automation/diagnostics',
-  pipelineRun: (chain) =>
-    fetch('/api/pipeline/run', json({ chain })).then(j),
+  // Patch 011: a refusal (409 busy / not ready, 400 no intake) carries the
+  // server's reason in its JSON body; surface that, not just "409 CONFLICT".
+  pipelineRun: (chain, intake) =>
+    fetch('/api/pipeline/run', json(intake ? { chain, intake } : { chain }))
+      .then(async (r) => {
+        const body = await r.json().catch(() => ({}))
+        if (!r.ok) throw new Error(body.error || `${r.status} ${r.statusText}`)
+        return body
+      }),
   // downloads are anchors, not XHR: the browser's download manager streams
   // large PDF binders natively (patch 010 C3).
   download: (name) => `/download/${encodeURIComponent(name)}`,

@@ -54,6 +54,34 @@ Remediation strings live in `struds_preflight.REMEDIATION` and are embedded in
 receipts. Machine-readable copy: `docs/EXIT_CODES.json` is **retired** — this
 table and the enum are canonical (guarded by `tests/test_doc_contract.py`).
 
+## Solver verdict
+
+One answer to "can this machine run a live phase now?", from
+`solver_status.availability()`. `GET /api/solver` returns it as `state`, the
+automation dashboard shows it, and `tools/lane_entry.py` records it in the
+preflight receipt. It is read-only: it never starts the solver.
+
+| state | code | meaning |
+|---|---|---|
+| READY | 0 | Windows, automation modules, `strudwin.exe` present and pinned, desktop idle |
+| BUSY | 19 | a live process holds `struds_session.lock` |
+| UNPINNED | 22 | solver present, hash absent from or different to `solver_pins.json` |
+| UNAVAILABLE | 10 | wrong platform, missing modules, or no solver executable |
+
+The tool has one operator. `POST /api/pipeline/run` refuses a second trigger
+while the first is running (409), refuses the delegated lane unless the state
+is READY (409, with the verdict) and unless the body names an `intake` file
+inside the repository (400). The child process output is appended to
+`output/pipeline_trigger.log`.
+
+`python tools/lane_entry.py --execute` drives the solver only when
+`ECC_LANE=delegated`. On any other lane it needs `--simulate`, and the run
+directory is stamped `SIMULATED.json`: those artefacts are not deliverables.
+
+Environment: `STRUDS_LOCK_WAIT_S` (default 30) bounds how long
+`run_struds_pipeline.py` waits for a busy desktop; `STRUDS_RUNLOG` redirects
+`output/pipeline_run.jsonl` (the test suite sets it).
+
 ## CI lanes
 
 - `offline` — deterministic, no GUI/network (`pytest -m offline`).

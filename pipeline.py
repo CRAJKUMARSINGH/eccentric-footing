@@ -45,6 +45,16 @@ class SolverGone(PhaseError):
     code = Code.LAUNCH_FAIL
 
 
+class SolverUnavailable(PhaseError):
+    """This machine cannot drive the solver at all (Patch 011 E5).
+
+    Distinct from SolverGone: nothing was launched and nothing died.  The
+    receipt carries NOT_INSTALLED so the operator sees "install / wrong
+    machine", not "launch failed".
+    """
+    code = Code.NOT_INSTALLED
+
+
 class DesignFailed(PhaseError):
     code = Code.DESIGN_FAIL
 
@@ -116,6 +126,11 @@ def capture_evidence(run_dir: Path, driver: Driver, session, reason: str,
     try:
         watcher = driver.watcher() if driver else None
         if watcher is not None:
+            # A fresh watcher has drained nothing yet (Patch 011 E3): poll it
+            # so the evidence records the dialogs on screen at abort time.
+            for _ in range(32):
+                if watcher.poll() is None:
+                    break
             payload["dialogs"] = watcher.drain()
         if session is not None and getattr(session, "hwnd", None):
             payload["hwnds"].append(session.hwnd)
@@ -201,7 +216,13 @@ def run_phase(run_dir: Path, state: ps.State, phase: str, runner,
                         raise
                     settle += 1
                     session = driver.settle_reacquire(session)
-    except PhaseError:
+    except PhaseError as exc:
+        # Patch 011 E2: when the monitor killed a wedged solver, whatever the
+        # parked runner raised afterwards is a consequence, not the cause.
+        if hung.is_set() and not exc.detail.get("hung"):
+            raise PhaseTimeout(f"{phase}: solver window hung mid-phase; "
+                               f"killed to unblock ({exc})",
+                               detail={"hung": True}) from exc
         raise
     except Exception as exc:
         if hung.is_set():

@@ -978,9 +978,18 @@ def healthz():
 def api_solver():
     """Can this PC run a live STRUDS phase? Read-only; never touches the desktop."""
     from tools.preflight import report
+    import solver_status
     data = report()
+    # Patch 011 E5: ``status``/``reasons`` keep their meaning (platform,
+    # modules, executable).  ``state`` is the full verdict a live run needs:
+    # READY | BUSY | UNPINNED | UNAVAILABLE, with the typed code and remedy.
+    verdict = solver_status.availability()
     return jsonify(status="ready" if data["live_ready"] else "unavailable",
-                   reasons=data["blocking_reasons"], struds_exe=data["struds_exe"])
+                   reasons=data["blocking_reasons"], struds_exe=data["struds_exe"],
+                   state=verdict["state"], code=verdict["code"],
+                   code_name=verdict["code_name"],
+                   remediation=verdict["remediation"], lock=verdict["lock"],
+                   last_receipt=verdict["last_receipt"])
 
 
 # ── Offline deploy pack ────────────────────────────────────────────────────────
@@ -1135,12 +1144,36 @@ def api_runs():
 
 
 # ── ECC Console API: pipeline trigger ─────────────────────────────────────────
+#: The one trigger process this server started (Patch 011 E4).  The tool has a
+#: single operator; a second click while the first is still running is refused
+#: rather than queued or raced.
+_TRIGGER = {"proc": None}
+
+
+def _intake_path(raw):
+    """A ``.json`` intake inside the repository, or None.  No path escapes."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        path = (BASE / raw).resolve()
+        path.relative_to(BASE.resolve())
+    except (OSError, ValueError):
+        return None
+    return path if path.suffix.lower() == ".json" and path.is_file() else None
+
+
 @app.post("/api/pipeline/run")
 def api_pipeline_run():
     """Non-blocking pipeline trigger. Opens a run record; actual STRUDS phases
     require the elevated desktop session and are gated by tools/run_state.py."""
     import subprocess as _sp
-    chain = (request.get_json(silent=True) or {}).get("chain", "dry")
+    body = request.get_json(silent=True) or {}
+    chain = body.get("chain", "dry")
+    running = _TRIGGER["proc"]
+    if running is not None and running.poll() is None:
+        return jsonify({"error": f"a pipeline trigger is still running "
+                                 f"(pid {running.pid}); wait for it to finish",
+                        "busy": True, "chain": chain}), 409
     if chain in ("shadow", "delegated"):
         # The contract lane (pipeline.run + select_driver). "shadow" is
         # preflight-only (no desktop contact); "delegated" drives phases and
@@ -1148,12 +1181,37 @@ def api_pipeline_run():
         env = {**os.environ, "ECC_LANE": chain}
         flag = "--preflight-only" if chain == "shadow" else "--execute"
         args = [sys.executable, "-B", str(BASE / "tools" / "lane_entry.py"), flag]
+        if chain == "delegated":
+            # Refuse here, with the reason, instead of spawning a child that
+            # exits unseen (its output used to go to DEVNULL).
+            import solver_status
+            verdict = solver_status.availability()
+            if not verdict["ready"]:
+                return jsonify({"error": f"solver not ready: {verdict['state']}",
+                                "solver": verdict, "chain": chain}), 409
+            intake = _intake_path(body.get("intake"))
+            if intake is None:
+                return jsonify({"error": "the delegated lane needs \"intake\": a "
+                                         ".json payload path inside the repository",
+                                "chain": chain}), 400
+            args += ["--intake", str(intake)]
     else:
         env = None
         args = [sys.executable, "-B", str(BASE / "run_aggregator.py"), "--latest"]
     try:
-        proc = _sp.Popen(args, cwd=str(BASE), env=env,
-                         stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+        try:        # keep the child's own words; DEVNULL hid every refusal
+            (BASE / "output").mkdir(parents=True, exist_ok=True)
+            sink = (BASE / "output" / "pipeline_trigger.log").open("ab")
+        except OSError:
+            sink = None
+        try:
+            proc = _sp.Popen(args, cwd=str(BASE), env=env,
+                             stdout=sink or _sp.DEVNULL,
+                             stderr=_sp.STDOUT if sink else _sp.DEVNULL)
+        finally:
+            if sink is not None:
+                sink.close()
+        _TRIGGER["proc"] = proc
         return jsonify({
             "message": f"Pipeline trigger started (pid {proc.pid}, lane {chain}). "
                        "Refresh Pipeline tab in a few seconds.",

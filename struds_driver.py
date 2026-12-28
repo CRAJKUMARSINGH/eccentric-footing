@@ -23,7 +23,29 @@ from types import SimpleNamespace
 
 import struds_dialogs as _dialogs
 import struds_ui as ui
-from pipeline import IntakeInvalid, ModelBuildFailed, PhaseTimeout, SolverGone
+from pipeline import (
+    IntakeInvalid,
+    ModelBuildFailed,
+    PhaseTimeout,
+    SolverGone,
+    SolverUnavailable,
+)
+
+#: Processes whose dialogs belong to the run (Patch 011 E1).  design.exe is the
+#: RCC design module STRUDS spawns for phase 4.
+SOLVER_IMAGES = frozenset({"strudwin.exe", "design.exe"})
+
+
+def _owner_image(hwnd: int) -> str | None:
+    """Lower-case image name of the process owning ``hwnd``; None if unknown."""
+    try:
+        import psutil
+        import win32process
+
+        _, pid = win32process.GetWindowThreadProcessId(hwnd)
+        return (psutil.Process(pid).name() or "").lower() or None
+    except Exception:
+        return None
 
 
 class _Dialog:
@@ -67,13 +89,24 @@ class StrudsWatcher:
         for hwnd, title, _ in wins:
             if hwnd in self._seen:
                 continue
+            self._seen.add(hwnd)
+            # Patch 011 E1.  A dialog owned by another program is recorded as
+            # evidence but is not the solver's: it must not abort the run.
+            # An owner that cannot be determined stays in scope (fail closed).
+            image = _owner_image(hwnd)
+            if image is not None and image not in SOLVER_IMAGES:
+                self._drained.append({"hwnd": hwnd, "title": title,
+                                      "kind": "foreign", "image": image})
+                continue
+            # classify() returns a (pattern, labels, action) rule or None; the
+            # old code compared that tuple to strings, so every recognised
+            # dialog fell through to "unknown" and aborted with DIALOG_HANG.
             if _dialogs.is_assertion(title):
                 kind = "mfc_assert"
+            elif _dialogs.classify(title) is not None:
+                kind = "modal"
             else:
-                kind = _dialogs.classify(title) or "unknown"
-                if kind not in {"modal", "warning", "info"}:
-                    kind = "unknown"
-            self._seen.add(hwnd)
+                kind = "unknown"
             self._drained.append({"hwnd": hwnd, "title": title, "kind": kind})
             return _Dialog(hwnd, kind, title)
         return None
@@ -104,6 +137,12 @@ class StrudsDriver:
 
     # ---------------------------------------------------------- protocol --
     def launch(self, exe):
+        # Patch 011 E5: a machine without the desktop stack gets a typed
+        # NOT_INSTALLED receipt here, before anything is spawned.
+        if not ui.WINDOWS_AUTOMATION:
+            raise SolverUnavailable(
+                "desktop automation unavailable on this machine "
+                f"({ui._IMPORT_ERROR or 'Windows + pywin32/pywinauto/pyautogui required'})")
         self.proc = subprocess.Popen([str(exe)], cwd=str(exe.parent))
         deadline = time.monotonic() + 60
         hwnd = None
