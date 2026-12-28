@@ -31,6 +31,7 @@ import re
 import os, sys, time, shutil, ctypes, subprocess, threading
 
 from rajat_project import FIXED_MODEL, ISSUE_HOLD, hold_reason, project_review
+import pipeline_state as ps
 from tools.project_paths import project_root
 from tools.std_sections import (advanced, dims_in_std, digest, discover,
                                 sections_in_std, shape as _shape, snapshot)
@@ -129,17 +130,10 @@ ATTACH_ATTEMPTS = 2
 # block forever.  On timeout the watchdog dumps a diagnostics bundle, closes
 # only the stuck dialog (strudwin.exe survives) and aborts cleanly.  Tunable
 # here, per the directive (attach 120, analyse 600, design 900, footing 600,
-# save/export 180).
-PHASE_TIMEOUTS = {
-    0: 120.0,   # recover (filesystem only)
-    1: 120.0,   # launch + open
-    2: 120.0,   # attach section
-    3: 600.0,   # analyse
-    4: 900.0,   # RCC design
-    5: 600.0,   # footings
-    6: 180.0,   # save / export
-}
-PHASE_TIMEOUT_DEFAULT = 120.0
+# save/export 180) — but owned by the single table in pipeline_state (P3), so
+# this stack and pipeline.py cannot declare divergent budgets.
+PHASE_TIMEOUTS = dict(ps.DESKTOP_PHASE_BUDGETS)
+PHASE_TIMEOUT_DEFAULT = ps.DESKTOP_PHASE_DEFAULT
 # Machine-readable phase names, persisted in pipeline_state.json (H3) and used
 # in output/pipeline_run.jsonl so a killed run resumes from the last phase.
 PHASE_NAMES = {0: 'RECOVER', 1: 'LAUNCH_OPEN', 2: 'ATTACH', 3: 'ANALYSE',
@@ -2548,6 +2542,9 @@ def phase6_save(sections=('B230x450', 'C230x450')):
     if not written:
         log('  phase 6: export wrote nothing (how=%s)' % how)
         return False
+    if not os.path.exists(STD) or os.path.getsize(STD) == 0:
+        log('  phase 6: exported .std missing or empty (SOLVER_UNAVAILABLE-class)')
+        return False
     if not staad_export_has_geometry(STD):
         log("Export did not produce updated joint coordinates, members, and supports")
         return False
@@ -2793,6 +2790,31 @@ def _phase_stall(phase, timeout, elapsed):
         log('  recovery attempt failed: %r' % (exc,))
 
 
+def _watchdog_pids(phase):
+    """PIDs whose windows the hung probe watches for this phase."""
+    pids = set()
+    if _STRUDS_PID:
+        pids.add(int(_STRUDS_PID))
+    if phase in (4, 5, 6):
+        try:
+            pids |= design_exe_pids()
+        except Exception:
+            pass
+    return pids
+
+
+def _hung_now(phase):
+    """HWND of a not-responding phase window (best-effort), else None."""
+    pids = _watchdog_pids(phase)
+    if not pids:
+        return None
+    try:
+        import struds_dialogs as _sd
+        return _sd.any_hung(pids)
+    except Exception:
+        return None
+
+
 def run_phase(phase, func, modal_pump=True):
     """Run one phase under a hard deadline + background modal pump (H1/H2).
 
@@ -2819,13 +2841,25 @@ def run_phase(phase, func, modal_pump=True):
         try:
             box['ok'] = bool(func())
         except Exception as exc:        # ProcessGone / UnknownDialog included
+            if 'FailSafe' in type(exc).__name__:
+                exc = RuntimeError(
+                    'automation failsafe tripped (mouse in screen corner) — '
+                    'keep the desktop undisturbed during runs')
             box['exc'] = exc
 
     started = time.monotonic()
     worker = threading.Thread(target=_worker, daemon=True,
                               name='struds-phase%d' % phase)
     worker.start()
-    worker.join(timeout)
+    while worker.is_alive():
+        left = timeout - (time.monotonic() - started)
+        if left <= 0:
+            break
+        worker.join(min(2.0, left))
+        if worker.is_alive() and _hung_now(phase):
+            log('PHASE %s: solver window not responding (IsHungAppWindow)'
+                % PHASE_NAMES.get(phase, str(phase)))
+            break
     elapsed = time.monotonic() - started
     if pump is not None:
         try:

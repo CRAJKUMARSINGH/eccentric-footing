@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +38,7 @@ PHASES = [
     ("pack-sync", [sys.executable, "-m", "pytest", "tests/test_pack_sync.py", "-q"], ROOT),
     ("nav", [sys.executable, "-m", "pytest", "tests/test_nav_contract.py", "-q"], ROOT),
     ("test", [sys.executable, "-m", "pytest", "tests/", "-q"], ROOT),
-    ("test-slow", [sys.executable, "-m", "pytest", "tests/", "-q", "--slow"], ROOT),
+    ("test-slow", [sys.executable, "-m", "pytest", "tests/", "-m", "slow", "--slow", "-q"], ROOT),
     ("test-struds", [sys.executable, "-m", "pytest", "tests/", "-q", "--live-struds"], ROOT),
     ("harness", [sys.executable, "-m", "pytest", "tests/test_harness_contract.py", "-q"], ROOT),
     ("packaged-test", [sys.executable, "-m", "pytest", "tests/", "-q"], PACKAGED),
@@ -103,7 +104,9 @@ def main(argv=None):
         wanted = set(args.phase)
         phases = [p for p in PHASES if p[0] in wanted]
     else:
-        phases = PHASES
+        # ``gate`` is an alias for ``repo`` kept for ``Makefile --phase gate``;
+        # avoid running tools.gate_repo twice during a full run.
+        phases = [p for p in PHASES if p[0] != "gate"]
     problem = preflight()
     if problem:
         print(f"verify: {problem}", file=sys.stderr)
@@ -111,13 +114,16 @@ def main(argv=None):
     results = []
     for name, cmd, cwd in phases:
         print(f"── {name}", file=sys.stderr, flush=True)
+        t0 = time.monotonic()
         result = run(name, cmd, cwd)
+        elapsed = time.monotonic() - t0
         # Exit 5 alone is ambiguous: it is also pytest's "no tests collected",
         # so a misspelled marker would masquerade as a skip. Require the
         # conftest's wording before downgrading to success.
         if (name in OPTIONAL and result[1] == 5
                 and "strudwin.exe not found" in result[2]):
             result = (name, 0, result[2] + f"\n[skipped: {name} needs strudwin.exe]")
+        print(f"   {name}: rc={result[1]} ({elapsed:.1f}s)", file=sys.stderr, flush=True)
         results.append(result)
     failed = [name for name, code, _ in results if code]
     for name, code, out in results:

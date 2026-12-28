@@ -64,38 +64,56 @@ def model_build(run_dir: Path, state, driver, session, staging: Path, remaining)
 def solve(run_dir: Path, state, driver, session, staging: Path, remaining) -> dict:
     _require_hook(driver, "solve")(session, staging, remaining)
     out = staging / "solver_output.json"
-    if not out.is_file() or out.stat().st_size == 0:
-        raise DesignFailed("solver produced no solver_output.json")
-    try:
-        data = json.loads(out.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise DesignFailed(f"solver_output.json unparseable: {exc}") from None
-    if not isinstance(data, dict) or not data:
-        raise DesignFailed("solver_output.json is empty")
-    return {"solver_output.json": out}
+    alt = staging / "analysis.esr"          # STRUDS delegation produces raw artifacts
+    if out.is_file() and out.stat().st_size:
+        try:
+            data = json.loads(out.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise DesignFailed(f"solver_output.json unparseable: {exc}") from None
+        if not isinstance(data, dict) or not data:
+            raise DesignFailed("solver_output.json is empty")
+        return {"solver_output.json": out}
+    if alt.is_file() and alt.stat().st_size:
+        return {"analysis.esr": alt}
+    raise DesignFailed("solver produced neither solver_output.json nor analysis.esr")
 
 
 def postprocess(run_dir: Path, state, driver, session, staging: Path, remaining) -> dict:
     _require_hook(driver, "postprocess")(session, staging, remaining)
     report = staging / "check_report.json"
-    if not report.is_file():
-        raise DesignFailed("postprocess produced no check_report.json")
-    try:
-        data = json.loads(report.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise DesignFailed(f"check_report.json unparseable: {exc}") from None
-    if data.get("status") == "fail":
-        raise DesignFailed("design checks failed: "
-                           + "; ".join(data.get("failures", [])[:5]))
-    return {"check_report.json": report}
+    fds = staging / "design.fds"            # STRUDS delegation produces the design file
+    if report.is_file() and report.stat().st_size:
+        try:
+            data = json.loads(report.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise DesignFailed(f"check_report.json unparseable: {exc}") from None
+        if data.get("status") == "fail":
+            raise DesignFailed("design checks failed: "
+                               + "; ".join(data.get("failures", [])[:5]))
+        return {"check_report.json": report}
+    if fds.is_file() and fds.stat().st_size:
+        return {"design.fds": fds}          # IS-456 screening lives in staad_assess lane
+    raise DesignFailed(
+        "postprocess produced neither check_report.json nor design.fds")
 
 
 def drawings(run_dir: Path, state, driver, session, staging: Path, remaining) -> dict:
     _require_hook(driver, "draw")(session, staging, remaining)
     made = [p for p in staging.iterdir() if p.suffix.lower() in {".dxf", ".svg", ".pdf"}]
-    if not made:
-        raise DesignFailed("drawing phase produced no DXF/SVG/PDF")
-    return {p.name: p for p in made}
+    if made:
+        return {p.name: p for p in made}
+    # Patch 007 A2.2: a typed hold (ezdxf absent) is acceptable ONLY when the
+    # intake declared drafting optional; otherwise an eccentric-footing
+    # deliverable without drawings must fail loudly (default stays fail-closed).
+    hold = staging / "draft_hold.json"
+    if hold.is_file() and hold.stat().st_size:
+        try:
+            payload = _read_intake(run_dir)
+        except IntakeInvalid:
+            payload = {}
+        if (payload.get("drafting") or {}).get("required") is False:
+            return {"draft_hold.json": hold}
+    raise DesignFailed("drawing phase produced no DXF/SVG/PDF")
 
 
 def peb_design(run_dir: Path, state, driver, session, staging: Path, remaining) -> dict:

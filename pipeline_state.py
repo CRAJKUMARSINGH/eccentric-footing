@@ -16,6 +16,25 @@ PHASES = ("PREFLIGHT", "INTAKE", "MODEL_BUILD", "SOLVE",
           "POSTPROCESS", "DRAWINGS", "PEB_DESIGN", "EXPORT")
 TERMINAL = ("DONE", "FAILED", "ABORTED")
 
+# ---- single source of truth for phase wall-clock budgets -------------------
+# Keyed two ways so the contract stack (pipeline.PHASES, by name) and the
+# desktop stack (run_struds_pipeline.PHASE_NAMES, by index) import ONE table
+# and cannot drift.  Values are seconds; a phase past its budget is stalled.
+PHASE_BUDGETS: dict[str, float] = {
+    "PREFLIGHT": 30, "INTAKE": 30, "MODEL_BUILD": 120, "SOLVE": 900,
+    "POSTPROCESS": 120, "DRAWINGS": 300, "PEB_DESIGN": 300, "EXPORT": 60,
+}
+DESKTOP_PHASE_BUDGETS: dict[int, float] = {
+    0: 120.0,   # recover (filesystem only)
+    1: 120.0,   # launch + open
+    2: 120.0,   # attach section
+    3: 600.0,   # analyse
+    4: 900.0,   # RCC design
+    5: 600.0,   # footings
+    6: 180.0,   # save / export
+}
+DESKTOP_PHASE_DEFAULT = 120.0
+
 
 @dataclass
 class State:

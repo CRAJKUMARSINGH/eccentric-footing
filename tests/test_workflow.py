@@ -5,7 +5,8 @@ import pytest
 import app_server
 import run_struds_pipeline as desktop
 
-pytestmark = pytest.mark.desktop
+# Every test in this module mocks win32gui/win32process/subprocess; no live GUI.
+pytestmark = pytest.mark.offline
 
 
 def test_empty_staad_export_is_rejected(tmp_path):

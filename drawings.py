@@ -26,6 +26,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from struds_session import atomic_saveas  # noqa: E402  (needs repo root on path)
+
 
 # ------------------------------------------------------------------- layers
 
@@ -97,7 +99,7 @@ def _save_doc(doc, path) -> Path:
     if doc.audit().errors:
         raise ValueError(f"Generated DXF failed its integrity audit: {path}")
     _set_fixed_meta()
-    doc.saveas(path)
+    atomic_saveas(doc, path)
     return path
 
 

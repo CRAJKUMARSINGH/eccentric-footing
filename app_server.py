@@ -1141,15 +1141,25 @@ def api_pipeline_run():
     require the elevated desktop session and are gated by tools/run_state.py."""
     import subprocess as _sp
     chain = (request.get_json(silent=True) or {}).get("chain", "dry")
-    args = [sys.executable, "-B", str(BASE / "run_aggregator.py"), "--latest"]
+    if chain in ("shadow", "delegated"):
+        # The contract lane (pipeline.run + select_driver). "shadow" is
+        # preflight-only (no desktop contact); "delegated" drives phases and
+        # needs the elevated desktop session the docstring above names.
+        env = {**os.environ, "ECC_LANE": chain}
+        flag = "--preflight-only" if chain == "shadow" else "--execute"
+        args = [sys.executable, "-B", str(BASE / "tools" / "lane_entry.py"), flag]
+    else:
+        env = None
+        args = [sys.executable, "-B", str(BASE / "run_aggregator.py"), "--latest"]
     try:
-        proc = _sp.Popen(args, cwd=str(BASE),
+        proc = _sp.Popen(args, cwd=str(BASE), env=env,
                          stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
         return jsonify({
-            "message": f"Aggregator started (pid {proc.pid}). "
+            "message": f"Pipeline trigger started (pid {proc.pid}, lane {chain}). "
                        "Refresh Pipeline tab in a few seconds.",
             "run_id": "pending",
             "chain": chain,
+            "lane": chain,
         })
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500

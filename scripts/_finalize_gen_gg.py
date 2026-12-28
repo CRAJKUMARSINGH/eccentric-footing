@@ -20,7 +20,7 @@ for p in [
     "CHANGELOG.md",
     "DUE-TASKS.md",
     "creat.md",
-    "readme.md",
+    "docs/RULEBOOK.md",
 ]:
     out, rc = run(["git", "add", p])
     lines.append(f"add {p}: rc={rc} {out[:80]}")

@@ -1,0 +1,7 @@
+..                                                                       [100%]
+============================== warnings summary ===============================
+C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\testclient.py:40
+  C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

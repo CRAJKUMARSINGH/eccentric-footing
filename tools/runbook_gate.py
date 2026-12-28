@@ -34,17 +34,17 @@ def check() -> list[str]:
         if member_guide not in _read(source):
             problems.append(f"{source.name} must link to {member_guide}")
     guide = _read(ROOT / member_guide)
-    readme = _read(ROOT / "README.md").lstrip("\ufeff")
+    rulebook = _read(ROOT / "docs" / "RULEBOOK.md").lstrip("\ufeff")
     start, end = "<!-- RCC-RULEBOOK:START -->", "<!-- RCC-RULEBOOK:END -->"
-    expected = guide.lstrip("\ufeff").strip().replace(
-        f"]({review_sheet})", f"](docs/{review_sheet})")
-    expected = expected.replace("](BEAM-GROUPING.md)", "](docs/BEAM-GROUPING.md)")
+    # docs/RULEBOOK.md lives beside docs/RCC-MEMBER-REVISION.md, so its links
+    # use the same relative form as the canonical guide (no "docs/" prefix).
+    expected = guide.lstrip("\ufeff").strip()
     if not _read(ROOT / "docs" / "BEAM-GROUPING.md").strip():
         problems.append("Beam grouping instructions missing")
-    if (not readme.startswith(f"{start}\n{expected}\n{end}")
-            or readme.count(start) != 1 or readme.count(end) != 1
-            or readme.count("# RCC beam and column revision standard") != 1):
-        problems.append("README.md must start with one current copy of the RCC rulebook")
+    if (not rulebook.startswith(f"{start}\n{expected}\n{end}")
+            or rulebook.count(start) != 1 or rulebook.count(end) != 1
+            or rulebook.count("# RCC beam and column revision standard") != 1):
+        problems.append("docs/RULEBOOK.md must carry the current RCC rulebook copy")
     if review_sheet not in guide or not _read(ROOT / "docs" / review_sheet).strip():
         problems.append("RCC member revision guide or linked review sheet missing")
     if not RUNBOOK.exists():

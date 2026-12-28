@@ -21,9 +21,22 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import zipfile
 from datetime import datetime
 from pathlib import Path
+
+#: Which driver lane a run is using (Patch 007 A1.3). Read straight from the
+#: environment so a green run can never hide a silently-fake lane. Kept here
+#: rather than imported from struds_driver, which pulls in the Windows GUI stack.
+LANE = os.environ.get("ECC_LANE", "fake")
+
+_LANE_NOTE = {
+    "fake": "lane=fake: the delegated lane is not on a production path "
+            "(set ECC_LANE=shadow|delegated)",
+    "shadow": "lane=shadow: delegated driver validated but not executed",
+    "delegated": "lane=delegated: the real StrudsDriver lane is active",
+}
 
 #: The six states the dashboard must distinguish (Ec chat.txt §J) plus IDLE.
 STATUSES = ("RUNNING", "WAITING", "COMPLETED", "FAILED", "BLOCKED",
@@ -235,6 +248,8 @@ def snapshot(repo_root: str | Path | None = None) -> dict:
         "available": True,
         "status": status,
         "phase": phase,
+        "lane": LANE,
+        "lane_note": _LANE_NOTE.get(LANE, f"lane={LANE}"),
         "stage": stage,
         "stage_index": index,
         "stages": list(STAGES),

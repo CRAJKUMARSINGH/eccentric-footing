@@ -23,10 +23,10 @@ def test_gate_flags_missing_member_guide_link(monkeypatch, tmp_path):
     assert any("RCC-MEMBER-REVISION.md" in p for p in gate.check())
 
 
-def test_readme_rulebook_drift_and_duplicates(monkeypatch):
+def test_rulebook_drift_and_duplicates(monkeypatch):
     original = gate._read
-    path = gate.ROOT / "README.md"
+    path = gate.ROOT / "docs" / "RULEBOOK.md"
     current = original(path)
     for altered in ("", current + current, current.replace("4.0%", "6.0%")):
         monkeypatch.setattr(gate, "_read", lambda p: altered if p == path else original(p))
-        assert any("README.md" in message for message in gate.check())
+        assert any("RULEBOOK.md" in message for message in gate.check())

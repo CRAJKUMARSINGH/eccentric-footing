@@ -24,7 +24,14 @@ def test_all_phases_pass(monkeypatch, capsys):
 def test_every_phase_runs_even_after_a_failure(monkeypatch):
     calls = fake(monkeypatch, {"lint": 1})
     verify.main([])
-    assert calls == [name for name, _, _ in verify.PHASES]
+    # ``gate`` is an alias for ``repo`` kept for ``--phase gate``; default skips it.
+    assert calls == [name for name, _, _ in verify.PHASES if name != "gate"]
+
+
+def test_gate_alias_still_runs_when_selected(monkeypatch):
+    calls = fake(monkeypatch, {"gate": 0})
+    assert verify.main(["--phase", "gate"]) == 0
+    assert calls == ["gate"]
 
 
 def test_failed_phase_output_is_printed_and_passing_is_not(monkeypatch, capsys):
@@ -38,7 +45,8 @@ def test_failed_phase_output_is_printed_and_passing_is_not(monkeypatch, capsys):
 def test_every_failed_phase_is_named(monkeypatch, capsys):
     fake(monkeypatch, {name: 1 for name, _, _ in verify.PHASES})
     assert verify.main([]) == 1
-    assert f"{len(verify.PHASES)} phase(s) failed" in capsys.readouterr().out
+    expected = sum(1 for name, _, _ in verify.PHASES if name != "gate")
+    assert f"{expected} phase(s) failed" in capsys.readouterr().out
 
 
 def test_preflight_problem_stops_everything(monkeypatch, capsys):

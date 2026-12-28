@@ -18,6 +18,7 @@ Public API
     phase_timeout(phase)                                per-phase deadline (s)
     RunLog.event(phase, action, **fields)               output/pipeline_run.jsonl
     StallError, dump_diagnostics(), watch_stall()       no-hang guarantees
+    is_hung(hwnd), any_hung(pids)                       hung-window probe
     elevation_status(pid)                               UIPI / error(5) helper
     click_button_by_label(), find_button_by_label()     label-based clicking
 """
@@ -30,6 +31,51 @@ from pathlib import Path
 
 BM_CLICK = 0x00F5
 WM_CLOSE = 0x0010
+
+
+def is_hung(hwnd: int) -> bool:
+    """True when the window's thread stopped pumping messages ('Not Responding').
+
+    Catches the pt2 failure class — a live process whose UI thread is wedged —
+    in ~2 s instead of at the phase deadline. Best-effort; never raises.
+    """
+    if not hwnd:
+        return False
+    try:
+        import ctypes
+
+        u32 = ctypes.WinDLL("user32", use_last_error=True)
+        return bool(u32.IsHungAppWindow(hwnd))
+    except Exception:
+        return False
+
+
+def any_hung(pids) -> int | None:
+    """First hung top-level HWND owned by any of ``pids``, else None."""
+    try:
+        import win32gui
+        import win32process
+    except Exception:
+        return None
+    try:
+        wanted = set(pids)
+        out: list[int] = []
+
+        def _cb(h, _):
+            try:
+                _, wp = win32process.GetWindowThreadProcessId(h)
+                if wp in wanted and win32gui.IsWindowVisible(h) and is_hung(h):
+                    out.append(h)
+                    return False
+            except Exception:
+                pass
+            return True
+
+        win32gui.EnumWindows(_cb, None)
+        return out[0] if out else None
+    except Exception:
+        return None
+
 
 # ---------------------------------------------------------------------------
 # Decision logic (pure — unit tested without a desktop)
@@ -273,11 +319,35 @@ def dump_diagnostics(phase, out_dir=None, note: str = "", log=print) -> Path:
     return bundle
 
 
-def watch_stall(started: float, deadline_s: float, phase, out_dir=None, log=print):
-    """Raise :class:`StallError` and dump a bundle once ``deadline_s`` elapses."""
-    if time.monotonic() - started > deadline_s:
-        dump_diagnostics(phase, out_dir=out_dir, note=f"deadline {deadline_s:.0f}s", log=log)
-        raise StallError(f"phase {phase} exceeded {deadline_s:.0f}s with no progress")
+def watch_stall(started: float, deadline_s: float, phase, out_dir=None, log=print,
+                hwnd_getter=None, hang_poll_s: float = 2.0):
+    """Raise :class:`StallError` and dump a bundle on a stall.
+
+    With ``hwnd_getter`` this becomes a poll loop: an unresponsive window
+    (``IsHungAppWindow``) is caught in ~``hang_poll_s`` seconds instead of at
+    the full phase budget.  Without it the original one-shot deadline check is
+    preserved.
+    """
+    if hwnd_getter is None:
+        if time.monotonic() - started > deadline_s:
+            dump_diagnostics(phase, out_dir=out_dir, note=f"deadline {deadline_s:.0f}s", log=log)
+            raise StallError(f"phase {phase} exceeded {deadline_s:.0f}s with no progress")
+        return
+    loop_start = time.monotonic()
+    while time.monotonic() - loop_start < deadline_s:
+        try:
+            h = hwnd_getter()
+        except Exception:
+            h = None
+        if h and is_hung(h):
+            dump_diagnostics(phase, out_dir=out_dir,
+                             note="window not responding (IsHungAppWindow)", log=log)
+            raise StallError(f"phase {phase}: main window not responding")
+        if time.monotonic() - started > deadline_s:
+            break
+        time.sleep(min(hang_poll_s, max(0.2, deadline_s - (time.monotonic() - loop_start))))
+    dump_diagnostics(phase, out_dir=out_dir, note=f"deadline {deadline_s:.0f}s", log=log)
+    raise StallError(f"phase {phase} exceeded {deadline_s:.0f}s with no progress")
 
 
 # ---------------------------------------------------------------------------

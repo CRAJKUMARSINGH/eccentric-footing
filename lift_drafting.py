@@ -18,6 +18,8 @@ from pathlib import Path
 import ezdxf
 from ezdxf import units
 
+from struds_session import atomic_saveas
+
 LAYERS = {
     "LIFT-WALL": 7, "LIFT-CLEAR": 3, "LIFT-BASE": 9, "LIFT-RFT": 1,
     "LIFT-TEXT": 7, "LIFT-DIM": 8, "LIFT-LEVEL": 4, "LIFT-HATCH": 253,
@@ -146,7 +148,7 @@ def write_dxf(record: dict, path: Path) -> Path:
     if doc.audit().errors:
         raise ValueError("Generated lift DXF failed its integrity audit.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    doc.saveas(path)
+    atomic_saveas(doc, path)
     return path
 
 

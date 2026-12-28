@@ -81,3 +81,38 @@ th:last-child,td:last-child{text-align:right}
   .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .metrics div{padding:12px 16px}
 }
+
+/* ── SPA chrome (patch 009) — furniture shared by the ported routes ──────────
+   Tokens only (DESIGN.md); no new colours or type scales. */
+.app-strip{background:var(--announcement);color:var(--ink-contrast);padding:8px 24px;font-weight:500}
+.app-nav{padding:16px 24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.app-nav a{font-weight:600}
+.app-nav a.active{color:var(--ink-contrast);text-decoration:underline}
+.app-nav .pipe{color:var(--hairline)}
+.app-nav .legacy{font-weight:400}
+.lede{color:var(--muted)}
+.muted{color:var(--muted)}
+.rule{border:0;border-top:1px dashed var(--hairline);margin:48px 0}
+.panel{border:1px solid var(--rule);padding:24px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kv{border:1px solid var(--hairline);padding:8px 12px}
+.kv .k{color:var(--muted)}
+.kv .v{color:var(--ink-contrast);font-weight:600;word-break:break-word}
+.badge{padding:0 8px;font-weight:600;display:inline-block}
+.b-running{background:var(--link);color:var(--surface-white)}
+.b-waiting{background:var(--surface-soft);color:var(--ink)}
+.b-completed{background:var(--success);color:var(--surface-white)}
+.b-failed{background:var(--ink-contrast);color:var(--canvas)}
+.b-blocked{background:var(--canvas);color:var(--ink-contrast);border:1px solid var(--rule)}
+.b-recovery{background:var(--announcement);color:var(--ink-contrast)}
+.b-idle{background:var(--surface-soft);color:var(--muted)}
+.crash{color:var(--ink-contrast);font-weight:600}
+a.dl{color:var(--link);text-decoration:none}
+a.dl:hover{text-decoration:underline}
+td.num{text-align:right}
+.btn-primary{background:var(--primary);color:var(--on-primary);border:0;font-weight:600}
+.btn-outline{background:transparent;color:var(--ink);border:2px solid var(--primary);font-weight:600}
+.home-list{margin:16px 0 0;padding-left:20px;display:grid;gap:8px}
+pre{background:var(--surface-soft);border:1px solid var(--hairline);padding:16px;overflow:auto;color:var(--ink-contrast);white-space:pre-wrap;word-break:break-word;max-height:360px;margin:0}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}

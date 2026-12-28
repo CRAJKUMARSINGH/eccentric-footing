@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import shutil
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,11 @@ import pipeline_state as ps
 from struds_preflight import Code, write_receipt
 
 MAX_SETTLE_RETRIES = 2
+
+#: Seconds between mid-phase hang probes.  A module constant (Patch 007 A2.1)
+#: so tests can shrink it via monkeypatch and prove the monitor actually
+#: polled a live run, instead of waiting 2 s per heartbeat.
+HANG_POLL_S = 2.0
 
 
 class PhaseError(Exception):
@@ -62,6 +68,7 @@ class Driver:
     press: callable           # (session, label) -> None
     watcher: callable         # () -> watcher with .poll()/.dismiss()/.drain()
     kill: callable            # (session) -> None
+    is_alive: callable = lambda session: True   # hung-window probe; default always-alive
 
 
 @contextlib.contextmanager
@@ -99,7 +106,8 @@ def commit(staging: Path, final: Path) -> dict[str, Path]:
     return produced
 
 
-def capture_evidence(run_dir: Path, driver: Driver, session, reason: str) -> dict:
+def capture_evidence(run_dir: Path, driver: Driver, session, reason: str,
+                     phase: str = "unknown") -> dict:
     """Written before the receipt, never after (invariant I7)."""
     ev = run_dir / "evidence"
     ev.mkdir(parents=True, exist_ok=True)
@@ -114,12 +122,23 @@ def capture_evidence(run_dir: Path, driver: Driver, session, reason: str) -> dic
     except Exception as exc:
         payload["capture_error"] = repr(exc)
     (ev / f"{stamp}-evidence.json").write_text(json.dumps(payload, indent=2))
+    try:  # bridge to struds_dialogs.dump_diagnostics: real screenshot + window tree
+        import struds_dialogs as _sd
+        bundle = _sd.dump_diagnostics(phase, out_dir=ev, note=reason,
+                                      log=lambda *_: None)
+        payload["diagnostics_bundle"] = str(bundle)
+        shot = bundle / "screenshot.png"
+        if shot.is_file():
+            payload["screenshots"].append(str(shot))
+        (ev / f"{stamp}-evidence.json").write_text(json.dumps(payload, indent=2))
+    except Exception as exc:
+        payload["capture_error"] = repr(exc)
     return payload
 
 
 def abort(run_dir: Path, state: ps.State, phase: str, code: Code, message: str,
           driver: Driver | None = None, session=None, evidence: dict | None = None) -> int:
-    ev = capture_evidence(run_dir, driver, session, message) if driver else {}
+    ev = capture_evidence(run_dir, driver, session, message, phase=phase) if driver else {}
     write_receipt(run_dir / "receipt.json", {
         "run_id": state.run_id, "phase": phase, "code": int(code),
         "code_name": code.name, "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -142,26 +161,55 @@ def run_phase(run_dir: Path, state: ps.State, phase: str, runner,
     staging = stage(run_dir, phase)
     watcher = driver.watcher()
 
-    with phase_timeout(timeout_s, phase) as remaining:
-        settle = 0
-        while True:
-            dialog = watcher.poll()
-            if dialog is not None:
-                kind = getattr(dialog, "kind", "unknown")
-                if kind == "mfc_assert":
-                    raise MfcAssertion(getattr(dialog, "text", ""))
-                if kind == "unknown":
-                    raise PhaseTimeout(f"unclassified dialog: {getattr(dialog, 'text', '')}")
-                watcher.dismiss(dialog)
-                continue
+    hung = threading.Event()
+    stop = threading.Event()
+
+    def _monitor():
+        while not stop.wait(HANG_POLL_S):
             try:
-                runner(run_dir, state, driver, session, staging, remaining)
-                break
-            except SolverGone:
-                if settle >= MAX_SETTLE_RETRIES:
-                    raise
-                settle += 1
-                session = driver.settle_reacquire(session)
+                probe = getattr(driver, "is_alive", None)
+                if session is not None and callable(probe) and not probe(session):
+                    hung.set()
+                    try:
+                        driver.kill(session)      # unblock parked GUI calls
+                    except Exception:
+                        pass
+                    return
+            except Exception:
+                pass
+
+    monitor = threading.Thread(target=_monitor, daemon=True, name="hang-monitor")
+    monitor.start()
+    try:
+        with phase_timeout(timeout_s, phase) as remaining:
+            settle = 0
+            while True:
+                dialog = watcher.poll()
+                if dialog is not None:
+                    kind = getattr(dialog, "kind", "unknown")
+                    if kind == "mfc_assert":
+                        raise MfcAssertion(getattr(dialog, "text", ""))
+                    if kind == "unknown":
+                        raise PhaseTimeout(f"unclassified dialog: {getattr(dialog, 'text', '')}")
+                    watcher.dismiss(dialog)
+                    continue
+                try:
+                    runner(run_dir, state, driver, session, staging, remaining)
+                    break
+                except SolverGone:
+                    if settle >= MAX_SETTLE_RETRIES:
+                        raise
+                    settle += 1
+                    session = driver.settle_reacquire(session)
+    except PhaseError:
+        raise
+    except Exception as exc:
+        if hung.is_set():
+            raise PhaseTimeout(f"{phase}: solver window hung mid-phase; "
+                               "killed to unblock", detail={"hung": True}) from exc
+        raise
+    finally:
+        stop.set()
 
     final = run_dir / "artifacts" / phase
     outputs = commit(staging, final)
@@ -181,10 +229,10 @@ def _runners() -> dict:
 
 RUNNERS = _runners()
 
-TIMEOUTS = {
-    "INTAKE": 30, "MODEL_BUILD": 120, "SOLVE": 900,
-    "POSTPROCESS": 120, "DRAWINGS": 300, "PEB_DESIGN": 300, "EXPORT": 60,
-}
+# Phase budgets come from the single table in pipeline_state (P3): one source,
+# so this contract stack and the desktop stack (run_struds_pipeline) cannot
+# drift.  Kept as a mutable copy so tests can still monkeypatch it.
+TIMEOUTS = dict(ps.PHASE_BUDGETS)
 
 
 def new_run_id() -> str:
@@ -218,5 +266,10 @@ def run(run_dir: Path, state: ps.State, driver: Driver, exe: Path) -> int:
         return abort(run_dir, state, state.phase, Code.INTERNAL, "interrupted",
                      driver, session)
     except Exception as exc:
+        if "FailSafe" in type(exc).__name__:
+            return abort(run_dir, state, state.phase, Code.INTERNAL,
+                         "automation failsafe tripped (mouse in screen corner) — "
+                         "keep the desktop undisturbed during runs",
+                         driver, session)
         return abort(run_dir, state, state.phase, Code.INTERNAL, repr(exc),
                      driver, session)

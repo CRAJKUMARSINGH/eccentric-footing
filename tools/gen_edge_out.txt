@@ -1,0 +1,20 @@
+wrote FG1: 1225x1600x825 strap q=260 frac=1.00 strapMaxD=650 ok=True
+wrote FG3: 1225x1600x825 strap q=260 frac=1.00 strapMaxD=650 ok=True
+wrote FG4: 1625x2125x700 strap q=263 frac=1.00 strapMaxD=750 ok=True
+wrote FG5: 1625x2125x700 strap q=263 frac=1.00 strapMaxD=750 ok=True
+wrote FG6: 1525x2325x700 strap q=263 frac=1.00 strapMaxD=750 ok=True
+wrote FG7: 1525x2325x700 strap q=263 frac=1.00 strapMaxD=750 ok=True
+wrote FG8: 900x1375x700 strap q=243 frac=1.00 strapMaxD=500 ok=True
+wrote FG9: 1525x2475x700 single q=228 frac=1.00 strapMaxD=0 ok=True
+wrote FG10: 900x1375x700 strap q=243 frac=1.00 strapMaxD=500 ok=True
+wrote FG2: 1600x2975x800 center q=256
+TOPOLOGY REVIEW FG4->FG2: axis x, table span 3.81 m vs node distance 5.568 m � diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.
+TOPOLOGY REVIEW FG5->FG2: axis x, table span 3.81 m vs node distance 5.568 m � diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.
+TOPOLOGY REVIEW FG6->FG2: axis x, table span 3.81 m vs node distance 8.969 m � diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.
+TOPOLOGY REVIEW FG7->FG2: axis x, table span 3.81 m vs node distance 8.969 m � diagonal grid link: target column is off the strap axis; centre-to-centre length is the node distance, not the table span. Redesign as an aligned tie, a combined footing, or a two-span strap before issue.
+straps: 0 designed, 0 rejected
+HOLD: A4 eccentric detail set unavailable: Invalid project. Use 1-24 printable ASCII characters.
+DXF deliverables: E:\Rajkumar\eccentric-footing\design-projects\rajat-villa\output\FOOTING DESIGN\DXF (10 records)
+DONE 10
+
+--- stderr ---

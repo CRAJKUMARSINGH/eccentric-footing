@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.17, pytest-9.2.0, pluggy-1.7.0
+strudwin.exe tests deselected (--live-struds to include)
+slow tests deselected (--slow to include)
+rootdir: E:\Rajkumar\eccentric-footing
+configfile: pyproject.toml
+plugins: anyio-4.16.0, hypothesis-6.170.27, timeout-2.4.0
+timeout: 900.0s
+timeout method: thread
+timeout func_only: False
+collected 1 item
+
+tests\test_footing_drafting.py .                                         [100%]
+
+============================== 1 passed in 5.15s ==============================

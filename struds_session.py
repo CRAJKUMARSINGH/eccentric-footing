@@ -22,6 +22,7 @@ import os
 import socket
 import sys
 import time
+import uuid
 from pathlib import Path
 
 DEFAULT_LOCK = Path(__file__).resolve().parent / "struds_session.lock"
@@ -64,7 +65,21 @@ class SessionLock:
             return True
         if time.time() - float(info.get("ts", 0)) > self.stale_after:
             return True
-        return not _pid_alive(int(info.get("pid", 0)))
+        pid = int(info.get("pid", 0))
+        if not _pid_alive(pid):
+            return True
+        # PID may have been reused by an unrelated process since the lock was
+        # taken — the same refinement struds_preflight.check_instance uses.
+        try:
+            import psutil
+
+            exe = psutil.Process(pid).exe()
+            held = (info.get("exe") or "").lower()
+            if held and exe and Path(exe).name.lower() != Path(held).name.lower():
+                return True
+        except Exception:
+            pass
+        return False
 
     # -- acquire / release -------------------------------------------------
     def acquire(self, block: bool = False, poll_s: float = 2.0, timeout_s: float = 0.0) -> dict:
@@ -97,10 +112,18 @@ class SessionLock:
             return False
 
     def _write(self) -> None:
+        exe = sys.executable
+        try:
+            import psutil
+
+            exe = psutil.Process(os.getpid()).exe() or exe
+        except Exception:
+            pass
         payload = {
             "pid": os.getpid(),
             "owner": self.owner,
             "host": socket.gethostname(),
+            "exe": exe,
             "ts": time.time(),
         }
         atomic_write_bytes(self.path, json.dumps(payload).encode("utf-8"))
@@ -129,6 +152,33 @@ def atomic_copy(src, dst) -> int:
     data = Path(src).read_bytes()
     atomic_write_bytes(dst, data)
     return len(data)
+
+
+def atomic_saveas(doc, path, attempts: int = 4, backoff: float = 0.25) -> None:
+    """Save an ``ezdxf`` ``doc`` atomically: unique temp file, then ``os.replace``.
+
+    ``os.replace`` can raise ``PermissionError`` on Windows while another handle
+    (a reader, a search indexer, an AV scanner, or a concurrent verification
+    pass that re-opens the DXF) still holds the destination open.  A bounded
+    exponential retry covers the sub-second cases without masking a real,
+    persistent failure: after ``attempts`` the last ``PermissionError`` is
+    re-raised, so a genuinely locked or unwritable path still fails loudly.
+    """
+    path = Path(path)
+    tmp = path.with_name(
+        f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp{path.suffix}")
+    try:
+        doc.saveas(str(tmp))
+        for i in range(attempts):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if i == attempts - 1:
+                    raise
+                time.sleep(backoff * (2 ** i))
+    finally:
+        Path(tmp).unlink(missing_ok=True)
 
 
 def _main(argv=None) -> int:

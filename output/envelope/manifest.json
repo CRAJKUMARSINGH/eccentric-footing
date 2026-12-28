@@ -1,7 +1,7 @@
 {
   "mode": "dry_run",
-  "head": "0bbae8554ce5d9d00d9dfa7f7eebbc8eff0611fb",
-  "written_utc": "2026-12-27T09:27:29+00:00",
+  "head": "8ada9fa95e0589233e532c60b19f5cee4a73a7e5",
+  "written_utc": "2026-12-27T14:51:30+00:00",
   "tool": "design_envelope_run",
   "argv": [],
   "trace": null,

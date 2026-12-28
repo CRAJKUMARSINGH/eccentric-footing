@@ -30,6 +30,7 @@ from pathlib import Path
 
 from footing_drafting import COVER_MM, DF_MM, _adapt_record, _bar_spec
 from footing_sheet import _column_offset_mm, _mm, _text_width
+from struds_session import atomic_saveas
 
 PAGE_W, PAGE_H, MARGIN = 210.0, 297.0, 20.0
 FX0, FY0, FX1, FY1 = MARGIN, MARGIN, PAGE_W - MARGIN, PAGE_H - MARGIN
@@ -392,7 +393,7 @@ def _save_dxf(doc, path: Path):
     if doc.audit().errors:
         raise SheetError(f"DXF audit failed: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    doc.saveas(str(path))
+    atomic_saveas(doc, path)
 
 
 def _draw_pdf_page(cv, s: _Sheet):

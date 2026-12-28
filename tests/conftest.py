@@ -9,10 +9,13 @@ Also owns the two opt-in lanes:
 Both are *deselected*, not skipped, so a default run reports neither a skip
 count nor dead time. ``-m struds`` and ``-m slow`` still work as aliases.
 """
+import functools
 import os
 import re
 import shutil
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
 import pytest
@@ -23,6 +26,30 @@ for _path in (ROOT / "src", ROOT / "scripts", ROOT):
         sys.path.insert(0, str(_path))
 
 STRUDS_EXE = "strudwin.exe"
+
+
+def pytest_configure(config):
+    """Pin a unique tmp base per session.
+
+    pytest's default numbered-temp scheme keeps one shared ``pytest-current``
+    symlink under ``%TEMP%\\pytest-of-<user>``. On Windows a second (or a
+    crashed/wedged) session leaves that symlink and its numbered dirs locked,
+    so ``cleanup_dead_symlinks`` raises ``PermissionError: [WinError 5]`` at
+    session finish -- the run then exits 1 even though every test passed, and
+    the summary/durations never print. An explicit per-process basetemp skips
+    the numbered scheme entirely, so repeated or concurrent runs cannot
+    collide.
+    """
+    if not getattr(config.option, "basetemp", None):
+        base = os.path.join(
+            tempfile.gettempdir(),
+            f"pytest-struds-{os.getpid()}-{uuid.uuid4().hex[:8]}",
+        )
+        config.option.basetemp = base
+        # pytest never removes an explicit basetemp; drop it ourselves (tolerating
+        # a lingering handle) so repeated runs do not fill %TEMP%. add_cleanup
+        # needs a zero-arg callable.
+        config.add_cleanup(functools.partial(shutil.rmtree, base, True))
 
 
 @pytest.fixture
@@ -47,13 +74,11 @@ def pytest_addoption(parser):
 def struds_exe():
     """Path to the STRUDS desktop executable, or ``None``.
 
-    ``STRUDS_EXE`` overrides the lookup for runners where the install is not on
-    ``PATH``.
+    Delegates to ``tools.preflight.find_struds_exe`` so ``STRUDS_EXE``, ``PATH``,
+    and standard Windows install dirs stay in one place.
     """
-    explicit = os.environ.get("STRUDS_EXE")
-    if explicit:
-        return explicit if Path(explicit).exists() else None
-    return shutil.which(STRUDS_EXE)
+    from tools.preflight import find_struds_exe
+    return find_struds_exe()
 
 
 def _named(markexpr: str, marker: str) -> bool:

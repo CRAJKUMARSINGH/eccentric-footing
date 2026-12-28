@@ -52,7 +52,10 @@ struds = ["grammar/*.lark", "web/static/*.html"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q -m 'not pinned and not live'"
-timeout = 900
+timeout = 300
+# Windows has no SIGALRM; pin the thread method everywhere so a GIL-starved
+# timer behaves identically on CI (Linux) and local Windows runs.
+timeout_method = "thread"
 xfail_strict = true
 filterwarnings = [
     "ignore::pyparsing.warnings.PyparsingDeprecationWarning",
@@ -62,7 +65,6 @@ filterwarnings = [
 markers = [
     "slow: needs the full pipeline",
     "e2e: end-to-end through the console script",
-    "desktop: needs a windowed Windows host with STRUDS installed",
     "struds: drives the STRUDS desktop app; opt in with -m struds",
     "timeout: wall-clock timeout via pytest-timeout (install pytest-timeout to enforce)",
     "harness: asserts the test-harness contract itself",

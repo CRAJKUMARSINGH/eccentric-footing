@@ -1,0 +1,155 @@
+[INFO] system -- Windows 10, Python 3.13.17
+[INFO] last commit -- 6fd7f4d 2026-12-28 10:06:40 +0530 fix(reliability): apply eccentric-footing-patch.md Part A, reconcile Part B
+[INFO] uncommitted files -- 113
+         D "ATTACHED ASSETS/1.txt"
+          D "ATTACHED ASSETS/EXCEL ECCENTRIC PREVIEW.pdf"
+          D "ATTACHED ASSETS/Eccentric.txt"
+          D "ATTACHED ASSETS/preview_pages/page_1.png"
+          D "ATTACHED ASSETS/preview_pages/page_10.png"
+          D "ATTACHED ASSETS/preview_pages/page_2.png"
+          D "ATTACHED ASSETS/preview_pages/page_3.png"
+          D "ATTACHED ASSETS/preview_pages/page_4.png"
+          D "ATTACHED ASSETS/preview_pages/page_5.png"
+          D "ATTACHED ASSETS/preview_pages/page_6.png"
+          D "ATTACHED ASSETS/preview_pages/page_7.png"
+          D "ATTACHED ASSETS/preview_pages/page_8.png"
+          D "ATTACHED ASSETS/preview_pages/page_9.png"
+          D "CODE-JUNCTION/26 week.txt"
+          M CODE-JUNCTION/grok.txt
+          D CODE-JUNCTION/gw.txt
+          M README.md
+          M Rajat/04_review/RAJT0.REV.json
+          M STATE.md
+          M app_server.py
+          M automation_state.py
+          M creat.md
+          M design-projects/rajat-villa/jinalaya/import_ledger.json
+          M design-projects/rajat-villa/jinalaya/jinly0.err.report.json
+          M design-projects/rajat-villa/jinalaya/jinly4.lint.json
+          M design-projects/rajat-villa/jinalaya/jinly4_compare.json
+          M design-projects/rajat-villa/jinalaya/jinly_review.json
+          M design-projects/rajat-villa/jinalaya/jinly_verdict.json
+          M design-projects/rajat-villa/jinalaya/jinly_verdict_enriched.json
+          M docs/ops/SESSION-LOG.md
+          M drawings.py
+          M footing_drafting.py
+          M footing_sheet.py
+          M footing_sheet_a4p.py
+          M install.ps1
+          M lift_drafting.py
+          M output/envelope/manifest.json
+          M output/pipeline_run.jsonl
+          M pipeline.py
+          M pipeline_phases.py
+          M pipeline_state.py
+          M pyproject.toml
+          M run_struds_pipeline.py
+          M scripts/_finalize_gen_gg.py
+          M staad_assess.py
+          M struds_dialogs.py
+          M struds_driver.py
+          M struds_session.py
+          M tests/conftest.py
+          M tests/test_pipeline_hangs.py
+          M tests/test_runbook_gate.py
+          M tests/test_verify.py
+          M tests/test_workflow.py
+          M tools/run_tests.py
+          M tools/runbook_gate.py
+          M tools/verify.py
+         ?? "CODE-JUNCTION/ASSESSMENT AFTER PATCH APPLICATION 1512.txt"
+         ?? CODE-JUNCTION/patch-001-readme-solver-hardening.md
+         ?? CODE-JUNCTION/patch-002-accurate.md
+         ?? CODE-JUNCTION/patch-003-delegation-and-proofs.md
+         ?? CODE-JUNCTION/patch-004-round3-fixes.md
+         ?? CODE-JUNCTION/patch-005-gate-and-proofs.md
+         ?? CODE-JUNCTION/patch-006-consolidated.md
+         ?? CODE-JUNCTION/patch-007-path-to-a.md
+         ?? CODE-JUNCTION/patch-008-production-seam.md
+         ?? CODE-JUNCTION/patch-009-react-vite.md
+         ?? CODE-JUNCTION/patch-010-full-react.md
+         ?? _check_mode_menu.py
+         ?? _probe_facade.py
+         ?? baseline_run.txt
+         ?? collect.txt
+         ?? docs/RULEBOOK.md
+         ?? failrun.txt
+         ?? output/runs/20261227T142436Z/
+         ?? output/runs/20261228T034911Z/
+         ?? output/runs/20261228T040902Z/
+         ?? output/runs/20261228T093938Z/
+         ?? raw.txt
+         ?? reassess_check.py
+         ?? reassess_report.txt
+[PASS] no half-applied patches
+[PASS] all Python files are readable
+[PASS] no file names that collide on Windows
+[FAIL] nonsense instruction is rejected -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[FAIL] correct instruction is accepted -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[FAIL] beam on a missing column is rejected -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[FAIL] project name cannot write outside the output folder -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[FAIL] home page calculator link works -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[FAIL] no web address is defined twice -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[PASS] a rejected design can report its reason
+[FAIL] shear_wall_design.py runs -- ModuleNotFoundError: No module named 'project_components'
+[FAIL] staircase_design.py runs -- ModuleNotFoundError: No module named 'design_pdf'
+[FAIL] lintel_design.py runs -- file is missing
+[FAIL] sunshade_design.py runs -- ModuleNotFoundError: No module named 'project_components'
+[FAIL] plinth_beam_design.py runs -- file is missing
+[FAIL] lift_design.py runs -- file is missing
+[FAIL] test suite -- =============== 20 deselected, 46 warnings, 54 errors in 33.20s ===============
+         ERROR tests/test_afr_regressions.py
+         ERROR tests/test_automation_dashboard.py
+         ERROR tests/test_beam_grouping.py
+         ERROR tests/test_beam_shear.py
+         ERROR tests/test_building.py
+         ERROR tests/test_checker_fail_closed.py
+         ERROR tests/test_column_biaxial.py
+         ERROR tests/test_column_resize.py
+         ERROR tests/test_column_revision_flags.py
+         ERROR tests/test_deck_gate.py
+         ERROR tests/test_delegation.py
+         ERROR tests/test_design_assertion_recovery.py
+         ERROR tests/test_design_register.py
+         ERROR tests/test_design_routes.py
+         ERROR tests/test_doc_contract.py
+         ERROR tests/test_drawings.py
+         ERROR tests/test_eccentric_views.py
+         ERROR tests/test_evidence_bridge.py
+         ERROR tests/test_failsafe_typed.py
+         ERROR tests/test_fg_boundary_map.py
+         ERROR tests/test_file_first_import.py
+         ERROR tests/test_footing_drafting.py
+         ERROR tests/test_footing_drafting_props.py
+         ERROR tests/test_footing_sheet.py
+         ERROR tests/test_footing_sheet_a4p.py
+         ERROR tests/test_foundation.py
+         ERROR tests/test_generate_design.py
+         ERROR tests/test_generator_strap.py
+         ERROR tests/test_intake_endpoints.py
+         ERROR tests/test_intake_hash.py
+         ERROR tests/test_jinalaya_remediate.py
+         ERROR tests/test_jinalaya_sizes.py
+         ERROR tests/test_jinly_pipeline_redo.py
+         ERROR tests/test_jinly_runner.py
+         ERROR tests/test_lane_entry.py
+         ERROR tests/test_loads.py
+         ERROR tests/test_nav_contract.py
+         ERROR tests/test_new_building.py
+         ERROR tests/test_parser_acceptance.py - FileNotFoundError: [Errno 2] No such ...
+         ERROR tests/test_peb.py
+         ERROR tests/test_peb_foundation_bridge.py
+         ERROR tests/test_peb_golden.py
+         ERROR tests/test_plan_intake.py
+         ERROR tests/test_project_components.py
+         ERROR tests/test_rajat_review.py
+         ERROR tests/test_rcc_selection.py
+         ERROR tests/test_report.py
+         ERROR tests/test_review_design.py
+         ERROR tests/test_runtime.py
+         ERROR tests/test_schedules.py
+         ERROR tests/test_statement_diagnostics.py
+         ERROR tests/test_strap_check.py
+         ERROR tests/test_strap_check_props.py
+         ERROR tests/test_workflow.py
+[FAIL] style check (ruff) -- [*] 100 fixable with `--fix` (74 unsafe fixes available with `--fix --unsafe-fixes`).

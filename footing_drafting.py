@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from rajat_project import REFERENCE_GRID
 from project_basis import COVER_MM, DF_MM
+from struds_session import atomic_saveas
 
 if TYPE_CHECKING:
     pass  # ezdxf type stubs only; runtime import is guarded in each writer
@@ -618,7 +619,7 @@ def _save_doc(doc, path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     if doc.audit().errors:
         raise ValueError(f"Generated DXF failed its integrity audit: {path}")
-    doc.saveas(path)
+    atomic_saveas(doc, path)
     return path
 
 

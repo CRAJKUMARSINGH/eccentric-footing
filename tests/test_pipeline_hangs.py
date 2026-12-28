@@ -936,3 +936,112 @@ class TestReproHangSessionLock:
         assert excinfo.value.code == repro.EXIT_SESSION_LOCKED
         err = capsys.readouterr().err
         assert "4321" in err and "release --force" in err
+
+
+# ===========================================================================
+# GROUP 8 — pipeline.run_phase mid-phase hang monitor (Patch 004 F2)
+# ===========================================================================
+class TestPipelineRunPhaseHangMonitor:
+    """A solver that wedges *while a phase body is parked* must be converted
+    into a typed PhaseTimeout carrying ``detail={"hung": True}`` — the contract
+    ``struds_driver._delegate`` and the receipt writer depend on.  A prompt
+    phase under the same monitor must not be false-flagged."""
+
+    class _Watcher:
+        def poll(self):
+            return None
+
+        def dismiss(self, dialog):
+            pass
+
+        def drain(self):
+            return []
+
+    def _driver(self, watcher, *, is_hung, killed_event):
+        class _Driver:
+            def watcher(self):
+                return watcher
+
+            def is_alive(self, session):
+                if is_hung:
+                    return False          # wedged UI thread
+                return True
+
+            def kill(self, session):
+                killed_event.set()
+
+            def settle_reacquire(self, session):
+                return session
+
+        return _Driver()
+
+    def _state(self, tmp_path, run_id):
+        import pipeline_state as ps
+        run_dir = tmp_path / "run"
+        run_dir.mkdir()
+        state = ps.State(run_id=run_id, input_hash="sha256:test",
+                         solver={"sha256": "x" * 64}, phase_index=2)
+        ps.save(run_dir, state)
+        return run_dir, state
+
+    def test_wedged_solver_raises_typed_hung_timeout(self, tmp_path):
+        import pipeline
+
+        killed = threading.Event()
+        run_dir, state = self._state(tmp_path, "hang-mon")
+        driver = self._driver(self._Watcher(), is_hung=True,
+                              killed_event=killed)
+
+        def runner(run_dir, state, driver, session, staging, remaining):
+            # Park like a blocked win32 call; the monitor's kill() unblocks us.
+            killed.wait(30)
+            raise RuntimeError("window killed -> parked automation unwound")
+
+        with pytest.raises(pipeline.PhaseTimeout) as ei:
+            pipeline.run_phase(run_dir, state, "MODEL_BUILD", runner, driver,
+                               types.SimpleNamespace(hwnd=0xBEEF),
+                               timeout_s=30.0)
+        assert ei.value.detail.get("hung") is True
+        assert killed.is_set(), "monitor must kill the wedged solver"
+
+    def test_monitor_probes_and_does_not_kill_healthy_run(self, tmp_path, monkeypatch):
+        """Patch 007 A2.1: the negative case must prove the monitor *probed*.
+
+        The runner outlives several heartbeats (HANG_POLL_S shrunk to 0.1 s)
+        while is_alive stays True, so "not killed" is discriminating: the
+        monitor demonstrably polled mid-run and left a live solver alone.
+        """
+        import pipeline
+
+        monkeypatch.setattr(pipeline, "HANG_POLL_S", 0.1)
+        run_dir, state = self._state(tmp_path, "probe-mon")
+
+        class CountingDriver:
+            def __init__(self):
+                self.alive_calls = 0
+                self.kill_calls = 0
+
+            def watcher(self):
+                return TestPipelineRunPhaseHangMonitor._Watcher()
+
+            def is_alive(self, session):
+                self.alive_calls += 1
+                return True                 # healthy solver, forever
+
+            def kill(self, session):
+                self.kill_calls += 1
+
+            def settle_reacquire(self, session):
+                return session
+
+        driver = CountingDriver()
+
+        def runner(run_dir, state, driver, session, staging, remaining):
+            time.sleep(0.5)                 # ~5 heartbeats at HANG_POLL_S = 0.1
+            (staging / "model.bld").write_bytes(b"\x85\xeb\xd1\x3f" + b"\x00" * 8)
+
+        pipeline.run_phase(run_dir, state, "MODEL_BUILD", runner, driver,
+                           types.SimpleNamespace(hwnd=0xBEEF), timeout_s=10.0)
+        assert driver.alive_calls >= 3, "the monitor must PROBE during a live run"
+        assert driver.kill_calls == 0, "a healthy solver must never be killed"
+        assert (run_dir / "artifacts" / "MODEL_BUILD" / "model.bld").is_file()

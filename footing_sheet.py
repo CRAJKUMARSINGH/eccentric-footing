@@ -52,6 +52,7 @@ from footing_drafting import (  # single source for sides/specs/basis values
     COVER_MM, DF_MM, MissingDesignFieldError, _bar_spec, _boundary_sides,
     grid_node,
 )
+from struds_session import atomic_saveas
 
 # ---------------------------------------------------------------------------
 # Sheet contract constants (paper millimetres, A4 landscape)
@@ -260,7 +261,7 @@ class _DxfBackend:
         if self.doc.audit().errors:
             raise ValueError(f"Sheet DXF failed audit: {self.path}")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.doc.saveas(str(self.path))
+        atomic_saveas(self.doc, self.path)
 
 
 class _PdfBackend:

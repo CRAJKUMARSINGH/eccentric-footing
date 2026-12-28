@@ -204,8 +204,19 @@ def main(argv=None):
     src = Path(args.input)
     pdf = find_staad_report(src) if src.is_dir() else src
     if pdf is None:
-        print(f"no STAAD report PDF found in {src}", file=sys.stderr)
-        return 2
+        outdir = Path(args.outdir)
+        outdir.mkdir(parents=True, exist_ok=True)
+        receipt = {
+            "code": 10,
+            "code_name": "SOLVER_UNAVAILABLE",
+            "message": f"no STAAD report (.out/.std/PDF) found in {src}",
+            "source": str(src),
+            "ts": datetime.now().isoformat(timespec="seconds"),
+        }
+        (outdir / "staad_unavailable.receipt.json").write_text(
+            json.dumps(receipt, indent=2), encoding="utf-8")
+        print(receipt["message"], file=sys.stderr)
+        return 10
     result = assess(parse_report(pdf))
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)

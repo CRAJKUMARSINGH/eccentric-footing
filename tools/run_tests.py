@@ -11,6 +11,15 @@ TESTS = [
     "tests/test_footing_drafting.py::test_missing_field_names_field_and_group",
     "tests/test_footing_drafting.py::test_boundary_projection_error_names_group_and_side",
     "tests/test_footing_drafting.py::test_ezdxf_absent_skips_drafting_but_completes_reports",
+    # Patch 004 F7 — a green gate must mean the StrudsDriver delegation was
+    # actually exercised, not just that FakeDriver short-circuited it.
+    "tests/test_delegation.py",
+    # Patch 008 B1.3 — the delegated lane is reachable from production
+    # (lane_entry -> select_driver -> pipeline.run), default preflight-only.
+    "tests/test_lane_entry.py",
+    # Patch 008 B2 — DXF saves are atomic (temp + replace + bounded retry),
+    # so a held destination no longer loses a deliverable.
+    "tests/test_atomic_saveas.py",
 ]
 
 
