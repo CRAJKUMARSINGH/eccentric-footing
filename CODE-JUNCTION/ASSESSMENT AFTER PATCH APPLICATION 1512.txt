@@ -21,7 +21,7 @@ Patch 007 was written as if patches **005 and 006 were already applied**. They w
 
 **A4 — hygiene: HALF.**
 - **P5 not closed:** no `strudwin.exe` here, so `pin_solver.py` wasn't run; `solver_pins.json` is still `{}`. `require_pin=True` correctly keeps `delegated` unreachable (pin first, flip second — respected).
-- Application record: **written** into [patch-007-path-to-a.md](file:///e:/Rajkumar/eccentric-footing/CODE-JUNCTION/patch-007-path-to-a.md) with real numbers and divergences.
+- Application record: **written** into the patch-007 spec (since applied and removed from `CODE-JUNCTION/` as redundant — recoverable from git history) with real numbers and divergences.
 - Commit: **not made** (correct — you didn't ask me to commit). Open.
 
 ## My own process error, disclosed

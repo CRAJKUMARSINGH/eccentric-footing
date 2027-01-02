@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### CODE-JUNCTION inbox triage — 2027-01-02 (standing order)
+
+- **Applied (was due, clean):** `peb-purlins-patch.zip` → new `peb/purlins.py`,
+  `tests/test_purlins.py`, `src/pages/PebPurlins.jsx`; API `GET /api/peb/purlins`.
+  Modified `app_server.py`, `src/api.js`, `src/main.jsx`,
+  `src/pages/{Home,Peb,PebOptimize,Shell}.jsx`, `src/style.css`, `tests/test_peb.py`.
+  `git apply --check` = 0; `py_compile` clean.
+- **Removed as applied/redundant** (`git rm`, recoverable from git history):
+  `patch-001-readme-solver-hardening.md`, `patch-002-accurate.md`,
+  `patch-003-delegation-and-proofs.md`, `patch-004-round3-fixes.md`,
+  `patch-005-gate-and-proofs.md`, `patch-006-consolidated.md`,
+  `patch-007-path-to-a.md`, `patch-008-production-seam.md`, `patch-009-react-vite.md`,
+  `patch-011-honest-solver-state.md`, `patch-011-honest-solver-state.patch`,
+  `grok.txt`, `ENTERPRISE GRADE.txt`. (Patch 005/006 verified applied empirically:
+  `tests/test_delegation.py` + `run_tests.py` wiring + `rsp.run_phase` routing present.)
+- **Left pending (not force-merged):** `eccentric-footing-patch-012-combined-v2.zip`
+  — ~80% already present uncommitted in the tree; conflicts on 9 files (5 already
+  present + 4 overlapping the purlins patch). `patch-012-residual-gaps.md` stays.
+- **Kept (in-flight, uncommitted-modified):** `patch-010-full-react.md`.
+- **Dangling live pointers reworded:** `patch-012-residual-gaps.md`,
+  `ASSESSMENT AFTER PATCH APPLICATION 1512.txt`. Historical logs left intact.
+
 ### Changed
 
 - **Footing anomaly resolution (agent-adopted basis).** `project_basis.json`
