@@ -97,6 +97,39 @@ def test_staad_preflight_route_is_offline():
     assert "model_exists" in report and "joints" in report
 
 
+def test_struds_preflight_route_reports_struds_state_not_staad(monkeypatch):
+    import app_server
+    import solver_status
+    from tools import preflight
+
+    machine = {
+        "platform": "Windows",
+        "struds_exe": r"C:\STRUDWIN\strudwin.exe",
+        "live_ready": True,
+        "missing_modules": [],
+        "blocking_reasons": [],
+        "warnings": [],
+    }
+    verdict = {
+        "state": "READY",
+        "ready": True,
+        "reasons": [],
+        "warnings": [],
+        "staad": {"state": "UNAVAILABLE", "ready": False},
+    }
+    monkeypatch.setattr(preflight, "report", lambda: machine)
+    monkeypatch.setattr(solver_status, "availability", lambda: verdict)
+    monkeypatch.setattr(app_server, "staad", lambda: pytest.fail(
+        "the STRUDS preflight must not call the STAAD endpoint"))
+
+    response = app_server.app.test_client().post("/api/struds/preflight")
+    assert response.status_code == 200
+    assert response.json["status"] == "READY"
+    assert response.json["solver"]["staad"]["state"] == "UNAVAILABLE"
+    assert "STRUDS solver state: READY" in response.json["log"]
+    assert "STAAD.Pro installation was not detected" not in response.json["log"]
+
+
 def test_designer_page_and_landing_link():
     import app_server
     client = app_server.app.test_client()

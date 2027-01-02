@@ -892,9 +892,31 @@ def lift():
 
 
 @app.post("/api/struds/preflight")
-def staad_preflight_api():
-    """POST alias for the OpenSTAAD preflight the landing page calls."""
-    return staad()
+def struds_preflight_api():
+    """Read-only STRUDS setup and pin check for the landing page."""
+    import solver_status
+    from tools.preflight import report as preflight_report
+
+    machine = preflight_report()
+    verdict = solver_status.availability()
+    state = verdict.get("state", "UNAVAILABLE")
+    reasons = list(dict.fromkeys([
+        *(machine.get("blocking_reasons") or []),
+        *(verdict.get("reasons") or []),
+    ]))
+    warnings = list(dict.fromkeys([
+        *(machine.get("warnings") or []),
+        *(verdict.get("warnings") or []),
+    ]))
+    lines = [
+        f"STRUDWIN executable: {machine.get('struds_exe') or 'not found'}",
+        f"Windows preflight: {'ready' if machine.get('live_ready') else 'blocked'}",
+        f"STRUDS solver state: {state}",
+    ]
+    lines.extend(f"Blocked: {reason}" for reason in reasons)
+    lines.extend(f"Warning: {warning}" for warning in warnings)
+    return jsonify(status=state, log="\n".join(lines),
+                   preflight=machine, solver=verdict)
 
 
 # ── STRUDS automation dashboard (Ec chat.txt §J) ───────────────────────────────
