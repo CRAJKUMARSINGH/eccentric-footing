@@ -31,6 +31,7 @@ PHASES = [
     ("gate-units", [sys.executable, "-m", "tools.gate_units", "--check"], ROOT),
     ("gate-golden", [sys.executable, "-m", "tools.gate_golden", "--check"], ROOT),
     ("gate-tolerance", [sys.executable, "-m", "tools.gate_tolerance"], ROOT),
+    ("drawings", [sys.executable, "-m", "tools.gate_drawings"], ROOT),
     ("pragma", [sys.executable, "-m", "tools.gate_pragma"], ROOT),
     ("session", [sys.executable, "-m", "tools.gate_session"], ROOT),
     ("matrix", [sys.executable, "-m", "tools.gate_session_matrix"], ROOT),

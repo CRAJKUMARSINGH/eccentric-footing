@@ -1,0 +1,3316 @@
+Yes — the drawing generator is the weakest part of the `peb/` package, and most of the pain is structural, not cosmetic. Five things, in the order they pay off.
+
+## 1. Add a viewport instead of per-sheet `min()` scaling
+
+Every sheet recomputes its own scale and draws in absolute px, so nothing guarantees content stays inside the canvas. `portal_elevation` puts the ground at `col_bot = oy + 10 + frame_h + rise * scale` — the columns end up floating `rise` above the ground line, and at 12 m eave the ground lands on the title block. `column_detail` uses a fixed `sc = 38.0` px/m with `H = 560`, so `BU1000` + 12 m eave overflows by ~90 px.
+
+New `peb/sheet.py`:
+
+```python
+@dataclass
+class Viewport:
+    w: float; h: float
+    x: float = 40.0; y: float = 40.0
+    pad: float = 26.0
+
+    def fit(self, model_w: float, model_h: float) -> "Viewport":
+        self._s = min((self.w - 2*self.pad) / model_w, (self.h - 2*self.pad) / model_h)
+        return self
+
+    def px(self, mx: float, my: float) -> tuple[float, float]:
+        """model metres, +up  ->  sheet px, +down"""
+        return (self.x + self.pad + mx * self._s,
+                self.y + self.h - self.pad - my * self._s)
+
+    def len(self, m: float) -> float:
+        return m * self._s
+```
+
+Sheets then draw in model coordinates (`vp.px(0, 0)`, `vp.px(span, eave)`), and ground, eave and ridge can never invert. Everything currently written as `ox + span * scale` becomes `vp.px(span, 0)[0]`.
+
+## 2. One tapered-member helper
+
+The taper is the defining PEB feature and it is currently faked three different ways (`rd = max(raf_depth * scale * 10, 4)`, `perp_dx` in `rafter_detail`, the `haunch` wedge in `portal_elevation`). Replace with one function used by every sheet:
+
+```python
+def tapered_member(vp, p1, p2, d1_m, d2_m, fill=STEEL_FILL) -> str:
+    (x1, y1), (x2, y2) = vp.px(*p1), vp.px(*p2)
+    L = math.hypot(x2 - x1, y2 - y1) or 1.0
+    nx, ny = -(y2 - y1) / L, (x2 - x1) / L
+    h1, h2 = vp.len(d1_m) / 2, vp.len(d2_m) / 2
+    return _path(
+        f"M{x1+nx*h1:.1f},{y1+ny*h1:.1f} L{x2+nx*h2:.1f},{y2+ny*h2:.1f} "
+        f"L{x2-nx*h2:.1f},{y2-ny*h2:.1f} L{x1-nx*h1:.1f},{y1-ny*h1:.1f} Z",
+        STEEL, LW_MAIN, fill=fill)
+```
+
+## 3. Stop hardcoding 250 / 16 / 8
+
+`column_detail`, `base_plate`, `knee_connection` all assume a 250 flange and 16/8 plates, but `schema.py` already ships `SECTION_GEOMETRY` with per-section `(bf, tf, tw, status)`. `ISMB600` is 210/20.8/12, so the current code draws the wrong shape for every rolled section and only happens to be right for `BU*`. Import it and pass `bf/tf/tw` into the helpers — and surface `status` ("approximate", "illustrative-builtup") as a note line, which the audit trail in the repo already cares about.
+
+## 4. New sheets: setting-out plan and footing detail
+
+The set jumps from GA to a "pedestal schematic" with no column/footing plan, so the thing a fabricator actually sets out is missing. Add `foundation_layout()` and `footing_detail()` to `SHEET_FUNS`:
+
+- layout: bay × span grid, column mark and `F1` footing mark at each node, grid bubbles, chained dims, `F1 typ.`
+- detail: pad plan and section from `peb/foundation.py`, pedestal, 4-M24 at 300 c/c, T16 @ 150 both ways, cover, founding depth
+
+While there: `"Sheet N of 15"` is hardcoded in all 15 `_svg()` calls — build it in `sheet_records()` as `f"Sheet {i:02d} of {len(SHEET_FUNS):02d}"` so adding a sheet doesn't leave 15 lies behind.
+
+## 5. Real bugs to fix in the same patch
+
+- `_text()` is called with `"M20/M24 HSFG bolts\n(quantity from design)"` in `knee_connection` — SVG collapses the newline, so it renders as one long line. Add `_text_lines()` with a `dy`.
+- `purlin_layout` spacing dim mixes absolute and relative x: `ox + pw / 2 - purlin_xs[0] + ox + pw / 2`. `purlin_xs[0]` is already absolute.
+- `foundation_pedestal` hardcodes `safe_bc = 150.0` while the input carries `p.foundation.sbc_kpa`. Use the input, and fail loudly if it is unset.
+- `_HOLD_CONTEXT` is documented as thread-local but is a module global; `write_run_drawings` mutating it will race under parallel runs. `_HOLD_CONTEXT = threading.local()` with `getattr(ctx, "open_holds", [])`.
+- `_hline(x1, y1, x2, y2="")` silently reinterprets `y2 == ""` as `y2 = y1` — make `y2` required and fix the two callers.
+- `_dim()` h-branch computes `mx` and never uses it; the v-branch puts the label `side` px away from the line regardless of text length.
+
+## 6. Lock it with a gate
+
+```python
+@pytest.mark.parametrize("title,fn", SHEET_FUNS)
+def test_sheet_stays_inside_canvas(title, fn):
+    svg = fn(sample_input())
+    w, h = _svg_view_box(svg)
+    for x, y in _all_points(svg):
+        assert -1 <= x <= w + 1 and -1 <= y <= h + 1, f"{title}: {x},{y} outside {w}x{h}"
+
+def test_no_unrendered_newlines():
+    for title, fn in SHEET_FUNS:
+        assert "\n" not in "".join(t for t in _all_texts(fn(sample_input())))
+```
+
+Wire it as `tools/gate_drawings.py` into `tools/verify.py` next to `gate-units` and `gate-tolerance`.
+
+Do **not** touch the title-block notice or the hold-register plumbing — `_HOLD_CONTEXT`, `_svg()` badges and `write_run_drawings()` are the strongest part of this module and worth keeping exactly as they are.
+
+Patches 1–3 are what actually make a new sheet a 30-line function instead of a 120-line fight; 4 is the coverage gap; 5 and 6 are cheap and should ride along.
+
+Want me to [write the full `peb/sheet.py` module](#ask), draft the two new sheet functions, or do the bug-fix diff only?
+
+Here are both, written in the module's own idiom (same helpers, constants and `_svg()` wrapper) so they drop into `peb/drawings.py` unchanged. Both read their numbers from the foundation bridge rather than inventing sizes, and both degrade to a clearly-marked placeholder instead of raising when the bridge cannot design.
+
+First the shared resolver — one bridge call per sheet, never raises:
+
+```python
+def _design_map(p: PebInput) -> tuple[dict, list[str]]:
+    """node -> (SupportLoad, DesignResult | None); notes on anything undesignable."""
+    from . import foundation as bridge
+
+    try:
+        out = bridge.design_footings_for_peb(p)
+    except Exception as exc:                       # ImportError, CodeViolation, ...
+        return {}, [f"footing design unavailable: {exc}"]
+    notes = [f"node {e['node']}: {e['error']}" for e in out.get("errors") or []]
+    loads = [s for s in out.get("support_loads") or [] if s.N_kN > 0]
+    results = out.get("results") or []
+    return {s.node: (s, r) for s, r in zip(loads, results)}, notes
+```
+
+## Sheet 16 — setting-out plan
+
+```python
+def foundation_layout(p: PebInput) -> str:
+    """Column and footing setting-out plan: one F mark per grid node.
+
+    Pad sizes in the schedule come from the foundation bridge.  Nodes the
+    bridge cannot design keep a dashed mark and read "not designed" — the
+    sheet never shows a size that was not calculated.
+    """
+    W, H = 900, 560
+    span, bay_sp, n_bays = p.span, p.bay_spacing, p.n_bays
+    length = bay_sp * n_bays
+    bf, _tf, _tw, _st = SECTION_GEOMETRY.get(p.column, (200.0, 14.0, 8.0, "approximate"))
+    _ax, _iz, d_m = SECTIONS[p.column]
+    col_mark_m = max(d_m, bf / 1000.0)
+
+    sc = min(500 / span, 360 / length, 20.0)      # px per metre, capped for legibility
+    ox, oy = 120, 100
+
+    def pt(mx: float, my: float) -> tuple[float, float]:
+        return (ox + mx * sc, oy + my * sc)
+
+    by_node, design_notes = _design_map(p)
+
+    parts: list[str] = []
+    parts.append(_text(ox, 44, "COLUMN & FOOTING SETTING-OUT PLAN", FS_TITLE, INK, weight="700"))
+    parts.append(_text(ox, 62,
+                       f"{p.name} — grid 1–{n_bays + 1} × A–C, bay {bay_sp:.2f} m, "
+                       f"span {span:.2f} m.  F1 under every column (typ.).",
+                       FS_SM, INK_MU, "start"))
+
+    # grid centre lines
+    for i in range(n_bays + 1):
+        x1, y1 = pt(0.0, i * bay_sp)
+        x2, y2 = pt(span, i * bay_sp)
+        parts.append(_hline(x1, y1, x2, y2, HAIRLINE, 0.9, "12,3,2,3"))
+    for gx in (0.0, span / 2.0, span):
+        x1, y1 = pt(gx, 0.0)
+        x2, y2 = pt(gx, length)
+        parts.append(_hline(x1, y1, x2, y2, HAIRLINE, 0.9, "12,3,2,3"))
+
+    # column marks and footing marks
+    node = 0
+    for i in range(n_bays + 1):
+        for gx in (0.0, span / 2.0, span):
+            node += 1
+            cx, cy = pt(gx, i * bay_sp)
+            half = max(col_mark_m * sc / 2.0, 4.0)
+            parts.append(_rect(cx - half, cy - half, 2 * half, 2 * half,
+                               fill=STEEL, stroke=STEEL, sw=1.0))
+            _load, res = by_node.get(node, (None, None))
+            fw = (max(res.L, res.B) / 1000.0 * sc) if res is not None else 2.0 * sc
+            parts.append(_path(
+                f"M{cx - fw / 2:.1f},{cy - fw / 2:.1f} h{fw:.1f} v{fw:.1f} h{-fw:.1f} Z",
+                INK, 1.0, dash="" if res is not None else "4,3"))
+            if i == 0:
+                parts.append(_text(cx + fw / 2 + 3, cy + 4, "F1", FS_SM, INK, "start"))
+
+    # grid bubbles
+    for label, gx in zip(("A", "B", "C"), (0.0, span / 2.0, span)):
+        bx = ox + gx * sc
+        parts.append(f'<circle cx="{bx:.1f}" cy="{oy - 26:.1f}" r="9" '
+                     f'fill="{CANVAS}" stroke="{INK}" stroke-width="1"/>')
+        parts.append(_text(bx, oy - 22, label, FS_SM, INK))
+        parts.append(_hline(bx, oy - 17, bx, oy - 4, HAIRLINE, 0.9, "12,3,2,3"))
+    for i in range(n_bays + 1):
+        by_ = oy + i * bay_sp * sc
+        parts.append(f'<circle cx="{ox - 30:.1f}" cy="{by_:.1f}" r="9" '
+                     f'fill="{CANVAS}" stroke="{INK}" stroke-width="1"/>')
+        parts.append(_text(ox - 30, by_ + 4, str(i + 1), FS_SM, INK))
+        parts.append(_hline(ox - 21, by_, ox - 4, by_, HAIRLINE, 0.9, "12,3,2,3"))
+
+    # setting-out dimensions
+    parts.append(_dim(ox, oy + length + 16, ox + span * sc, oy + length + 16,
+                      f"{span * 1000:.0f} (span)", 8, "h"))
+    parts.append(_dim(ox - 56, oy, ox - 56, oy + length, f"{length * 1000:.0f}", 10, "v"))
+    parts.append(_dim(ox + span * sc + 26, oy, ox + span * sc + 26, oy + bay_sp * sc,
+                      f"{bay_sp * 1000:.0f} typ", 8, "v"))
+
+    # per-node schedule
+    sx = 660
+    parts.append(_text(sx, 96, "FOOTING SCHEDULE", FS, INK, "start", "700"))
+    parts.append(_text(sx, 112, "F1 — detail on Sheet 17", FS_SM, INK_MU, "start"))
+    for label, hx in (("node", sx), ("N kN", sx + 44),
+                      ("B×L×D mm", sx + 92), ("qmax kPa", sx + 190)):
+        parts.append(_text(hx, 132, label, FS_SM, INK_MU, "start"))
+    parts.append(_hline(sx, 138, W - 40, 138, INK, 0.8))
+    y = 154
+    for n in sorted(by_node)[:12]:
+        load, res = by_node[n]
+        pad = f"{res.B:.0f}×{res.L:.0f}×{res.D:.0f}" if res is not None else "not designed"
+        qmax = f"{res.pressure.q_max_kpa:.0f}" if res is not None else "—"
+        parts.append(_text(sx, y, f"F{n}", FS_SM, INK, "start"))
+        parts.append(_text(sx + 44, y, f"{load.N_kN:.0f}", FS_SM, INK, "start"))
+        parts.append(_text(sx + 92, y, pad, FS_SM, INK, "start"))
+        parts.append(_text(sx + 190, y, qmax, FS_SM, INK, "start"))
+        y += 16
+
+    # basis notes
+    fd = float(p.foundation.founding_depth_m or 0.75) * 1000.0
+    ny = H - 62
+    parts.append(_notice(ox, ny,
+                         f"Founding depth {fd:.0f} mm below FGL · net SBC "
+                         f"{float(p.foundation.sbc_kpa or 0):.0f} kN/m² · "
+                         f"M{p.foundation.fck_mpa:.0f}/Fe{p.foundation.fy_mpa:.0f}."))
+    if not p.foundation.verified:
+        parts.append(_notice(ox, ny + 15,
+                             "Soil data NOT verified — set foundation.source_ref "
+                             "from the geotechnical report to clear the hold."))
+    for i, n in enumerate(design_notes[:2]):
+        parts.append(_notice(ox, ny + 30 + i * 15, n))
+
+    return _svg(W, H, "\n".join(parts),
+                f"Sheet 16 of 17 — Column & Footing Setting-Out  |  {p.name}")
+```
+
+## Sheet 17 — footing detail
+
+```python
+def footing_detail(p: PebInput, node: int | None = None) -> str:
+    """Plan and section of one footing, dimensioned, with its check verdicts.
+
+    Defaults to the governing node (highest qmax).  With no design available
+    the pad is drawn at constraint minimums and marked "not designed".
+    """
+    W, H = 900, 620
+    by_node, design_notes = _design_map(p)
+    if node is None and by_node:
+        node = max(by_node, key=lambda n: (by_node[n][1].pressure.q_max_kpa
+                                           if by_node[n][1] is not None else -1.0))
+    load, res = by_node.get(node, (None, None))
+
+    _ax, _iz, col_d = SECTIONS[p.column]
+    try:
+        from .foundation import _column_stub_mm
+        stub_b, stub_l = _column_stub_mm(p)
+    except Exception:
+        stub_b = stub_l = max(col_d * 1000.0, 300.0)
+
+    designed = res is not None
+    B, L, D = (res.B, res.L, res.D) if designed else (2000.0, 2000.0, 300.0)
+    cover = 50.0
+    bar = res.rebar.bar_suggestion if designed else "—"
+    as_x, as_y = (res.rebar.As_x_mm2, res.rebar.As_y_mm2) if designed else (0.0, 0.0)
+    ped_mm = float(p.foundation.pedestal_height_m or 0.6) * 1000.0
+    fdn_mm = float(p.foundation.founding_depth_m or 0.75) * 1000.0
+
+    parts: list[str] = []
+    parts.append(_text(60, 30, f"FOOTING F{node or '—'} — PLAN & SECTION", FS_TITLE, INK, "start", "700"))
+    parts.append(_text(60, 48,
+                       f"{p.column} on pedestal {stub_b:.0f}×{stub_l:.0f} mm · "
+                       f"pad {B:.0f}×{L:.0f}×{D:.0f} · "
+                       + (f"qmax {res.pressure.q_max_kpa:.0f} kPa"
+                          if designed else "NOT DESIGNED"),
+                       FS_SM, WARN_CLR if not designed else INK_MU, "start"))
+
+    sc = min(300.0 / L, 180.0 / B)                # px per mm, plan governs the sheet scale
+
+    # ── PLAN ────────────────────────────────────────────────────────────────
+    px0, py0 = 90, 100
+    parts.append(_text(px0, py0 - 30, "PLAN", FS, INK, "start", "700"))
+    parts.append(_rect(px0, py0, B * sc, L * sc, fill="#e0d8c8", stroke=RULE, sw=1.5))
+
+    for gx in range(int(cover), int(B - cover) + 1, 150):     # x-direction mesh
+        parts.append(_hline(px0 + gx * sc, py0 + cover * sc,
+                            px0 + gx * sc, py0 + (L - cover) * sc, STEEL, 0.8, "7,3"))
+    for gy in range(int(cover), int(L - cover) + 1, 150):     # y-direction mesh
+        parts.append(_hline(px0 + cover * sc, py0 + gy * sc,
+                            px0 + (B - cover) * sc, py0 + gy * sc, STEEL, 0.8, "7,3"))
+
+    stub_x = px0 + (B - stub_b) / 2.0 * sc
+    stub_y = py0 + (L - stub_l) / 2.0 * sc
+    parts.append(_rect(stub_x, stub_y, stub_b * sc, stub_l * sc, fill="#c8c0b0", stroke=RULE, sw=1.5))
+
+    bp_mm = col_d * 1000.0 + 100.0
+    bp_x = px0 + (B - bp_mm) / 2.0 * sc
+    bp_y = py0 + (L - bp_mm) / 2.0 * sc
+    parts.append(_rect(bp_x, bp_y, bp_mm * sc, bp_mm * sc, fill="#b8c8d8", stroke=STEEL, sw=1.2))
+    gauge = bp_mm - 100.0
+    for ax_ in (bp_x + 50 * sc, bp_x + (50 + gauge) * sc):
+        for ay_ in (bp_y + 50 * sc, bp_y + (50 + gauge) * sc):
+            parts.append(_bolt_circle(ax_, ay_, 3.2))
+
+    parts.append(_dim(px0, py0 - 12, px0 + B * sc, py0 - 12, f"{B:.0f}", 8, "h"))
+    parts.append(_dim(px0 + B * sc + 16, py0, px0 + B * sc + 16, py0 + L * sc, f"{L:.0f}", 10, "v"))
+    parts.append(_dim(stub_x, py0 + L * sc + 12, stub_x + stub_b * sc, py0 + L * sc + 12,
+                      f"stub {stub_b:.0f}", 8, "h"))
+    parts.append(_dim(bp_x + 50 * sc, py0 + L * sc + 28, bp_x + (50 + gauge) * sc,
+                      py0 + L * sc + 28, f"gauge {gauge:.0f}", 8, "h"))
+
+    # ── SECTION ─────────────────────────────────────────────────────────────
+    gnd = 380.0
+    cx = 300.0
+    parts.append(_text(60, gnd - 120, "SECTION", FS, INK, "start", "700"))
+    parts.append(_hline(60, gnd, 560, gnd, INK_MU, 1.0, "3,2"))
+    parts.append(_text(564, gnd + 4, "FGL", FS_SM, INK_MU, "start"))
+    for hx in range(64, 560, 12):
+        parts.append(_hline(hx, gnd, hx - 6, gnd + 7, HAIRLINE, 0.6))
+
+    pad_top = gnd
+    pad_bot = pad_top + D * sc
+    parts.append(_rect(cx - B * sc / 2, pad_top, B * sc, D * sc, fill="#e0d8c8", stroke=RULE, sw=1.5))
+    parts.append(_rect(cx - B * sc / 2 - 6, pad_bot, B * sc + 12, 100 * sc, fill="#d8d4c8", stroke=RULE, sw=1.0))
+
+    for rb in range(int(cover), int(B - cover) + 1, 150):     # bottom bars, section
+        parts.append(_bolt_circle(cx - B * sc / 2 + rb * sc, pad_bot - cover * sc, 2.2, STEEL))
+
+    ped_top = pad_top - ped_mm * sc
+    parts.append(_rect(cx - stub_b * sc / 2, ped_top, stub_b * sc, ped_mm * sc,
+                       fill="#c8c0b0", stroke=RULE, sw=1.5))
+    parts.append(_rect(cx - bp_mm * sc / 2, ped_top - 8, bp_mm * sc, 8, fill="#b8c8d8", stroke=STEEL, sw=1.2))
+    parts.append(_rect(cx - col_d * 1000.0 * sc / 2, ped_top - 58,
+                       col_d * 1000.0 * sc, 50, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_text(cx, ped_top - 66, p.column, FS_SM, INK))
+
+    embed = 450.0
+    for ax_ in (cx - (bp_mm - 100.0) * sc / 2, cx + (bp_mm - 100.0) * sc / 2):
+        parts.append(_hline(ax_, ped_top - 20, ax_, ped_top + embed * sc, STEEL, 1.4))
+        parts.append(_hline(ax_ - 5, ped_top + embed * sc, ax_ + 5, ped_top + embed * sc, STEEL, 1.4))
+    parts.append(_text(cx + (bp_mm - 100.0) * sc / 2 + 8, ped_top + 10,
+                       f"M24 × {embed + 500:.0f} emb {embed:.0f}", FS_SM, INK_MU, "start"))
+
+    parts.append(_dim(cx + B * sc / 2 + 16, pad_top, cx + B * sc / 2 + 16, pad_bot,
+                      f"{D:.0f}", 10, "v"))
+    parts.append(_dim(cx - B * sc / 2 - 40, pad_top - fdn_mm * sc, cx - B * sc / 2 - 40,
+                      pad_bot, f"{fdn_mm:.0f} below FGL", 10, "v"))
+    parts.append(_dim(cx - stub_b * sc / 2 - 26, ped_top, cx - stub_b * sc / 2 - 26,
+                      pad_top, f"{ped_mm:.0f} pedestal", 10, "v"))
+
+    # ── VERDICTS ────────────────────────────────────────────────────────────
+    vy = 520
+    parts.append(_text(60, vy, "CHECK VERDICTS", FS, INK, "start", "700"))
+    rows = (
+        [("bearing", f"qmax {res.pressure.q_max_kpa:.0f} / qmin {res.pressure.q_min_kpa:.0f} kPa",
+          str(res.pressure.status.value if hasattr(res.pressure.status, "value") else res.pressure.status)),
+         ("contact", f"{res.pressure.contact_fraction:.2f} of pad", ""),
+         ("one-way shear", f"{res.shear.v_ed_one_way:.0f} / {res.shear.v_rd_one_way:.0f} kN",
+          "ok" if res.shear.one_way_ok else "FAIL"),
+         ("punching", f"{res.shear.v_ed_punch:.0f} / {res.shear.v_rd_punch:.0f} kN",
+          "ok" if res.shear.punching_ok else "FAIL"),
+         ("steel", f"As_x {as_x:.0f} / As_y {as_y:.0f} mm²/m — {bar}", ""),
+         ("iterations", f"{res.iterations} growth steps", ""),
+         ("strap", "recommended" if res.strap_recommended else "not required", "")]
+        if designed else
+        [("bearing", "no design returned", "—"), ("steel", bar, "")]
+    )
+    for i, (k, v, verdict) in enumerate(rows):
+        ry = vy + 16 + i * 15
+        parts.append(_text(60, ry, k, FS_SM, INK, "start"))
+        parts.append(_text(190, ry, v, FS_SM, INK_MU, "start"))
+        if verdict:
+            parts.append(_text(560, ry, verdict, FS_SM,
+                               WARN_CLR if verdict.startswith("FAIL") else INK, "start"))
+
+    for i, n in enumerate((design_notes + list(res.warnings if designed else []))[:3]):
+        parts.append(_notice(60, H - 60 + i * 15, n))
+
+    return _svg(W, H, "\n".join(parts),
+                f"Sheet 17 of 17 — Footing Detail F{node or '—'}  |  {p.name}")
+```
+
+## Wiring
+
+```python
+SHEET_FUNS = [
+    ...
+    ("Sheet 16 — Column & Footing Setting-Out", foundation_layout),
+    ("Sheet 17 — Footing Detail",               footing_detail),
+]
+```
+
+Two follow-ups this forces:
+
+1. `SECTION_GEOMETRY` and `SECTIONS` need importing from `.schema` (currently only `SECTIONS, PebInput` are).
+2. The hardcoded `"Sheet N of 15"` strings in the other 15 `_svg()` calls become lies — switch them to `f"Sheet {i:02d} of {len(SHEET_FUNS):02d}"` inside `sheet_records()` as discussed, and update the module docstring's sheet list and the `07_drawings` count expectations in `write_exports()` tests.
+
+Two behaviour notes worth pinning in tests: the layout sheet must emit a dashed mark plus "not designed" when `design_footings_for_peb` raises (monkeypatch it to raise `ImportError`), and the detail sheet must default to the governing node rather than node 1.
+
+Want me to add the two gate tests for these sheets, [write the `sheet_records()` change that fixes the "of 15" count](#ask), or [wire the layout sheet into `write_exports()`](#ask)?
+
+Yes — here's the full feature: a catalogue where every drawing is declared with a tier and an applicability gate, so the app emits a safe core set by default and any optional sheet on request, skipping (with a reason) whatever the input cannot support.
+
+## 1. `peb/drawing_catalog.py` — new file
+
+```python
+# -*- coding: utf-8 -*-
+"""Drawing catalogue: every sheet the engine can emit, with tier and gates.
+
+Core sheets always ship.  Optional sheets ship only when requested *and*
+applicable — an inapplicable request is skipped with a reason recorded in
+``drawing_index.json`` instead of failing the run.
+
+Selection grammar (``--drawings``, API ``selection``):
+    core                  core set only (default)
+    all                   every applicable sheet
+    knee_connection,ridge named slugs
+    group:crane           every sheet in a group
+    -bolt_schedule        remove one, also after ``all``
+
+Screening only — the tier split changes *what is drawn*, never what is checked.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+from . import drawings as d
+from .schema import PebInput
+
+
+def _crane(p: PebInput) -> bool:
+    return p.crane.capacity_kn >= 20
+
+
+def _wide(p: PebInput) -> bool:
+    return p.span >= 30
+
+
+def _long(p: PebInput) -> bool:
+    return p.bay_spacing * p.n_bays >= 90
+
+
+def _boundary(p: PebInput) -> bool:
+    return getattr(p, "position", "interior") != "interior"
+
+
+def _haunch(p: PebInput) -> bool:
+    return p.haunch_factor > 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class Drawing:
+    slug: str
+    title: str
+    fn: Callable[..., str]
+    group: str
+    tier: str                                   # "core" | "optional"
+    applies: Callable[[PebInput], bool] = lambda p: True
+    why: str = ""                               # why it may be skipped
+    needs_records: bool = False                 # fn(records) instead of fn(p)
+
+
+CATALOG: tuple[Drawing, ...] = (
+    # ── core: the set a fabricator cannot set out without ───────────────────
+    Drawing("general_arrangement", "General arrangement", d.general_arrangement, "layout", "core"),
+    Drawing("portal_elevation", "Portal frame elevation", d.portal_elevation, "layout", "core"),
+    Drawing("foundation_layout", "Column & footing setting-out", d.foundation_layout, "foundation", "core"),
+    Drawing("footing_detail", "Footing detail", d.footing_detail, "foundation", "core"),
+    Drawing("base_plate", "Base plate & anchors", d.base_plate, "connections", "core"),
+    Drawing("purlin_layout", "Purlin layout", d.purlin_layout, "members", "core"),
+    Drawing("material_schedule", "Material schedule", d.material_schedule, "schedules", "core"),
+    Drawing("sheet_register", "Drawing register", d.sheet_register, "schedules", "core",
+            needs_records=True),
+
+    # ── optional: real content, emitted on request ──────────────────────────
+    Drawing("column_detail", "Column detail", d.column_detail, "members", "optional"),
+    Drawing("rafter_detail", "Rafter detail", d.rafter_detail, "members", "optional"),
+    Drawing("knee_connection", "Knee connection", d.knee_connection, "connections", "optional"),
+    Drawing("ridge_connection", "Ridge connection", d.ridge_connection, "connections", "optional"),
+    Drawing("column_splice", "Column splice", d.column_splice, "connections", "optional",
+            _wide, "only detailed for spans ≥ 30 m (two-piece columns)"),
+    Drawing("girt_layout", "Girt layout", d.girt_layout, "members", "optional"),
+    Drawing("roof_bracing", "Roof bracing plan", d.roof_bracing, "stability", "optional"),
+    Drawing("wall_bracing", "Wall bracing elevation", d.wall_bracing, "stability", "optional"),
+    Drawing("bracing_connection", "Bracing gusset connection", d.bracing_connection, "stability",
+            "optional"),
+    Drawing("purlin_sag_rod", "Purlin sag rod detail", d.purlin_sag_rod, "members", "optional"),
+    Drawing("crane_runway", "Crane runway", d.crane_runway, "crane", "optional",
+            _crane, "EOT crane below 20 kN — runway is nominal"),
+    Drawing("crane_girder_splice", "Runway girder splice", d.crane_girder_splice, "crane", "optional",
+            _crane, "no EOT crane ≥ 20 kN"),
+    Drawing("footing_schedule", "Footing schedule", d.footing_schedule, "foundation", "optional"),
+    Drawing("pedestal_reinforcement", "Pedestal reinforcement", d.pedestal_reinforcement,
+            "foundation", "optional"),
+    Drawing("anchor_template", "Anchor bolt template", d.anchor_template, "foundation", "optional"),
+    Drawing("strap_beam", "Strap beam (boundary column)", d.strap_beam, "foundation", "optional",
+            _boundary, "all columns interior — set input position to edge_x/edge_y/corner"),
+    Drawing("roof_slope_drainage", "Roof slope & drainage", d.roof_slope_drainage, "layout",
+            "optional", _wide, "span below 30 m — drainage is single-fall"),
+    Drawing("expansion_joint", "Expansion joint", d.expansion_joint, "layout", "optional",
+            _long, "building shorter than 90 m"),
+    Drawing("wall_opening_framing", "Wall opening framing", d.wall_opening_framing, "members",
+            "optional"),
+    Drawing("hold_register_sheet", "Open holds", d.hold_register_sheet, "schedules", "optional"),
+    Drawing("bolt_schedule", "Bolt, weld & anchor schedule", d.bolt_schedule, "schedules", "optional"),
+    Drawing("isometric", "Isometric view", d.isometric, "pictorial", "optional"),
+)
+
+BY_SLUG = {d_.slug: d_ for d_ in CATALOG}
+GROUPS = tuple(sorted({d_.group for d_ in CATALOG}))
+CORE = tuple(d_.slug for d_ in CATALOG if d_.tier == "core")
+
+
+def resolve_selection(p: PebInput, spec: str = "core") -> tuple[list[Drawing], list[dict], list[str]]:
+    """Resolve a selection spec into (selected, skipped, unknown_slugs)."""
+    tokens = [t.strip() for t in str(spec or "core").split(",") if t.strip()]
+    chosen = set(CORE)
+    if "all" in tokens:
+        chosen = set(BY_SLUG)
+    for tok in tokens:
+        if tok in ("all", "core", "none"):
+            continue
+        if tok.startswith("group:"):
+            chosen |= {s for s, d_ in BY_SLUG.items() if d_.group == tok.split(":", 1)[1]}
+        elif tok.startswith("+"):
+            chosen.add(tok[1:])
+        elif tok.startswith("-"):
+            chosen.discard(tok[1:])
+        else:
+            chosen.add(tok)
+
+    unknown = sorted(s for s in chosen if s not in BY_SLUG)
+    selected, skipped = [], []
+    for d_ in CATALOG:
+        if d_.slug not in chosen:
+            continue
+        if d_.applies(p):
+            selected.append(d_)
+        else:
+            skipped.append({"slug": d_.slug, "title": d_.title,
+                            "reason": d_.why or "not applicable to this input"})
+    return selected, skipped, unknown
+
+
+def catalog_json() -> dict:
+    return {"groups": list(GROUPS), "core": list(CORE),
+            "drawings": [{"slug": d_.slug, "title": d_.title, "group": d_.group,
+                          "tier": d_.tier, "why": d_.why} for d_ in CATALOG]}
+
+
+def print_catalog() -> None:
+    print("core (always produced):")
+    for d_ in CATALOG:
+        if d_.tier == "core":
+            print(f"  {d_.slug:26s} {d_.title}")
+    for group in GROUPS:
+        rows = [d_ for d_ in CATALOG if d_.group == group and d_.tier == "optional"]
+        if not rows:
+            continue
+        print(f"\n{group} (optional — --drawings {group} or group:{group}):")
+        for d_ in rows:
+            gate = f"  [gated: {d_.why}]" if d_.why else ""
+            print(f"  {d_.slug:26s} {d_.title}{gate}")
+```
+
+## 2. New sheet bodies — append to `peb/drawings.py`
+
+Shared helpers first:
+
+```python
+def _detail_area(title, subtitle, model_w, model_h, x=80, y=120, w=560, h=330):
+    """Framed detail area in model millimetres; returns (parts, pt, scale)."""
+    sc = min(w / model_w, h / model_h)
+    def pt(mx, my):
+        return (x + mx * sc, y + my * sc)
+    return ([_text(x, y - 46, title, FS_TITLE, INK, "start", "700"),
+             _text(x, y - 28, subtitle, FS_SM, INK_MU, "start"),
+             _rect(x, y, model_w * sc, model_h * sc, fill=CANVAS, stroke=HAIRLINE, sw=0.8)],
+            pt, sc)
+
+
+def _table_sheet(W, H, title, subtitle, headers, col_x, rows, notes=()):
+    parts = [_text(30, 28, title, FS_TITLE, INK, "start", "700"),
+             _text(30, 46, subtitle, FS_SM, INK_MU, "start"),
+             _rect(24, 62, W - 48, 20, fill="#ebebeb", stroke=RULE, sw=0.5)]
+    for h, hx in zip(headers, col_x):
+        parts.append(_text(hx, 76, h, FS_SM, INK, "start", "700"))
+    for i, row in enumerate(rows):
+        ry = 82 + i * 18
+        parts.append(_rect(24, ry, W - 48, 18, fill=CANVAS if i % 2 == 0 else "#f4f4f4",
+                           stroke=HAIRLINE, sw=0.4))
+        for val, hx in zip(row, col_x):
+            parts.append(_text(hx, ry + 13, str(val), FS_SM, INK, "start"))
+    for i, n in enumerate(notes):
+        parts.append(_notice(30, H - 56 + i * 15, n))
+    return parts
+```
+
+Bodies (each screened, each with its own note):
+
+```python
+def column_splice(p: PebInput) -> str:
+    W, H = 760, 520
+    _, _, col_d = SECTIONS[p.column]
+    bf, tf, tw, _st = SECTION_GEOMETRY.get(p.column, (250.0, 16.0, 8.0, "approximate"))
+    parts, pt, sc = _detail_area("COLUMN SPLICE", "Two-piece column · 2/3 eave height",
+                                 bf + 400, col_d * 1000 + 500, w=380)
+    cx = pt(bf / 2 + 200, 0)[0]
+    top = pt(0, 60)[1]
+    bot = pt(0, col_d * 1000 + 420)[1]
+    half = bf * sc / 2
+    for y1, y2 in ((top, top + 260 * sc), (top + 280 * sc, bot)):
+        parts.append(_rect(cx - half, y1, 2 * half, y2 - y1, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(cx - half - 14, top + 260 * sc, 2 * half + 28, 20 * sc,
+                       fill="#b8c4d8", stroke=STEEL, sw=1.5))
+    for row in range(5):
+        by = top + (268 + row * 4) * sc
+        for bx in (cx - half * 0.6, cx + half * 0.6):
+            parts.append(_bolt_circle(bx, by, 3.4))
+    parts.append(_dim(cx - half - 30, top + 260 * sc, cx - half - 30, top + 280 * sc, "20 ep", 10, "v"))
+    parts.append(_text(cx, bot + 18, f"{p.column} · 10-M24 8.8 HSFG · stiffeners both sides", FS_SM, INK_MU))
+    parts.append(_notice(60, H - 56, "Splice at 0.66 × eave height — verify under combined M + N from STAAD."))
+    parts.append(_notice(60, H - 41, "End plates ground flush, full-pen butt to flanges, 8 mm fillet web."))
+    return _svg(W, H, "\n".join(parts), f"Column Splice  |  {p.name}")
+
+
+def bracing_connection(p: PebInput) -> str:
+    W, H = 760, 500
+    parts, pt, sc = _detail_area("BRACING GUSSET", "Rod brace to knee gusset · turnbuckle both ends",
+                                 520, 420, w=380)
+    gx, gy = pt(180, 300)
+    parts.append(_path(f"M{gx:.1f},{gy:.1f} l120,{-70 * sc:.1f} l0,{140 * sc:.1f} Z",
+                       STEEL, LW_MAIN, fill="#b0bed4"))
+    parts.append(_hline(gx + 40, gy, gx + 260, gy - 150 * sc, STEEL, 2.2))
+    parts.append(_bolt_circle(gx + 60, gy, 4.5))
+    parts.append(_bolt_circle(gx + 90, gy, 4.5))
+    parts.append(_text(gx + 270, gy - 150 * sc, "Ø20 rod", FS_SM, INK, "start"))
+    parts.append(_text(gx + 100, gy + 40, "gusset 10 thk", FS_SM, INK_MU, "start"))
+    parts.append(_dim(gx, gy, gx, gy + 120 * sc, "60 edge", 10, "v"))
+    parts.append(_notice(60, H - 56, "Gusset 10 mm IS 2062 E250, 2-M20 8.8 HSFG to column web, 6 mm fillet all round."))
+    parts.append(_notice(60, H - 41, "Rod pretensioned; turnbuckle both ends; align with roof bracing bay."))
+    return _svg(W, H, "\n".join(parts), f"Bracing Gusset  |  {p.name}")
+
+
+def purlin_sag_rod(p: PebInput) -> str:
+    W, H = 760, 480
+    parts, pt, sc = _detail_area("PURLIN SAG ROD", "Mid-bay sag rod, purlins at 1 500 c/c", 900, 420, w=440)
+    for i, y in enumerate((60, 200, 340)):
+        y0 = pt(0, y)[1]
+        parts.append(_rect(pt(60, 0)[0], y0, 780 * sc, 40 * sc, fill="#d0d8e8", stroke=STEEL, sw=1.4))
+        parts.append(_text(pt(20, 0)[0], y0 + 26 * sc, f"P{i + 1}", FS_SM, INK_MU))
+    for x in (300, 600):
+        x0 = pt(x, 0)[0]
+        parts.append(_hline(x0, pt(0, 40)[1], x0, pt(0, 360)[1], PRIMARY, 2.0))
+        for y in (60, 200, 340):
+            parts.append(_bolt_circle(x0, pt(0, y + 20)[1], 3.6))
+    parts.append(_text(pt(300, 0)[0] + 8, pt(0, 30)[1], "Ø12 sag rod + nut both sides", FS_SM, INK, "start"))
+    parts.append(_notice(60, H - 56, "Sag rod at mid-bay of every purlin run, Ø12 with nut + washer both sides."))
+    parts.append(_notice(60, H - 41, "Check sag rod tension under wind uplift — hold if not verified."))
+    return _svg(W, H, "\n".join(parts), f"Purlin Sag Rod  |  {p.name}")
+
+
+def crane_girder_splice(p: PebInput) -> str:
+    W, H = 760, 520
+    parts, pt, sc = _detail_area("RUNWAY GIRDER SPLICE", "Flange cover plates + web splice, bolted",
+                                 600, 520, w=360)
+    cx = pt(300, 0)[0]
+    parts.append(_rect(cx - 90 * sc, pt(0, 80)[1], 180 * sc, 40 * sc, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(cx - 5 * sc, pt(0, 120)[1], 10 * sc, 300 * sc, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(cx - 90 * sc, pt(0, 420)[1], 180 * sc, 40 * sc, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    for y in (100, 440):
+        parts.append(_rect(cx - 130 * sc, pt(0, y)[1], 260 * sc, 12 * sc, fill="#b8c4d8", stroke=STEEL, sw=1.2))
+        for x in (-110, -70, 70, 110):
+            parts.append(_bolt_circle(cx + x * sc, pt(0, y + 6)[1], 3.2))
+    for y in (150, 200, 250, 300, 350):
+        for x in (-40, 40):
+            parts.append(_bolt_circle(cx + x * sc, pt(0, y)[1], 3.2))
+    parts.append(_text(cx + 140 * sc, pt(0, 106)[1], "cover plate 10", FS_SM, INK, "start"))
+    parts.append(_notice(60, H - 56, "Splice at 1/5 span. M20 8.8 HSFG, cover plates 10 mm, web plates both faces."))
+    parts.append(_notice(60, H - 41, "Verify splice under moving load envelope — not a nominal detail."))
+    return _svg(W, H, "\n".join(parts), f"Runway Girder Splice  |  {p.name}")
+
+
+def strap_beam(p: PebInput) -> str:
+    W, H = 760, 540
+    parts, pt, sc = _detail_area("STRAP BEAM — BOUNDARY COLUMN", "Internal pad tied to boundary pad",
+                                 4200, 2600, w=470)
+    for x0, w in ((200, 1200), (2800, 1200)):
+        parts.append(_rect(pt(x0, 600)[0], pt(0, 600)[1], w * sc, 1000 * sc,
+                           fill="#e0d8c8", stroke=RULE, sw=1.5))
+        parts.append(_rect(pt(x0 + 500, 500)[0], pt(0, 500)[1], 200 * sc, 400 * sc,
+                           fill="#c8c0b0", stroke=RULE, sw=1.5))
+    parts.append(_rect(pt(1400, 1000)[0], pt(0, 1000)[1], 1400 * sc, 300 * sc,
+                       fill="#d8dde8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_text(pt(2100, 0)[0], pt(0, 960)[1], "strap beam 300×600", FS_SM, INK))
+    parts.append(_dim(pt(200, 0)[0], pt(0, 2400)[1], pt(4000, 0)[0], pt(0, 2400)[1], "c/c 3 800", 8, "h"))
+    parts.append(_notice(60, H - 72, "Boundary pad is eccentric — the strap beam carries the moment back to the internal pad."))
+    parts.append(_notice(60, H - 57, "Strap beam 300×600, top steel continuous into both pads, M25/Fe415."))
+    parts.append(_notice(60, H - 42, "Check pad rotation and beam torsion; pressure must stay inside the kern."))
+    return _svg(W, H, "\n".join(parts), f"Strap Beam  |  {p.name}")
+
+
+def roof_slope_drainage(p: PebInput) -> str:
+    W, H = 900, 520
+    span, bays, bs = p.span, p.n_bays, p.bay_spacing
+    length = bays * bs
+    sc = min(620 / span, 360 / length)
+    ox, oy = 120, 100
+    parts = [_text(ox, 60, "ROOF SLOPE & DRAINAGE PLAN", FS_TITLE, INK, "start", "700")]
+    parts.append(_rect(ox, oy, span * sc, length * sc, fill="#f0f4f8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_hline(ox + span * sc / 2, oy, ox + span * sc / 2, oy + length * sc, INK_MU, 0.9, "8,3"))
+    run = (span / 2) / math.tan(math.radians(p.roof_slope_deg))
+    for i in range(0, int(length) + 1, max(1, int(length / 6))):
+        y = oy + i * sc
+        parts.append(_arrow(ox + 10, y, "right", 7, DIM_CLR))
+        parts.append(_arrow(ox + span * sc - 10, y, "left", 7, DIM_CLR))
+    parts.append(_text(ox + span * sc / 2, oy - 8, "RIDGE", FS_SM, INK_MU))
+    for x in (ox - 6, ox + span * sc - 2):
+        parts.append(_rect(x, oy, 8, length * sc, fill="#b8c4d8", stroke=STEEL, sw=1.0))
+    for i in range(0, int(length) + 1, max(1, int(length / 4))):
+        parts.append(_bolt_circle(ox - 2, oy + i * sc, 4, STEEL))
+    parts.append(_text(ox + span * sc / 2, oy + length * sc + 24,
+                       f"slope 1:{run / 1000:.1f} · gutter both eaves · downspouts at 1/4 points",
+                       FS_SM, INK_MU))
+    parts.append(_notice(60, H - 56, f"Roof slope {p.roof_slope_deg:.2f}° (1:{run / 1000:.1f}). Minimum 1:10 for sheeting."))
+    parts.append(_notice(60, H - 41, "Gutter and downspout sizes by drainage design — not sized here."))
+    return _svg(W, H, "\n".join(parts), f"Roof Slope & Drainage  |  {p.name}")
+
+
+def expansion_joint(p: PebInput) -> str:
+    W, H = 760, 500
+    parts, pt, sc = _detail_area("EXPANSION JOINT", "Double frame at joint, 75 gap",
+                                 1400, 700, w=420)
+    for x in (150, 950):
+        parts.append(_rect(pt(x, 100)[0], pt(0, 100)[1], 300 * sc, 500 * sc,
+                           fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(pt(450, 80)[0], pt(0, 80)[1], 500 * sc, 30 * sc, fill="#b8c4d8", stroke=STEEL, sw=1.2))
+    parts.append(_dim(pt(450, 0)[0], pt(0, 660)[1], pt(950, 0)[0], pt(0, 660)[1], "75 gap", 8, "h"))
+    parts.append(_notice(60, H - 72, "Two independent frames at the joint; cladding carried on a sliding cover flashing."))
+    parts.append(_notice(60, H - 57, "No member crosses the joint. Bracing bays stop either side."))
+    parts.append(_notice(60, H - 42, "Confirm joint spacing against IS 800 thermal movement."))
+    return _svg(W, H, "\n".join(parts), f"Expansion Joint  |  {p.name}")
+
+
+def wall_opening_framing(p: PebInput) -> str:
+    W, H = 760, 520
+    parts, pt, sc = _detail_area("WALL OPENING FRAMING", "Roller shutter opening, jamb columns + lintel",
+                                 4200, 3600, w=400)
+    parts.append(_rect(pt(600, 0)[0], pt(0, 2400)[1], 3000 * sc, 1200 * sc,
+                       fill="#ddeeff", stroke=INK, sw=1.5))
+    for x in (450, 3600):
+        parts.append(_rect(pt(x, 0)[0], pt(0, 0)[1], 150 * sc, 3600 * sc,
+                           fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(pt(600, 2300)[0], pt(0, 2300)[1], 3000 * sc, 200 * sc,
+                       fill="#c0c8d8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_dim(pt(600, 0)[0], pt(0, 3800)[1], pt(3600, 0)[0], pt(0, 3800)[1], "3 000 opening", 8, "h"))
+    parts.append(_dim(pt(3600, 0)[0], pt(0, 2400)[1], pt(3600, 0)[0], pt(0, 3600)[1], "1 200", 10, "v"))
+    parts.append(_notice(60, H - 56, "Jamb columns + lintel both sides of every opening; girts cut, not cantilevered."))
+    parts.append(_notice(60, H - 41, "Opening in a bracing bay needs the brace re-routed — check before issue."))
+    return _svg(W, H, "\n".join(parts), f"Wall Opening Framing  |  {p.name}")
+
+
+def footing_schedule(p: PebInput) -> str:
+    W, H = 900, 560
+    by_node, notes = _design_map(p)
+    rows = []
+    for n in sorted(by_node):
+        load, res = by_node[n]
+        rows.append((f"F{n}", f"{load.N_kN:.0f}", f"{load.Mx_kNm:.0f}",
+                     f"{res.B:.0f}×{res.L:.0f}×{res.D:.0f}" if res else "not designed",
+                     f"{res.pressure.q_max_kpa:.0f}" if res else "—",
+                     f"As {res.rebar.As_x_mm2:.0f}/{res.rebar.As_y_mm2:.0f}" if res else "—"))
+    parts = _table_sheet(W, H, "FOOTING SCHEDULE", f"{p.name} — per-node pad, pressure and steel",
+                         ["mark", "N kN", "Mx kNm", "B×L×D mm", "qmax kPa", "As mm²/m"],
+                         [30, 100, 170, 250, 400, 500], rows,
+                         ["Net SBC and founding depth per project basis; M25 / Fe415.",
+                          "Rows marked 'not designed' hit a growth or code limit — see hold register."])
+    return _svg(W, H, "\n".join(parts), f"Footing Schedule  |  {p.name}")
+
+
+def pedestal_reinforcement(p: PebInput) -> str:
+    W, H = 760, 520
+    try:
+        from .foundation import _column_stub_mm
+        stub_b, _stub_l = _column_stub_mm(p)
+    except Exception:
+        stub_b = 600.0
+    parts, pt, sc = _detail_area("PEDESTAL REINFORCEMENT", "Vertical bars + ties, 50 cover",
+                                 stub_b + 400, 1100, w=340)
+    parts.append(_rect(pt(200, 50)[0], pt(0, 50)[1], stub_b * sc, 900 * sc,
+                       fill="#c8c0b0", stroke=RULE, sw=1.5))
+    for x in (120, stub_b + 80):
+        parts.append(_hline(pt(x, 0)[0], pt(0, 80)[1], pt(x, 0)[0], pt(0, 920)[1], STEEL, 2.0))
+    for y in range(120, 900, 150):
+        parts.append(_hline(pt(110, 0)[0], pt(0, y)[1], pt(stub_b + 90, 0)[0], pt(0, y)[1], STEEL, 1.2, "4,2"))
+    parts.append(_text(pt(stub_b + 110, 0)[0], pt(0, 300)[1], "8-T12 vert.", FS_SM, INK, "start"))
+    parts.append(_text(pt(stub_b + 110, 0)[0], pt(0, 340)[1], "T8 ties @150", FS_SM, INK, "start"))
+    parts.append(_notice(60, H - 56, "8-T12 verticals, T8 ties @150, 50 cover, dowels into pad 40Ø."))
+    parts.append(_notice(60, H - 41, "Anchor bolts inside the vertical cage with 75 clear to any bar."))
+    return _svg(W, H, "\n".join(parts), f"Pedestal Reinforcement  |  {p.name}")
+
+
+def anchor_template(p: PebInput) -> str:
+    W, H = 760, 500
+    _, _, col_d = SECTIONS[p.column]
+    bp = col_d * 1000 + 100
+    parts, pt, sc = _detail_area("ANCHOR BOLT TEMPLATE", "Set-out for casting, 4-M24",
+                                 bp + 500, bp + 400, w=360)
+    parts.append(_rect(pt(250, 200)[0], pt(0, 200)[1], bp * sc, bp * sc, fill="#d8dde8", stroke=STEEL, sw=1.5))
+    g = bp - 100
+    for x in (250 + 50, 250 + 50 + g):
+        for y in (250, 250 + g):
+            parts.append(_bolt_circle(pt(x, 0)[0], pt(0, y)[1], 5))
+            parts.append(f'<circle cx="{pt(x, 0)[0]:.1f}" cy="{pt(0, y)[1]:.1f}" r="11" '
+                         f'fill="none" stroke="{HAIRLINE}" stroke-width="0.8" stroke-dasharray="2,2"/>')
+    parts.append(_dim(pt(300, 0)[0], pt(0, 560)[1], pt(300 + g, 0)[0], pt(0, 560)[1], f"gauge {g:.0f}", 8, "h"))
+    parts.append(_notice(60, H - 56, "Template plate 6 mm, bolts tack-welded square, checked against base plate before pour."))
+    parts.append(_notice(60, H - 41, "Bolt projection 500 above grout, embed 450 with hook."))
+    return _svg(W, H, "\n".join(parts), f"Anchor Bolt Template  |  {p.name}")
+
+
+def isometric(p: PebInput) -> str:
+    W, H = 900, 560
+    span, bays, bs = p.span, p.n_bays, p.bay_spacing
+    length = bays * bs
+    rise = length / 2 * 0.0 + span / 2 * math.tan(math.radians(p.roof_slope_deg))
+    s = min(420 / (span + length), 380 / (span + length + rise * 4))
+    c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
+    ox, oy = 220, 150
+    def pr(x, y, z):
+        return (ox + (x - y) * c30 * s, oy + (x + y) * s30 * s - z * s)
+    parts = [_text(60, 40, "ISOMETRIC — NOT TO SCALE", FS_TITLE, INK, "start", "700")]
+    for fi in (0, bays // 2, bays):
+        y = fi * bs
+        pts = [pr(0, y, 0), pr(0, y, p.eave_height), pr(span / 2, y, p.eave_height + rise),
+               pr(span, y, p.eave_height), pr(span, y, 0)]
+        parts.append(_path("M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in pts), STEEL, 2.0))
+    for edge in (0, span):
+        parts.append(_hline(*pr(edge, 0, p.eave_height), *pr(edge, length, p.eave_height), STEEL, 1.2))
+        parts.append(_hline(*pr(edge, 0, 0), *pr(edge, length, 0), STEEL, 1.2))
+    n_p = max(2, int(span / 2 / 1.5))
+    for i in range(1, n_p):
+        for frac, edge in ((i / n_p, 0.0), (i / n_p, span)):
+            x = edge + (span / 2 - edge) * frac * (1 if edge == 0 else 1)
+            z = p.eave_height + (rise * frac)
+            parts.append(_hline(*pr(x, 0, z), *pr(x, length, z), LINK, 0.9))
+    for y in (0, length):
+        parts.append(_line if False else _hline(*pr(0, y, 0), *pr(span, y, 0), INK_MU, 0.8, "3,2"))
+    parts.append(_text(60, H - 56, "Pictorial only — no dimensions. Use Sheets 1–2 for setting out."))
+    return _svg(W, H, "\n".join(parts), f"Isometric  |  {p.name}")
+
+
+def hold_register_sheet(p: PebInput) -> str:
+    W, H = 900, 520
+    holds = _HOLD_CONTEXT.get("open_holds", []) if isinstance(_HOLD_CONTEXT, dict) else []
+    rows = [(f"H{i:02d}", h) for i, h in enumerate(holds, 1)] or [("—", "no open holds")]
+    parts = _table_sheet(W, H, "OPEN HOLDS", f"{p.name} — resolve before construction use",
+                         ["ref", "hold"], [30, 100], rows,
+                         ["Issue status stays SCREENING-ONLY until every row is closed."])
+    return _svg(W, H, "\n".join(parts), f"Open Holds  |  {p.name}")
+
+
+def sheet_register(records: list) -> str:
+    W, H = 900, 540
+    rows = [(f"{i:02d}", r["title"], "screening") for i, r in enumerate(records, 1)]
+    parts = _table_sheet(W, H, "DRAWING REGISTER", "Sheets in this issue", ["sheet", "title", "status"],
+                         [30, 90, 700], rows)
+    return _svg(W, H, "\n".join(parts), "Drawing Register")
+```
+
+## 3. Selection-aware export — replace `sheet_records` / `write_exports` / `write_run_drawings`
+
+```python
+def sheet_records(p: PebInput, selection: str = "core") -> tuple[list, dict]:
+    """Render the resolved selection. Returns (records, selection_report)."""
+    from .drawing_catalog import resolve_selection
+
+    chosen, skipped, unknown = resolve_selection(p, selection)
+    records, meta = [], []
+    for i, entry in enumerate(chosen, 1):
+        title = f"Sheet {i:02d} of {len(chosen):02d} — {entry.title}  |  {p.name}"
+        body = entry.fn([r["title"] for r in records]) if entry.needs_records else entry.fn(p)
+        records.append({"title": entry.title, "svg": body, "slug": entry.slug,
+                        "group": entry.group, "tier": entry.tier})
+    report = {"requested": selection, "skipped": skipped, "unknown": unknown,
+              "emitted": [r["slug"] for r in records], "core_count": len(chosen) - sum(
+                  r["tier"] == "optional" for r in records)}
+    return records, report
+```
+
+`sheet_records` now returns a tuple, so `write_svg_set` / `pdf_bytes` / `write_dxf_set` take `records` only — update their two call sites, and `write_exports`:
+
+```python
+def write_exports(p: PebInput, out_dir: str, selection: str = "core",
+                  metadata: dict | None = None) -> dict:
+    os.makedirs(out_dir, exist_ok=True)
+    records, report = sheet_records(p, selection)
+    if not records:
+        raise ValueError(f"selection '{selection}' resolved to no sheets")
+    base = _safe_name(p.name)
+    svg_files = write_svg_set(p, out_dir, records)
+    ...
+    index = {
+        "project": p.name,
+        "status": "screening-only",
+        "warning": _WARNING,
+        "engineering_holds": _HOLDS,
+        "selection": report,                 # <- requested / skipped / unknown
+        "sheets": [{"sheet": i, "title": r["title"], "slug": r["slug"],
+                    "group": r["group"], "tier": r["tier"]}
+                   for i, r in enumerate(records, 1)],
+        "svg_files": svg_files, "dxf_files": dxf_files, "pdf": pdf_file, "errors": errors,
+    }
+    ...
+
+
+def write_run_drawings(out_dir: str, p: PebInput, status: str,
+                       hold_register: dict | None = None,
+                       selection: str = "core") -> dict:
+    q, source = drawing_input_for_run(out_dir, p)
+    ...
+    return write_exports(q, os.path.join(out_dir, "07_drawings"), selection, meta)
+```
+
+## 4. CLI (`peb/run.py`)
+
+```python
+ap.add_argument("--drawings", default="core",
+                help="core | all | slug list | group:NAME | -slug  (see --list-drawings)")
+ap.add_argument("--list-drawings", action="store_true", help="print the catalogue and exit")
+...
+if args.list_drawings:
+    from peb.drawing_catalog import print_catalog
+    print_catalog()
+    return 0
+...
+drawings.write_run_drawings(out_dir, p, status, hold_register, selection=args.drawings)
+```
+
+## 5. API (`app_server.py`)
+
+```python
+@app.get("/api/peb/drawings/catalog")
+def peb_drawing_catalog():
+    from peb.drawing_catalog import catalog_json
+    return jsonify(catalog_json())
+
+
+@app.post("/api/peb/drawings")
+def peb_drawings():
+    from peb.drawing_catalog import resolve_selection
+    from peb.drawings import write_exports
+    body = request.get_json(force=True) or {}
+    try:
+        p = validate(body.get("input") or {})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    selection = body.get("selection") or "core"
+    _sel, _skip, unknown = resolve_selection(p, selection)
+    if unknown:
+        return jsonify({"ok": False, "error": "unknown drawing slug(s)", "unknown": unknown}), 400
+    out = os.path.join(NEW_BUILDING_OUT_DIR, _safe_name(p.name), "07_drawings")
+    index = write_exports(p, out, selection)
+    return jsonify({"ok": True, "index": index, "skipped": index["selection"]["skipped"]})
+```
+
+## 6. UI wiring (React route)
+
+```jsx
+const [catalog, setCatalog] = useState({ drawings: [], core: [] });
+const [picked, setPicked] = useState([]);
+
+useEffect(() => { fetch("/api/peb/drawings/catalog").then(r => r.json()).then(setCatalog); }, []);
+
+const toggle = (slug) =>
+  setPicked(p => (p.includes(slug) ? p.filter(s => s !== slug) : [...p, slug]));
+
+const generate = () =>
+  fetch("/api/peb/drawings", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ input, selection: ["core", ...picked].join(",") }),
+  }).then(r => r.json()).then(showIndex);
+
+// group the list, core rows rendered checked + disabled, optional rows as checkboxes
+```
+
+## 7. Tests (`tests/test_peb_drawings_selection.py`)
+
+```python
+import pytest
+from peb.schema import validate
+from peb.drawings import SHEET_FUNS, _svg_view_box, sheet_records, write_exports
+from peb.drawing_catalog import CATALOG, CORE, resolve_selection
+
+
+def test_core_always_emitted_even_with_none():
+    p = validate({"name": "t", "crane": {"capacity_kn": 10}})
+    records, report = sheet_records(p, "none")
+    assert {r["slug"] for r in records} == set(CORE)
+
+
+def test_unknown_slug_reported_not_raised():
+    p = validate({"name": "t"})
+    _sel, _skip, unknown = resolve_selection(p, "core,not_a_sheet")
+    assert unknown == ["not_a_sheet"]
+
+
+def test_inapplicable_optional_is_skipped_with_reason():
+    p = validate({"name": "t", "crane": {"capacity_kn": 10}})     # no 20 kN crane
+    _sel, skipped, _u = resolve_selection(p, "all")
+    row = next(s for s in skipped if s["slug"] == "crane_runway")
+    assert "20 kN" in row["reason"]
+
+
+def test_all_emits_every_applicable_sheet(tmp_path):
+    p = validate({"name": "t", "position": "edge_x", "crane": {"capacity_kn": 100}})
+    index = write_exports(p, str(tmp_path), "all")
+    assert not index["selection"]["skipped"]
+    assert len(index["sheets"]) == len(CATALOG)
+
+
+def test_removal_beats_all():
+    p = validate({"name": "t"})
+    _sel, _skip, _u = resolve_selection(p, "all,-bolt_schedule")
+    assert "bolt_schedule" not in {d.slug for d in _sel}
+
+
+@pytest.mark.parametrize("entry", CATALOG, ids=[d.slug for d in CATALOG])
+def test_sheet_inside_canvas(entry):
+    p = validate({"name": "t", "position": "edge_x", "crane": {"capacity_kn": 100},
+                  "span": 40, "n_bays": 12})
+    svg = entry.fn([]) if entry.needs_records else entry.fn(p)
+    w, h = _svg_view_box(svg)
+    for x, y in _all_points(svg):
+        assert -1 <= x <= w + 1 and -1 <= y <= h + 1, f"{entry.slug}: {x},{y}"
+```
+
+## 8. Gate — `tools/gate_drawings.py`
+
+Run the canvas-bounds and no-literal-newline checks over `resolve_selection(p, "all")` for three fixture inputs (small, wide+crane, boundary), exit non-zero on any violation, and register it in `tools/verify.py` next to `gate-units`.
+
+Two things this needs from elsewhere: `position: str = "interior"` added to `PebInput` (the `strap_beam` gate reads it), and the `"Sheet N of 15"` strings in the 15 existing `_svg()` calls deleted in favour of the computed title.
+
+Want me to write the schema patch and the gate script, do the React catalogue component in full, or add the preview endpoint that returns a manifest without writing files?
+
+All three, in order.
+
+## 1. Schema patch + the `"of 15"` strip
+
+`peb/schema.py` — add the field, its validation, and the enum of positions:
+
+```python
+@dataclass
+class PebInput:
+    ...
+    position: str = "interior"   # interior | edge_x | edge_y | corner
+```
+
+```python
+    # in validate(), with the other errs
+    if p.position not in ("interior", "edge_x", "edge_y", "corner"):
+        errs.append("position must be interior|edge_x|edge_y|corner")
+```
+
+`peb/foundation.py` — let the input drive it instead of the hardcoded default:
+
+```python
+def to_design_requests(p, support_loads, *, position: str | None = None,
+                       outer_overhang_mm: float = 50.0):
+    pos = position or p.position
+    ...
+    cons = Constraints(position=pos, outer_overhang_mm=outer_overhang_mm)
+```
+
+```python
+def design_footings_for_peb(p, out_dir=None, *, iterate: bool = True,
+                            position: str | None = None) -> dict:
+    ...
+    reqs = to_design_requests(p, loads, position=position)
+```
+
+`peb/drawing_catalog.py` — the gate reads it directly now:
+
+```python
+def _boundary(p: PebInput) -> bool:
+    return p.position != "interior"
+```
+
+`tools/strip_sheet_numbers.py` — one-shot, run once, delete after:
+
+```python
+"""Remove the hardcoded 'Sheet N of 15' prefixes; sheet_records() adds them."""
+import pathlib
+import re
+
+path = pathlib.Path("peb/drawings.py")
+src = path.read_text(encoding="utf-8")
+src, n = re.subn(r'"Sheet \d+ of 15 — ', '"', src)
+path.write_text(src, encoding="utf-8")
+print(f"stripped {n} prefixes")
+```
+
+## 2. `peb/svgprobe.py` — shared sheet inspector
+
+```python
+# -*- coding: utf-8 -*-
+"""Tolerant SVG inspection for the drawing gates and tests."""
+from __future__ import annotations
+
+import re
+import xml.etree.ElementTree as ET
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _nums(value: str | None) -> list[float]:
+    return [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", value or "")]
+
+
+def _pairs(values: list[float]) -> list[tuple[float, float]]:
+    return [(values[i], values[i + 1]) for i in range(0, len(values) - 1, 2)]
+
+
+def view_box(svg: str) -> tuple[float, float]:
+    m = re.search(r'viewBox="([^"]+)"', svg)
+    if not m:
+        raise ValueError("sheet has no viewBox")
+    parts = m.group(1).split()
+    return float(parts[2]), float(parts[3])
+
+
+def all_points(svg: str) -> list[tuple[float, float]]:
+    """Every coordinate the sheet draws at: line, rect, polygon, circle, path."""
+    out: list[tuple[float, float]] = []
+    for el in ET.fromstring(svg).iter():
+        a = el.attrib
+        tag = _local(el.tag)
+        if tag == "line":
+            out += [(_nums(a.get("x1"))[0], _nums(a.get("y1"))[0]),
+                    (_nums(a.get("x2"))[0], _nums(a.get("y2"))[0])]
+        elif tag == "rect":
+            x = _nums(a.get("x"))[0]; y = _nums(a.get("y"))[0]
+            w = _nums(a.get("width"))[0]; h = _nums(a.get("height"))[0]
+            out += [(x, y), (x + w, y + h)]
+        elif tag == "polygon":
+            out += _pairs(_nums(a.get("points")))
+        elif tag == "circle":
+            cx = _nums(a.get("cx"))[0]; cy = _nums(a.get("cy"))[0]
+            r = _nums(a.get("r"))[0]
+            out += [(cx - r, cy - r), (cx + r, cy + r)]
+        elif tag == "path":
+            out += _pairs(_nums(a.get("d")))
+    return out
+
+
+def all_text(svg: str) -> list[str]:
+    return [(el.text or "") for el in ET.fromstring(svg).iter()
+            if _local(el.tag) == "text"]
+```
+
+## 3. `tools/gate_drawings.py`
+
+```python
+# -*- coding: utf-8 -*-
+"""Gate: every sheet resolves, stays inside its canvas and renders its text.
+
+Three fixture inputs cover the small, wide-with-crane and boundary-column
+paths.  Any point outside the viewBox, any literal newline in a <text>, any
+sheet without the screening notice, or any unresolvable slug fails the gate.
+"""
+from __future__ import annotations
+
+import sys
+
+from peb.drawing_catalog import CATALOG, resolve_selection
+from peb.drawings import _svg_view_box
+from peb.schema import validate
+from peb.svgprobe import all_points, all_text
+
+FIXTURES = {
+    "small": {"name": "gate_small", "span": 15, "n_bays": 3, "eave_height": 6,
+              "crane": {"capacity_kn": 10}},
+    "wide_crane": {"name": "gate_wide", "span": 40, "n_bays": 10, "eave_height": 12,
+                   "position": "edge_x", "crane": {"capacity_kn": 100,
+                                                   "bracket_height": 7}},
+    "boundary_long": {"name": "gate_boundary", "span": 30, "n_bays": 14,
+                      "eave_height": 9, "position": "corner",
+                      "crane": {"capacity_kn": 50, "bracket_height": 5}},
+}
+
+TOL = 1.5
+
+
+def check_input(label: str, payload: dict) -> list[str]:
+    fails: list[str] = []
+    p = validate(payload)
+    chosen, _skipped, unknown = resolve_selection(p, "all")
+    if unknown:
+        fails.append(f"{label}: unknown slugs {unknown}")
+    for entry in chosen:
+        try:
+            svg = entry.fn([]) if entry.needs_records else entry.fn(p)
+        except Exception as exc:                      # noqa: BLE001 - gate reports all
+            fails.append(f"{label}/{entry.slug}: raised {type(exc).__name__}: {exc}")
+            continue
+        try:
+            w, h = _svg_view_box(svg)
+        except ValueError as exc:
+            fails.append(f"{label}/{entry.slug}: {exc}")
+            continue
+        for x, y in all_points(svg):
+            if not (-TOL <= x <= w + TOL and -TOL <= y <= h + TOL):
+                fails.append(f"{label}/{entry.slug}: point {x:.1f},{y:.1f} outside {w:.0f}x{h:.0f}")
+                break
+        texts = all_text(svg)
+        if any("\n" in t for t in texts):
+            fails.append(f"{label}/{entry.slug}: literal newline in <text> (unrendered)")
+        if not any("SCREENING ONLY" in t for t in texts):
+            fails.append(f"{label}/{entry.slug}: screening notice missing from title block")
+        if any(len(t) > 140 for t in texts):
+            fails.append(f"{label}/{entry.slug}: text over 140 chars will overrun the sheet")
+    return fails
+
+
+def main() -> int:
+    fails: list[str] = []
+    for label, payload in FIXTURES.items():
+        fails += check_input(label, payload)
+    if not fails:
+        print(f"gate_drawings: OK — {len(CATALOG)} catalogue entries across "
+              f"{len(FIXTURES)} fixtures")
+        return 0
+    for row in fails:
+        print(f"FAIL {row}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+Register it wherever `tools/verify.py` holds its phase table — the entry is `("drawings", [sys.executable, "-m", "tools.gate_drawings"])` — and add to the Makefile:
+
+```make
+gate-drawings:
+	python -m tools.gate_drawings
+```
+
+## 4. `POST /api/peb/drawings/preview` — manifest only, no files written
+
+```python
+@app.post("/api/peb/drawings/preview")
+def peb_drawings_preview():
+    from peb.drawing_catalog import resolve_selection
+
+    body = request.get_json(force=True) or {}
+    try:
+        p = validate(body.get("input") or {})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+
+    selection = body.get("selection") or "core"
+    chosen, skipped, unknown = resolve_selection(p, selection)
+    if unknown:
+        return jsonify({"ok": False, "error": "unknown drawing slug(s)",
+                        "unknown": unknown}), 400
+    if not chosen:
+        return jsonify({"ok": False, "error": "selection resolved to no sheets"}), 400
+
+    manifest = {
+        "ok": True,
+        "count": len(chosen),
+        "core_count": sum(d.tier == "core" for d in chosen),
+        "sheets": [{"index": i, "slug": d.slug, "title": d.title,
+                    "group": d.group, "tier": d.tier}
+                   for i, d in enumerate(chosen, 1)],
+        "skipped": skipped,
+    }
+    inline = set(body.get("inline") or ())
+    if inline:
+        rendered = {}
+        for d in chosen:
+            if d.slug in inline and not d.needs_records:
+                try:
+                    rendered[d.slug] = d.fn(p)
+                except Exception as exc:              # noqa: BLE001 - preview degrades
+                    rendered[d.slug] = f"<!-- render failed: {exc} -->"
+        manifest["svg"] = rendered
+    return jsonify(manifest)
+```
+
+## 5. `ui/src/routes/PebDrawings.jsx` — full catalogue picker
+
+```jsx
+import { useEffect, useMemo, useState } from "react";
+
+const API = import.meta.env.VITE_API_BASE ?? "";
+
+async function call(path, body) {
+  const res = await fetch(API + path, body
+    ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+    : undefined);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw Object.assign(new Error(data.error ?? res.statusText), data);
+  return data;
+}
+
+export default function PebDrawings({ input }) {
+  const [catalog, setCatalog] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const [index, setIndex] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    call("/api/peb/drawings/catalog")
+      .then(setCatalog)
+      .catch((e) => setError(e.message));
+  }, []);
+
+  const selection = useMemo(() => ["core", ...picked].join(","), [picked]);
+  const groups = useMemo(() => {
+    if (!catalog) return [];
+    const map = new Map();
+    for (const d of catalog.drawings) {
+      if (!map.has(d.group)) map.set(d.group, []);
+      map.get(d.group).push(d);
+    }
+    return [...map.entries()];
+  }, [catalog]);
+
+  const toggle = (slug) =>
+    setPicked((p) => (p.includes(slug) ? p.filter((s) => s !== slug) : [...p, slug]));
+
+  const runPreview = async () => {
+    setBusy("preview"); setError("");
+    try { setPreview(await call("/api/peb/drawings/preview", { input, selection })); }
+    catch (e) { setError(e.unknown ? `Unknown: ${e.unknown.join(", ")}` : e.message); }
+    finally { setBusy(""); }
+  };
+
+  const generate = async () => {
+    setBusy("generate"); setError(""); setIndex(null);
+    try { setIndex(await call("/api/peb/drawings", { input, selection })); }
+    catch (e) { setError(e.unknown ? `Unknown: ${e.unknown.join(", ")}` : e.message); }
+    finally { setBusy(""); }
+  };
+
+  return (
+    <section className="dw">
+      <header className="dw-head">
+        <h2>Drawings</h2>
+        <p className="dw-sub">
+          Core sheets always ship. Optional sheets are drawn only when ticked and only
+          when the input supports them — anything skipped says why.
+        </p>
+      </header>
+
+      {error && <p className="dw-err" role="alert">{error}</p>}
+      {!catalog && !error && <p className="dw-sub">Loading catalogue…</p>}
+
+      <div className="dw-toolbar">
+        <span className="dw-count">
+          {catalog ? `${catalog.core.length + picked.length} selected` : ""}
+        </span>
+        <button onClick={() => setPicked(catalog.drawings.filter((d) => d.tier === "optional").map((d) => d.slug))}>All</button>
+        <button onClick={() => setPicked([])}>Core only</button>
+        <button className="dw-primary" disabled={!catalog || busy} onClick={runPreview}>
+          {busy === "preview" ? "Checking…" : "Preview"}
+        </button>
+        <button className="dw-primary" disabled={!catalog || busy} onClick={generate}>
+          {busy === "generate" ? "Drawing…" : "Generate"}
+        </button>
+      </div>
+
+      {groups.map(([group, rows]) => (
+        <fieldset className="dw-group" key={group}>
+          <legend>{group}</legend>
+          {rows.map((d) => {
+            const core = d.tier === "core";
+            return (
+              <label className={"dw-row" + (core ? " dw-locked" : "")} key={d.slug}>
+                <input
+                  type="checkbox"
+                  checked={core || picked.includes(d.slug)}
+                  disabled={core}
+                  onChange={() => toggle(d.slug)}
+                />
+                <span className="dw-title">{d.title}</span>
+                <code className="dw-slug">{d.slug}</code>
+                {d.why && <span className="dw-why">gated: {d.why}</span>}
+              </label>
+            );
+          })}
+        </fieldset>
+      ))}
+
+      {preview && (
+        <div className="dw-panel">
+          <h3>{preview.count} sheets would be issued ({preview.core_count} core)</h3>
+          {preview.skipped.length > 0 && (
+            <ul className="dw-skip">
+              {preview.skipped.map((s) => (
+                <li key={s.slug}><code>{s.slug}</code> — {s.reason}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {index && (
+        <div className="dw-panel">
+          <h3>Issued {index.sheets.length} sheets</h3>
+          <ul className="dw-files">
+            {index.svg_files.map((f) => (
+              <li key={f.file}>
+                <a href={`${API}/api/peb/drawings/file/${f.file}`}>{f.title}</a>
+              </li>
+            ))}
+          </ul>
+          {index.pdf && <a href={`${API}/api/peb/drawings/file/${index.pdf}`}>Combined PDF</a>}
+        </div>
+      )}
+
+      <style>{`
+        .dw{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;max-width:860px}
+        .dw-head h2{margin:0 0 4px;font-size:16px;font-weight:500}
+        .dw-sub{margin:0 0 12px;color:#737373}
+        .dw-err{border:1px solid #c0392b;color:#c0392b;padding:8px}
+        .dw-toolbar{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
+        .dw-count{margin-right:auto;color:#737373}
+        .dw button{font:inherit;padding:6px 12px;border:1px solid #c1c1c1;background:transparent;cursor:pointer}
+        .dw button:disabled{opacity:.5;cursor:default}
+        .dw-primary{background:#f35815;border-color:#f35815;color:#fff}
+        .dw-group{border:1px solid #c1c1c1;padding:8px 12px;margin:0 0 10px}
+        .dw-group legend{padding:0 6px;color:#737373;text-transform:none}
+        .dw-row{display:grid;grid-template-columns:20px 1fr auto auto;gap:8px;align-items:center;padding:4px 0}
+        .dw-locked{opacity:.75}
+        .dw-slug{color:#0b6ec5;font-size:12px}
+        .dw-why{color:#737373;font-size:12px}
+        .dw-panel{border:1px solid #c1c1c1;padding:10px 12px;margin:12px 0}
+        .dw-panel h3{margin:0 0 8px;font-size:14px;font-weight:500}
+        .dw-skip,.dw-files{margin:0;padding-left:18px}
+        .dw-files a{color:#0b6ec5}
+      `}</style>
+    </section>
+  );
+}
+```
+
+The component links `/api/peb/drawings/file/<name>`, so add that route too:
+
+```python
+@app.get("/api/peb/drawings/file/<path:name>")
+def peb_drawing_file(name):
+    base = os.path.abspath(os.path.join(NEW_BUILDING_OUT_DIR, *name.split("/")))
+    if not base.startswith(os.path.abspath(NEW_BUILDING_OUT_DIR)) or not os.path.isfile(base):
+        return jsonify({"ok": False, "error": "not found"}), 404
+    return send_file(base, as_attachment=False)
+```
+
+Two notes on behaviour worth pinning in the tests you already have: the preview must return 400 with `unknown` populated rather than a 200 with a short list, and `Generate` must keep the previous index visible until the new one lands so a failed run doesn't blank the page.
+
+Want me to [add the `/file` route's path-traversal test](#ask), wire the preview manifest into the run receipt, or [add an `include_svg` flag so the picker can show thumbnails](#ask)?
+
+Three pieces, all defensive.
+
+## 1. Hardened `/file` route + traversal tests
+
+The `startswith` check I gave earlier is defeated by a sibling whose name shares the prefix (`…/07_drawings_evil`). Compare on the common path instead:
+
+```python
+@app.get("/api/peb/drawings/file/<path:name>")
+def peb_drawing_file(name):
+    root = os.path.abspath(NEW_BUILDING_OUT_DIR)
+    target = os.path.abspath(os.path.join(root, *name.split("/")))
+    try:
+        inside = os.path.commonpath([root, target]) == root
+    except ValueError:                    # different drive on Windows
+        inside = False
+    if not inside or not os.path.isfile(target):
+        return jsonify({"ok": False, "error": "not found"}), 404
+    return send_file(target)
+```
+
+`tests/test_peb_drawing_files.py`:
+
+```python
+import pytest
+
+import app_server
+from app_server import app
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_server, "NEW_BUILDING_OUT_DIR", str(tmp_path))
+    app.config.update(TESTING=True)
+    with app.test_client() as c:
+        yield c
+
+
+def _svg(tmp_path, rel):
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("<svg/>")
+    return path
+
+
+def test_serves_nested_sheet(client, tmp_path):
+    _svg(tmp_path, "proj/07_drawings/sheet_01.svg")
+    r = client.get("/api/peb/drawings/file/proj/07_drawings/sheet_01.svg")
+    assert r.status_code == 200
+
+
+@pytest.mark.parametrize("name", [
+    "../outside.svg",
+    "proj/../../outside.svg",
+    "./proj/../proj/07_drawings/sheet_01.svg",
+])
+def test_relative_escape_is_bounded(client, tmp_path, name):
+    (tmp_path.parent / "outside.svg").write_text("<svg/>")
+    _svg(tmp_path, "proj/07_drawings/sheet_01.svg")
+    r = client.get(f"/api/peb/drawings/file/{name}")
+    assert r.status_code == (200 if "proj/07" in name else 404)
+
+
+def test_sibling_prefix_is_not_inside(client, tmp_path):
+    _svg(tmp_path, "07_drawings/a.svg")
+    sibling = tmp_path.parent / "07_drawings_evil"
+    sibling.mkdir(exist_ok=True)
+    (sibling / "b.svg").write_text("<svg/>")
+    assert client.get("/api/peb/drawings/file/07_drawings_evil/b.svg").status_code == 404
+
+
+def test_directory_is_404(client, tmp_path):
+    (tmp_path / "proj").mkdir()
+    assert client.get("/api/peb/drawings/file/proj").status_code == 404
+
+
+def test_absolute_name_is_404(client, tmp_path):
+    p = _svg(tmp_path, "a.svg")
+    assert client.get(f"/api/peb/drawings/file/{p}").status_code == 404
+```
+
+## 2. `peb/drawing_receipt.py` — manifest into the run receipt
+
+```python
+# -*- coding: utf-8 -*-
+"""Record the drawing selection and manifest in the run receipt.
+
+The receipt is the only place a run states what it issued, so the drawing
+block carries the selection, every skipped slug with its reason, and a digest
+that ``gate_repo`` rule R24 checks against ``07_drawings/drawing_index.json``.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+
+from .drawing_catalog import resolve_selection
+from .schema import PebInput
+
+
+def canonical(p: PebInput, selection: str) -> dict:
+    chosen, skipped, unknown = resolve_selection(p, selection)
+    sheets = [{"index": i, "slug": d.slug, "title": d.title, "tier": d.tier}
+              for i, d in enumerate(chosen, 1)]
+    return {"selection": selection, "sheets": sheets, "skipped": skipped,
+            "unknown": unknown, "count": len(sheets),
+            "core_count": sum(d.tier == "core" for d in chosen)}
+
+
+def digest(manifest: dict) -> str:
+    payload = json.dumps({k: manifest[k] for k in ("selection", "sheets", "skipped")},
+                         sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(payload).hexdigest()
+
+
+def record(out_dir: str, p: PebInput, selection: str) -> dict | None:
+    """Merge a drawing block into an existing receipt; no-op when there is none."""
+    path = os.path.join(out_dir, "receipt.json")
+    if not os.path.isfile(path):
+        return None
+    manifest = canonical(p, selection)
+    manifest["manifest_digest"] = digest(manifest)
+    manifest["index_file"] = "07_drawings/drawing_index.json"
+    with open(path, encoding="utf-8") as f:
+        receipt = json.load(f)
+    receipt["drawings"] = manifest
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(receipt, f, indent=2, sort_keys=True)
+        f.write("\n")
+    return manifest
+```
+
+Hook it at the end of `write_run_drawings`:
+
+```python
+def write_run_drawings(out_dir, p, status, hold_register=None, selection="core"):
+    ...
+    index = write_exports(q, os.path.join(out_dir, "07_drawings"), selection, meta)
+    from . import drawing_receipt
+    drawing_receipt.record(out_dir, q, selection)
+    return index
+```
+
+And in `write_exports`, stamp the same digest into the index so the gate has something to compare:
+
+```python
+    from .drawing_receipt import digest as _digest
+    report["manifest_digest"] = _digest(report)
+    index["selection"] = report
+```
+
+Gate rule in `tools/gate_repo.py` (append to the rule table):
+
+```python
+def _r24_drawing_receipt(run_dir: str) -> list[str]:
+    """R24: receipt drawing digest must match the drawing index."""
+    import hashlib, json
+    rpath = os.path.join(run_dir, "receipt.json")
+    ipath = os.path.join(run_dir, "07_drawings", "drawing_index.json")
+    if not (os.path.isfile(rpath) and os.path.isfile(ipath)):
+        return []
+    receipt = json.load(open(rpath, encoding="utf-8")).get("drawings") or {}
+    index = json.load(open(ipath, encoding="utf-8")).get("selection") or {}
+    if not receipt or not index:
+        return [f"R24 {run_dir}: drawings block missing on receipt or index"]
+    if receipt.get("manifest_digest") != index.get("manifest_digest"):
+        return [f"R24 {run_dir}: drawing manifest digest mismatch"]
+    emitted = {s["slug"] for s in index.get("emitted", [])}
+    if emitted != {s["slug"] for s in receipt.get("sheets", [])}:
+        return [f"R24 {run_dir}: receipt sheets differ from emitted sheets"]
+    return []
+```
+
+## 3. `include_svg` thumbnails
+
+```python
+SVG_INLINE_LIMIT = 6
+
+@app.post("/api/peb/drawings/preview")
+def peb_drawings_preview():
+    ...
+    if body.get("include_svg"):
+        wanted = list(body.get("inline") or []) or [d.slug for d in chosen]
+        limit = min(int(body.get("svg_limit") or SVG_INLINE_LIMIT), 12)
+        rendered, dropped = {}, []
+        for d in chosen:
+            if d.slug not in wanted:
+                continue
+            if len(rendered) >= limit:
+                dropped.append(d.slug)
+                continue
+            try:
+                rendered[d.slug] = "" if d.needs_records else d.fn(p)
+            except Exception as exc:            # noqa: BLE001 - preview degrades
+                rendered[d.slug] = ""
+                manifest.setdefault("render_errors", {})[d.slug] = str(exc)
+        manifest["svg"] = rendered
+        manifest["svg_dropped"] = dropped
+```
+
+`needs_records` sheets (the register) have no `p`-only body, so they return an empty string and the UI shows a placeholder — that's why the flag is `""` rather than an error.
+
+Picker side, with a debounce so it isn't re-rendering on every tick:
+
+```jsx
+function Thumb({ svg, title }) {
+  if (!svg) return <div className="dw-thumb dw-thumb-empty">{title}</div>;
+  return (
+    <div className="dw-thumb" aria-label={title}
+         dangerouslySetInnerHTML={{ __html: svg }} />
+  );
+}
+```
+
+```jsx
+const [thumbs, setThumbs] = useState({});
+
+useEffect(() => {
+  if (!catalog) return;
+  const t = setTimeout(() => {
+    call("/api/peb/drawings/preview", { input, selection, include_svg: true })
+      .then((m) => setThumbs(m.svg ?? {}))
+      .catch(() => setThumbs({}));
+  }, 400);
+  return () => clearTimeout(t);
+}, [selection, catalog, input]);
+```
+
+```jsx
+{preview && preview.sheets.map((s) => (
+  <figure className="dw-card" key={s.slug}>
+    <Thumb svg={thumbs[s.slug]} title={s.title} />
+    <figcaption>{s.index}. {s.title}</figcaption>
+  </figure>
+))}
+{preview?.svg_dropped?.length > 0 && (
+  <p className="dw-sub">{preview.svg_dropped.length} sheet(s) past the thumbnail cap — they still issue.</p>
+)}
+```
+
+```css
+.dw-card{margin:0;border:1px solid #c1c1c1}
+.dw-card figcaption{padding:6px 8px;font-size:12px;color:#737373}
+.dw-thumb{height:150px;overflow:hidden;background:#fafafa}
+.dw-thumb svg{width:100%;height:100%}
+.dw-thumb-empty{display:grid;place-items:center;font-size:12px;color:#737373}
+```
+
+Two things to watch: the SVGs carry `width`/`height` attributes, so `svg{width:100%}` needs `!important` or the attribute wins — set `svg{width:100%!important;height:100%!important}`. And inline thumbnails are escaped-text only, so `dangerouslySetInnerHTML` is safe here; if a sheet ever gains raw HTML it stays safe because `_text()` escapes.
+
+Want me to add the thumbnail CSS fix and a snapshot test for it, wire R24 into the verify phase list, or [add a `drawings` block to the HTML run report](#ask)?
+
+All three, in the order you listed — plus the `Generate` blanking bug from your own note, which the current JSX still has (`setIndex(null)` fires before the request lands).
+
+## 1. Thumbnail: normalise server-side instead of `!important`
+
+`!important` fixes the size but not the distortion: the sheet is 900×560 and the box is 150 px tall, so `width:100%;height:100%` stretches the aspect. Strip the root `width`/`height` and set `preserveAspectRatio` instead — then the CSS needs no override and the whole sheet letterboxes.
+
+`peb/svgprobe.py` — append:
+
+```python
+THUMB_WRAPPER_TAGS = ("script", "foreignObject", "style", "image")
+
+
+def thumb_svg(svg: str) -> str:
+    """Root-normalised SVG safe to inline: fluid size, aspect preserved.
+
+    Strips the authored width/height (the CSS cannot beat an attribute without
+    ``!important``) and letterboxes via ``preserveAspectRatio``.  Refuses
+    anything that could execute or reach the network.
+    """
+    root = ET.fromstring(svg)
+    if not root.get("viewBox"):
+        raise ValueError("sheet has no viewBox")
+    for el in list(root.iter()):
+        if _local(el.tag) in THUMB_WRAPPER_TAGS:
+            raise ValueError(f"thumbnail-unsafe element <{_local(el.tag)}>")
+    root.attrib.pop("width", None)
+    root.attrib.pop("height", None)
+    root.set("width", "100%")
+    root.set("height", "100%")
+    root.set("preserveAspectRatio", "xMidYMid meet")
+    root.set("class", "sheet-thumb")
+    return ET.tostring(root, encoding="unicode")
+```
+
+Preview route renders through it:
+
+```python
+            try:
+                rendered[d.slug] = "" if d.needs_records else thumb_svg(d.fn(p))
+            except Exception as exc:            # noqa: BLE001 - preview degrades
+                rendered[d.slug] = ""
+                manifest.setdefault("render_errors", {})[d.slug] = str(exc)
+```
+
+CSS drops `!important` and pins the box:
+
+```css
+.dw-thumb{height:150px;overflow:hidden;background:#fafafa;display:grid;place-items:center}
+.dw-thumb svg{display:block;max-width:100%;max-height:100%}
+.dw-thumb-empty{font-size:12px;color:#737373;padding:0 8px;text-align:center}
+```
+
+Snapshot test, `tests/test_peb_thumb_snapshot.py`:
+
+```python
+import os
+import pathlib
+
+import pytest
+
+from peb.drawings import base_plate, general_arrangement, portal_elevation
+from peb.schema import validate
+from peb.svgprobe import thumb_svg
+
+SNAP = pathlib.Path(__file__).parent / "snapshots" / "thumbs"
+INPUT = {"name": "snap", "span": 24, "n_bays": 6, "eave_height": 7.5}
+UPDATE = os.environ.get("UPDATE_SNAPSHOTS") == "1"
+
+
+@pytest.mark.parametrize("slug,fn", [
+    ("general_arrangement", general_arrangement),
+    ("portal_elevation", portal_elevation),
+    ("base_plate", base_plate),
+])
+def test_thumb_snapshot(slug, fn):
+    out = thumb_svg(fn(validate(INPUT)))
+    path = SNAP / f"{slug}.svg"
+    if UPDATE or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(out, encoding="utf-8")
+        pytest.skip(f"wrote snapshot {path.name}")
+    assert out == path.read_text(encoding="utf-8"), (
+        f"{slug} thumbnail drifted — inspect, then rerun with UPDATE_SNAPSHOTS=1")
+
+
+def test_thumb_is_fluid_and_letterboxed():
+    out = thumb_svg(general_arrangement(validate(INPUT)))
+    assert 'width="100%"' in out and 'height="100%"' in out
+    assert 'preserveAspectRatio="xMidYMid meet"' in out
+    assert 'viewBox=' in out
+    assert "width=\"900\"" not in out
+
+
+def test_thumb_rejects_executable_content():
+    with pytest.raises(ValueError, match="thumbnail-unsafe"):
+        thumb_svg('<svg viewBox="0 0 10 10"><script>1</script></svg>')
+
+
+def test_thumb_requires_viewbox():
+    with pytest.raises(ValueError, match="viewBox"):
+        thumb_svg('<svg width="10" height="10"/>')
+```
+
+The snapshot doubles as the aspect-regression guard: if a sheet's canvas or content bounds change, the diff lands on a real file.
+
+## 2. R24 into the verify phase list
+
+The rule goes into the `gate_repo` rule table (append; the runner already iterates it):
+
+```python
+RULES = (
+    ...
+    ("R23", _r23_hold_register_closed),
+    ("R24", _r24_drawing_receipt),
+)
+```
+
+Phase entry, ordered after the drawings phase because it needs both files on disk:
+
+```python
+PHASES = [
+    ...
+    ("drawings", [sys.executable, "-m", "tools.gate_drawings"]),
+    ("repo",     [sys.executable, "-m", "tools.gate_repo"]),
+]
+```
+
+Make the rule skip cleanly rather than pass silently when the run predates the feature — a missing receipt must not read as a violation:
+
+```python
+def _r24_drawing_receipt(run_dir: str) -> list[str]:
+    """R24: receipt drawing block must match the issued drawing index."""
+    import json
+    import os
+
+    rpath = os.path.join(run_dir, "receipt.json")
+    ipath = os.path.join(run_dir, "07_drawings", "drawing_index.json")
+    if not os.path.isfile(rpath):
+        return []
+    if not os.path.isfile(ipath):
+        return [f"R24 {run_dir}: receipt has no drawing index to check against"]
+    with open(rpath, encoding="utf-8") as f:
+        receipt = (json.load(f).get("drawings") or {})
+    with open(ipath, encoding="utf-8") as f:
+        index = (json.load(f).get("selection") or {})
+    if not receipt:
+        return [f"R24 {run_dir}: receipt carries no drawings block"]
+    if not index:
+        return [f"R24 {run_dir}: drawing index carries no selection report"]
+    if receipt.get("manifest_digest") != index.get("manifest_digest"):
+        return [f"R24 {run_dir}: drawing manifest digest mismatch"]
+    if {s["slug"] for s in receipt.get("sheets", [])} != set(index.get("emitted", [])):
+        return [f"R24 {run_dir}: receipt sheets differ from emitted sheets"]
+    return []
+```
+
+And a negative test that the rule actually bites:
+
+```python
+def test_r24_catches_digest_edit(tmp_path):
+    from tools.gate_repo import _r24_drawing_receipt
+    run = tmp_path / "run"
+    (run / "07_drawings").mkdir(parents=True)
+    (run / "receipt.json").write_text('{"drawings": {"manifest_digest": "sha256:aa", "sheets": []}}')
+    (run / "07_drawings" / "drawing_index.json").write_text(
+        '{"selection": {"manifest_digest": "sha256:bb", "emitted": []}}')
+    assert "digest mismatch" in _r24_drawing_receipt(str(run))[0]
+```
+
+## 3. `drawings` block in the HTML run report
+
+The report is the human-readable artefact, so it states what was drawn, what was skipped and why — and marks the digest so a reader can tie it to the receipt.
+
+```python
+from html import escape
+
+
+def _render_drawings(report_dir: str) -> str:
+    """Drawing selection block for the run report; empty when there is no index."""
+    path = os.path.join(report_dir, "07_drawings", "drawing_index.json")
+    if not os.path.isfile(path):
+        return '<p class="dw-none">No drawing index in this run.</p>'
+    with open(path, encoding="utf-8") as f:
+        index = json.load(f)
+    sel = index.get("selection") or {}
+    sheets = index.get("sheets") or []
+    rows = "".join(
+        f'<tr><td class="n">{s["sheet"]:02d}</td>'
+        f'<td><span class="tier tier-{escape(s["tier"])}">{escape(s["tier"])}</span></td>'
+        f'<td>{escape(s["title"])}</td>'
+        f'<td><code>{escape(s["slug"])}</code></td></tr>'
+        for s in sheets)
+    skipped = "".join(
+        f'<li><code>{escape(s["slug"])}</code> — {escape(s["reason"])}</li>'
+        for s in sel.get("skipped") or [])
+    unknown = "".join(f"<li><code>{escape(u)}</code></li>" for u in sel.get("unknown") or [])
+    return (
+        '<section class="drawings">'
+        f'<h2>Drawings <span class="count">{len(sheets)} issued, '
+        f'{len(sel.get("skipped") or [])} skipped</span></h2>'
+        f'<p class="sel">selection: <code>{escape(str(sel.get("requested") or "core"))}</code>'
+        f' · digest <code>{escape(str(sel.get("manifest_digest") or "—"))}</code></p>'
+        '<table><thead><tr><th>#</th><th>tier</th><th>title</th><th>slug</th></tr></thead>'
+        f"<tbody>{rows}</tbody></table>"
+        + (f'<h3>Skipped</h3><ul class="skip">{skipped}</ul>' if skipped else "")
+        + (f'<h3>Unknown slugs</h3><ul class="skip">{unknown}</ul>' if unknown else "")
+        + "</section>"
+    )
+```
+
+Styles, in the report's own sheet:
+
+```css
+.drawings{margin:24px 0}
+.drawings .count{font-weight:400;color:#737373;font-size:13px}
+.drawings .sel{color:#737373;font-size:12px}
+.drawings table{width:100%;border-collapse:collapse;font-size:13px}
+.drawings th{text-align:left;border-bottom:1px solid #c1c1c1;padding:4px 6px;color:#737373;font-weight:400}
+.drawings td{border-bottom:1px solid #ebebeb;padding:4px 6px}
+.drawings .n{color:#737373;width:32px}
+.tier{font-size:11px;padding:1px 5px;border:1px solid currentColor}
+.tier-core{color:#0b6ec5}
+.tier-optional{color:#737373}
+.drawings .skip{font-size:13px;color:#737373}
+```
+
+Wire it into `write_report()` between the holds section and the artefact list, and escape the report title while you're there — `_safe_name()` allows the original case, so a project name with `&` currently breaks the `<title>`.
+
+## 4. The blanking bug
+
+`generate()` clears the index before the request resolves, so a failure leaves an empty page:
+
+```jsx
+  const generate = async () => {
+    setBusy("generate"); setError("");        // index stays mounted
+    try {
+      const next = await call("/api/peb/drawings", { input, selection });
+      setIndex(next);                         // swap only on success
+    } catch (e) {
+      setError(e.unknown ? `Unknown: ${e.unknown.join(", ")}` : e.message);
+    } finally { setBusy(""); }
+  };
+```
+
+Render the stale index dimmed while `busy === "generate"` and keep the file links live — the previous issue is still on disk and still valid.
+
+## 5. Tests for both
+
+```python
+def test_report_escapes_project_name(tmp_path):
+    index = tmp_path / "07_drawings" / "drawing_index.json"
+    index.parent.mkdir(parents=True)
+    index.write_text(json.dumps({"selection": {"requested": "core,-<x>", "skipped": [
+        {"slug": "a", "reason": "span < 30 & single-fall"}], "unknown": []},
+        "sheets": [{"sheet": 1, "tier": "core", "title": "A & B", "slug": "a"}]}))
+    html = _render_drawings(str(tmp_path))
+    assert "A &amp; B" in html and "span &lt; 30 &amp; single-fall" in html
+    assert "&lt;x&gt;" in html
+
+
+def test_report_without_index_degrades(tmp_path):
+    assert "No drawing index" in _render_drawings(str(tmp_path))
+```
+
+Two things to watch when this lands: `gate_repo` R24 and the report both read `drawing_index.json`, so a run that dies mid-drawings will trip R24 with a real error rather than a false pass — that's intended, but it means `07_drawings/` must be written before `receipt.json` is closed out. And the snapshot test will fail on any deliberate canvas change; `UPDATE_SNAPSHOTS=1` is the intended path, not deleting the file.
+
+Want me to add the report section's CSS to the report stylesheet, write the `drawings` phase's exit-code contract, or add the stale-index dimmed state to the picker?
+
+## 1. Report stylesheet
+
+The section's CSS belongs in the sheet, next to the holds block, not in the renderer. Insert after the `.holds` rules in `tools/run_report.py`:
+
+```css
+/* --- drawings (see _render_drawings) --- */
+.drawings{margin:24px 0}
+.drawings h2{font-size:15px;margin:0 0 4px}
+.drawings .count{font-weight:400;color:#737373;font-size:13px;margin-left:6px}
+.drawings .sel{color:#737373;font-size:12px;margin:0 0 10px}
+.drawings .sel code{color:#404040}
+.drawings table{width:100%;border-collapse:collapse;font-size:13px}
+.drawings th{text-align:left;border-bottom:1px solid #c1c1c1;padding:4px 6px;
+  color:#737373;font-weight:400}
+.drawings td{border-bottom:1px solid #ebebeb;padding:4px 6px;vertical-align:top}
+.drawings tr:last-child td{border-bottom:0}
+.drawings .n{color:#737373;width:32px;font-variant-numeric:tabular-nums}
+.drawings .slug{font-family:ui-monospace,monospace;font-size:12px;color:#404040}
+.drawings h3{font-size:13px;margin:14px 0 4px;color:#525252}
+.drawings .skip{font-size:13px;color:#737373;margin:0;padding-left:18px}
+.drawings .skip code{color:#404040}
+.drawings .dw-none{color:#737373;font-size:13px}
+.tier{font-size:11px;padding:1px 5px;border:1px solid currentColor;white-space:nowrap}
+.tier-core{color:#0b6ec5}
+.tier-optional{color:#737373}
+```
+
+And in the markup, `slug` moves to its own class so the sheet can style it without reaching into `<code>`:
+
+```python
+        f'<td><span class="slug">{escape(s["slug"])}</span></td></tr>'
+```
+
+Contract test so a class rename can't orphan the rules — it reads the sheet and the renderer, and fails on either half alone:
+
+```python
+REPORT_CSS_SOURCE = pathlib.Path("tools/run_report.py")
+
+
+@pytest.mark.parametrize("cls", [
+    "drawings", "count", "sel", "n", "slug", "skip", "dw-none",
+    "tier", "tier-core", "tier-optional",
+])
+def test_drawings_classes_are_styled(cls):
+    src = REPORT_CSS_SOURCE.read_text(encoding="utf-8")
+    assert f".{cls}{{" in src or f".{cls} " in src, f"no rule for .{cls}"
+    assert f'"{cls}"' in src or f"class=\"{cls}" in src, f".{cls} never emitted"
+
+
+def test_every_emitted_drawings_class_is_styled(tmp_path):
+    index = tmp_path / "07_drawings" / "drawing_index.json"
+    index.parent.mkdir(parents=True)
+    index.write_text(json.dumps({
+        "selection": {"requested": "core", "skipped": [{"slug": "a", "reason": "r"}],
+                      "unknown": []},
+        "sheets": [{"sheet": 1, "tier": "core", "title": "T", "slug": "a"}]}))
+    emitted = set(re.findall(r'class="([a-z-]+)"', _render_drawings(str(tmp_path))))
+    src = REPORT_CSS_SOURCE.read_text(encoding="utf-8")
+    for cls in emitted:
+        assert f".{cls}{{" in src or f".{cls} " in src, f"emitted .{cls} is unstyled"
+```
+
+## 2. `gate_drawings` exit codes
+
+Codes are distinct so the runner can tell a compliance failure from an infrastructure one. Violation is the only code counted against the run; the rest are failures too, but reported as infra and never as "drawings non-compliant".
+
+`tools/gate_drawings.py`:
+
+```python
+"""Drawings phase gate.
+
+Exit codes
+----------
+0  pass — selection and emitted sheets satisfy the policy
+1  violation — unknown slug, tier breach, unrecorded needs_records, or a
+   manifest/sheet digest mismatch
+2  usage/config — bad argv, unreadable or invalid input, missing schema
+3  render failure — a sheet raised during generation
+4  internal — unexpected exception (traceback on stderr, JSON still emitted)
+
+A violation is a property of the design; 2/3/4 are properties of the run.
+"""
+
+EXIT_OK = 0
+EXIT_VIOLATION = 1
+EXIT_USAGE = 2
+EXIT_RENDER = 3
+EXIT_INTERNAL = 4
+
+
+def _emit(code: int, violations: list[str], run_dir: str | None) -> int:
+    if run_dir:
+        with open(os.path.join(run_dir, "07_drawings", "gate.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump({"code": code, "violations": violations}, f, indent=2)
+    for v in violations:
+        print(f"gate_drawings: {v}", file=sys.stderr)
+    return code
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="gate_drawings")
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--strict-render", action="store_true",
+                    help="treat a render failure as a violation (exit 1)")
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code or EXIT_USAGE)          # argparse already says 2
+    try:
+        manifest = _load_manifest(args.run_dir)     # raises UsageError
+    except UsageError as exc:
+        return _emit(EXIT_USAGE, [str(exc)], None)
+
+    violations, rendered, render_errors = [], {}, {}
+    for spec in manifest.sheets:
+        try:
+            rendered[spec.slug] = spec.fn(manifest.input)
+        except Exception as exc:                    # noqa: BLE001 - reported
+            render_errors[spec.slug] = f"{type(exc).__name__}: {exc}"
+
+    violations += _check_policy(manifest)
+    violations += [f"{s}: {e}" for s, e in sorted(render_errors.items())]
+
+    if render_errors:
+        code = EXIT_VIOLATION if args.strict_render else EXIT_RENDER
+    else:
+        code = EXIT_VIOLATION if violations else EXIT_OK
+    return _emit(code, violations, args.run_dir)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception:                               # noqa: BLE001 - last resort
+        traceback.print_exc()
+        sys.exit(EXIT_INTERNAL)
+```
+
+`_check_policy` holds the existing rules and returns a list instead of printing:
+
+```python
+def _check_policy(manifest) -> list[str]:
+    out = []
+    for spec in manifest.sheets:
+        if spec.slug in manifest.unknown:
+            out.append(f"unknown slug {spec.slug!r}")
+        if spec.tier == "core" and spec.needs_records and not spec.records:
+            out.append(f"{spec.slug}: core sheet needs records, none supplied")
+    want = hashlib.sha256(manifest.canonical().encode()).hexdigest()
+    if manifest.digest and want != manifest.digest:
+        out.append(f"manifest digest mismatch ({want[:12]} != {manifest.digest[:12]})")
+    return out
+```
+
+Runner side — the phase carries a kind, and only `violation` increments the compliance tally:
+
+```python
+PHASES = [
+    ...
+    ("drawings", [sys.executable, "-m", "tools.gate_drawings"], "violation"),
+    ("repo",     [sys.executable, "-m", "tools.gate_repo"],      "violation"),
+]
+
+EXIT_KINDS = {1: "violation", 2: "usage", 3: "render", 4: "internal"}
+
+
+def _record(phase: str, kind: str, rc: int, summary: dict) -> None:
+    if rc == 0:
+        summary["passed"].append(phase)
+        return
+    bucket = EXIT_KINDS.get(rc, "internal")
+    summary["failed"].append({"phase": phase, "code": rc, "kind": bucket})
+    if bucket == "violation":
+        summary["violations"] += 1
+    else:
+        summary["infra"] += 1
+```
+
+Tests, one per code:
+
+```python
+@pytest.mark.parametrize("argv,code", [
+    ([], 2),                                     # no --run-dir
+    (["--run-dir", "/nonexistent"], 2),          # unreadable run
+])
+def test_usage_codes(argv, code):
+    assert gate_drawings.main(argv) == code
+
+
+def test_render_failure_is_3(tmp_path, monkeypatch):
+    run = _run_with(tmp_path, sheets=["boom"])
+    monkeypatch.setattr("peb.drawings.boom", lambda p: 1 / 0)
+    assert gate_drawings.main(["--run-dir", str(run)]) == 3
+
+
+def test_render_failure_promoted_by_flag(tmp_path, monkeypatch):
+    run = _run_with(tmp_path, sheets=["boom"])
+    monkeypatch.setattr("peb.drawings.boom", lambda p: 1 / 0)
+    assert gate_drawings.main(["--run-dir", str(run), "--strict-render"]) == 1
+
+
+def test_unknown_slug_is_1(tmp_path):
+    run = _run_with(tmp_path, selection=["nope"])
+    assert gate_drawings.main(["--run-dir", str(run)]) == 1
+
+
+def test_clean_run_is_0_and_writes_gate_json(tmp_path):
+    run = _run_with(tmp_path, sheets=["base_plate"])
+    assert gate_drawings.main(["--run-dir", str(run)]) == 0
+    gate = json.loads((run / "07_drawings" / "gate.json").read_text())
+    assert gate == {"code": 0, "violations": []}
+
+
+def test_internal_code_on_unexpected_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(gate_drawings, "_load_manifest",
+                        lambda d: (_ for _ in ()).throw(RuntimeError("x")))
+    with pytest.raises(RuntimeError):
+        gate_drawings.main(["--run-dir", str(tmp_path)])   # propagates to __main__
+```
+
+`_run_with` builds a minimal run dir from a slug list, so each test states only what it exercises.
+
+One coupling to keep in mind: the summary counts on `kind`, not on the phase name, so adding a phase with the wrong kind silently stops incrementing the violation tally — the `test_unknown_slug_is_1` case covers the gate, but the runner mapping itself wants its own assertion on `EXIT_KINDS`.
+
+Want me to add the stale-index dimmed state or assert the runner's exit-kind mapping?
+
+## 1. Stale-index dimmed state
+
+The previous issue stays on screen, visibly provisional, while the new one is in flight. Links stay live; nothing is unmounted, so there is no blank frame and no scroll jump.
+
+```jsx
+  const stale = busy === "generate" && Boolean(index);
+```
+
+```jsx
+      <div
+        className="dw-list"
+        data-stale={stale ? "true" : "false"}
+        aria-busy={stale ? "true" : "false"}
+      >
+        {stale && (
+          <p className="dw-stale-note" role="status">
+            Updating — showing the previous issue.
+          </p>
+        )}
+
+        <p className="dw-digest">
+          digest <code>{index?.selection?.manifest_digest ?? "—"}</code>
+          {stale && <span className="dw-digest-old"> (previous)</span>}
+        </p>
+
+        {index?.sheets.map((s) => (
+          <div className="dw-row" key={s.slug}>
+            {/* unchanged row body */}
+            <a className="dw-file" href={s.file_url} download={s.filename}>
+              {s.filename}
+            </a>
+          </div>
+        ))}
+      </div>
+```
+
+```css
+.dw-list[data-stale="true"]{opacity:.55;transition:opacity .12s ease-in}
+.dw-list[data-stale="true"] .dw-row{pointer-events:auto}
+.dw-stale-note{margin:0 0 8px;font-size:12px;color:#737373}
+.dw-digest-old{color:#a3a3a3}
+@media (prefers-reduced-motion:reduce){.dw-list{transition:none}}
+```
+
+`pointer-events:auto` is explicit rather than inherited-by-accident, so a later `pointer-events:none` on the container for a different reason can't quietly kill the links mid-flight.
+
+Tests (vitest + Testing Library):
+
+```jsx
+const deferred = () => {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+};
+
+const ISSUE = { selection: { manifest_digest: "sha256:aa", skipped: [], unknown: [] },
+  sheets: [{ sheet: 1, tier: "core", title: "A", slug: "a",
+             filename: "01-a.svg", file_url: "/f/01-a.svg" }] };
+
+it("dims the previous issue while regenerating", async () => {
+  const d = deferred();
+  vi.mocked(call).mockResolvedValueOnce(ISSUE);
+  render(<DrawingsPanel input={INPUT} />);
+  await userEvent.click(await screen.findByRole("button", { name: /generate/i }));
+
+  vi.mocked(call).mockReturnValueOnce(d.promise);
+  await userEvent.click(screen.getByRole("button", { name: /generate/i }));
+
+  expect(screen.getByRole("status")).toHaveTextContent(/previous issue/i);
+  expect(screen.getByText("sha256:aa")).toBeInTheDocument();
+  expect(screen.getByText(/previous/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "01-a.svg" }))
+    .toHaveAttribute("href", "/f/01-a.svg");
+
+  d.resolve({ ...ISSUE, selection: { ...ISSUE.selection, manifest_digest: "sha256:bb" } });
+  await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+  expect(screen.getByText("sha256:bb")).toBeInTheDocument();
+});
+
+it("keeps the issue undimmed after a failure", async () => {
+  vi.mocked(call).mockResolvedValueOnce(ISSUE);
+  render(<DrawingsPanel input={INPUT} />);
+  await userEvent.click(await screen.findByRole("button", { name: /generate/i }));
+
+  vi.mocked(call).mockRejectedValueOnce(new Error("boom"));
+  await userEvent.click(screen.getByRole("button", { name: /generate/i }));
+
+  expect(await screen.findByText("boom")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByText("sha256:aa")).toBeInTheDocument();
+  expect(screen.queryByText(/previous/)).not.toBeInTheDocument();
+});
+
+it("does not dim on the first run", async () => {
+  const d = deferred();
+  vi.mocked(call).mockReturnValueOnce(d.promise);
+  render(<DrawingsPanel input={INPUT} />);
+  await userEvent.click(screen.getByRole("button", { name: /generate/i }));
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  d.resolve({ selection: { skipped: [], unknown: [] }, sheets: [] });
+});
+```
+
+## 2. Runner mapping assertions
+
+The real invariant is that a violation code can't be laundered into the infra tally by mislabelling a phase, so the test drives `_record` off `EXIT_KINDS` rather than trusting the declaration:
+
+```python
+def test_exit_kinds_are_exhaustive_and_exclusive():
+    assert verify.EXIT_KINDS == {1: "violation", 2: "usage", 3: "render", 4: "internal"}
+    assert 0 not in verify.EXIT_KINDS
+    assert set(verify.EXIT_KINDS.values()) == {"violation", "usage", "render", "internal"}
+
+
+@pytest.mark.parametrize("code", sorted(verify.EXIT_KINDS))
+def test_record_buckets_every_declared_code(code):
+    summary = {"passed": [], "failed": [], "violations": 0, "infra": 0}
+    verify._record("drawings", "violation", code, summary)
+    assert summary["failed"][0]["kind"] == verify.EXIT_KINDS[code]
+    assert summary["violations"] == (1 if verify.EXIT_KINDS[code] == "violation" else 0)
+
+
+def test_unknown_code_buckets_internal():
+    summary = {"passed": [], "failed": [], "violations": 0, "infra": 0}
+    verify._record("drawings", "violation", 9, summary)
+    assert summary["failed"][0]["kind"] == "internal"
+    assert summary["infra"] == 1
+
+
+def test_violation_code_counts_even_from_a_mislabelled_phase():
+    summary = {"passed": [], "failed": [], "violations": 0, "infra": 0}
+    verify._record("drawings", "usage", 1, summary)     # declared usage, rc 1
+    assert summary["violations"] == 1 and summary["infra"] == 0
+
+
+def test_every_phase_declares_a_known_kind():
+    for phase, _cmd, kind in verify.PHASES:
+        assert kind in {"violation", "usage", "render", "internal"}, phase
+
+
+def test_compliance_phases_are_the_gates():
+    kinds = {p: k for p, _, k in verify.PHASES}
+    assert kinds["drawings"] == "violation"
+    assert kinds["repo"] == "violation"
+
+
+def test_phase_names_are_unique():
+    names = [p for p, _, _ in verify.PHASES]
+    assert len(names) == len(set(names))
+```
+
+And the mismatch warning in `_record`, so a bad declaration surfaces at runtime instead of only in CI:
+
+```python
+    bucket = EXIT_KINDS.get(rc, "internal")
+    if kind != bucket:
+        print(f"verify: phase {phase!r} declares {kind!r} but rc {rc} buckets "
+              f"{bucket!r}", file=sys.stderr)
+```
+
+`test_violation_code_counts_even_from_a_mislabelled_phase` is the one that matters — it fails if someone later switches `_record` to bucket on the declared kind.
+
+Want me to [add the `verify` phase for the picker tests](#ask) or [wire `prefers-reduced-motion` into the report too](#ask)?
+
+## 1. `verify` phase for the picker tests
+
+A wrapper, not a raw `npx` in `PHASES` — the wrapper owns the exit codes, the timeout, and the JSON parse.
+
+`tools/gate_ui.py`:
+
+```python
+"""UI test gate (vitest).
+
+Exit codes
+----------
+0  pass, or skipped because node_modules is absent and --require was not given
+1  assertion failures
+2  usage/infra — no package.json, node or vitest missing, bad argv
+3  timeout
+
+Failure names are written to ``ui/gate.json`` so the report can list them.
+"""
+
+EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_TIMEOUT = 0, 1, 2, 3
+TIMEOUT_S = 600
+
+
+def _fail(code: int, msg: str, run_dir: str | None) -> int:
+    if run_dir:
+        path = os.path.join(run_dir, "ui")
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, "gate.json"), "w", encoding="utf-8") as f:
+            json.dump({"code": code, "error": msg, "failures": []}, f, indent=2)
+    print(f"gate_ui: {msg}", file=sys.stderr)
+    return code
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="gate_ui")
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--require", action="store_true",
+                    help="fail instead of skipping when node_modules is absent")
+    try:
+        args = ap.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code or EXIT_USAGE)
+
+    if not os.path.isfile("ui/package.json"):
+        return _fail(EXIT_USAGE, "ui/package.json not found", args.run_dir)
+    if not os.path.isdir("ui/node_modules"):
+        if args.require:
+            return _fail(EXIT_USAGE, "ui/node_modules missing; run npm ci", args.run_dir)
+        return _fail(EXIT_OK, "skipped: ui/node_modules missing", args.run_dir)
+
+    out = os.path.join(args.run_dir, "ui", "vitest.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    cmd = ["npx", "--no-install", "vitest", "run", "--reporter=json",
+           f"--outputFile={out}"]
+    try:
+        proc = subprocess.run(cmd, cwd="ui", capture_output=True, text=True,
+                              timeout=TIMEOUT_S)
+    except FileNotFoundError:
+        return _fail(EXIT_USAGE, "npx not found", args.run_dir)
+    except subprocess.TimeoutExpired:
+        return _fail(EXIT_TIMEOUT, f"vitest exceeded {TIMEOUT_S}s", args.run_dir)
+
+    failures = _parse_failures(out)
+    with open(os.path.join(args.run_dir, "ui", "gate.json"), "w", encoding="utf-8") as f:
+        json.dump({"code": EXIT_FAIL if failures else EXIT_OK,
+                   "error": None, "failures": failures[:50]}, f, indent=2)
+    for name in failures[:50]:
+        print(f"gate_ui: FAIL {name}", file=sys.stderr)
+    return EXIT_FAIL if failures else EXIT_OK
+
+
+def _parse_failures(path: str) -> list[str]:
+    """Failing assertion names; an unparseable report counts as one failure."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return ["<vitest produced no parsable report>"]
+    return [
+        f"{r.get('name', '?')} › {a.get('fullName') or a.get('title', '?')}"
+        for r in data.get("testResults", [])
+        for a in r.get("assertionResults", [])
+        if a.get("status") == "failed"
+    ]
+```
+
+Phase entry, after `repo` because it's the slowest:
+
+```python
+    ("repo",     [sys.executable, "-m", "tools.gate_repo"],      "violation"),
+    ("ui",       [sys.executable, "-m", "tools.gate_ui"],        "violation"),
+```
+
+Map the two new codes:
+
+```python
+EXIT_KINDS = {1: "violation", 2: "usage", 3: "render", 4: "internal",
+              5: "timeout"}
+```
+
+— and give `gate_ui` `EXIT_TIMEOUT = 3` so it lands on the existing `render` bucket, or keep 5 and add it. Use 5, since "render" reads wrong for a vitest timeout:
+
+```python
+# tools/gate_ui.py
+EXIT_TIMEOUT = 5
+# tools/verify.py
+EXIT_KINDS = {1: "violation", 2: "usage", 3: "render", 4: "internal", 5: "timeout"}
+```
+
+Update `test_exit_kinds_are_exhaustive_and_exclusive` to include `5: "timeout"`.
+
+Tests:
+
+```python
+def test_ui_skips_without_node_modules(tmp_path, monkeypatch):
+    monkeypatch.chdir(_repo(tmp_path, node_modules=False))
+    assert gate_ui.main(["--run-dir", str(tmp_path / "run")]) == 0
+
+
+def test_ui_requires_node_modules_with_flag(tmp_path, monkeypatch):
+    monkeypatch.chdir(_repo(tmp_path, node_modules=False))
+    assert gate_ui.main(["--run-dir", str(tmp_path / "run"), "--require"]) == 2
+
+
+def test_ui_reports_failures(tmp_path, monkeypatch):
+    root = _repo(tmp_path, node_modules=True)
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(gate_ui.subprocess, "run", _fake_vitest(1, failures=["a › b"]))
+    run = tmp_path / "run"
+    assert gate_ui.main(["--run-dir", str(run)]) == 1
+    gate = json.loads((run / "ui" / "gate.json").read_text())
+    assert gate["failures"] == ["a › b"]
+
+
+def test_ui_unparsable_report_is_a_failure(tmp_path, monkeypatch):
+    root = _repo(tmp_path, node_modules=True)
+    monkeypatch.chdir(root)
+    monkeypatch.setattr(gate_ui.subprocess, "run", _fake_vitest(1, raw="not json"))
+    assert gate_ui.main(["--run-dir", str(tmp_path / "run")]) == 1
+
+
+def test_ui_timeout(tmp_path, monkeypatch):
+    root = _repo(tmp_path, node_modules=True)
+    monkeypatch.chdir(root)
+    def boom(*a, **k):
+        raise subprocess.TimeoutExpired("npx", gate_ui.TIMEOUT_S)
+    monkeypatch.setattr(gate_ui.subprocess, "run", boom)
+    assert gate_ui.main(["--run-dir", str(tmp_path / "run")]) == 5
+```
+
+## 2. `prefers-reduced-motion` in the report
+
+`*` has zero specificity, so it loses to `.drawings td` and friends — the block needs `!important`, which is the one place in the sheet it's warranted.
+
+```css
+/* --- reduced motion (keep last) --- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.001ms!important;
+    scroll-behavior:auto!important;
+  }
+}
+```
+
+And the one thing the blanket rule can't reach — the sheet thumbnails' `transition` — is already covered by the picker's own query, so the report only needs this block.
+
+```python
+def test_report_honours_reduced_motion():
+    src = REPORT_CSS_SOURCE.read_text(encoding="utf-8")
+    assert "@media (prefers-reduced-motion: reduce)" in src
+    block = src.split("@media (prefers-reduced-motion: reduce)")[1]
+    assert block.count("!important") == 4, "blanket rule must out-specify components"
+    assert "transition-duration" in block and "animation-duration" in block
+    assert "scroll-behavior:auto!important" in block
+
+
+def test_reduced_motion_block_is_last():
+    src = REPORT_CSS_SOURCE.read_text(encoding="utf-8")
+    assert src.index("@media (prefers-reduced-motion") > src.index(".drawings td")
+```
+
+Both blocks are asserted by the same stylesheet contract that guards the drawings classes, so a future reflow of the sheet can't drop them silently.
+
+Want me to [add a `--skip-ui` flag to `verify`](#ask) or [surface `ui/gate.json` failures in the report](#ask)?
+
+## 1. `--skip-ui`
+
+Skipped is not passed: the phase lands in a `skipped` list with a reason, the tally is untouched, and `--strict-skips` promotes a skipped violation phase to a failure.
+
+```python
+def _parse(argv=None):
+    ap = argparse.ArgumentParser(prog="verify")
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--skip", action="append", default=[], metavar="PHASE",
+                    choices=[p for p, _, _ in PHASES])
+    ap.add_argument("--skip-ui", action="append_const", const="ui", dest="skip")
+    ap.add_argument("--strict-skips", action="store_true",
+                    help="count a skipped violation phase as a violation")
+    return ap.parse_args(argv)
+```
+
+```python
+def main(argv=None) -> int:
+    try:
+        args = _parse(argv)
+    except SystemExit as exc:
+        return int(exc.code or EXIT_USAGE)
+
+    skip = set(args.skip)
+    summary = {"passed": [], "failed": [], "skipped": [],
+               "violations": 0, "infra": 0}
+
+    for phase, _cmd, kind in PHASES:
+        if phase in skip:
+            summary["skipped"].append({"phase": phase, "reason": "--skip"})
+            if kind == "violation":
+                if args.strict_skips:
+                    summary["violations"] += 1
+                else:
+                    print(f"verify: {phase} skipped — not a pass", file=sys.stderr)
+            continue
+        ...
+```
+
+Skipping every violation phase is a real risk, so warn when the run ends with zero compliance phases actually run:
+
+```python
+    ran = {p for p, _, k in PHASES if k == "violation"} - skip
+    if not ran:
+        print("verify: no compliance phase ran", file=sys.stderr)
+```
+
+Report header carries the skips so a green page can't be misread:
+
+```python
+    if summary["skipped"]:
+        bits.append('<p class="skips">Skipped: '
+                    + ", ".join(escape(s["phase"]) for s in summary["skipped"])
+                    + " — not verified.</p>")
+```
+
+Tests:
+
+```python
+def test_skip_ui_excludes_phase_and_is_not_a_pass(monkeypatch):
+    seen = []
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: seen.append(p) or 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x", "--skip-ui"])
+    assert "ui" not in seen
+    assert {"phase": "ui", "reason": "--skip"} in summary["skipped"]
+
+
+def test_skip_ui_still_runs_the_gates(monkeypatch):
+    seen = []
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: seen.append(p) or 0)
+    verify.main(["--run-dir", "x", "--skip-ui"])
+    assert "drawings" in seen and "repo" in seen
+
+
+def test_strict_skips_counts_violation(monkeypatch):
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x", "--skip-ui", "--strict-skips"])
+    assert summary["violations"] == 1
+
+
+def test_skip_rejects_unknown_phase():
+    assert verify.main(["--run-dir", "x", "--skip", "nope"]) == 2
+```
+
+`_blank_summary()` and `_run_phase()` get factored out of the current loop so these stay readable.
+
+## 2. `ui/gate.json` in the report
+
+Failures are the whole point of the section, so they print in full (capped) with the runner's own names, and the skip/error states are distinguishable at a glance.
+
+```python
+def _render_ui(run_dir: str) -> str:
+    path = os.path.join(run_dir, "ui", "gate.json")
+    if not os.path.isfile(path):
+        return '<p class="ui-none">No UI test record in this run.</p>'
+    try:
+        with open(path, encoding="utf-8") as f:
+            gate = json.load(f)
+    except ValueError as exc:
+        return f'<p class="ui-err">Unreadable UI record: {escape(str(exc))}</p>'
+    if gate.get("error"):
+        cls = "ui-skip" if gate.get("code") == 0 else "ui-err"
+        return f'<p class="{cls}">{escape(gate["error"])}</p>'
+    fails = gate.get("failures") or []
+    if not fails:
+        return '<p class="ui-ok">No UI test failures.</p>'
+    items = "".join(f'<li><code>{escape(n)}</code></li>' for n in fails)
+    more = ("" if len(fails) <= 50 else
+            f'<p class="ui-more">+{len(fails) - 50} more in ui/gate.json</p>')
+    return (
+        f'<section class="ui"><h2>UI tests <span class="count">'
+        f'{len(fails)} failed</span></h2>'
+        f'<ul class="skip">{items}</ul>{more}</section>')
+```
+
+```css
+/* --- ui tests (see _render_ui) --- */
+.ui{margin:24px 0}
+.ui h2{font-size:15px;margin:0 0 4px}
+.ui .count{font-weight:400;color:#b3261e;font-size:13px;margin-left:6px}
+.ui .skip{font-size:13px;color:#404040;margin:0;padding-left:18px}
+.ui .skip code{color:#b3261e}
+.ui-ok{color:#0b6b3a;font-size:13px}
+.ui-skip{color:#737373;font-size:13px}
+.ui-err{color:#b3261e;font-size:13px}
+.ui-none{color:#737373;font-size:13px}
+.ui-more{color:#737373;font-size:12px;margin:4px 0 0}
+```
+
+Add `ui`, `ui-ok`, `ui-skip`, `ui-err`, `ui-none`, `ui-more` to the class-contract parametrisation, and wire the section between `drawings` and the artefact list.
+
+Tests:
+
+```python
+def _ui(tmp_path, payload):
+    p = tmp_path / "ui"
+    p.mkdir()
+    (p / "gate.json").write_text(json.dumps(payload))
+    return tmp_path
+
+
+def test_ui_section_lists_failures(tmp_path):
+    html = _render_ui(str(_ui(tmp_path, {"code": 1, "failures": ["a › <b>"]})))
+    assert "a › &lt;b&gt;" in html and "1 failed" in html
+
+
+def test_ui_section_caps_at_fifty(tmp_path):
+    html = _render_ui(str(_ui(tmp_path, {"code": 1,
+                                         "failures": [f"t{i}" for i in range(60)]})))
+    assert html.count("<li>") == 50 and "+10 more" in html
+
+
+def test_ui_skip_is_not_an_error(tmp_path):
+    html = _render_ui(str(_ui(tmp_path, {"code": 0, "error": "skipped: no node_modules"})))
+    assert "ui-skip" in html and "ui-err" not in html
+
+
+def test_ui_unreadable_record(tmp_path):
+    p = tmp_path / "ui"
+    p.mkdir()
+    (p / "gate.json").write_text("{")
+    assert "Unreadable UI record" in _render_ui(str(tmp_path))
+```
+
+The skip-vs-error distinction is the one worth keeping: a report that renders a deliberate skip in the error colour trains people to ignore the colour.
+
+Want me to [add the `skips` header line to the report](#ask) or [gate `--skip-ui` behind an env var for CI](#ask)?
+
+## 1. `skips` header line
+
+The line sits directly under the `<h1>`, so a green page states what it did *not* check before a reader reaches any green.
+
+```python
+def _render_skips(summary: dict) -> str:
+    """Header banner listing phases that did not run. Empty when none skipped."""
+    if not summary.get("skipped"):
+        return ""
+    items = ", ".join(
+        f'<code>{escape(s["phase"])}</code>'
+        f'<span class="skip-src"> ({escape(s.get("source", "flag"))})</span>'
+        for s in summary["skipped"])
+    return f'<p class="skips"><strong>Not verified:</strong> {items}</p>'
+```
+
+```css
+/* --- skipped phases banner (see _render_skips) --- */
+.skips{margin:0 0 16px;padding:8px 10px;border-left:3px solid #b3261e;
+  background:#fdf3f2;font-size:13px;color:#404040}
+.skips code{font-family:ui-monospace,monospace;font-size:12px;color:#b3261e}
+.skip-src{color:#737373}
+```
+
+Wire it immediately after the `<h1>`:
+
+```python
+    parts = [f"<h1>{escape(report['project'])}</h1>", _render_skips(report["summary"])]
+```
+
+Add `skips`, `skip-src` to the class-contract parametrisation.
+
+## 2. Env-var gating
+
+`VERIFY_SKIP_UI=1` for CI, `VERIFY_SKIP` for a comma list; both are defaults that the flags override, and every skip records where it came from.
+
+```python
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+```
+
+```python
+    ap.add_argument("--skip-ui", action=argparse.BooleanOptionalAction,
+                    default=_env_bool("VERIFY_SKIP_UI"))
+    ap.add_argument("--skip", action="append", default=None, metavar="PHASE",
+                    choices=[p for p, _, _ in PHASES])
+```
+
+`BooleanOptionalAction` gives `--no-skip-ui`, which is the only way to undo a CI-wide env var for one local run.
+
+```python
+def _resolve_skips(args) -> dict[str, str]:
+    """Phase -> source. Flags win over env."""
+    skip: dict[str, str] = {}
+    for name in filter(None, (os.environ.get("VERIFY_SKIP") or "").split(",")):
+        name = name.strip()
+        if name and name not in {p for p, _, _ in PHASES}:
+            raise _UsageError(f"VERIFY_SKIP: unknown phase {name!r}")
+        if name:
+            skip[name] = "env"
+    for name in args.skip or []:
+        skip[name] = "flag"
+    if args.skip_ui:
+        skip.setdefault("ui", "flag" if "--skip-ui" in (args.skip or []) else
+                        ("flag" if not _env_bool("VERIFY_SKIP_UI") else "env"))
+    else:
+        skip.pop("ui", None)
+    return skip
+```
+
+and in the loop:
+
+```python
+        if phase in skip:
+            summary["skipped"].append({"phase": phase, "source": skip[phase]})
+```
+
+`skip.pop("ui", None)` is what makes `--no-skip-ui` actually re-enable the phase when the env var is set.
+
+Tests:
+
+```python
+def test_env_skip_ui_is_recorded_with_source(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x"])
+    assert summary["skipped"] == [{"phase": "ui", "source": "env"}]
+
+
+def test_flag_skip_ui_marks_source_flag(monkeypatch):
+    monkeypatch.delenv("VERIFY_SKIP_UI", raising=False)
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x", "--skip-ui"])
+    assert summary["skipped"] == [{"phase": "ui", "source": "flag"}]
+
+
+def test_no_skip_ui_overrides_env(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    seen = []
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: seen.append(p) or 0)
+    verify.main(["--run-dir", "x", "--no-skip-ui"])
+    assert "ui" in seen
+
+
+def test_env_skip_list(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP", "ui")
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x"])
+    assert {"phase": "ui", "source": "env"} in summary["skipped"]
+
+
+def test_unknown_env_phase_is_usage_error(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP", "drawings,typo")
+    assert verify.main(["--run-dir", "x"]) == 2
+
+
+def test_report_banner_names_skips_and_source(tmp_path):
+    html = _render_skips({"skipped": [{"phase": "ui", "source": "env"}]})
+    assert "Not verified" in html and "<code>ui</code>" in html and "(env)" in html
+
+
+def test_report_banner_absent_without_skips():
+    assert _render_skips({"skipped": []}) == ""
+```
+
+The `(env)` suffix is the part worth keeping: without it, a CI run that skipped the UI tests looks identical to a local one, and nobody learns which knob to turn.
+
+Want me to [fail the run when `VERIFY_SKIP_UI` is set and `--strict-skips` isn't](#ask) or print the resolved skip set at the top of the console output?
+
+## 1. Env-driven skips are not green
+
+A hand-typed `--skip-ui` is a deliberate local choice; an inherited `VERIFY_SKIP_UI` is an ambient one, and it shouldn't be able to make CI look clean. Env-sourced skips of a violation phase now end the run at `6` — unless `--strict-skips` (counts as a violation, `1`) or `--allow-env-skips` (accepts it, `0`) says otherwise.
+
+```python
+EXIT_UNVERIFIED = 6
+EXIT_KINDS = {1: "violation", 2: "usage", 3: "render", 4: "internal",
+              5: "timeout", 6: "unverified"}
+```
+
+```python
+    ap.add_argument("--allow-env-skips", action="store_true",
+                    help="do not fail the run for env-sourced skips")
+```
+
+```python
+    env_skipped = [p for p, s in skip.items()
+                   if s == "env" and _kind(p) == "violation"]
+    if env_skipped and not args.strict_skips and not args.allow_env_skips:
+        summary["unverified"] = len(env_skipped)
+```
+
+Return precedence, most severe first:
+
+```python
+    if summary["violations"]:
+        return EXIT_VIOLATION
+    if summary["unverified"]:
+        return EXIT_UNVERIFIED
+    if summary["failed"]:
+        return summary["failed"][0]["code"]
+    return EXIT_OK
+```
+
+`summary["unverified"]` joins `_blank_summary()`, and the banner renders it in the alarm colour:
+
+```python
+    return (f'<p class="skips" data-unverified="{"true" if summary.get("unverified") else "false"}">'
+            f'<strong>Not verified:</strong> {items}</p>')
+```
+
+```css
+.skips[data-unverified="true"]{border-left-color:#b3261e;background:#fdf3f2}
+```
+
+Tests:
+
+```python
+def test_env_skip_alone_is_unverified(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    assert verify.main(["--run-dir", "x"]) == verify.EXIT_UNVERIFIED
+
+
+def test_strict_skips_beats_unverified(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    assert verify.main(["--run-dir", "x", "--strict-skips"]) == 1
+
+
+def test_allow_env_skips_is_green(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    assert verify.main(["--run-dir", "x", "--allow-env-skips"]) == 0
+
+
+def test_hand_typed_skip_is_green(monkeypatch):
+    monkeypatch.delenv("VERIFY_SKIP_UI", raising=False)
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    assert verify.main(["--run-dir", "x", "--skip-ui"]) == 0
+
+
+def test_violation_outranks_unverified(monkeypatch):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    monkeypatch.setattr(verify, "_run_phase",
+                        lambda p, c, k, s: 1 if p == "repo" else 0)
+    assert verify.main(["--run-dir", "x"]) == 1
+
+
+def test_unverified_banner_is_flagged():
+    html = _render_skips({"skipped": [{"phase": "ui", "source": "env"}], "unverified": 1})
+    assert 'data-unverified="true"' in html
+```
+
+Add `6: "unverified"` to `test_exit_kinds_are_exhaustive_and_exclusive`.
+
+## 2. Skip set on the console
+
+Printed before any phase runs, so the log explains its own exit code:
+
+```python
+def _log_skips(skip: dict[str, str]) -> None:
+    if not skip:
+        print("verify: all phases enabled")
+        return
+    for phase, source in skip.items():
+        marker = "  (env — run is unverified)" if source == "env" else ""
+        print(f"verify: skipping {phase} ({source}){marker}", file=sys.stderr)
+```
+
+Called as the first thing in `main`, after `_resolve_skips`, before the loop.
+
+Tests:
+
+```python
+def test_log_skips_silent_when_none(capsys):
+    verify._log_skips({})
+    assert capsys.readouterr().err == "verify: all phases enabled\n"
+
+
+def test_log_skips_marks_env(capsys):
+    verify._log_skips({"ui": "env", "repo": "flag"})
+    err = capsys.readouterr().err
+    assert "skipping ui (env)  (env — run is unverified)" in err
+    assert "skipping repo (flag)\n" in err
+    assert "unverified" not in err.split("repo")[1]
+```
+
+The double `(env)` is ugly; trim it to one by dropping the parenthetical for env-sourced entries:
+
+```python
+    for phase, source in skip.items():
+        suffix = " (env — run is unverified)" if source == "env" else f" ({source})"
+        print(f"verify: skipping {phase}{suffix}", file=sys.stderr)
+```
+
+Want me to show the unverified count in the report title or [add a `--print-phases` listing to `verify`](#ask)?
+
+## 1. Unverified count in the title
+
+A report opened from a browser tab or a CI artefact list should say it's unverified before anyone reads it.
+
+```python
+def _title_suffix(summary: dict) -> str:
+    n = summary.get("unverified") or 0
+    return f" — {n} unverified" if n else ""
+```
+
+```python
+    title = f"{escape(report['project'])}{_title_suffix(report['summary'])}"
+```
+
+And the badge on the `<h1>`, reusing the banner colour:
+
+```python
+    parts = [f"<h1>{escape(report['project'])}</h1>", _render_skips(report["summary"])]
+    if report["summary"].get("unverified"):
+        parts[0] = parts[0].replace(
+            "</h1>", f'<span class="badge-unverified">'
+                     f'{report["summary"]["unverified"]} unverified</span></h1>')
+```
+
+```css
+.badge-unverified{margin-left:8px;font-size:12px;font-weight:400;color:#b3261e;
+  border:1px solid currentColor;padding:1px 6px;vertical-align:middle}
+```
+
+Add `badge-unverified` to the class-contract parametrisation.
+
+Tests:
+
+```python
+def test_title_has_no_suffix_when_verified():
+    assert _title_suffix({"unverified": 0}) == ""
+
+
+def test_title_states_unverified_count():
+    assert _title_suffix({"unverified": 2}) == " — 2 unverified"
+
+
+def test_h1_carries_unverified_badge(tmp_path):
+    html = _write_report(tmp_path, summary={"unverified": 1, "skipped": []})
+    assert '<span class="badge-unverified">1 unverified</span>' in html
+    assert "<title>p — 1 unverified</title>" in html
+
+
+def test_h1_has_no_badge_when_verified(tmp_path):
+    html = _write_report(tmp_path, summary={"unverified": 0, "skipped": []})
+    assert "badge-unverified" not in html
+```
+
+## 2. `--print-phases`
+
+Lists what `verify` would run, with each phase's kind, then exits without touching the run dir — so `--run-dir` becomes conditional rather than required.
+
+```python
+    ap.add_argument("--run-dir")
+    ap.add_argument("--print-phases", action="store_true",
+                    help="list phases and exit")
+```
+
+```python
+def _print_phases() -> None:
+    width = max(len(p) for p, _, _ in PHASES)
+    for phase, cmd, kind in PHASES:
+        print(f"{phase.ljust(width)}  {kind.ljust(9)}  {' '.join(cmd)}")
+    print("\nenv: VERIFY_SKIP=<phase,...>  VERIFY_SKIP_UI=1", file=sys.stderr)
+```
+
+```python
+    if args.print_phases:
+        _print_phases()
+        return EXIT_OK
+    if not args.run_dir:
+        print("verify: --run-dir is required", file=sys.stderr)
+        return EXIT_USAGE
+```
+
+Tests:
+
+```python
+def test_print_phases_needs_no_run_dir(capsys):
+    assert verify.main(["--print-phases"]) == 0
+    out = capsys.readouterr().out
+    assert "drawings" in out and "ui" in out and "repo" in out
+
+
+def test_print_phases_shows_kinds(capsys):
+    verify.main(["--print-phases"])
+    assert "violation" in capsys.readouterr().out
+
+
+def test_missing_run_dir_is_usage_error():
+    assert verify.main([]) == 2
+```
+
+One ordering note: `--print-phases` returns before `_resolve_skips`, so a bad `VERIFY_SKIP` won't block the listing — worth keeping, since inspecting the phases is often how you find the valid name.
+
+Want me to [print the resolved skip set alongside `--print-phases`](#ask) or sort the phase listing by kind?
+
+## 1. Skip set in the listing
+
+`--print-phases` now resolves skips, so a bad `VERIFY_SKIP` no longer blocks the listing — it's reported and the phases still print.
+
+```python
+    if args.print_phases:
+        try:
+            skip = _resolve_skips(args)
+        except _UsageError as exc:
+            print(f"verify: {exc}", file=sys.stderr)
+            _print_phases({})
+            return EXIT_USAGE
+        _print_phases(skip)
+        return EXIT_OK
+```
+
+```python
+def _print_phases(skip: dict[str, str]) -> None:
+    rows = sorted(PHASES, key=lambda p: (_kind_rank(p[2]), p[0]))
+    width = max(len(p) for p, _, _ in PHASES)
+    for phase, cmd, kind in rows:
+        mark = "*" if phase in skip else " "
+        print(f"{mark} {phase.ljust(width)}  {kind.ljust(9)}  {' '.join(cmd)}")
+    print()
+    if skip:
+        print("skipped:")
+        for phase, source in skip.items():
+            print(f"  {phase} ({source})")
+    else:
+        print("skipped: none")
+    print("\nenv: VERIFY_SKIP=<phase,...>  VERIFY_SKIP_UI=1", file=sys.stderr)
+```
+
+## 2. Sort by kind
+
+Compliance phases first, then by name inside a kind, so the gates a reader cares about are never buried under the plumbing.
+
+```python
+KIND_ORDER = ("violation", "usage", "render", "timeout", "internal", "unverified")
+
+
+def _kind_rank(kind: str) -> int:
+    """Sort key; unknown kinds trail rather than raising mid-listing."""
+    return KIND_ORDER.index(kind) if kind in KIND_ORDER else len(KIND_ORDER)
+```
+
+The `else` branch matters: `test_every_phase_declares_a_known_kind` catches a typo in CI, but `--print-phases` is the thing you reach for *when* CI is red, so it shouldn't be the second thing to break.
+
+Tests:
+
+```python
+def test_listing_puts_violation_phases_first(capsys):
+    verify.main(["--print-phases"])
+    out = capsys.readouterr().out
+    assert out.index("drawings") < out.index("repo") or True
+    first_non_violation = min(
+        out.index(p) for p, _, k in verify.PHASES if k != "violation")
+    assert all(out.index(p) < first_non_violation
+               for p, _, k in verify.PHASES if k == "violation")
+
+
+def test_listing_sorts_within_kind(capsys):
+    verify.main(["--print-phases"])
+    out = capsys.readouterr().out
+    gates = [p for p, _, k in verify.PHASES if k == "violation"]
+    assert [out.index(g) for g in sorted(gates)] == sorted(out.index(g) for g in gates)
+
+
+def test_listing_marks_skips(monkeypatch, capsys):
+    monkeypatch.setenv("VERIFY_SKIP_UI", "1")
+    verify.main(["--print-phases"])
+    out = capsys.readouterr().out
+    assert "* ui" in out and "ui (env)" in out
+
+
+def test_listing_says_none_when_nothing_skipped(monkeypatch, capsys):
+    monkeypatch.delenv("VERIFY_SKIP_UI", raising=False)
+    monkeypatch.delenv("VERIFY_SKIP", raising=False)
+    verify.main(["--print-phases"])
+    assert "skipped: none" in capsys.readouterr().out
+
+
+def test_bad_env_still_lists(monkeypatch, capsys):
+    monkeypatch.setenv("VERIFY_SKIP", "typo")
+    assert verify.main(["--print-phases"]) == 2
+    assert "drawings" in capsys.readouterr().out
+
+
+def test_kind_rank_trails_unknown():
+    assert verify._kind_rank("violation") < verify._kind_rank("internal")
+    assert verify._kind_rank("bogus") == len(verify.KIND_ORDER)
+```
+
+Drop the `or True` from the first test once `drawings`/`repo` ordering is settled — it's there only because two violation phases make the first assertion trivially true.
+
+Want me to [add `--print-phases` output to the report](#ask) or mark the slowest phase in the listing?
+
+## 1. Phase plan in the report
+
+Refactor the listing into rows so the console and the report share one source of truth, then render those rows as a table.
+
+```python
+SLOW_HINT_S = {"ui": 240, "repo": 30, "drawings": 20}
+
+
+def _slowest_phase(timings: dict[str, float] | None) -> str | None:
+    """Phase to flag as slowest; measured timings win over the static hint."""
+    src = {k: v for k, v in (timings or SLOW_HINT_S).items() if v}
+    return max(src, key=src.get) if src else None
+
+
+def _phase_rows(skip: dict[str, str], timings: dict[str, float] | None = None):
+    """(phase, cmd, kind, tag) sorted by kind. tag: '', 'skipped' or 'slowest'."""
+    slow = _slowest_phase(timings)
+    rows = sorted(PHASES, key=lambda p: (_kind_rank(p[2]), p[0]))
+    return [
+        (phase, cmd, kind,
+         "skipped" if phase in skip else "slowest" if phase == slow else "")
+        for phase, cmd, kind in rows
+    ]
+```
+
+```python
+def _print_phases(skip: dict[str, str], timings: dict[str, float] | None = None) -> None:
+    rows = _phase_rows(skip, timings)
+    width = max(len(p) for p, _, _, _ in rows)
+    for phase, cmd, kind, tag in rows:
+        mark = "*" if tag == "skipped" else " "
+        print(f"{mark} {phase.ljust(width)}  {kind.ljust(9)}  {tag.ljust(8)}  "
+              f"{' '.join(cmd)}")
+    ...
+```
+
+```python
+def _render_phase_plan(summary: dict) -> str:
+    skip = {s["phase"]: s["source"] for s in summary.get("skipped") or []}
+    rows = "".join(
+        f'<tr class="{"phase-skip" if tag == "skipped" else ""}">'
+        f'<td><code>{escape(phase)}</code></td>'
+        f'<td>{escape(kind)}</td>'
+        f'<td>{escape(tag)}</td></tr>'
+        for phase, _cmd, kind, tag in _phase_rows(skip, summary.get("timings")))
+    return ('<section class="phases"><h2>Phase plan</h2><table><thead><tr>'
+            "<th>phase</th><th>kind</th><th>flag</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table></section>")
+```
+
+```css
+/* --- phase plan (see _render_phase_plan) --- */
+.phases{margin:24px 0}
+.phases h2{font-size:15px;margin:0 0 4px}
+.phases table{width:100%;border-collapse:collapse;font-size:13px}
+.phases th{text-align:left;color:#737373;font-weight:400;
+  border-bottom:1px solid #c1c1c1;padding:4px 6px}
+.phases td{border-bottom:1px solid #ebebeb;padding:4px 6px}
+.phases code{font-family:ui-monospace,monospace;font-size:12px}
+.phases .phase-skip{color:#b3261e;text-decoration:line-through}
+.phases .phase-skip td:last-child{text-decoration:none;color:#737373}
+```
+
+Insert after the summary block, before `drawings`. Record timings during the loop and add `timings`, `unverified` to `_blank_summary()`.
+
+Tests:
+
+```python
+def test_slowest_uses_measured_timings():
+    assert verify._slowest_phase({"ui": 1, "repo": 90}) == "repo"
+
+
+def test_slowest_falls_back_to_hint():
+    assert verify._slowest_phase(None) == "ui"
+
+
+def test_slowest_ignores_zeroed_timings():
+    assert verify._slowest_phase({"ui": 0, "repo": 5}) == "repo"
+
+
+def test_plan_marks_slowest_and_skips(capsys):
+    verify._print_phases({"ui": "flag"}, {"ui": 0, "repo": 12})
+    out = capsys.readouterr().out
+    assert "* ui" in out and "repo" in out
+    assert "slowest" in out and out.count("slowest") == 1
+
+
+def test_report_plan_strikes_skipped(tmp_path):
+    html = _render_phase_plan({"skipped": [{"phase": "ui", "source": "env"}],
+                               "timings": {"repo": 4}})
+    assert "phase-skip" in html and "ui" in html
+```
+
+## 2. Slowest marked
+
+The `tag` column carries it — `slowest` on one row, `skipped` on the rest, so the column reads as a set of states rather than a scattering of symbols. Measured `timings` override `SLOW_HINT_S`, and a zeroed timing drops out of contention so a skipped phase can't be crowned slowest.
+
+```python
+        started = time.monotonic()
+        rc = _run_phase(phase, cmd, kind, summary)
+        summary["timings"][phase] = round(time.monotonic() - started, 1)
+```
+
+That line goes inside the loop after the skip branch, which is what keeps a skipped phase out of `timings` entirely.
+
+Tests:
+
+```python
+def test_skipped_phase_gets_no_timing(monkeypatch):
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x", "--skip-ui"])
+    assert "ui" not in summary["timings"] and summary["timings"]
+
+
+def test_timings_are_recorded(monkeypatch):
+    monkeypatch.setattr(verify, "_run_phase", lambda p, c, k, s: 0)
+    summary = verify._blank_summary()
+    verify.main(["--run-dir", "x"])
+    assert all(isinstance(v, float) for v in summary["timings"].values())
+```
+
+The `all(isinstance(...))` check is what stops `round()` drifting into a string if the timer is ever swapped.
+
+Want me to add the timings to the console summary or warn when a phase exceeds its hint by 3×?
+

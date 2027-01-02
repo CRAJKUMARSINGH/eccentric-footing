@@ -369,6 +369,36 @@ def r23():
     return _p(not clashes, "; ".join(clashes[:5]) or "no case-colliding paths")
 
 
+def r24():
+    """R24: the drawing catalogue renders — every entry resolves, none pending.
+
+    ``peb.drawing_catalog`` builds its entries from ``peb.drawings``
+    attributes, so a missing sheet body fails the import here rather than
+    inside a run.  Pending slugs must stay out of the selectable catalogue.
+    """
+    try:
+        from peb import drawing_catalog as catalog
+        from peb import drawings
+    except Exception as exc:                          # noqa: BLE001
+        return "fail", f"catalogue import failed: {type(exc).__name__}: {exc}"
+    problems = []
+    for entry in catalog.CATALOG:
+        owner = getattr(entry.fn, "__module__", "")
+        if not owner.startswith("peb.drawings"):
+            problems.append(f"{entry.slug}: fn from {owner or 'unknown'}")
+    pending = {slug for slug, _ in catalog.PENDING}
+    overlap = sorted(pending & set(catalog.BY_SLUG))
+    if overlap:
+        problems.append(f"pending slugs also selectable: {overlap}")
+    if not catalog.CORE or "sheet_register" not in catalog.CORE:
+        problems.append("core set missing or has no register sheet")
+    register = getattr(drawings, "sheet_register", None)
+    if register is None or len(register([])) < 200:
+        problems.append("register sheet missing or empty")
+    return _p(not problems, "; ".join(problems) or
+              f"{len(catalog.CATALOG)} entries, {len(pending)} pending")
+
+
 GATES = (
     Gate("R01", "a workflow exists at the repository root", r01),
     Gate("R02", "every pyproject parses", r02),
@@ -393,6 +423,7 @@ GATES = (
     Gate("R21", "oracles are independent of the engine", r21),
     Gate("R22", "phases write only under ARTEFACT_PREFIX", r22),
     Gate("R23", "no tracked paths collide by case", r23),
+    Gate("R24", "the drawing catalogue renders and stays honest", r24),
 )
 
 

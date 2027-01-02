@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Full drawing-sheet test: all 16 projects, all 15 sheets.
+"""Full drawing-sheet test: every project against the full drawing catalogue.
 Run:  python tools/test_peb_drawings.py
 Exit: 0 all pass, 1 any failure.
 """
@@ -9,11 +9,19 @@ import traceback
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
 
+from peb.drawing_catalog import CATALOG, CORE, resolve_selection
 from peb.drawings import all_sheets
 from peb.generator import geometry, loads_kn_per_m, seismic, wind_pressure
 from peb.staad_inputs import collect_inputs, load_example
 
-EXPECTED_SHEETS = 15
+# Full catalogue size; the applicable set per project varies with the gates
+# (e.g. the crane runway sheet needs a >= 20 kN crane).
+EXPECTED_SHEETS = len(CATALOG)
+
+
+def _expected_for(m):
+    """Number of sheets the 'all' selection resolves to for this project."""
+    return len(resolve_selection(m, "all")[0])
 
 
 def check_project(m):
@@ -22,13 +30,17 @@ def check_project(m):
 
     # --- generate ---
     try:
-        sheets = all_sheets(m)
+        sheets = all_sheets(m, "all")
     except Exception as exc:
         return [f"all_sheets() raised: {exc}\n{traceback.format_exc()}"], []
 
     # --- sheet count ---
-    if len(sheets) != EXPECTED_SHEETS:
-        errors.append(f"Expected {EXPECTED_SHEETS} sheets, got {len(sheets)}")
+    expected = _expected_for(m)
+    if len(sheets) != expected:
+        errors.append(f"Expected {expected} sheets, got {len(sheets)}")
+    missing_core = set(CORE) - {s.get("slug") for s in sheets}
+    if missing_core:
+        errors.append(f"core sheets missing: {sorted(missing_core)}")
 
     # --- per-sheet ---
     for i, s in enumerate(sheets):
@@ -100,7 +112,7 @@ def main():
     sep = "=" * 70
 
     print(sep)
-    print(f"PEB DRAWING TEST REPORT   {len(projects)} projects × {EXPECTED_SHEETS} sheets")
+    print(f"PEB DRAWING TEST REPORT   {len(projects)} projects × catalogue {EXPECTED_SHEETS}")
     print(sep)
 
     for m in projects:
@@ -130,8 +142,9 @@ def main():
                 r = c.get(f"/api/peb/drawings/{m.name}")
                 assert r.status_code == 200, f"HTTP {r.status_code} for {m.name}"
                 data = r.get_json()
-                assert data["n_sheets"] == EXPECTED_SHEETS, \
-                    f"{m.name}: API returned {data['n_sheets']} sheets"
+                expected = _expected_for(m)
+                assert data["n_sheets"] == expected, \
+                    f"{m.name}: API returned {data['n_sheets']} sheets (expected {expected})"
                 for s in data["sheets"]:
                     assert s["svg"].startswith("<svg"), \
                         f"{m.name}/{s['title']}: bad SVG from API"

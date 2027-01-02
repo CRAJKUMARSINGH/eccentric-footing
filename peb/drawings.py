@@ -23,6 +23,13 @@ Sheets produced
 14. bolt_schedule        — bolt, weld and anchor schedule table
 15. material_schedule    — primary steel take-off table
 
+Sheets are declared in ``peb/drawing_catalog.py`` (tier + applicability
+gate); ``sheet_records(p, selection)`` renders the resolved set and computes
+the ``Sheet N of M`` title, so adding a sheet never leaves a stale count
+behind.  Two setting-out sheets join the core set:
+16. foundation_layout    — column & footing setting-out plan (F marks)
+17. footing_detail       — plan + section of one footing with its verdicts
+
 Design values used for sizing sketches are INDICATIVE — the geometry is
 derived from the building envelope.  Every sheet carries a mandatory
 "SCREENING ONLY — VERIFY IN STAAD" notice.
@@ -39,10 +46,12 @@ import json
 import math
 import os
 import re
+import threading
 import xml.etree.ElementTree as ET
 
 from .generator import geometry, loads_kn_per_m, seismic, wind_pressure
-from .schema import SECTIONS, PebInput
+from .schema import SECTIONS, SECTION_GEOMETRY, PebInput
+from .sheet import Viewport
 
 # ── Design system tokens (matches DESIGN.md / structcalc_landing.html CSS) ───
 INK       = "#414141"
@@ -62,13 +71,19 @@ FS_SM     = 9
 LW_MAIN   = 3.5            # main structural line weight
 LW_DIM    = 1.0
 LW_THIN   = 1.5
+STEEL_FILL = "#d0d8e8"     # default steel-member fill
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+def _open_holds() -> list:
+    """Open holds for the current thread; safe under parallel runs."""
+    return list(getattr(_HOLD_CONTEXT, "open_holds", []) or [])
+
+
 def _svg(w: int, h: int, body: str, title: str) -> str:
     """Wrap body in a full <svg> with standard attributes and title block."""
-    n_open = len(_HOLD_CONTEXT.get("open_holds", []))
+    n_open = len(_open_holds())
     if n_open:
         hold_badge = f'  |  {n_open} OPEN HOLD{"S" if n_open != 1 else ""} - SEE HOLD_REGISTER.md'
     else:
@@ -95,11 +110,8 @@ def _svg(w: int, h: int, body: str, title: str) -> str:
     )
 
 
-def _hline(x1, y1, x2, y2="", stroke=INK, sw=LW_MAIN, dash="") -> str:
+def _hline(x1, y1, x2, y2, stroke=INK, sw=LW_MAIN, dash="") -> str:
     """Single line segment."""
-    if y2 == "":
-        # allow positional (x1,y1,x2) overload when x1,y1,x2,y2 == y1
-        y2 = y1
     da = f' stroke-dasharray="{dash}"' if dash else ""
     return (
         f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" '
@@ -120,6 +132,24 @@ def _text(x, y, s, fs=FS, fill=INK, anchor="middle", weight="400", rotate=0) -> 
         f'<text x="{x:.1f}" y="{y:.1f}" font-family="{MONO}" font-size="{fs}" '
         f'font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{rot}>'
         f'{html.escape(s, quote=False)}</text>'
+    )
+
+
+def _text_lines(x, y, lines, fs=FS, fill=INK, anchor="middle", weight="400",
+                dy=None) -> str:
+    """Multi-line text as one <text> of <tspan>s.
+
+    SVG collapses a literal newline inside a <text>, so callers must never
+    embed ``"\\n"`` in ``_text``; use this instead.
+    """
+    rows = list(lines) if not isinstance(lines, str) else [lines]
+    step = dy if dy is not None else fs + 2
+    spans = "".join(
+        f'<tspan x="{x:.1f}" dy="{0 if i == 0 else step}">{html.escape(t, quote=False)}</tspan>'
+        for i, t in enumerate(rows))
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" font-family="{MONO}" font-size="{fs}" '
+        f'font-weight="{weight}" fill="{fill}" text-anchor="{anchor}">{spans}</text>'
     )
 
 
@@ -178,6 +208,22 @@ def _weld_symbol(x, y, size=6) -> str:
 
 def _notice(x, y, text, fs=FS_SM, fill=WARN_CLR) -> str:
     return _text(x, y, text, fs, fill, anchor="start")
+
+
+def tapered_member(vp, p1, p2, d1_m, d2_m, fill=STEEL_FILL) -> str:
+    """A tapered (or prismatic, when d1 == d2) member as one filled path.
+
+    ``p1``/``p2`` are model-metre endpoints; ``d1_m``/``d2_m`` the member
+    depths at each end, in metres.  Replaces the three ad-hoc taper sketches.
+    """
+    (x1, y1), (x2, y2) = vp.px(*p1), vp.px(*p2)
+    L = math.hypot(x2 - x1, y2 - y1) or 1.0
+    nx, ny = -(y2 - y1) / L, (x2 - x1) / L
+    h1, h2 = vp.len(d1_m) / 2, vp.len(d2_m) / 2
+    return _path(
+        f"M{x1+nx*h1:.1f},{y1+ny*h1:.1f} L{x2+nx*h2:.1f},{y2+ny*h2:.1f} "
+        f"L{x2-nx*h2:.1f},{y2-ny*h2:.1f} L{x1-nx*h1:.1f},{y1-ny*h1:.1f} Z",
+        STEEL, LW_MAIN, fill=fill)
 
 
 # ── Sheet helpers ─────────────────────────────────────────────────────────────
@@ -287,7 +333,7 @@ def general_arrangement(p: PebInput) -> str:
     parts.append(_text(50, H - 55, f"Project: {p.name}   Location: {p.location}   Span {p.span} m × {length:.0f} m length × {eave} m eave", FS, INK, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 1 of 15 — General Arrangement  |  {p.name}")
+    return _svg(W, H, body, f"General Arrangement  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -317,8 +363,8 @@ def portal_elevation(p: PebInput) -> str:
     # column depth indicator
     _, _, col_depth = SECTIONS.get(p.column, (None, None, 0.6))
     _, _, raf_depth = SECTIONS.get(p.rafter, (None, None, 0.5))
-    cd = max(col_depth * scale * 15, 6)   # visual thickness (capped to avoid confusion)
-    rd = max(raf_depth * scale * 10, 4)
+    cd = min(max(col_depth * scale * 15, 6), 40)   # visual thickness, canvas-safe
+    rd = min(max(raf_depth * scale * 10, 4), 20)
 
     parts = []
 
@@ -421,7 +467,7 @@ def portal_elevation(p: PebInput) -> str:
         parts.append(_text(la_x, la_y + 18 + i * 16, it, FS_SM, INK, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 2 of 15 — Portal Frame Elevation  |  {p.name}")
+    return _svg(W, H, body, f"Portal Frame Elevation  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -431,12 +477,14 @@ def portal_elevation(p: PebInput) -> str:
 def column_detail(p: PebInput) -> str:
     W, H = 760, 560
     _, _, depth = SECTIONS.get(p.column, (None, None, 0.6))
+    bf, tf, tw, status = SECTION_GEOMETRY.get(p.column, (250.0, 16.0, 8.0, "approximate"))
     h = p.eave_height
     cr = p.crane
     bh = cr.bracket_height
 
-    # draw at scale ~40 px per metre
-    sc = 38.0
+    # Scale so the drawn column (eave height + base-plate / dimension allowance)
+    # fits inside the sheet with margin, whatever the eave height or depth.
+    sc = Viewport(W, H, pad=45).fit(max(depth * 1.8, bf / 1000.0) + 0.4, h + 1.2)._s
     ox, oy = 180, 40
     col_h = h * sc
     d_px  = max(depth * sc * 1.8, 20)  # column depth in px (exaggerated for clarity)
@@ -482,9 +530,9 @@ def column_detail(p: PebInput) -> str:
     xs_cy = oy + col_h / 2
     xs_sc = 40  # mm -> px for cross section
     # flanges
-    bf_mm = 250    # indicative bf
-    tf_mm = 16
-    tw_mm = 8
+    bf_mm = bf      # from SECTION_GEOMETRY (no longer hardcoded 250)
+    tf_mm = tf
+    tw_mm = tw
     hw_mm = depth * 1000 - 2 * tf_mm
 
     bf_px = bf_mm * xs_sc / 400
@@ -504,9 +552,9 @@ def column_detail(p: PebInput) -> str:
     ann = [
         f"Section: {p.column}",
         f"Depth d = {depth*1000:.0f} mm",
-        "Bf ≈ 250 mm (illustrative)",
-        "Tf ≈ 16 mm (illustrative)",
-        "Tw ≈ 8 mm (illustrative)",
+        f"Bf ≈ {bf:.0f} mm ({status})",
+        f"Tf ≈ {tf:.0f} mm",
+        f"Tw ≈ {tw:.0f} mm",
         "(Verify actual section properties)",
     ]
     for i, a in enumerate(ann):
@@ -515,9 +563,10 @@ def column_detail(p: PebInput) -> str:
     # stiffener detail note
     parts.append(_notice(50, H - 60, "* Stiffener plates and bracket welded per IS 816. Weld size ≥ 6 mm fillet. Subject to connection design — not issued for construction."))
     parts.append(_notice(50, H - 44, f"* Section {p.column} used as prismatic column proxy — verify built-up member sizing with STAAD."))
+    parts.append(_notice(50, H - 28, f"Section geometry status: {status} — verify against IS 808 / fabricator detail."))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 3 of 15 — Column Detail  |  {p.name}")
+    return _svg(W, H, body, f"Column Detail  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -605,7 +654,7 @@ def rafter_detail(p: PebInput) -> str:
     parts.append(_text(ox, H - 56, "* All web-flange welds: continuous fillet, ≥ 6 mm. Stiffeners: double-sided fillet. Connections per IS 816.", FS_SM, INK_MU, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 4 of 15 — Rafter Detail  |  {p.name}")
+    return _svg(W, H, body, f"Rafter Detail  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -616,6 +665,7 @@ def knee_connection(p: PebInput) -> str:
     W, H = 760, 580
     _, _, col_d = SECTIONS.get(p.column, (None, None, 0.6))
     _, _, raf_d = SECTIONS.get(p.rafter, (None, None, 0.5))
+    bf, _tf, _tw, status = SECTION_GEOMETRY.get(p.column, (250.0, 16.0, 8.0, "approximate"))
     hf = p.haunch_factor
     slope = math.radians(p.roof_slope_deg)
 
@@ -623,7 +673,7 @@ def knee_connection(p: PebInput) -> str:
     cx, cy = 300, 300
     cd_px = col_d * sc
     rd_px = raf_d * sc * hf    # haunch depth
-    bf_px = min(cd_px * 0.6, 50)  # indicative flange width
+    bf_px = min(bf / 1000.0 * sc, 50)  # flange width from SECTION_GEOMETRY
 
     parts = []
     parts.append(_text(380, 20, "KNEE (EAVE) CONNECTION DETAIL", FS_TITLE, INK, weight="700"))
@@ -660,8 +710,9 @@ def knee_connection(p: PebInput) -> str:
         bolt_y = cy - rd_px * 0.8 + row * rd_px * 0.3
         for bcol in (cx + cd_px / 2 + ep_w * 0.3, cx + cd_px / 2 + ep_w * 0.7):
             parts.append(_bolt_circle(bcol, bolt_y, 4))
-    parts.append(_text(cx + cd_px / 2 + ep_w + 4, cy + 20,
-                       "M20/M24 HSFG bolts\n(quantity from design)", FS_SM, INK_MU, "start"))
+    parts.append(_text_lines(cx + cd_px / 2 + ep_w + 4, cy + 20,
+                             ["M20/M24 HSFG bolts", "(quantity from design)"],
+                             FS_SM, INK_MU, "start"))
 
     # weld symbols on column-to-stiffener
     parts.append(_weld_symbol(cx - cd_px / 2 + 8, cy - rd_px + 4))
@@ -683,9 +734,10 @@ def knee_connection(p: PebInput) -> str:
     for i, n in enumerate(notes):
         col_n = INK_MU if i < 4 else WARN_CLR
         parts.append(_text(60, H - 118 + i * 15, n, FS_SM, col_n, "start"))
+    parts.append(_notice(60, H - 40, f"Section geometry status: {status} — verify against IS 808 / fabricator detail."))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 5 of 15 — Knee Connection Detail  |  {p.name}")
+    return _svg(W, H, body, f"Knee Connection Detail  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -754,7 +806,7 @@ def ridge_connection(p: PebInput) -> str:
         parts.append(_text(60, H - 76 + i * 15, n, FS_SM, col_n, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 6 of 15 — Ridge Connection  |  {p.name}")
+    return _svg(W, H, body, f"Ridge Connection  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -764,10 +816,11 @@ def ridge_connection(p: PebInput) -> str:
 def base_plate(p: PebInput) -> str:
     W, H = 760, 580
     _, _, col_d = SECTIONS.get(p.column, (None, None, 0.6))
+    bf, _tf, _tw, status = SECTION_GEOMETRY.get(p.column, (250.0, 16.0, 8.0, "approximate"))
 
     # indicative base-plate sizing
     bp_len = max(col_d * 1000 + 100, 400)   # mm
-    bp_wid = max(250 + 100, 350)             # mm (250 ~ indicative bf)
+    bp_wid = max(bf + 100, 350)              # mm (flange width from SECTION_GEOMETRY)
     bp_thk = 20                             # mm (indicative)
     ab_dia = 24                             # mm anchor bolt
     ab_proj = 500                           # mm above footing
@@ -842,9 +895,10 @@ def base_plate(p: PebInput) -> str:
     for i, n in enumerate(notes):
         col_n = INK_MU if i < 3 else WARN_CLR
         parts.append(_text(60, H - 76 + i * 15, n, FS_SM, col_n, "start"))
+    parts.append(_notice(60, H - 14, f"Section geometry status: {status} — verify against IS 808 / fabricator detail."))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 7 of 15 — Base Plate & Anchor Bolts  |  {p.name}")
+    return _svg(W, H, body, f"Base Plate & Anchor Bolts  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -910,9 +964,11 @@ def purlin_layout(p: PebInput) -> str:
     # dimensions
     parts.append(_dim(ox, oy + ph + 24, ox + pw, oy + ph + 24, f"{span:.1f} m span", 8, "h"))
     parts.append(_dim(ox - 24, oy, ox - 24, oy + ph, f"{length:.1f} m", 10, "v"))
-    parts.append(_dim(ox + pw / 2 - purlin_xs[0] + ox + pw / 2, oy + ph + 42,
-                      ox + pw / 2 + purlin_xs[0] - ox - pw / 2 + 2, oy + ph + 42,
-                      f"purlin sp. ≈ {span/2/(n_purlins+1):.2f} m", 8, "h") if n_purlins > 0 else "")
+    if n_purlins > 0:
+        # purlin_xs[0] is already absolute; dimension the true spacing from the
+        # first purlin to the ridge rather than double-adding the plan origin.
+        parts.append(_dim(purlin_xs[0], oy + ph + 42, ox + pw / 2, oy + ph + 42,
+                          f"purlin sp. ≈ {span/2/(n_purlins+1):.2f} m", 8, "h"))
 
     # legend
     lx, ly = ox + pw + 50, oy + 30
@@ -933,7 +989,7 @@ def purlin_layout(p: PebInput) -> str:
         parts.append(_text(60, H - 56 + i * 15, n, FS_SM, INK_MU, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 8 of 15 — Purlin Layout  |  {p.name}")
+    return _svg(W, H, body, f"Purlin Layout  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1008,7 +1064,7 @@ def girt_layout(p: PebInput) -> str:
     parts.append(_text(lx + 28, ly + 20, "Sag rod (every 3 bays)", FS_SM, INK, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 9 of 15 — Girt Layout  |  {p.name}")
+    return _svg(W, H, body, f"Girt Layout  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1074,7 +1130,7 @@ def roof_bracing(p: PebInput) -> str:
         parts.append(_text(60, H - 72 + i * 15, n, FS_SM, col_n, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 10 of 15 — Roof Bracing  |  {p.name}")
+    return _svg(W, H, body, f"Roof Bracing  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1147,7 +1203,7 @@ def wall_bracing(p: PebInput) -> str:
         parts.append(_text(60, H - 56 + i * 15, n, FS_SM, col_n, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 11 of 15 — Wall Bracing  |  {p.name}")
+    return _svg(W, H, body, f"Wall Bracing  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1243,7 +1299,7 @@ def crane_runway(p: PebInput) -> str:
         parts.append(_text(60, H - 72 + i * 15, n, FS_SM, col_n, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 12 of 15 — Crane Runway  |  {p.name}")
+    return _svg(W, H, body, f"Crane Runway  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1258,8 +1314,12 @@ def foundation_pedestal(p: PebInput) -> str:
     # very rough: Pu = DL × tributary area × 1.5 (worst case frame)
     trib_area = p.bay_spacing * p.span / 2
     pu_col  = (p.loads.dead + p.loads.live) * trib_area * 1.5  # kN, very rough
-    # footing from safe bearing capacity (assume 150 kN/m2 gross for pedestal)
-    safe_bc = 150.0
+    # footing from the project basis bearing capacity (never hardcoded)
+    safe_bc = float(p.foundation.sbc_kpa or 0)
+    if safe_bc <= 0:
+        raise ValueError(
+            "foundation.sbc_kpa is unset — set the bearing capacity before "
+            "drawing the foundation sheet")
     footing_area = pu_col / safe_bc   # m2
     footing_side = max(math.sqrt(footing_area) * 1.1, 1.0)  # m, square
 
@@ -1269,7 +1329,11 @@ def foundation_pedestal(p: PebInput) -> str:
     cover_mm   = 50
     rebar_dia  = 12
 
-    sc = 0.4   # mm -> px
+    # Fit the whole plan + elevation stack inside the sheet: the scale is the
+    # mm -> px factor bounded by width and by the vertical budget (plan pad,
+    # pedestal height, 300 mm footing depth and the fixed margins between them).
+    sc = min(0.4, 680.0 / max(footing_mm, 1.0),
+             (H - 120.0) / (footing_mm + ped_h_mm + 300.0 + 180.0))
     cx = 380
     grade_y = 220
 
@@ -1333,7 +1397,7 @@ def foundation_pedestal(p: PebInput) -> str:
     parts.append(_notice(60, ev_y + ft_h + 36, f"Footing {footing_mm:.0f}×{footing_mm:.0f} mm: schematic only. Foundation MUST be designed separately on verified base reactions."))
 
     notes = [
-        f"Footing size {footing_mm:.0f}×{footing_mm:.0f}×300 mm indicative (SBC = 150 kN/m² gross assumed here).",
+        f"Footing size {footing_mm:.0f}×{footing_mm:.0f}×300 mm indicative (SBC = {safe_bc:.0f} kN/m² from project basis).",
         "Design separate RCC isolated footing per IS 456 on confirmed soil / SBC report.",
         "Confirm founding depth, groundwater, soil type and seismic zone before foundation design.",
     ]
@@ -1341,7 +1405,7 @@ def foundation_pedestal(p: PebInput) -> str:
         parts.append(_text(60, H - 56 + i * 15, n, FS_SM, INK_MU, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 13 of 15 — Foundation & Pedestal  |  {p.name}")
+    return _svg(W, H, body, f"Foundation & Pedestal  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1408,12 +1472,12 @@ def bolt_schedule(p: PebInput) -> str:
             parts.append(_text(wx + 4, ry2 + 17, val, FS_SM, INK, "start"))
 
     notice_y = H - 72
-    parts.append(_notice(30, notice_y, "All quantities, sizes and grades are INDICATIVE. Final bolt/weld schedule from connection design calculation per IS 800 Cl 10/11 or AISC Chapter J."))
+    parts.append(_notice(30, notice_y, "All quantities, sizes and grades are INDICATIVE. Final bolt/weld schedule from connection design per IS 800 Cl 10/11 or AISC Ch.J."))
     parts.append(_notice(30, notice_y + 15, "HSFG bolts: pretorque as per IS 4000 / AISC Ch.J Table J3.1. Welds: IS 816 / AWS D1.1. Grade 8.8 bolts: not for slip-critical unless noted."))
     parts.append(_notice(30, notice_y + 30, "NOT ISSUED FOR CONSTRUCTION."))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 14 of 15 — Bolt, Weld & Anchor Schedule  |  {p.name}")
+    return _svg(W, H, body, f"Bolt, Weld & Anchor Schedule  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1547,46 +1611,683 @@ def material_schedule(p: PebInput) -> str:
         parts.append(_text(20, H - 72 + i * 15, n, FS_SM, col_n, "start"))
 
     body = "\n".join(parts)
-    return _svg(W, H, body, f"Sheet 15 of 15 — Material Schedule  |  {p.name}")
+    return _svg(W, H, body, f"Material Schedule  |  {p.name}")
+
+
+# ── Foundation bridge sheets (sheets 16-17) ───────────────────────────────────
+
+def _design_map(p: PebInput) -> tuple[dict, list[str]]:
+    """node -> (SupportLoad, DesignResult | None); notes for anything undesignable.
+
+    One bridge call, never raises: an unavailable engine shows up as an empty
+    map plus notes, and the sheets degrade to clearly-marked schematics.
+    """
+    from . import foundation as bridge
+
+    try:
+        out = bridge.design_footings_for_peb(p)
+    except Exception as exc:                    # ImportError, CodeViolation, ...
+        return {}, [f"footing design unavailable: {exc}"]
+    notes = [f"node {e['node']}: {e['error']}" for e in out.get("errors") or []]
+    loads = [s for s in out.get("support_loads") or [] if s.N_kN > 0]
+    results = list(out.get("results") or [])
+    by_node: dict = {}
+    for s, r in zip(loads, results):
+        by_node[s.node] = (s, r)
+    return by_node, notes
+
+
+def foundation_layout(p: PebInput) -> str:
+    """Sheet 16 — column and footing setting-out plan with F marks.
+
+    Pad sizes in the schedule come from the foundation bridge.  Nodes the
+    bridge cannot design keep a dashed mark and read "not designed" — the
+    sheet never shows a size that was not calculated.
+    """
+    W, H = 900, 560
+    span, bay_sp, n_bays = p.span, p.bay_spacing, p.n_bays
+    length = bay_sp * n_bays
+    bf, _tf, _tw, _st = SECTION_GEOMETRY.get(p.column, (200.0, 14.0, 8.0, "approximate"))
+    _ax, _iz, d_m = SECTIONS[p.column]
+    col_mark_m = max(d_m, bf / 1000.0)
+
+    sc = min(500 / span, 360 / length, 20.0)
+    ox, oy = 120, 100
+
+    def pt(mx: float, my: float) -> tuple[float, float]:
+        return (ox + mx * sc, oy + my * sc)
+
+    by_node, design_notes = _design_map(p)
+
+    parts: list[str] = []
+    parts.append(_text(ox, 44, "COLUMN & FOOTING SETTING-OUT PLAN", FS_TITLE, INK, weight="700"))
+    parts.append(_text(ox, 62,
+                       f"{p.name} — grid 1-{n_bays + 1} x A-C, bay {bay_sp:.2f} m, "
+                       f"span {span:.2f} m.  F marks per footing schedule.",
+                       FS_SM, INK_MU, "start"))
+
+    for i in range(n_bays + 1):
+        x1, y1 = pt(0.0, i * bay_sp)
+        x2, y2 = pt(span, i * bay_sp)
+        parts.append(_hline(x1, y1, x2, y2, HAIRLINE, 0.9, "12,3,2,3"))
+    for gx in (0.0, span / 2.0, span):
+        x1, y1 = pt(gx, 0.0)
+        x2, y2 = pt(gx, length)
+        parts.append(_hline(x1, y1, x2, y2, HAIRLINE, 0.9, "12,3,2,3"))
+
+    node = 0
+    for i in range(n_bays + 1):
+        for gx in (0.0, span / 2.0, span):
+            node += 1
+            cx, cy = pt(gx, i * bay_sp)
+            half = max(col_mark_m * sc / 2.0, 4.0)
+            parts.append(_rect(cx - half, cy - half, 2 * half, 2 * half,
+                               fill=STEEL, stroke=STEEL, sw=1.0))
+            _load, res = by_node.get(node, (None, None))
+            fw = ((max(res.L, res.B) / 1000.0) * sc if res is not None else 2.0 * sc)
+            parts.append(_path(
+                f"M{cx - fw / 2:.1f},{cy - fw / 2:.1f} h{fw:.1f} v{fw:.1f} h{-fw:.1f} Z",
+                INK, 1.0, dash="" if res is not None else "4,3"))
+            if i == 0:
+                parts.append(_text(cx + fw / 2 + 3, cy + 4, f"F{node}", FS_SM, INK, "start"))
+
+    for label, gx in zip(("A", "B", "C"), (0.0, span / 2.0, span)):
+        bx = ox + gx * sc
+        parts.append(f'<circle cx="{bx:.1f}" cy="{oy - 26:.1f}" r="9" '
+                     f'fill="{CANVAS}" stroke="{INK}" stroke-width="1"/>')
+        parts.append(_text(bx, oy - 22, label, FS_SM, INK))
+        parts.append(_hline(bx, oy - 17, bx, oy - 4, HAIRLINE, 0.9, "12,3,2,3"))
+    for i in range(n_bays + 1):
+        by_ = oy + i * bay_sp * sc
+        parts.append(f'<circle cx="{ox - 30:.1f}" cy="{by_:.1f}" r="9" '
+                     f'fill="{CANVAS}" stroke="{INK}" stroke-width="1"/>')
+        parts.append(_text(ox - 30, by_ + 4, str(i + 1), FS_SM, INK))
+        parts.append(_hline(ox - 21, by_, ox - 4, by_, HAIRLINE, 0.9, "12,3,2,3"))
+
+    parts.append(_dim(ox, oy + length + 16, ox + span * sc, oy + length + 16,
+                      f"{span * 1000:.0f} (span)", 8, "h"))
+    parts.append(_dim(ox - 56, oy, ox - 56, oy + length, f"{length * 1000:.0f}", 10, "v"))
+    parts.append(_dim(ox + span * sc + 26, oy, ox + span * sc + 26, oy + bay_sp * sc,
+                      f"{bay_sp * 1000:.0f} typ", 8, "v"))
+
+    sx = 660
+    parts.append(_text(sx, 96, "FOOTING SCHEDULE", FS, INK, "start", "700"))
+    parts.append(_text(sx, 112, "sizes from the foundation bridge only", FS_SM, INK_MU, "start"))
+    for label, hx in (("node", sx), ("N kN", sx + 44),
+                      ("BxLxD mm", sx + 92), ("qmax kPa", sx + 190)):
+        parts.append(_text(hx, 132, label, FS_SM, INK_MU, "start"))
+    parts.append(_hline(sx, 138, W - 40, 138, INK, 0.8))
+    y = 154
+    if not by_node:
+        parts.append(_text(sx, y, "no design returned — pads not designed", FS_SM, WARN_CLR, "start"))
+        y += 16
+    for n in sorted(by_node, key=str)[:12]:
+        load, res = by_node[n]
+        pad = (f"{res.B:.0f}x{res.L:.0f}x{res.D:.0f}" if res is not None else "not designed")
+        qmax = (f"{res.pressure.q_max_kpa:.0f}" if res is not None else "-")
+        parts.append(_text(sx, y, f"F{n}", FS_SM, INK, "start"))
+        parts.append(_text(sx + 44, y, f"{load.N_kN:.0f}", FS_SM, INK, "start"))
+        parts.append(_text(sx + 92, y, pad, FS_SM, INK, "start"))
+        parts.append(_text(sx + 190, y, qmax, FS_SM, INK, "start"))
+        y += 16
+
+    fd = float(p.foundation.founding_depth_m or 0.75) * 1000.0
+    ny = H - 96
+    parts.append(_notice(ox, ny,
+                         f"Founding {fd:.0f} mm - SBC "
+                         f"{float(p.foundation.sbc_kpa or 0):.0f} kN/m2 net - "
+                         f"M{p.foundation.fck_mpa:.0f}/Fe{p.foundation.fy_mpa:.0f}."))
+    if not p.foundation.verified:
+        parts.append(_notice(ox, ny + 15,
+                             "Soil data NOT verified — set foundation.source_ref "
+                             "from the geotechnical report to clear the hold."))
+    for i, n in enumerate(design_notes[:2]):
+        parts.append(_notice(ox, ny + 30 + i * 15, n[:130]))
+
+    return _svg(W, H, "\n".join(parts),
+                f"Column & Footing Setting-Out  |  {p.name}")
+
+
+def footing_detail(p: PebInput, node=None) -> str:
+    """Sheet 17 — plan and section of one footing with its check verdicts.
+
+    Defaults to the governing node (highest qmax).  With no design available
+    the pad is drawn at constraint minimums and marked "not designed".
+    """
+    W, H = 900, 700
+    by_node, design_notes = _design_map(p)
+    if node is None and by_node:
+        node = max(by_node, key=lambda n: (
+            getattr(by_node[n][1].pressure, "q_max_kpa", -1.0)
+            if by_node[n][1] is not None else -1.0))
+    load, res = by_node.get(node, (None, None))
+
+    _ax, _iz, col_d = SECTIONS[p.column]
+    try:
+        from .foundation import _column_stub_mm
+        stub_b, stub_l = _column_stub_mm(p)
+    except Exception:
+        stub_b = stub_l = max(col_d * 1000.0, 300.0)
+
+    designed = res is not None
+    if designed:
+        B, L, D = res.B, res.L, res.D
+    else:
+        B = L = 2000.0
+        D = 300.0
+    cover = 50.0
+    bar = getattr(res.rebar, "bar_suggestion", "-") if designed else "-"
+    as_x = getattr(res.rebar, "As_x_mm2", 0.0) if designed else 0.0
+    as_y = getattr(res.rebar, "As_y_mm2", 0.0) if designed else 0.0
+    ped_mm = float(p.foundation.pedestal_height_m or 0.6) * 1000.0
+    fdn_mm = float(p.foundation.founding_depth_m or 0.75) * 1000.0
+
+    parts: list[str] = []
+    parts.append(_text(60, 30, f"FOOTING F{node if node is not None else '-'} — PLAN & SECTION",
+                       FS_TITLE, INK, "start", "700"))
+    parts.append(_text(60, 48,
+                       f"{p.column} pedestal {stub_b:.0f}x{stub_l:.0f} - pad {B:.0f}x{L:.0f}x{D:.0f} - "
+                       + (f"qmax {res.pressure.q_max_kpa:.0f} kPa" if designed
+                          else "NOT DESIGNED"),
+                       FS_SM, WARN_CLR if not designed else INK_MU, "start"))
+
+    sc = min(300.0 / L, 180.0 / B)
+
+    px0, py0 = 90, 100
+    parts.append(_text(px0, py0 - 30, "PLAN", FS, INK, "start", "700"))
+    parts.append(_rect(px0, py0, B * sc, L * sc, fill="#e0d8c8", stroke=RULE, sw=1.5))
+
+    for gx in range(int(cover), int(B - cover) + 1, 150):
+        parts.append(_hline(px0 + gx * sc, py0 + cover * sc,
+                             px0 + gx * sc, py0 + (L - cover) * sc, STEEL, 0.8, "7,3"))
+    for gy in range(int(cover), int(L - cover) + 1, 150):
+        parts.append(_hline(px0 + cover * sc, py0 + gy * sc,
+                             px0 + (B - cover) * sc, py0 + gy * sc, STEEL, 0.8, "7,3"))
+
+    stub_x = px0 + (B - stub_b) / 2.0 * sc
+    stub_y = py0 + (L - stub_l) / 2.0 * sc
+    parts.append(_rect(stub_x, stub_y, stub_b * sc, stub_l * sc,
+                       fill="#c8c0b0", stroke=RULE, sw=1.5))
+
+    bp_mm = col_d * 1000.0 + 100.0
+    bp_x = px0 + (B - bp_mm) / 2.0 * sc
+    bp_y = py0 + (L - bp_mm) / 2.0 * sc
+    parts.append(_rect(bp_x, bp_y, bp_mm * sc, bp_mm * sc, fill="#b8c8d8", stroke=STEEL, sw=1.2))
+    gauge = bp_mm - 100.0
+    for ax_ in (bp_x + 50 * sc, bp_x + (50 + gauge) * sc):
+        for ay_ in (bp_y + 50 * sc, bp_y + (50 + gauge) * sc):
+            parts.append(_bolt_circle(ax_, ay_, 3.2))
+
+    parts.append(_dim(px0, py0 - 12, px0 + B * sc, py0 - 12, f"{B:.0f}", 8, "h"))
+    parts.append(_dim(px0 + B * sc + 16, py0, px0 + B * sc + 16, py0 + L * sc, f"{L:.0f}", 10, "v"))
+    parts.append(_dim(stub_x, py0 + L * sc + 12, stub_x + stub_b * sc, py0 + L * sc + 12,
+                      f"stub {stub_b:.0f}", 8, "h"))
+    parts.append(_dim(bp_x + 50 * sc, py0 + L * sc + 28, bp_x + (50 + gauge) * sc,
+                      py0 + L * sc + 28, f"gauge {gauge:.0f}", 8, "h"))
+
+    gnd = 380.0
+    cx = 300.0
+    parts.append(_text(60, gnd - 120, "SECTION", FS, INK, "start", "700"))
+    parts.append(_hline(60, gnd, 560, gnd, INK_MU, 1.0, "3,2"))
+    parts.append(_text(564, gnd + 4, "FGL", FS_SM, INK_MU, "start"))
+    for hx in range(64, 560, 12):
+        parts.append(_hline(hx, gnd, hx - 6, gnd + 7, HAIRLINE, 0.6))
+
+    pad_top = gnd
+    pad_bot = pad_top + D * sc
+    parts.append(_rect(cx - B * sc / 2, pad_top, B * sc, D * sc,
+                       fill="#e0d8c8", stroke=RULE, sw=1.5))
+    parts.append(_rect(cx - B * sc / 2 - 6, pad_bot, B * sc + 12, 100 * sc,
+                       fill="#d8d4c8", stroke=RULE, sw=1.0))
+
+    for rb in range(int(cover), int(B - cover) + 1, 150):
+        parts.append(_bolt_circle(cx - B * sc / 2 + rb * sc, pad_bot - cover * sc, 2.2, STEEL))
+
+    ped_top = pad_top - ped_mm * sc
+    parts.append(_rect(cx - stub_b * sc / 2, ped_top, stub_b * sc, ped_mm * sc,
+                       fill="#c8c0b0", stroke=RULE, sw=1.5))
+    parts.append(_rect(cx - bp_mm * sc / 2, ped_top - 8, bp_mm * sc, 8,
+                       fill="#b8c8d8", stroke=STEEL, sw=1.2))
+    parts.append(_rect(cx - col_d * 1000.0 * sc / 2, ped_top - 58,
+                       col_d * 1000.0 * sc, 50, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_text(cx, ped_top - 66, p.column, FS_SM, INK))
+
+    embed = 450.0
+    for ax_ in (cx - (bp_mm - 100.0) * sc / 2, cx + (bp_mm - 100.0) * sc / 2):
+        parts.append(_hline(ax_, ped_top - 20, ax_, ped_top + embed * sc, STEEL, 1.4))
+        parts.append(_hline(ax_ - 5, ped_top + embed * sc, ax_ + 5, ped_top + embed * sc, STEEL, 1.4))
+    parts.append(_text(cx + (bp_mm - 100.0) * sc / 2 + 8, ped_top + 10,
+                       f"M24 x {embed + 500:.0f} emb {embed:.0f}", FS_SM, INK_MU, "start"))
+
+    parts.append(_dim(cx + B * sc / 2 + 16, pad_top, cx + B * sc / 2 + 16, pad_bot,
+                      f"{D:.0f}", 10, "v"))
+    parts.append(_dim(cx - B * sc / 2 - 40, pad_top - fdn_mm * sc, cx - B * sc / 2 - 40,
+                      pad_bot, f"{fdn_mm:.0f} below FGL", 10, "v"))
+    parts.append(_dim(cx - stub_b * sc / 2 - 26, ped_top, cx - stub_b * sc / 2 - 26,
+                      pad_top, f"{ped_mm:.0f} pedestal", 10, "v"))
+
+    vy = 548
+    parts.append(_text(60, vy, "CHECK VERDICTS", FS, INK, "start", "700"))
+    if designed:
+        rows = [
+            ("bearing", f"qmax {res.pressure.q_max_kpa:.0f} / qmin {res.pressure.q_min_kpa:.0f} kPa",
+             str(getattr(res.pressure.status, "value", res.pressure.status))),
+            ("contact", f"{res.pressure.contact_fraction:.2f} of pad", ""),
+            ("one-way shear", f"{res.shear.v_ed_one_way:.0f} / {res.shear.v_rd_one_way:.0f} kN",
+             "ok" if res.shear.one_way_ok else "FAIL"),
+            ("punching", f"{res.shear.v_ed_punch:.0f} / {res.shear.v_rd_punch:.0f} kN",
+             "ok" if res.shear.punching_ok else "FAIL"),
+            ("steel", f"As_x {as_x:.0f} / As_y {as_y:.0f} mm2/m — {bar}", ""),
+            ("iterations", f"{res.iterations} growth steps", ""),
+            ("strap", "recommended" if res.strap_recommended else "not required", ""),
+        ]
+    else:
+        rows = [("bearing", "no design returned", "-"), ("steel", bar, "")]
+    for i, (k, v, verdict) in enumerate(rows):
+        ry = vy + 16 + i * 13
+        parts.append(_text(60, ry, k, FS_SM, INK, "start"))
+        parts.append(_text(190, ry, v, FS_SM, INK_MU, "start"))
+        if verdict:
+            parts.append(_text(560, ry, verdict, FS_SM,
+                               WARN_CLR if str(verdict).startswith("FAIL") else INK, "start"))
+
+    notes = design_notes + (list(res.warnings) if designed else [])
+    for i, n in enumerate(notes[:3]):
+        parts.append(_notice(60, H - 96 + i * 15, n[:130]))
+
+    return _svg(W, H, "\n".join(parts),
+                f"Footing Detail F{node if node is not None else '-'}  |  {p.name}")
+
+
+def sheet_register(records: list) -> str:
+    """Core register sheet: one row per issued sheet, in issue order.
+
+    ``records`` may hold the full sheet dicts (slug + title) or bare title
+    strings; render runs the latter so a referencing register never needs the
+    rendered bodies.
+    """
+    W, H = 900, 560
+    parts = [_text(30, 30, "DRAWING REGISTER", FS_TITLE, INK, "start", "700"),
+             _text(30, 48, f"{len(records)} sheet(s) issued with this set",
+                   FS_SM, INK_MU, "start")]
+    for label, hx in (("no.", 40), ("slug", 80), ("title", 300)):
+        parts.append(_text(hx, 76, label, FS_SM, INK, "start", "700"))
+    parts.append(_hline(30, 84, W - 30, 84, INK, 0.8))
+    y = 100
+    for i, rec in enumerate(records, 1):
+        slug = str(rec.get("slug", "-")) if isinstance(rec, dict) else "-"
+        title = str(rec.get("title", "-")) if isinstance(rec, dict) else str(rec)
+        parts.append(_text(40, y, f"{i:02d}", FS_SM, INK, "start"))
+        parts.append(_text(80, y, slug, FS_SM, INK_MU, "start"))
+        parts.append(_text(300, y, title, FS_SM, INK, "start"))
+        y += 16
+    parts.append(_notice(30, H - 60, "Register lists issued sheets only; skipped "
+                         "sheets and their reasons live in drawing_index.json."))
+    return _svg(W, H, "\n".join(parts), f"Drawing Register  |  set of {len(records)}")
+
+
+# ── Shared helpers for the optional detail sheets ────────────────────────────
+
+def _detail_area(title, subtitle, model_w, model_h, x=80, y=120, w=560, h=330):
+    """Framed detail area in model millimetres; returns (parts, pt, scale)."""
+    sc = min(w / model_w, h / model_h)
+
+    def pt(mx, my):
+        return (x + mx * sc, y + my * sc)
+
+    return ([_text(x, y - 46, title, FS_TITLE, INK, "start", "700"),
+             _text(x, y - 28, subtitle, FS_SM, INK_MU, "start"),
+             _rect(x, y, model_w * sc, model_h * sc, fill=CANVAS, stroke=HAIRLINE, sw=0.8)],
+            pt, sc)
+
+
+def _table_sheet(W, H, title, subtitle, headers, col_x, rows, notes=()):
+    parts = [_text(30, 28, title, FS_TITLE, INK, "start", "700"),
+             _text(30, 46, subtitle, FS_SM, INK_MU, "start"),
+             _rect(24, 62, W - 48, 20, fill="#ebebeb", stroke=RULE, sw=0.5)]
+    for h, hx in zip(headers, col_x):
+        parts.append(_text(hx, 76, h, FS_SM, INK, "start", "700"))
+    for i, row in enumerate(rows):
+        ry = 82 + i * 18
+        parts.append(_rect(24, ry, W - 48, 18, fill=CANVAS if i % 2 == 0 else "#f4f4f4",
+                           stroke=HAIRLINE, sw=0.4))
+        for val, hx in zip(row, col_x):
+            parts.append(_text(hx, ry + 13, str(val), FS_SM, INK, "start"))
+    for i, n in enumerate(notes):
+        parts.append(_notice(30, H - 56 + i * 15, n))
+    return parts
+
+
+def column_splice(p: PebInput) -> str:
+    W, H = 760, 520
+    _, _, col_d = SECTIONS[p.column]
+    bf, tf, tw, _st = SECTION_GEOMETRY.get(p.column, (250.0, 16.0, 8.0, "approximate"))
+    parts, pt, sc = _detail_area("COLUMN SPLICE", "Two-piece column - 2/3 eave height",
+                                 bf + 400, col_d * 1000 + 500, w=380)
+    cx = pt(bf / 2 + 200, 0)[0]
+    top = pt(0, 60)[1]
+    bot = pt(0, col_d * 1000 + 420)[1]
+    half = bf * sc / 2
+    for y1, y2 in ((top, top + 260 * sc), (top + 280 * sc, bot)):
+        parts.append(_rect(cx - half, y1, 2 * half, y2 - y1, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(cx - half - 14, top + 260 * sc, 2 * half + 28, 20 * sc,
+                       fill="#b8c4d8", stroke=STEEL, sw=1.5))
+    for row in range(5):
+        by = top + (268 + row * 4) * sc
+        for bx in (cx - half * 0.6, cx + half * 0.6):
+            parts.append(_bolt_circle(bx, by, 3.4))
+    parts.append(_dim(cx - half - 30, top + 260 * sc, cx - half - 30, top + 280 * sc, "20 ep", 10, "v"))
+    parts.append(_text(cx, bot + 18, f"{p.column} - 10-M24 8.8 HSFG - stiffeners both sides", FS_SM, INK_MU))
+    parts.append(_notice(60, H - 56, "Splice at 0.66 x eave height - verify under combined M + N from STAAD."))
+    parts.append(_notice(60, H - 41, "End plates ground flush, full-pen butt to flanges, 8 mm fillet web."))
+    return _svg(W, H, "\n".join(parts), f"Column Splice  |  {p.name}")
+
+
+def bracing_connection(p: PebInput) -> str:
+    W, H = 760, 500
+    parts, pt, sc = _detail_area("BRACING GUSSET", "Rod brace to knee gusset - turnbuckle both ends",
+                                 520, 420, w=380)
+    gx, gy = pt(180, 300)
+    parts.append(_path(f"M{gx:.1f},{gy:.1f} l120,{-70 * sc:.1f} l0,{140 * sc:.1f} Z",
+                       STEEL, LW_MAIN, fill="#b0bed4"))
+    parts.append(_hline(gx + 40, gy, gx + 260, gy - 150 * sc, STEEL, 2.2))
+    parts.append(_bolt_circle(gx + 60, gy, 4.5))
+    parts.append(_bolt_circle(gx + 90, gy, 4.5))
+    parts.append(_text(gx + 270, gy - 150 * sc, "dia 20 rod", FS_SM, INK, "start"))
+    parts.append(_text(gx + 100, gy + 40, "gusset 10 thk", FS_SM, INK_MU, "start"))
+    parts.append(_dim(gx, gy, gx, gy + 120 * sc, "60 edge", 10, "v"))
+    parts.append(_notice(60, H - 56, "Gusset 10 mm IS 2062 E250, 2-M20 8.8 HSFG to column web, 6 mm fillet all round."))
+    parts.append(_notice(60, H - 41, "Rod pretensioned; turnbuckle both ends; align with roof bracing bay."))
+    return _svg(W, H, "\n".join(parts), f"Bracing Gusset  |  {p.name}")
+
+
+def purlin_sag_rod(p: PebInput) -> str:
+    W, H = 760, 480
+    parts, pt, sc = _detail_area("PURLIN SAG ROD", "Mid-bay sag rod, purlins at 1 500 c/c", 900, 420, w=440)
+    for i, y in enumerate((60, 200, 340)):
+        y0 = pt(0, y)[1]
+        parts.append(_rect(pt(60, 0)[0], y0, 780 * sc, 40 * sc, fill="#d0d8e8", stroke=STEEL, sw=1.4))
+        parts.append(_text(pt(20, 0)[0], y0 + 26 * sc, f"P{i + 1}", FS_SM, INK_MU))
+    for x in (300, 600):
+        x0 = pt(x, 0)[0]
+        parts.append(_hline(x0, pt(0, 40)[1], x0, pt(0, 360)[1], PRIMARY, 2.0))
+        for y in (60, 200, 340):
+            parts.append(_bolt_circle(x0, pt(0, y + 20)[1], 3.6))
+    parts.append(_text(pt(300, 0)[0] + 8, pt(0, 30)[1], "dia 12 sag rod + nut both sides", FS_SM, INK, "start"))
+    parts.append(_notice(60, H - 56, "Sag rod at mid-bay of every purlin run, dia 12 with nut + washer both sides."))
+    parts.append(_notice(60, H - 41, "Check sag rod tension under wind uplift - hold if not verified."))
+    return _svg(W, H, "\n".join(parts), f"Purlin Sag Rod  |  {p.name}")
+
+
+def crane_girder_splice(p: PebInput) -> str:
+    W, H = 760, 520
+    parts, pt, sc = _detail_area("RUNWAY GIRDER SPLICE", "Flange cover plates + web splice, bolted",
+                                 600, 520, w=360)
+    cx = pt(300, 0)[0]
+    parts.append(_rect(cx - 90 * sc, pt(0, 80)[1], 180 * sc, 40 * sc, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(cx - 5 * sc, pt(0, 120)[1], 10 * sc, 300 * sc, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(cx - 90 * sc, pt(0, 420)[1], 180 * sc, 40 * sc, fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    for y in (100, 440):
+        parts.append(_rect(cx - 130 * sc, pt(0, y)[1], 260 * sc, 12 * sc, fill="#b8c4d8", stroke=STEEL, sw=1.2))
+        for x in (-110, -70, 70, 110):
+            parts.append(_bolt_circle(cx + x * sc, pt(0, y + 6)[1], 3.2))
+    for y in (150, 200, 250, 300, 350):
+        for x in (-40, 40):
+            parts.append(_bolt_circle(cx + x * sc, pt(0, y)[1], 3.2))
+    parts.append(_text(cx + 140 * sc, pt(0, 106)[1], "cover plate 10", FS_SM, INK, "start"))
+    parts.append(_notice(60, H - 56, "Splice at 1/5 span. M20 8.8 HSFG, cover plates 10 mm, web plates both faces."))
+    parts.append(_notice(60, H - 41, "Verify splice under moving load envelope - not a nominal detail."))
+    return _svg(W, H, "\n".join(parts), f"Runway Girder Splice  |  {p.name}")
+
+
+def strap_beam(p: PebInput) -> str:
+    W, H = 760, 540
+    parts, pt, sc = _detail_area("STRAP BEAM - BOUNDARY COLUMN", "Internal pad tied to boundary pad",
+                                 4200, 2600, w=470)
+    for x0, w in ((200, 1200), (2800, 1200)):
+        parts.append(_rect(pt(x0, 600)[0], pt(0, 600)[1], w * sc, 1000 * sc,
+                           fill="#e0d8c8", stroke=RULE, sw=1.5))
+        parts.append(_rect(pt(x0 + 500, 500)[0], pt(0, 500)[1], 200 * sc, 400 * sc,
+                           fill="#c8c0b0", stroke=RULE, sw=1.5))
+    parts.append(_rect(pt(1400, 1000)[0], pt(0, 1000)[1], 1400 * sc, 300 * sc,
+                       fill="#d8dde8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_text(pt(2100, 0)[0], pt(0, 960)[1], "strap beam 300x600", FS_SM, INK))
+    parts.append(_dim(pt(200, 0)[0], pt(0, 2400)[1], pt(4000, 0)[0], pt(0, 2400)[1], "c/c 3 800", 8, "h"))
+    parts.append(_notice(60, H - 72, "Boundary pad is eccentric - the strap beam carries the moment back to the internal pad."))
+    parts.append(_notice(60, H - 57, "Strap beam 300x600, top steel continuous into both pads, M25/Fe415."))
+    parts.append(_notice(60, H - 42, "Check pad rotation and beam torsion; pressure must stay inside the kern."))
+    return _svg(W, H, "\n".join(parts), f"Strap Beam  |  {p.name}")
+
+
+def roof_slope_drainage(p: PebInput) -> str:
+    W, H = 900, 520
+    span, bays, bs = p.span, p.n_bays, p.bay_spacing
+    length = bays * bs
+    sc = min(620 / span, 360 / length)
+    ox, oy = 120, 100
+    parts = [_text(ox, 60, "ROOF SLOPE & DRAINAGE PLAN", FS_TITLE, INK, "start", "700")]
+    parts.append(_rect(ox, oy, span * sc, length * sc, fill="#f0f4f8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_hline(ox + span * sc / 2, oy, ox + span * sc / 2, oy + length * sc, INK_MU, 0.9, "8,3"))
+    run = (span / 2) / math.tan(math.radians(p.roof_slope_deg))
+    for i in range(0, int(length) + 1, max(1, int(length / 6))):
+        y = oy + i * sc
+        parts.append(_arrow(ox + 10, y, "right", 7, DIM_CLR))
+        parts.append(_arrow(ox + span * sc - 10, y, "left", 7, DIM_CLR))
+    parts.append(_text(ox + span * sc / 2, oy - 8, "RIDGE", FS_SM, INK_MU))
+    for x in (ox - 6, ox + span * sc - 2):
+        parts.append(_rect(x, oy, 8, length * sc, fill="#b8c4d8", stroke=STEEL, sw=1.0))
+    for i in range(0, int(length) + 1, max(1, int(length / 4))):
+        parts.append(_bolt_circle(ox - 2, oy + i * sc, 4, STEEL))
+    parts.append(_text(ox + span * sc / 2, oy + length * sc + 24,
+                       f"slope 1:{run / 1000:.1f} - gutter both eaves - downspouts at 1/4 points",
+                       FS_SM, INK_MU))
+    parts.append(_notice(60, H - 56, f"Roof slope {p.roof_slope_deg:.2f} deg (1:{run / 1000:.1f}). Minimum 1:10 for sheeting."))
+    parts.append(_notice(60, H - 41, "Gutter and downspout sizes by drainage design - not sized here."))
+    return _svg(W, H, "\n".join(parts), f"Roof Slope & Drainage  |  {p.name}")
+
+
+def expansion_joint(p: PebInput) -> str:
+    W, H = 760, 500
+    parts, pt, sc = _detail_area("EXPANSION JOINT", "Double frame at joint, 75 gap",
+                                 1400, 700, w=420)
+    for x in (150, 950):
+        parts.append(_rect(pt(x, 100)[0], pt(0, 100)[1], 300 * sc, 500 * sc,
+                           fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(pt(450, 80)[0], pt(0, 80)[1], 500 * sc, 30 * sc, fill="#b8c4d8", stroke=STEEL, sw=1.2))
+    parts.append(_dim(pt(450, 0)[0], pt(0, 660)[1], pt(950, 0)[0], pt(0, 660)[1], "75 gap", 8, "h"))
+    parts.append(_notice(60, H - 72, "Two independent frames at the joint; cladding carried on a sliding cover flashing."))
+    parts.append(_notice(60, H - 57, "No member crosses the joint. Bracing bays stop either side."))
+    parts.append(_notice(60, H - 42, "Confirm joint spacing against IS 800 thermal movement."))
+    return _svg(W, H, "\n".join(parts), f"Expansion Joint  |  {p.name}")
+
+
+def wall_opening_framing(p: PebInput) -> str:
+    W, H = 760, 520
+    parts, pt, sc = _detail_area("WALL OPENING FRAMING", "Roller shutter opening, jamb columns + lintel",
+                                 4200, 3600, w=400)
+    parts.append(_rect(pt(600, 0)[0], pt(0, 2400)[1], 3000 * sc, 1200 * sc,
+                       fill="#ddeeff", stroke=INK, sw=1.5))
+    for x in (450, 3600):
+        parts.append(_rect(pt(x, 0)[0], pt(0, 0)[1], 150 * sc, 3600 * sc,
+                           fill="#d0d8e8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_rect(pt(600, 2300)[0], pt(0, 2300)[1], 3000 * sc, 200 * sc,
+                       fill="#c0c8d8", stroke=STEEL, sw=LW_MAIN))
+    parts.append(_dim(pt(600, 0)[0], pt(0, 3800)[1], pt(3600, 0)[0], pt(0, 3800)[1], "3 000 opening", 8, "h"))
+    parts.append(_dim(pt(3600, 0)[0], pt(0, 2400)[1], pt(3600, 0)[0], pt(0, 3600)[1], "1 200", 10, "v"))
+    parts.append(_notice(60, H - 56, "Jamb columns + lintel both sides of every opening; girts cut, not cantilevered."))
+    parts.append(_notice(60, H - 41, "Opening in a bracing bay needs the brace re-routed - check before issue."))
+    return _svg(W, H, "\n".join(parts), f"Wall Opening Framing  |  {p.name}")
+
+
+def footing_schedule(p: PebInput) -> str:
+    W, H = 900, 560
+    by_node, notes = _design_map(p)
+    rows = []
+    for n in sorted(by_node):
+        load, res = by_node[n]
+        rows.append((f"F{n}", f"{load.N_kN:.0f}", f"{load.Mx_kNm:.0f}",
+                     f"{res.B:.0f}x{res.L:.0f}x{res.D:.0f}" if res else "not designed",
+                     f"{res.pressure.q_max_kpa:.0f}" if res else "-",
+                     f"As {res.rebar.As_x_mm2:.0f}/{res.rebar.As_y_mm2:.0f}" if res else "-"))
+    parts = _table_sheet(W, H, "FOOTING SCHEDULE", f"{p.name} - per-node pad, pressure and steel",
+                         ["mark", "N kN", "Mx kNm", "BxLxD mm", "qmax kPa", "As mm2/m"],
+                         [30, 100, 170, 250, 400, 500], rows,
+                         ["Net SBC and founding depth per project basis; M25 / Fe415.",
+                          "Rows marked 'not designed' hit a growth or code limit - see hold register."])
+    return _svg(W, H, "\n".join(parts), f"Footing Schedule  |  {p.name}")
+
+
+def pedestal_reinforcement(p: PebInput) -> str:
+    W, H = 760, 520
+    try:
+        from .foundation import _column_stub_mm
+        stub_b, _stub_l = _column_stub_mm(p)
+    except Exception:
+        stub_b = 600.0
+    parts, pt, sc = _detail_area("PEDESTAL REINFORCEMENT", "Vertical bars + ties, 50 cover",
+                                 stub_b + 400, 1100, w=340)
+    parts.append(_rect(pt(200, 50)[0], pt(0, 50)[1], stub_b * sc, 900 * sc,
+                       fill="#c8c0b0", stroke=RULE, sw=1.5))
+    for x in (120, stub_b + 80):
+        parts.append(_hline(pt(x, 0)[0], pt(0, 80)[1], pt(x, 0)[0], pt(0, 920)[1], STEEL, 2.0))
+    for y in range(120, 900, 150):
+        parts.append(_hline(pt(110, 0)[0], pt(0, y)[1], pt(stub_b + 90, 0)[0], pt(0, y)[1], STEEL, 1.2, "4,2"))
+    parts.append(_text(pt(stub_b + 110, 0)[0], pt(0, 300)[1], "8-T12 vert.", FS_SM, INK, "start"))
+    parts.append(_text(pt(stub_b + 110, 0)[0], pt(0, 340)[1], "T8 ties @150", FS_SM, INK, "start"))
+    parts.append(_notice(60, H - 56, "8-T12 verticals, T8 ties @150, 50 cover, dowels into pad 40x dia."))
+    parts.append(_notice(60, H - 41, "Anchor bolts inside the vertical cage with 75 clear to any bar."))
+    return _svg(W, H, "\n".join(parts), f"Pedestal Reinforcement  |  {p.name}")
+
+
+def anchor_template(p: PebInput) -> str:
+    W, H = 760, 500
+    _, _, col_d = SECTIONS[p.column]
+    bp = col_d * 1000 + 100
+    parts, pt, sc = _detail_area("ANCHOR BOLT TEMPLATE", "Set-out for casting, 4-M24",
+                                 bp + 500, bp + 400, w=360)
+    parts.append(_rect(pt(250, 200)[0], pt(0, 200)[1], bp * sc, bp * sc, fill="#d8dde8", stroke=STEEL, sw=1.5))
+    g = bp - 100
+    for x in (250 + 50, 250 + 50 + g):
+        for y in (250, 250 + g):
+            parts.append(_bolt_circle(pt(x, 0)[0], pt(0, y)[1], 5))
+            parts.append(f'<circle cx="{pt(x, 0)[0]:.1f}" cy="{pt(0, y)[1]:.1f}" r="11" '
+                         f'fill="none" stroke="{HAIRLINE}" stroke-width="0.8" stroke-dasharray="2,2"/>')
+    parts.append(_dim(pt(300, 0)[0], pt(0, 560)[1], pt(300 + g, 0)[0], pt(0, 560)[1], f"gauge {g:.0f}", 8, "h"))
+    parts.append(_notice(60, H - 56, "Template plate 6 mm, bolts tack-welded square, checked against base plate before pour."))
+    parts.append(_notice(60, H - 41, "Bolt projection 500 above grout, embed 450 with hook."))
+    return _svg(W, H, "\n".join(parts), f"Anchor Bolt Template  |  {p.name}")
+
+
+def isometric(p: PebInput) -> str:
+    W, H = 900, 560
+    span, bays, bs = p.span, p.n_bays, p.bay_spacing
+    length = bays * bs
+    rise = span / 2 * math.tan(math.radians(p.roof_slope_deg))
+    c30, s30 = math.cos(math.radians(30)), math.sin(math.radians(30))
+    margin = 46.0
+    # Project the full model box and fit it, so a long bay run can never leave canvas.
+    s = min((W - 2 * margin) / ((span + length) * c30),
+            (H - 2 * margin) / ((span + length) * s30 + (p.eave_height + rise)))
+    ox = margin + length * c30 * s
+    oy = margin + (p.eave_height + rise) * s
+
+    def pr(x, y, z):
+        return (ox + (x - y) * c30 * s, oy + (x + y) * s30 * s - z * s)
+
+    parts = [_text(60, 40, "ISOMETRIC - NOT TO SCALE", FS_TITLE, INK, "start", "700")]
+    for fi in (0, bays // 2, bays):
+        y = fi * bs
+        pts = [pr(0, y, 0), pr(0, y, p.eave_height), pr(span / 2, y, p.eave_height + rise),
+               pr(span, y, p.eave_height), pr(span, y, 0)]
+        parts.append(_path("M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in pts), STEEL, 2.0))
+    for edge in (0, span):
+        parts.append(_hline(*pr(edge, 0, p.eave_height), *pr(edge, length, p.eave_height), STEEL, 1.2))
+        parts.append(_hline(*pr(edge, 0, 0), *pr(edge, length, 0), STEEL, 1.2))
+    n_p = max(2, int(span / 2 / 1.5))
+    for i in range(1, n_p):
+        for frac, edge in ((i / n_p, 0.0), (i / n_p, span)):
+            x = edge + (span / 2 - edge) * frac
+            z = p.eave_height + (rise * frac)
+            parts.append(_hline(*pr(x, 0, z), *pr(x, length, z), LINK, 0.9))
+    for y in (0, length):
+        parts.append(_hline(*pr(0, y, 0), *pr(span, y, 0), INK_MU, 0.8, "3,2"))
+    parts.append(_text(60, H - 56, "Pictorial only - no dimensions. Use the GA and elevation sheets for setting out."))
+    return _svg(W, H, "\n".join(parts), f"Isometric  |  {p.name}")
+
+
+def hold_register_sheet(p: PebInput) -> str:
+    W, H = 900, 520
+    holds = _open_holds()
+    rows = [(f"H{i:02d}", h) for i, h in enumerate(holds, 1)] or [("-", "no open holds")]
+    parts = _table_sheet(W, H, "OPEN HOLDS", f"{p.name} - resolve before construction use",
+                         ["ref", "hold"], [30, 100], rows,
+                         ["Issue status stays SCREENING-ONLY until every row is closed."])
+    return _svg(W, H, "\n".join(parts), f"Open Holds  |  {p.name}")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Public API
 # ═══════════════════════════════════════════════════════════════════════════════
 
-SHEET_FUNS = [
-    ("Sheet 01 — General Arrangement",         general_arrangement),
-    ("Sheet 02 — Portal Frame Elevation",       portal_elevation),
-    ("Sheet 03 — Column Detail",                column_detail),
-    ("Sheet 04 — Rafter Detail",                rafter_detail),
-    ("Sheet 05 — Knee Connection",              knee_connection),
-    ("Sheet 06 — Ridge Connection",             ridge_connection),
-    ("Sheet 07 — Base Plate & Anchor Bolts",    base_plate),
-    ("Sheet 08 — Purlin Layout",                purlin_layout),
-    ("Sheet 09 — Girt Layout",                  girt_layout),
-    ("Sheet 10 — Roof Bracing",                 roof_bracing),
-    ("Sheet 11 — Wall Bracing",                 wall_bracing),
-    ("Sheet 12 — Crane Runway",                 crane_runway),
-    ("Sheet 13 — Foundation & Pedestal",        foundation_pedestal),
-    ("Sheet 14 — Bolt, Weld & Anchor Schedule", bolt_schedule),
-    ("Sheet 15 — Material Schedule",            material_schedule),
-]
+
+def _catalog():
+    """Lazy import: the catalogue imports this module, so top-level would loop."""
+    from . import drawing_catalog
+    return drawing_catalog
 
 
-def sheet_records(p: PebInput) -> list:
-    """Return drawing records with title, SVG body and stable slug."""
-    return [{"title": title, "svg": fn(p), "slug": title.split("—")[0].strip().lower().replace(" ", "_")}
-            for title, fn in SHEET_FUNS]
+def __getattr__(name):
+    """Expose ``SHEET_FUNS`` lazily to avoid a drawings<->catalogue import loop.
+
+    ``drawing_catalog`` imports this module, so building the slug/function map
+    at import time would deadlock when the catalogue is the import entry point.
+    A module-level ``__getattr__`` resolves it on first attribute access.
+    """
+    if name == "SHEET_FUNS":
+        return [(entry.slug, entry.fn) for entry in _catalog().CATALOG]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def all_sheets(p: PebInput) -> list:
-    """Return a list of {title, svg, slug} dicts, one per drawing sheet."""
-    return [{"title": r["title"], "svg": r["svg"], "slug": r["slug"]}
-            for r in sheet_records(p)]
+def sheet_records(p: PebInput, selection: str = "core") -> tuple[list, dict]:
+    """Render the resolved selection. Returns ``(records, selection_report)``.
+
+    The ``Sheet N of M`` title is computed from the resolved set, so adding a
+    sheet to the catalogue can never leave a stale count behind.  A
+    ``needs_records`` sheet (the register) renders last, over the resolved set.
+    """
+    chosen, skipped, unknown = _catalog().resolve_selection(p, selection)
+    records: list[dict] = []
+    deferred: list = []
+    for entry in chosen:
+        if entry.needs_records:
+            deferred.append(entry)
+            continue
+        records.append({"title": None, "slug": entry.slug, "group": entry.group,
+                        "tier": entry.tier, "label": entry.title, "svg": entry.fn(p)})
+    total = len(chosen)
+    for i, rec in enumerate(records, 1):
+        rec["title"] = f"Sheet {i:02d} of {total:02d} — {rec.pop('label')}  |  {p.name}"
+    for j, entry in enumerate(deferred):
+        i = total - len(deferred) + j + 1
+        records.append({"title": f"Sheet {i:02d} of {total:02d} — {entry.title}  |  {p.name}",
+                        "slug": entry.slug, "group": entry.group, "tier": entry.tier,
+                        "svg": entry.fn(records)})
+    report = {"requested": selection, "skipped": skipped, "unknown": unknown,
+              "emitted": [r["slug"] for r in records],
+              "core_count": sum(r["tier"] == "core" for r in records)}
+    return records, report
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# File exports: SVG set, vector PDF and schematic DXF
+def all_sheets(p: PebInput, selection: str = "all") -> list:
+    """Return a list of {title, svg, slug} dicts, one per resolved sheet.
+
+    Defaults to ``all`` — every applicable sheet, core plus optional.
+    """
+    records, _ = sheet_records(p, selection)
+    return [{"title": r["title"], "svg": r["svg"], "slug": r["slug"]} for r in records]
+
+
+# # File exports: SVG set, vector PDF and schematic DXF
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _WARNING = ("SCREENING DRAWINGS — dimensions, member sizes, connection geometry "
@@ -1601,8 +2302,9 @@ _HOLDS = [
 
 # Thread-local hold context — set by write_run_drawings before rendering sheets
 # so every _svg title block can show the live open-hold count without changing
-# all 15 sheet-function call signatures.
-_HOLD_CONTEXT: dict = {"open_holds": [], "issue_status": "SCREENING-ONLY"}
+# the sheet-function call signatures.  A module-level dict would race under
+# parallel runs.
+_HOLD_CONTEXT = threading.local()
 
 
 def _safe_name(name: str) -> str:
@@ -1617,7 +2319,8 @@ def _write_text(path: str, text: str) -> None:
 
 def write_svg_set(p: PebInput, out_dir: str, records: list | None = None) -> list:
     """Write one SVG per sheet plus a machine-readable index."""
-    records = records if records is not None else sheet_records(p)
+    if records is None:
+        records, _ = sheet_records(p)
     base = _safe_name(p.name)
     written = []
     for i, rec in enumerate(records, 1):
@@ -1827,7 +2530,8 @@ def svg_to_dxf_bytes(svg: str, title: str = "PEB sheet") -> bytes:
 
 def write_dxf_set(p: PebInput, out_dir: str, records: list | None = None) -> list:
     """Write one schematic DXF per sheet."""
-    records = records if records is not None else sheet_records(p)
+    if records is None:
+        records, _ = sheet_records(p)
     base = _safe_name(p.name)
     written = []
     for i, rec in enumerate(records, 1):
@@ -1873,10 +2577,13 @@ def _index_markdown(p: PebInput, index: dict) -> str:
     return "\n".join(lines)
 
 
-def write_exports(p: PebInput, out_dir: str, metadata: dict | None = None) -> dict:
+def write_exports(p: PebInput, out_dir: str, selection: str = "core",
+                  metadata: dict | None = None) -> dict:
     """Write SVG sheets, one combined PDF and per-sheet DXF files."""
     os.makedirs(out_dir, exist_ok=True)
-    records = sheet_records(p)
+    records, report = sheet_records(p, selection)
+    if not records:
+        raise ValueError(f"selection '{selection}' resolved to no sheets")
     base = _safe_name(p.name)
     svg_files = write_svg_set(p, out_dir, records)
     dxf_files, pdf_file, errors = [], None, {}
@@ -1901,7 +2608,9 @@ def write_exports(p: PebInput, out_dir: str, metadata: dict | None = None) -> di
         "status": "screening-only",
         "warning": _WARNING,
         "engineering_holds": _HOLDS,
-        "sheets": [{"sheet": i, "title": r["title"], "slug": r["slug"]}
+        "selection": report,
+        "sheets": [{"sheet": i, "title": r["title"], "slug": r["slug"],
+                    "group": r["group"], "tier": r["tier"]}
                    for i, r in enumerate(records, 1)],
         "svg_files": svg_files,
         "dxf_files": dxf_files,
@@ -1932,7 +2641,8 @@ def drawing_input_for_run(out_dir: str, p: PebInput):
 
 
 def write_run_drawings(out_dir: str, p: PebInput, status: str,
-                       hold_register: dict | None = None) -> dict:
+                       hold_register: dict | None = None,
+                       selection: str = "core") -> dict:
     """Write the 07_drawings export for a peb.run output folder."""
     q, source = drawing_input_for_run(out_dir, p)
     meta = {"run_status": status, "drawing_input_source": source}
@@ -1949,10 +2659,10 @@ def write_run_drawings(out_dir: str, p: PebInput, status: str,
             ] or _HOLDS,
         })
         # Seed the per-sheet title-block badges before any sheet renders.
-        _HOLD_CONTEXT["open_holds"] = list(hold_register.get("open_holds", []))
-        _HOLD_CONTEXT["issue_status"] = hold_register.get("issue_status", "SCREENING-ONLY")
+        _HOLD_CONTEXT.open_holds = list(hold_register.get("open_holds", []))
+        _HOLD_CONTEXT.issue_status = hold_register.get("issue_status", "SCREENING-ONLY")
     else:
         # No register supplied — reset so a previous run cannot bleed through.
-        _HOLD_CONTEXT["open_holds"] = []
-        _HOLD_CONTEXT["issue_status"] = "SCREENING-ONLY"
-    return write_exports(q, os.path.join(out_dir, "07_drawings"), meta)
+        _HOLD_CONTEXT.open_holds = []
+        _HOLD_CONTEXT.issue_status = "SCREENING-ONLY"
+    return write_exports(q, os.path.join(out_dir, "07_drawings"), selection, meta)

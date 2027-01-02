@@ -151,13 +151,15 @@ def peb_drawings_api(name, fmt=None):
         return jsonify(error=f"Unknown PEB example: {name!r}"), 404
 
     try:
+        selection = request.args.get("selection") or "all"
         if fmt is None:
-            sheets = all_sheets(model)
+            sheets = all_sheets(model, selection)
             return jsonify(project=model.name, n_sheets=len(sheets),
+                           selection=selection,
                            warning="SCREENING DRAWINGS - VERIFY IN STAAD BEFORE CONSTRUCTION.",
                            sheets=[{"title": s["title"], "svg": s["svg"], "slug": s["slug"]}
                                    for s in sheets])
-        records = sheet_records(model)
+        records, _report = sheet_records(model, selection)
         if fmt == "pdf":
             return send_file(io.BytesIO(pdf_bytes(records, model.name)),
                              mimetype="application/pdf", as_attachment=True,
@@ -177,6 +179,109 @@ def peb_drawings_api(name, fmt=None):
     except Exception as exc:
         app.logger.exception("PEB drawings error for %s", name)
         return jsonify(error=str(exc)), 500
+
+
+@app.get("/api/peb/drawings/catalog")
+def peb_drawing_catalog():
+    """Catalogue of selectable drawings: tiers, groups and applicability gates."""
+    from peb.drawing_catalog import catalog_json
+    return jsonify(catalog_json())
+
+
+@app.post("/api/peb/drawings")
+def peb_drawings():
+    """Render the requested drawing selection and write the export set."""
+    from peb.drawing_catalog import resolve_selection
+    from peb.drawings import _safe_name, write_exports
+    from peb.schema import validate
+
+    body = request.get_json(force=True) or {}
+    try:
+        p = validate(body.get("input") or {})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    selection = body.get("selection") or "core"
+    unknown = resolve_selection(p, selection)[2]
+    if unknown:
+        return jsonify({"ok": False, "error": "unknown drawing slug(s)",
+                        "unknown": unknown}), 400
+    out = os.path.join(NEW_BUILDING_OUT_DIR, _safe_name(p.name), "07_drawings")
+    try:
+        index = write_exports(p, out, selection)
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception as exc:                          # noqa: BLE001 - report to caller
+        app.logger.exception("PEB drawings export error for %s", p.name)
+        return jsonify({"ok": False, "error": str(exc)}), 500
+    return jsonify({"ok": True, "index": index,
+                    "skipped": index["selection"]["skipped"]})
+
+
+@app.post("/api/peb/drawings/preview")
+def peb_drawings_preview():
+    """Resolve a selection into a manifest; write nothing."""
+    from peb.drawing_catalog import resolve_selection
+    from peb.schema import validate
+    from peb.svgprobe import thumb_svg
+
+    body = request.get_json(force=True) or {}
+    try:
+        p = validate(body.get("input") or {})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+
+    selection = body.get("selection") or "core"
+    chosen, skipped, unknown = resolve_selection(p, selection)
+    if unknown:
+        return jsonify({"ok": False, "error": "unknown drawing slug(s)",
+                        "unknown": unknown}), 400
+    if not chosen:
+        return jsonify({"ok": False, "error": "selection resolved to no sheets"}), 400
+
+    manifest = {
+        "ok": True,
+        "count": len(chosen),
+        "core_count": sum(d.tier == "core" for d in chosen),
+        "sheets": [{"index": i, "slug": d.slug, "title": d.title,
+                    "group": d.group, "tier": d.tier}
+                   for i, d in enumerate(chosen, 1)],
+        "skipped": skipped,
+    }
+    if body.get("include_svg"):
+        wanted = list(body.get("inline") or []) or [d.slug for d in chosen]
+        limit = min(int(body.get("svg_limit") or 6), 12)
+        rendered, dropped = {}, []
+        for d in chosen:
+            if d.slug not in wanted:
+                continue
+            if len(rendered) >= limit:
+                dropped.append(d.slug)
+                continue
+            if d.needs_records:
+                rendered[d.slug] = ""
+                continue
+            try:
+                rendered[d.slug] = thumb_svg(d.fn(p))
+            except Exception as exc:                  # noqa: BLE001 - preview degrades
+                rendered[d.slug] = ""
+                manifest.setdefault("render_errors", {})[d.slug] = str(exc)
+        manifest["svg"] = rendered
+        manifest["svg_dropped"] = dropped
+    return jsonify(manifest)
+
+
+@app.get("/api/peb/drawings/file/<path:name>")
+def peb_drawing_file(name):
+    """Serve a generated drawing or PDF beneath the new-building output root."""
+    root = os.path.abspath(str(NEW_BUILDING_OUT_DIR))
+    target = os.path.abspath(os.path.join(root, *name.split("/")))
+    try:
+        inside = os.path.commonpath([root, target]) == root
+    except ValueError:                                # different drive on Windows
+        inside = False
+    if not inside or not os.path.isfile(target):
+        return jsonify({"ok": False, "error": "not found"}), 404
+    return send_file(target)
 
 
 @app.get("/api/peb/optimize/<name>")

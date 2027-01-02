@@ -160,19 +160,102 @@ def test_staad_inputs_cli(tmp_path):
 
 
 def test_drawing_sheets_are_screening_svg():
+    from peb.drawing_catalog import CORE, CATALOG
     sheets = all_sheets(validate({}))
-    assert len(sheets) == 15
-    assert len({s["slug"] for s in sheets}) == 15
+    assert len(sheets) == len(CATALOG) == len({s["slug"] for s in sheets})
+    assert len(CORE) <= len(sheets)
     assert all(s["svg"].startswith("<svg") and "VERIFY IN STAAD" in s["svg"] for s in sheets)
+    assert any(s["slug"] == "sheet_register" for s in sheets)
+    assert any(s["title"].startswith(f"Sheet {i:02d} of {len(sheets):02d}")
+               for i, s in enumerate(sheets, 1))
+
+
+def test_drawing_selection_all_adds_optional_sheets():
+    from peb.drawing_catalog import resolve_selection
+    p = validate({"span": 40, "crane": {"capacity_kn": 100, "bracket_height": 7}})
+    chosen, skipped, unknown = resolve_selection(p, "all")
+    assert not unknown and any(d.slug == "crane_runway" for d in chosen)
+    core_only, _s, _u = resolve_selection(validate({}), "core")
+    assert len(chosen) > len(core_only)
+    small = validate({"crane": {"capacity_kn": 10}})
+    _sel, skipped_small, _unk = resolve_selection(small, "all")
+    assert any(row["slug"] == "crane_runway" for row in skipped_small)
+
+
+def test_foundation_layout_marks_undesignable_nodes(monkeypatch):
+    from peb import foundation as bridge
+    from peb import drawings as dr
+
+    def boom(_p, *_a, **_k):
+        raise ImportError("struds.api missing")
+
+    monkeypatch.setattr(bridge, "design_footings_for_peb", boom)
+    svg = dr.foundation_layout(validate({}))
+    assert svg.startswith("<svg") and "VERIFY IN STAAD" in svg
+    assert "not designed" in svg and "no design returned" in svg
+    assert 'stroke-dasharray="4,3"' in svg
+
+
+def test_footing_detail_defaults_to_governing_node(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    from peb import foundation as bridge
+    from peb import drawings as dr
+
+    def fake(_p, *_a, **_k):
+        loads = [NS(node=1, N_kN=100.0), NS(node=2, N_kN=300.0)]
+        results = [
+            NS(B=1800.0, L=1800.0, D=400.0,
+               pressure=NS(q_max_kpa=120.0, q_min_kpa=40.0, contact_fraction=1.0,
+                           status="FULL"),
+               shear=NS(one_way_ok=True, punching_ok=True, v_ed_one_way=10.0,
+                        v_rd_one_way=20.0, v_ed_punch=30.0, v_rd_punch=40.0),
+               rebar=NS(As_x_mm2=500.0, As_y_mm2=500.0, bar_suggestion="T12@150"),
+               iterations=2, strap_recommended=False, warnings=[]),
+            NS(B=2200.0, L=2200.0, D=450.0,
+               pressure=NS(q_max_kpa=400.0, q_min_kpa=10.0, contact_fraction=0.9,
+                           status="PARTIAL"),
+               shear=NS(one_way_ok=True, punching_ok=False, v_ed_one_way=15.0,
+                        v_rd_one_way=25.0, v_ed_punch=60.0, v_rd_punch=50.0),
+               rebar=NS(As_x_mm2=700.0, As_y_mm2=700.0, bar_suggestion="T16@150"),
+               iterations=3, strap_recommended=True, warnings=["kern exceeded"]),
+        ]
+        return {"support_loads": loads, "results": results, "errors": []}
+
+    monkeypatch.setattr(bridge, "design_footings_for_peb", fake)
+    svg = dr.footing_detail(validate({}))
+    assert "F2" in svg and "Footing Detail" in svg
+    assert "qmax 400 kPa" in svg and "punching" in svg and "FAIL" in svg
+    bare = dr.footing_detail(validate({}), node=1)
+    assert "qmax 120 kPa" in bare
+
+
+def test_drawing_receipt_records_selection_and_skips(tmp_path):
+    import json as _json
+
+    from peb.drawing_receipt import canonical, digest, record
+    from peb.drawing_catalog import CORE
+
+    p = validate({"crane": {"capacity_kn": 10}})
+    manifest = canonical(p, "all")
+    assert manifest["count"] >= len(CORE)
+    assert any(row["slug"] == "crane_runway" for row in manifest["skipped"])
+    assert digest(manifest).startswith("sha256:")
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "receipt.json").write_text(_json.dumps({"run_id": "x"}), encoding="utf-8")
+    assert record(str(run), p, "all")["selection"] == "all"
+    saved = _json.loads((run / "receipt.json").read_text(encoding="utf-8"))
+    assert saved["drawings"]["manifest_digest"].startswith("sha256:")
 
 
 def test_drawing_exports_pdf_and_dxf(tmp_path):
     pytest.importorskip("pymupdf")
     pytest.importorskip("ezdxf")
     idx = write_exports(validate({}), str(tmp_path))
+    expect = len(all_sheets(validate({}), "core"))
     assert idx["errors"] == {}
-    assert len(idx["svg_files"]) == 15
-    assert len(idx["dxf_files"]) == 15
+    assert len(idx["svg_files"]) == len(idx["dxf_files"]) == expect
     assert (tmp_path / idx["pdf"]).read_bytes().startswith(b"%PDF")
     assert b"EOF" in (tmp_path / idx["dxf_files"][0]["file"]).read_bytes()
 
@@ -184,16 +267,16 @@ def test_run_writes_drawing_set(tmp_path):
     assert main(["--input", "peb/example_input.json", "--out", str(out), "--dry-run"]) == 0
     d = out / "07_drawings"
     assert (d / "drawing_index.json").exists()
-    assert len(list(d.glob("*.svg"))) == 15
+    assert len(list(d.glob("*.svg"))) == len(all_sheets(validate({}), "core"))
     assert (d / "PEB1_DRAWINGS.pdf").exists()
-    assert len(list(d.glob("*.dxf"))) == 15
+    assert len(list(d.glob("*.dxf"))) == len(all_sheets(validate({}), "core"))
 
 
 def test_peb_drawings_api(client):
     response = client.get("/api/peb/drawings/PEB1")
     assert response.status_code == 200
     data = response.get_json()
-    assert data["n_sheets"] == 15 and "VERIFY" in data["warning"]
+    assert data["n_sheets"] == len(all_sheets(validate({}))) and "VERIFY" in data["warning"]
     assert client.get("/peb/drawings").status_code == 200
     pytest.importorskip("pymupdf")
     pdf = client.get("/api/peb/drawings/PEB1.pdf")

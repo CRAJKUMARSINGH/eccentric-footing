@@ -74,10 +74,18 @@ def main(argv=None) -> int:
                     help="search section/haunch/spacing catalog; write 06_optimization (SIMPLIFIED checks)")
     ap.add_argument("--staad-cmd", default=os.environ.get("STAAD_CMD", ""),
                     help="STAAD executable (or env STAAD_CMD); ignored with --dry-run")
+    ap.add_argument("--drawings", default="core",
+                    help="sheet selection for 07_drawings (core | all | slugs | group:… | -slug)")
+    ap.add_argument("--list-drawings", action="store_true",
+                    help="print the drawing catalogue and exit")
     ap.add_argument("--envelope", action="store_true",
                     help="also emit 08_envelope/DESIGN_ENVELOPE.md + .html "
                          "(PEB holds + representative footing design)")
     a = ap.parse_args(argv)
+    if a.list_drawings:
+        from .drawing_catalog import print_catalog
+        print_catalog()
+        return 0
     if a.write_template:
         from .schema import flat_template
         t = flat_template()
@@ -127,7 +135,12 @@ def main(argv=None) -> int:
               f"({'PASS' if b['passed'] else 'NO PASSING CANDIDATE'}) [simplified; verify in STAAD]")
     reg = evaluate_holds(p, a.out)
     write_hold_register(reg, a.out)
-    write_run_drawings(a.out, p, status, hold_register=reg)
+    write_run_drawings(a.out, p, status, hold_register=reg, selection=a.drawings)
+    try:
+        from .drawing_receipt import record as record_drawing_receipt
+        record_drawing_receipt(a.out, p, a.drawings)
+    except Exception as exc:  # receipt merge is best-effort; never fail the run
+        print(f"WARNING: drawing receipt merge failed ({exc})", file=sys.stderr)
     try:
         from .drawings_gallery import build_gallery
         gal = build_gallery(os.path.join(a.out, "07_drawings"))
