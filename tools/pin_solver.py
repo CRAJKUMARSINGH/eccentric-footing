@@ -14,6 +14,8 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import struds_preflight as pf
 
 REPO_ROOT = Path(os.environ.get("ECC_REPO_ROOT") or Path(__file__).resolve().parents[1]).resolve()

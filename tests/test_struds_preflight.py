@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -96,6 +97,17 @@ def test_check_binary_require_pin_without_pin(tmp_path):
     res = pf.check_binary(exe, pin_file=tmp_path / "missing.json",
                           require_pin=True)
     assert res.code is pf.Code.SOLVER_UNPINNED
+
+
+def test_pin_solver_cli_imports_when_run_outside_repo(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "tools" / "pin_solver.py"
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    result = subprocess.run(
+        [sys.executable, str(script), "--help"], cwd=tmp_path, env=env,
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_check_instance_no_lock(tmp_path):
