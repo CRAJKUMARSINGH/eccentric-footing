@@ -17,6 +17,11 @@ sys.path.insert(0, str(ROOT / "design-projects/rajat-villa/jinalaya"))
 import deck_gate  # noqa: E402
 import file_first_import as ffi  # noqa: E402
 
+@pytest.fixture(autouse=True)
+def isolated_ledger(tmp_path, monkeypatch):
+    monkeypatch.setattr(ffi, "LEDGER", tmp_path / "import_ledger.json")
+
+
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #

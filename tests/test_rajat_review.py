@@ -136,12 +136,13 @@ def test_version_module_refuses_to_hand_back_rev_zero(tmp_path):
     assert version.stem(3, tmp_path) == "RAJT3"
 
 
-def test_cli_review_emits_the_verdict_artefacts():
+def test_cli_review_emits_the_verdict_artefacts(tmp_path, monkeypatch):
     sys.path.insert(0, str(RAJAT))
     import rjly_cli as cli  # noqa: E402  (Rajat/rjly_cli.py)
+    monkeypatch.setattr(cli, "BASE", tmp_path)
     verdict = cli.cmd_review()
-    rev = RAJAT / "04_review" / "RAJT0.REV.json"
+    rev = tmp_path / "04_review" / "RAJT0.REV.json"
     assert rev.exists()
     assert json.loads(rev.read_text(encoding="utf-8"))["verdict"] == verdict["verdict"]
-    md = (RAJAT / "04_review" / "RAJT0.REV.md").read_text(encoding="utf-8")
+    md = (tmp_path / "04_review" / "RAJT0.REV.md").read_text(encoding="utf-8")
     assert "R-GEO-002" in md

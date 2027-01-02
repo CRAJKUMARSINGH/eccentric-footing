@@ -20,6 +20,7 @@ import enum
 import inspect
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -102,6 +103,25 @@ def _base() -> str | None:
     return _git("merge-base", "HEAD", ref).strip() or None
 
 
+_OPTIONAL = re.compile(r"\bOptional\[([^\[\]]+)\]")
+
+
+def _canon(t: str) -> str:
+    """One spelling per type, so a respelling is not reported as a change.
+
+    ``_Optional[float]`` and ``float | None`` are the same contract, as are
+    ``_Sequence[str]`` and ``Sequence[str]`` (a private import alias). Without
+    this, a formatter rewriting annotations reads as a breaking API change.
+    """
+    t = re.sub(r"\b_(?=[A-Z])", "", str(t)).replace("typing.", "")
+    while True:
+        new = _OPTIONAL.sub(lambda m: f"{m.group(1)} | None", t)
+        if new == t:
+            break
+        t = new
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def classify(old: dict, new: dict) -> tuple[list[str], list[str]]:
     add, brk = [], []
     for name in sorted(set(old) - set(new)):
@@ -122,7 +142,7 @@ def classify(old: dict, new: dict) -> tuple[list[str], list[str]]:
         for f in sorted(set(n.get("fields", {})) - set(o.get("fields", {}))):
             add.append(f"{name}: field {f} added")
         for f in sorted(set(o.get("fields", {})) & set(n.get("fields", {}))):
-            if o["fields"][f]["type"] != n["fields"][f]["type"]:
+            if _canon(o["fields"][f]["type"]) != _canon(n["fields"][f]["type"]):
                 brk.append(f"{name}: field {f} type "
                            f"{o['fields'][f]['type']} -> {n['fields'][f]['type']}")
         if o["kind"] == "function" and o.get("params") != n.get("params"):

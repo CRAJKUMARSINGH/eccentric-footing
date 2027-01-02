@@ -17,17 +17,11 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 WINDOWS_MODULES = ("win32gui", "win32con", "win32process", "pyautogui", "pywinauto")
 STRUDS_EXE = "strudwin.exe"
 DESIGN_EXE = "design.exe"
-DEFAULT_INSTALL_PATHS = (
-    Path(r"C:\STRUDWIN\strudwin.exe"),
-    Path(r"C:\Program Files (x86)\STRUDWIN\strudwin.exe"),
-    Path(r"C:\Program Files\STRUDWIN\strudwin.exe"),
-)
-DEFAULT_DESIGN_PATHS = tuple(
-    Path(str(p)).with_name(DESIGN_EXE) for p in DEFAULT_INSTALL_PATHS
-)
 
 
 def usable_exe(path: Path | str | None) -> bool:
@@ -47,38 +41,36 @@ def missing_modules() -> list[str]:
     return [m for m in WINDOWS_MODULES if importlib.util.find_spec(m) is None]
 
 
+def _resolve_usable(names: tuple[str, ...]) -> str | None:
+    """Use the shared resolver, then reject empty/truncated executable files."""
+    import struds_preflight as pf
+
+    resolved, _searched = pf.resolve_exe(None, names=names)
+    return str(resolved) if usable_exe(resolved) else None
+
+
 def find_struds_exe() -> str | None:
-    """Locate strudwin.exe via STRUDS_EXE, PATH, or standard install dirs."""
+    """Locate STRUDWIN through the shared resolver.
+
+    An explicit STRUDS_EXE is authoritative: a bad override fails instead of
+    silently selecting a different installation.
+    """
     env = os.environ.get("STRUDS_EXE")
     if env:
         return env if usable_exe(env) else None
-    found = shutil.which(STRUDS_EXE)
-    if found and usable_exe(found):
-        return found
-    if platform.system() == "Windows":
-        for candidate in DEFAULT_INSTALL_PATHS:
-            if usable_exe(candidate):
-                return str(candidate)
-    return None
+    return _resolve_usable((STRUDS_EXE,))
 
 
 def find_design_exe(struds_exe: str | None = None) -> str | None:
-    """Locate the RCC design module (design.exe).
-
-    design.exe ships next to strudwin.exe in the STRUDWIN install; check the
-    resolved strudwin.exe's directory first, then the standard install dirs.
-    """
+    """Locate design.exe next to STRUDWIN, then through the shared resolver."""
     env = os.environ.get("STRUDS_DESIGN_EXE")
     if env:
         return env if usable_exe(env) else None
-    candidates = []
     if struds_exe:
-        candidates.append(Path(struds_exe).parent / DESIGN_EXE)
-    candidates.extend(DEFAULT_DESIGN_PATHS)
-    for candidate in candidates:
-        if usable_exe(candidate):
-            return str(candidate)
-    return None
+        sibling = Path(struds_exe).parent / DESIGN_EXE
+        if usable_exe(sibling):
+            return str(sibling)
+    return _resolve_usable((DESIGN_EXE,))
 
 
 def is_elevated() -> bool | None:

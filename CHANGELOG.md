@@ -14,6 +14,12 @@
 
 ### Added
 
+- Integrated patch 012: residual solver readiness and durable dashboard state,
+  repository-anchored pins and run directories, validated contract resume,
+  standalone fake driver, isolated test outputs, preview fixes and React tests.
+  Preserve current PEB optimization, purlins, A-Z intake and live monitoring;
+  keep legacy pages and defer generated-output untracking to its own operation.
+
 - **Patch 011 — the honest solver state.** `solver_status.py` gives one
   verdict (READY / BUSY / UNPINNED / UNAVAILABLE) to `/api/solver`, the
   automation dashboard and `tools/lane_entry.py`. The desktop session lock is

@@ -1,0 +1,4 @@
+# Recorded STRUDS traces are verified by a SHA-256 of their bytes
+# (tools/struds_replay.py). They were recorded on Windows with CRLF line endings,
+# so they must be checked out with CRLF on every platform or the digests fail.
+tests/fixtures/struds/trace/*.jsonl text eol=crlf

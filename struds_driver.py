@@ -383,7 +383,7 @@ def select_driver(run_dir, exe, log=None):
     log = log or (lambda *_: None)
     if LANE == "delegated":
         return driver_from_intake(run_dir, exe, log=log)
-    from tests.fakes.fake_solver import FakeDriver  # the offline lane's driver
+    from struds_fake_driver import FakeDriver  # packaged offline lane driver
     fake = FakeDriver()
     if LANE == "shadow":
         try:

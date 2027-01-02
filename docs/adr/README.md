@@ -14,6 +14,7 @@ the cheapest way to stop the next agent rediscovering a trade-off.
 | 0007 | Oracles over parallel calculators | accepted |
 | 0008 | PEB engineering hold system | accepted |
 | 0009 | Offline distribution is Flask-served, not serverless | accepted |
+| 0010 | Retain legacy pages and freeze further React cutover | accepted |
 
 Superseding: copy the file to the next number, set `Status: supersedes NNNN`,
 and leave the original in place. Do not edit an accepted ADR.

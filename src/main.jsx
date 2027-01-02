@@ -14,10 +14,13 @@ import FootingResultant from './pages/FootingResultant.jsx'
 import Automation from './pages/Automation.jsx'
 import Components from './pages/Components.jsx'
 import Intake from './pages/Intake.jsx'
+import NewProject from './pages/NewProject.jsx'
 import Console from './pages/Console.jsx'
-import Peb from './pages/Peb.jsx'
 import PebOptimize from './pages/PebOptimize.jsx'
 import PebPurlins from './pages/PebPurlins.jsx'
+import PebDrawings from './pages/PebDrawings.jsx'
+import PdfDrafting from './pages/PdfDrafting.jsx'
+import Deploy from './pages/Deploy.jsx'
 import './style.css'
 
 const basename = import.meta.env.DEV ? '/' : '/app'
@@ -31,10 +34,13 @@ createRoot(document.getElementById('root')).render(
         <Route path="/components" element={<Components />} />
         <Route path="/automation" element={<Automation />} />
         <Route path="/intake" element={<Intake />} />
+        <Route path="/projects/new" element={<NewProject />} />
+        <Route path="/peb/drawings" element={<PebDrawings />} />
+        <Route path="/drafting/pdf" element={<PdfDrafting />} />
         <Route path="/console" element={<Console />} />
-        <Route path="/peb/drawings" element={<Peb />} />
         <Route path="/peb/optimize" element={<PebOptimize />} />
         <Route path="/peb/purlins" element={<PebPurlins />} />
+        <Route path="/deploy" element={<Deploy />} />
       </Route>
     </Routes>
   </BrowserRouter>,

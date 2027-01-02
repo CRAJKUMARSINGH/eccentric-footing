@@ -59,6 +59,25 @@ jobs:
           path: reports/tests.xml
           if-no-files-found: ignore
 
+  # Patch 012a — the React SPA. Without this job a broken page, a broken Vitest
+  # config or a deleted route passes CI green, because nothing ran Node at all.
+  spa:
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      # No --frozen-lockfile: pnpm-lock.yaml is still gitignored in this repo.
+      # Commit the lockfile, then tighten this line (see patch-012a notes).
+      - run: pnpm install
+      - name: build
+        run: pnpm build
+      - name: page tests
+        run: pnpm test
+
   slow:
     needs: static
     runs-on: ubuntu-latest

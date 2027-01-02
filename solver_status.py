@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -121,6 +122,46 @@ def _remediation(code) -> str:
         return ""
 
 
+def staad_availability(root: Path | None = None) -> dict:
+    """One read-only verdict for OpenSTAAD and the STAAD batch executable."""
+    root = root or _REPO
+    reasons: list[str] = []
+    warnings: list[str] = []
+    detected: dict = {}
+    try:
+        from struds.staad_openstaad import detect
+        detected = detect()
+    except Exception as exc:
+        reasons.append(f"STAAD install probe failed: {exc!r}")
+
+    command = os.environ.get("STAAD_CMD", "")
+    exe = command if command and os.path.isfile(command) else (shutil.which(command) if command else None)
+    installed = bool(detected.get("installed"))
+    transport = detected.get("transport")
+    model = root / "design-projects/rajat-villa/input/RAJAT_FIXED.std"
+    if not installed:
+        reasons.append("STAAD.Pro installation was not detected")
+    if not transport:
+        reasons.append("OpenSTAAD COM transport is unavailable")
+    if not exe:
+        reasons.append("STAAD batch executable not resolved; set STAAD_CMD")
+    if not model.is_file():
+        warnings.append(f"default STAAD model not found: {model}")
+
+    ready = installed and bool(transport) and bool(exe)
+    return {
+        "state": "READY" if ready else "UNAVAILABLE",
+        "ready": bool(ready),
+        "installed": installed,
+        "transport": transport,
+        "exe": exe,
+        "model": str(model),
+        "model_exists": model.is_file(),
+        "reasons": reasons,
+        "warnings": warnings,
+    }
+
+
 def availability(root: Path | None = None, lock_path: Path | None = None) -> dict:
     """The single solver verdict.  Never raises."""
     root = root or _REPO
@@ -153,8 +194,10 @@ def availability(root: Path | None = None, lock_path: Path | None = None) -> dic
         reasons.append(f"status probe failed: {exc!r}")
         state = "UNAVAILABLE"
     code = _STATE_CODE[state]
+    staad = staad_availability(root)
     return {
         "state": state,
+        "staad": staad,
         "ready": state == "READY",
         "code": int(code),
         "code_name": code.name,

@@ -8,6 +8,7 @@ pipeline now aborts with the expected typed exit code.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -155,6 +156,10 @@ def test_new_run_id_unique():
     assert len(ids) == 50
 
 
+# A superuser ignores file permission bits, so "chmod 0444 blocks the write"
+# cannot be observed when the suite runs as root (containers).
+@pytest.mark.skipif(getattr(os, "geteuid", lambda: 1)() == 0,
+                    reason="root bypasses file permissions")
 def test_terminal_state_is_read_only(tmp_path, intake_file):
     run_dir = tmp_path / "run"
     run_dir.mkdir()

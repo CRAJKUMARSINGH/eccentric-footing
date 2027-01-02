@@ -21,6 +21,10 @@ sys.path.insert(0, str(ROOT / "tests"))
 from fakes.fake_solver import FakeDriver, FakeSession  # noqa: E402
 
 
+# The diagnostics bundle is built from the live window tree (win32gui), so the
+# bridge can only be proven on Windows; it runs on the Windows CI leg.
+@pytest.mark.skipif(sys.platform != "win32",
+                    reason="diagnostics bundle needs the Windows window tree")
 def test_abort_captures_evidence(tmp_path, monkeypatch):
     run_dir = tmp_path
     state = ps.State(run_id=pl.new_run_id(), input_hash="x" * 16, solver={})

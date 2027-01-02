@@ -51,11 +51,12 @@ def _dialogs(monkeypatch, wins, image="strudwin.exe"):
 
 def _solver(monkeypatch, tmp_path, binary=None):
     """A resolvable strudwin.exe and a private session lock."""
+    monkeypatch.setenv("ECC_REPO_ROOT", str(tmp_path))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(ss, "DEFAULT_LOCK", tmp_path / "session.lock")
     exe = tmp_path / "strudwin.exe"
     exe.write_bytes(b"MZ" + b"\x00" * 62)
-    monkeypatch.setattr(pf, "resolve_exe", lambda override=None: (exe, [str(exe)]))
+    monkeypatch.setattr(pf, "resolve_exe", lambda override=None, **kw: (exe, [str(exe)]))
     monkeypatch.setattr(pf, "check_binary", lambda path, **kw: binary or pf.Result(
         pf.Code.OK, "PF-03", "pinned"))
     return exe
@@ -311,7 +312,7 @@ def test_e5_wrong_executable_is_not_driven_as_struds(tmp_path, monkeypatch):
     _solver(monkeypatch, tmp_path)
     staad = tmp_path / "STAAD.Pro.exe"
     staad.write_bytes(b"MZ" + b"\x00" * 62)
-    monkeypatch.setattr(pf, "resolve_exe", lambda override=None: (staad, [str(staad)]))
+    monkeypatch.setattr(pf, "resolve_exe", lambda override=None, **kw: (staad, [str(staad)]))
     _delegated(monkeypatch)
     monkeypatch.setattr("pipeline.run", _no_desktop)
     rc = lane_entry.main(["--intake", str(_intake(tmp_path)), "--execute"])

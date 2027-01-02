@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 import sys
 import tempfile
 import time
@@ -229,18 +230,36 @@ def _kill_tree(pid: int, grace: float = 5.0) -> str | None:
 
 # ------------------------------------------------------------------- checks
 
-def resolve_exe(override: str | None = None) -> tuple[Path | None, list[str]]:
-    """PF-01. Returns (exe, searched) — never raises."""
+def _exe_basename(value: str | os.PathLike) -> str:
+    """Compare Windows executable names consistently on every host OS."""
+    return str(value).replace("\\", "/").rsplit("/", 1)[-1].casefold()
+
+
+def resolve_exe(override: str | None = None,
+                names: tuple[str, ...] = EXE_NAMES) -> tuple[Path | None, list[str]]:
+    """PF-01. Resolve only requested executable names; never raises.
+
+    Search order is explicit override, STRUDS_EXE (only when its basename is
+    requested), PATH, known installation roots, then the Windows registry.
+    """
     searched: list[str] = []
+    allowed = {str(name).casefold() for name in names if str(name).strip()}
     candidates: list[str] = []
-    if override:
-        candidates.append(override)
-    env = os.environ.get("STRUDS_EXE")
-    if env:
-        candidates.append(env)
+
+    def add(value: str | os.PathLike | None) -> None:
+        if value and _exe_basename(value) in allowed:
+            text = str(value)
+            if text not in candidates:
+                candidates.append(text)
+
+    add(override)
+    add(os.environ.get("STRUDS_EXE"))
+    for name in names:
+        found = shutil.which(name)
+        add(found)
     for root in KNOWN_ROOTS:
-        for name in EXE_NAMES:
-            candidates.append(str(Path(root) / name))
+        for name in names:
+            add(Path(root) / name)
     if IS_WINDOWS:
         for key, value in REGISTRY_KEYS:
             for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
@@ -249,18 +268,26 @@ def resolve_exe(override: str | None = None) -> tuple[Path | None, list[str]]:
                         install, _ = winreg.QueryValueEx(k, value)
                 except OSError:
                     continue
-                for name in EXE_NAMES:
-                    candidates.append(str(Path(install) / name))
+                for name in names:
+                    add(Path(install) / name)
     for cand in candidates:
         searched.append(cand)
-        p = Path(cand)
-        if p.is_file():
-            return p, searched
+        try:
+            path = Path(cand)
+            if path.is_file():
+                return path, searched
+        except (OSError, TypeError, ValueError):
+            continue
     return None, searched
 
 
 def _load_pin(pin_file: Path | None, name: str) -> dict | None:
-    path = pin_file or Path(os.environ.get("STRUDS_PIN_FILE", "solver_pins.json"))
+    configured = pin_file or os.environ.get("STRUDS_PIN_FILE")
+    if configured:
+        path = Path(configured)
+    else:
+        repo_root = Path(os.environ.get("ECC_REPO_ROOT") or Path(__file__).resolve().parent)
+        path = repo_root.resolve() / "solver_pins.json"
     try:
         return json.loads(path.read_text(encoding="utf-8")).get(name)
     except (OSError, json.JSONDecodeError):

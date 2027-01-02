@@ -8,7 +8,12 @@ from pathlib import Path
 import pipeline as pl
 import pipeline_state as ps
 import pytest
-import pyautogui
+
+# PyAutoGUI is a Windows-desktop dependency (the "desktop" extra). Where it is
+# not installed, or cannot import for lack of a display, this proof cannot run.
+pyautogui = pytest.importorskip(
+    "pyautogui", reason="PyAutoGUI (desktop extra) is not available here",
+    exc_type=ImportError)
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))

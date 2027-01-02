@@ -264,13 +264,14 @@ def run(run_dir: Path, state: ps.State, driver: Driver, exe: Path) -> int:
     """Resume-aware main loop."""
     session = None
     try:
-        if state.phase_index == 0:
+        start_index = state.phase_index + (state.phase_state == "done")
+        if start_index < len(ps.PHASES):
             try:
                 session = driver.launch(exe)
             except OSError as exc:
                 return abort(run_dir, state, state.phase, Code.NOT_INSTALLED,
                              f"solver launch failed: {exc}", driver, session)
-        for index in range(state.phase_index, len(ps.PHASES)):
+        for index in range(start_index, len(ps.PHASES)):
             phase = ps.PHASES[index]
             if phase == "PREFLIGHT":
                 ps.enter_phase(run_dir, state, index)

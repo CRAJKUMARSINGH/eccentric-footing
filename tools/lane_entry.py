@@ -48,10 +48,15 @@ def main(argv=None) -> int:
     ap.add_argument("--simulate", action="store_true",
                     help="allow --execute on the offline fake lane; the run is "
                          "stamped SIMULATED and its artifacts are not deliverables")
+    ap.add_argument("--resume", help="continue an existing nonterminal run directory")
     args = ap.parse_args(argv)
 
     lane = os.environ.get("ECC_LANE", "fake")
     execute = args.execute and not args.preflight_only
+    if args.resume and not execute:
+        ap.error("--resume requires --execute (and not --preflight-only)")
+    if args.resume and args.intake:
+        ap.error("--resume uses the frozen intake; do not pass --intake")
     live = execute and lane == "delegated"
     if execute and not live and not args.simulate:
         # Before patch 011 this ran FakeDriver end to end and reported DONE
@@ -63,20 +68,31 @@ def main(argv=None) -> int:
     import pipeline_state as ps
     import struds_preflight as pf
 
-    run_dir = Path("output") / "runs" / pl.new_run_id()
-    run_dir.mkdir(parents=True, exist_ok=True)
+    repo_root = Path(os.environ.get("ECC_REPO_ROOT") or Path(__file__).resolve().parents[1])
+    run_dir = Path(args.resume) if args.resume else repo_root / "output" / "runs" / pl.new_run_id()
+    if not run_dir.is_absolute():
+        run_dir = repo_root / run_dir
+    if not args.resume:
+        run_dir.mkdir(parents=True, exist_ok=True)
 
     def refuse(result: pf.Result, state=None) -> int:
         """Typed, receipted refusal.  The desktop has not been touched."""
-        pf.write_receipt(run_dir / "receipt.json", result.as_receipt(run_dir.name))
-        if state is not None:
+        target = "resume_refusal.json" if args.resume else "receipt.json"
+        pf.write_receipt(run_dir / target, result.as_receipt(run_dir.name))
+        if state is not None and not args.resume:
             ps.terminate(run_dir, state, "FAILED")
         return int(result.code)
 
     # Intake is optional for a preflight-only record, mandatory to drive phases:
     # never invent a payload (no RAJAT defaults fall back in).
     intake_bytes: bytes | None = None
-    if args.intake:
+    if args.resume:
+        try:
+            intake_bytes = (run_dir / "intake.json").read_bytes()
+        except OSError as exc:
+            return refuse(pf.Result(pf.Code.RESUME_MISMATCH, "RS-02",
+                                    f"cannot read frozen intake: {exc}"))
+    elif args.intake:
         try:
             intake_bytes = Path(args.intake).read_bytes()
         except OSError as exc:
@@ -114,10 +130,25 @@ def main(argv=None) -> int:
         binary.searched = searched
         return refuse(binary)
 
-    state = ps.State(run_id=run_dir.name,
-                     input_hash=hashlib.sha256(intake_bytes or b"").hexdigest(),
-                     solver={"path": str(exe), "sha256": _sha256(exe)})
-    ps.save(run_dir, state)
+    input_hash = hashlib.sha256(intake_bytes or b"").hexdigest()
+    solver_hash = _sha256(exe)
+    if args.resume:
+        try:
+            state = ps.load(run_dir)
+            violations = ps.validate_resume(run_dir, state, input_hash, solver_hash)
+            if state.run_id != run_dir.name:
+                violations.append("R1 run identity")
+            if state.phase_index < 0 or state.phase_index >= len(ps.PHASES):
+                violations.append("R1 phase index")
+        except (OSError, ValueError, TypeError, IndexError, KeyError) as exc:
+            violations = [f"R1 invalid run state: {exc}"]
+        if violations:
+            return refuse(pf.Result(pf.Code.RESUME_MISMATCH, "RS-02",
+                                    "; ".join(violations), evidence={"rules": violations}))
+    else:
+        state = ps.State(run_id=run_dir.name, input_hash=input_hash,
+                         solver={"path": str(exe), "sha256": solver_hash})
+        ps.save(run_dir, state)
 
     if not execute:
         verdict = pf.Result(

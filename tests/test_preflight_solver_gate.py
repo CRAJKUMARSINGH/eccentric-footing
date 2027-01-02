@@ -18,6 +18,14 @@ sys.path.insert(0, str(ROOT))
 
 from tools import preflight  # noqa: E402
 
+# The install-path search, the readiness report and --execute are Windows-only
+# by design (tools/preflight.py and run_struds_pipeline.py both check the
+# platform first). These proofs run on the Windows CI leg; elsewhere there is
+# nothing for them to exercise.
+windows_only = pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="STRUDS install discovery and --execute exist only on Windows")
+
 
 @pytest.fixture
 def fake_install(tmp_path, monkeypatch):
@@ -26,9 +34,9 @@ def fake_install(tmp_path, monkeypatch):
     bindir.mkdir()
     strudwin = bindir / "strudwin.exe"
     strudwin.write_bytes(b"MZ" + b"\0" * 100)
-    monkeypatch.setattr(preflight, "DEFAULT_INSTALL_PATHS", (strudwin,))
-    monkeypatch.setattr(preflight, "DEFAULT_DESIGN_PATHS",
-                        (bindir / "design.exe",))
+    import struds_preflight as shared
+    monkeypatch.setattr(shared, "KNOWN_ROOTS", (str(bindir),))
+    monkeypatch.setattr(shared, "IS_WINDOWS", False)
     monkeypatch.delenv("STRUDS_EXE", raising=False)
     monkeypatch.delenv("STRUDS_DESIGN_EXE", raising=False)
     monkeypatch.setattr(preflight.shutil, "which", lambda name: None)
@@ -55,6 +63,7 @@ class TestUsableExe:
 
 
 class TestFindStrudsExe:
+    @windows_only
     def test_finds_in_install_dir(self, fake_install):
         assert preflight.find_struds_exe() == str(fake_install / "strudwin.exe")
 
@@ -93,6 +102,7 @@ class TestFindDesignExe:
         assert preflight.find_design_exe() == str(design)
 
 
+@windows_only
 class TestReport:
     def test_report_shape_includes_design_exe(self, fake_install):
         data = preflight.report()
@@ -105,6 +115,7 @@ class TestReport:
         assert any("design.exe" in w for w in data["warnings"])
 
 
+@windows_only
 class TestPipelinePreflightReceipt:
     """--execute with an unusable STRUDS_EXE must write a PREFLIGHT_FAILED
     receipt to output/pipeline_state.json instead of hanging or exiting
@@ -139,8 +150,8 @@ class TestPipelinePreflightReceipt:
         strudwin = bindir / "strudwin.exe"
         strudwin.write_bytes(b"MZ" + b"\0" * 100)
         # no design.exe in the install dir, defaults patched to nothing
-        monkeypatch.setattr(pf, "DEFAULT_INSTALL_PATHS", (strudwin,))
-        monkeypatch.setattr(pf, "DEFAULT_DESIGN_PATHS", ())
+        import struds_preflight as shared
+        monkeypatch.setattr(shared, "KNOWN_ROOTS", (str(strudwin.parent),))
         monkeypatch.setattr(pf.shutil, "which", lambda name: None)
         monkeypatch.setattr(pipe, "STRUDS", str(strudwin))
         monkeypatch.setattr(pipe, "PROJ",

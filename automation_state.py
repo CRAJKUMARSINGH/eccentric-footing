@@ -9,9 +9,9 @@ JSON snapshot that ``GET /api/automation/state`` serves and the
   * ``output/debug/``             — failure diagnostics written by ``struds_ui.dump_debug``
   * ``design-projects/rajat-villa/jinalaya/versions.json``    — the revision manifest
 
-It is a **view**, not the controller. The authoritative state machine lives in
-``run_struds_pipeline.py`` (owner: kiro-main); until its transition records land
-here, the status is derived heuristically from the newest run event and is
+It is a **view**, not the controller. Contract runs use durable
+``output/runs/<id>/pipeline_state.json`` as their authoritative state.
+Without a contract state the newest desktop run event is the fallback,
 clearly labelled ``runlog`` in the snapshot.
 
 Never raises: a missing or malformed artefact yields an empty field, so the
@@ -229,34 +229,119 @@ def _solver(root: Path) -> dict:
                 "last_receipt": None}
 
 
+_CONTRACT_PHASE_STAGE = {
+    "PREFLIGHT": "PREFLIGHT",
+    "INTAKE": "MODEL_OPEN",
+    "MODEL_BUILD": "DRAFTING",
+    "SOLVE": "ANALYSIS_RUNNING",
+    "POSTPROCESS": "ANALYSIS_VERIFICATION",
+    "DRAWINGS": "EXPORT",
+    "PEB_DESIGN": "ANALYSIS_RUNNING",
+    "EXPORT": "EXPORT",
+}
+
+
+def _contract_run_state(root: Path) -> tuple[Path, dict] | None:
+    """Return the newest readable contract-lane state file, if one exists."""
+    runs = root / "output" / "runs"
+    try:
+        dirs = [d for d in runs.iterdir() if d.is_dir()]
+    except OSError:
+        return None
+    candidates = []
+    for directory in dirs:
+        path = directory / "pipeline_state.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                continue
+            stamp = data.get("updated_at")
+            try:
+                updated = datetime.fromisoformat(str(stamp).replace("Z", "+00:00")).timestamp()
+            except (TypeError, ValueError, OverflowError):
+                updated = path.stat().st_mtime
+            candidates.append((updated, directory, data))
+        except (OSError, ValueError):
+            continue
+    if not candidates:
+        return None
+    _, directory, data = max(candidates, key=lambda item: (item[0], item[1].name))
+    return directory, data
+
+
+def _contract_status(state: dict, phase: str, now: float) -> str:
+    terminal = str(state.get("terminal") or "").upper()
+    if terminal == "DONE":
+        return "COMPLETED"
+    if terminal in ("FAILED", "ABORTED"):
+        return "FAILED"
+    if state.get("phase_state") == "entered":
+        try:
+            updated = datetime.fromisoformat(
+                str(state.get("updated_at") or "").replace("Z", "+00:00")
+            ).timestamp()
+            import pipeline_state as ps
+            budget = ps.PHASE_BUDGETS.get(phase)
+            if budget is not None and now - updated > budget:
+                return "RECOVERY REQUIRED"
+        except (TypeError, ValueError, OverflowError, OSError):
+            pass
+    return "RUNNING"
+
+
 def snapshot(repo_root: str | Path | None = None) -> dict:
-    """One dashboard snapshot. Never raises."""
+    """One dashboard snapshot. Contract state is authoritative when present."""
     root = Path(repo_root) if repo_root else _REPO
     events = read_jsonl(root / "output" / "pipeline_run.jsonl")
     last = events[-1] if events else None
+    contract_row = _contract_run_state(root)
 
     if last is None:
-        status, phase, operation = "WAITING", "PREFLIGHT", "no pipeline run recorded"
+        log_status, log_phase, log_operation = "WAITING", "PREFLIGHT", "no pipeline run recorded"
         started = updated = None
         elapsed = None
     else:
-        phase = str(last.get("phase") or "PREFLIGHT")
+        log_phase = str(last.get("phase") or "PREFLIGHT")
         action = str(last.get("action") or "")
         fields = {k: v for k, v in last.items()
                   if k not in ("ts", "iso", "phase", "action")}
-        status = classify_action(action, fields)
-        operation = action or "(unnamed operation)"
+        log_status = classify_action(action, fields)
+        log_operation = action or "(unnamed operation)"
         started = events[0].get("iso")
         updated = last.get("iso")
         first_t, last_t = _num(events[0]), _num(last)
         elapsed = round(last_t - first_t, 1) if first_t and last_t else None
 
-    stage = phase_stage(phase)
+    contract = None
+    state_source = "runlog"
+    status, phase, operation = log_status, log_phase, log_operation
+    updated_value = updated
+    if contract_row:
+        run_dir, state = contract_row
+        state_source = "run_state"
+        phase = str(state.get("phase") or "PREFLIGHT")
+        phase_index = state.get("phase_index")
+        if not isinstance(phase_index, int):
+            phase_index = None
+        stage = _CONTRACT_PHASE_STAGE.get(phase)
+        status = _contract_status(state, phase, datetime.now().timestamp())
+        operation = f"contract phase {phase}"
+        updated_value = state.get("updated_at") or updated
+        contract = {
+            "run_id": state.get("run_id") or run_dir.name,
+            "phase": phase,
+            "index": phase_index,
+            "phase_state": state.get("phase_state"),
+            "terminal": state.get("terminal"),
+            "updated_at": state.get("updated_at"),
+        }
+    else:
+        stage = phase_stage(phase)
+
     index = STAGES.index(stage) if stage in STAGES else None
     failures = [e for e in events
                 if classify_action(str(e.get("action") or ""), e)
                 in ("FAILED", "BLOCKED", "RECOVERY REQUIRED")][-20:]
-
     return {
         "available": True,
         "status": status,
@@ -269,9 +354,10 @@ def snapshot(repo_root: str | Path | None = None) -> dict:
         "stages": list(STAGES),
         "operation": operation,
         "started": started,
-        "updated": updated,
+        "updated": updated_value,
         "elapsed_s": elapsed,
-        "state_source": "runlog",   # authoritative state machine: run_struds_pipeline.py
+        "state_source": state_source,
+        "contract": contract,
         "events": events[-50:],
         "log_tail": tail(root / "struds_pipeline_log.txt", 120),
         "failures": failures,

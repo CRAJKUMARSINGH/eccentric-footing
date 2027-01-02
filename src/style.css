@@ -85,6 +85,9 @@ th:last-child,td:last-child{text-align:right}
 /* ── SPA chrome (patch 009) — furniture shared by the ported routes ──────────
    Tokens only (DESIGN.md); no new colours or type scales. */
 .app-strip{background:var(--announcement);color:var(--ink-contrast);padding:8px 24px;font-weight:500}
+/* Patch 011 — the app-wide solver verdict strip. Tokens only. */
+.solver-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 24px;background:var(--surface-soft);border-bottom:1px solid var(--hairline)}
+.solver-strip .solver-more{margin-left:auto;font-weight:600}
 .app-nav{padding:16px 24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .app-nav a{font-weight:600}
 .app-nav a.active{color:var(--ink-contrast);text-decoration:underline}
@@ -131,3 +134,17 @@ ul.peb-sheets{list-style:none;margin:0;padding:0;background:var(--surface-soft);
 .peb-block h4{margin-bottom:8px;color:var(--ink-contrast)}
 .peb-block svg{display:block;width:100%;height:auto}
 @media(max-width:640px){.grid{grid-template-columns:1fr}.peb-layout{grid-template-columns:1fr}ul.peb-sheets{border-right:0;border-bottom:1px solid var(--rule)}}
+
+/* ── Patch 012 — designer / intake / console / viewers furniture. Tokens only. */
+.kv label{color:var(--muted);display:block;margin-bottom:4px}
+.kv input,.kv select,.kv textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface-white);border:1px solid var(--field-line);padding:8px 12px}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface-white);border:1px solid var(--field-line);padding:8px 12px;resize:vertical}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+.tab{background:transparent;border:1px solid var(--hairline);font-weight:600}
+.tab.active{background:var(--ink-contrast);color:var(--canvas);border-color:var(--ink-contrast)}
+.tag{background:var(--note-soft);color:var(--success);padding:0 8px;font-weight:600}
+.sheet-scroll{border:1px solid var(--rule);background:var(--surface-white);padding:8px;overflow:auto;margin-top:16px}
+.sheet svg,.draft svg{max-width:100%;height:auto;display:block}
+.preview{display:block;max-width:100%;border:1px solid var(--hairline);margin-top:8px;background:var(--surface-white)}
+details{margin-top:16px}
+summary{cursor:pointer}

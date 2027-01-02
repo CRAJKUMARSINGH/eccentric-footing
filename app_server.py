@@ -46,10 +46,12 @@ from rajat_project import hold_reason, project_review
 from tools.project_paths import project_output_dir, project_root
 
 try:
-    from flask import Flask, Response, jsonify, redirect, request, send_file, send_from_directory
+    from flask import (Flask, Response, jsonify, redirect, request, send_file,
+                       send_from_directory)
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "flask", "-q"])
-    from flask import Flask, Response, jsonify, redirect, request, send_file, send_from_directory
+    from flask import (Flask, Response, jsonify, redirect, request, send_file,
+                       send_from_directory)
 
 BASE    = Path(__file__).parent
 OUT_DIR = project_output_dir() / "FOOTING DESIGN"
@@ -927,7 +929,10 @@ def staad():
     """Offline OpenSTAAD preflight: STAAD install + model summary (no COM)."""
     from struds.staad_openstaad import preflight
     from rajat_project import FIXED_MODEL
-    return jsonify(preflight(FIXED_MODEL))
+    report = preflight(FIXED_MODEL)
+    import solver_status
+    report["readiness"] = solver_status.staad_availability()
+    return jsonify(report)
 
 
 @app.get("/sample-instructions")
@@ -942,109 +947,7 @@ def download_collection(filename):
     return send_from_directory(COLLECTIONS, filename, as_attachment=True)
 
 
-# ── Artifact preview: DXF → SVG, rendered server-side (patch-010 C2) ───────────
-# The browser never parses DXF. A DXF artifact is rendered to SVG here with the
-# ezdxf drawing add-on; PDF / PNG / SVG artifacts are passed through unchanged.
-# Only files under these roots may be requested, so a request can never read
-# outside the output tree. Tests monkeypatch this tuple to a temp directory.
 ARTIFACT_ROOTS = (BASE / "output", OUT, COLLECTIONS)
-
-# Pass-through artifact types (already browser-renderable), by suffix.
-_PREVIEW_MIMES = {
-    ".pdf": "application/pdf",
-    ".png": "image/png",
-    ".svg": "image/svg+xml",
-}
-
-_RENDER_CACHE: dict = {}
-_RENDER_LOCK = threading.Lock()
-
-
-def _resolve_artifact(artifact: str):
-    """Resolve ``artifact`` under an allowed root, or ``None``.
-
-    Rejects absolute paths and any candidate that escapes its root (path
-    traversal), so ``../../etc/passwd`` yields ``None``. When the path stays
-    inside a root but the file is absent, the resolved path is still returned
-    so the caller can raise a 404 instead of a 400.
-    """
-    raw = (artifact or "").strip().replace("\\", "/")
-    if not raw or Path(raw).is_absolute():
-        return None
-    fallback = None
-    for root in ARTIFACT_ROOTS:
-        try:
-            base = Path(root).resolve()
-            resolved = (base / raw).resolve()
-            resolved.relative_to(base)
-        except (OSError, ValueError):
-            continue
-        if resolved.is_file():
-            return resolved
-        if fallback is None:
-            fallback = resolved
-    return fallback
-
-
-def _render_cache_get(src: Path):
-    """Cached SVG for ``src`` while its mtime still matches, else ``None``."""
-    with _RENDER_LOCK:
-        entry = _RENDER_CACHE.get(str(src))
-    return entry[1] if entry and entry[0] == src.stat().st_mtime_ns else None
-
-
-def _render_cache_put(src: Path, svg: str) -> None:
-    with _RENDER_LOCK:
-        _RENDER_CACHE[str(src)] = (src.stat().st_mtime_ns, svg)
-
-
-def _render_dxf_svg(src: Path) -> str:
-    """DXF → SVG string via ezdxf's drawing add-on (Frontend + RenderContext).
-
-    Black-on-white output to match the B&W binder discipline; the SVG backend
-    lives at ``ezdxf.addons.drawing.svg.SVGBackend`` and ``get_string`` takes a
-    ``layout.Page`` in ezdxf >= 1.1 (the 1.3.4 version installed here).
-    """
-    import ezdxf
-    from ezdxf.addons.drawing import Frontend, RenderContext, layout
-    from ezdxf.addons.drawing.config import BackgroundPolicy, ColorPolicy, Configuration
-    from ezdxf.addons.drawing.svg import SVGBackend
-
-    doc = ezdxf.readfile(str(src))
-    settings = Configuration(background_policy=BackgroundPolicy.WHITE,
-                             color_policy=ColorPolicy.BLACK)
-    backend = SVGBackend()
-    Frontend(RenderContext(doc), backend, config=settings).draw_layout(
-        doc.modelspace(), finalize=True)
-    page = layout.Page(297, 210, margins=layout.Margins.all(5))
-    return backend.get_string(page)
-
-
-@app.get("/preview/<path:artifact>")
-def preview_artifact(artifact):
-    """DXF/PDF artifact → SVG/PNG for the SPA viewer. Server-side render;
-    the browser never parses DXF. Cached by artifact mtime."""
-    src = _resolve_artifact(artifact)
-    if src is None:
-        return jsonify(error="Artifact is outside the allowed output roots."), 400
-    if not src.is_file():
-        return jsonify(error="Artifact not found."), 404
-    suffix = src.suffix.lower()
-    if suffix in _PREVIEW_MIMES:
-        return send_file(str(src), mimetype=_PREVIEW_MIMES[suffix])
-    if suffix != ".dxf":
-        return jsonify(error=f"Cannot preview a {suffix or 'file'} artifact."), 400
-    svg = _render_cache_get(src)
-    if svg is None:
-        try:
-            svg = _render_dxf_svg(src)
-        except ImportError:
-            return jsonify(error="Install DXF preview support with pip install ezdxf."), 503
-        except Exception as exc:
-            app.logger.exception("preview render failed for %s", src)
-            return jsonify(error=str(exc)), 422
-        _render_cache_put(src, svg)
-    return Response(svg, mimetype="image/svg+xml")
 
 
 @app.post("/calculator/dxf")
@@ -1139,6 +1042,116 @@ def download(filename):
     return jsonify({"error": "not found"}), 404
 
 
+# ── Artifact preview (CODE-JUNCTION patch 012, gap C2) ────────────────────────
+# The browser never parses DXF. This renders a DXF to SVG server-side (or streams
+# a stored SVG through) so the SPA viewers and the console artifact tab can show
+# a drawing without a download step. Results are cached by mtime.
+#
+# ezdxf is an *optional* dependency -- /healthz already reports it as such. When
+# it is absent the endpoint answers 503 with a typed code and the views fall back
+# to a download link, exactly as /api/peb/drawings/<name>.<fmt> degrades.
+_PREVIEW_CACHE: dict = {}          # abs-path -> (mtime, svg)
+_PREVIEW_CACHE_MAX = 32
+_PREVIEW_CACHE_LOCK = threading.Lock()     # patch 012a: the dev server is threaded
+_PREVIEW_TYPES = (".svg", ".dxf", ".pdf", ".png")
+_PREVIEW_MAX_BYTES = 25 * 1024 * 1024      # patch 012a: refuse to render a huge DXF
+# patch 012a: an SVG is active content. Served inline it must not be able to run
+# script or pull anything from another origin, and must not be type-sniffed.
+_PREVIEW_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-cache",
+}
+
+
+def _preview_roots():
+    """Directories an artifact path may resolve under (path-traversal guard)."""
+    return tuple(Path(root).resolve() for root in ARTIFACT_ROOTS)
+
+
+def _resolve_artifact(rel):
+    name = (rel or "").replace("\\", "/")
+    if Path(name).is_absolute() or ".." in Path(name).parts:
+        return None
+    if not name:
+        return None
+    for root in _preview_roots():
+        root = Path(root).resolve()
+        # Accept both root-relative and repository-relative deliverable names,
+        # but each candidate must still resolve inside an allowed output root.
+        for candidate in (root / name, BASE / name):
+            cand = candidate.resolve()
+            if root in cand.parents and cand.is_file():
+                return cand
+    return None
+
+
+def _dxf_to_svg(path):
+    import ezdxf
+    from ezdxf.addons.drawing import Frontend, RenderContext, layout
+    from ezdxf.addons.drawing.svg import SVGBackend
+
+    doc = ezdxf.readfile(str(path))
+    backend = SVGBackend()
+    Frontend(RenderContext(doc), backend).draw_layout(
+        doc.modelspace(), finalize=True)
+    # patch 012a: get_string() needs the output page. A 0 x 0 page tells ezdxf to
+    # size the sheet to the drawing's own extents. (The 012 call passed nothing
+    # and raised TypeError on every real DXF; only the mocked paths were tested.)
+    return backend.get_string(layout.Page(0, 0, layout.Units.mm))
+
+
+def _svg_response(body):
+    response = Response(body, mimetype="image/svg+xml")
+    response.headers.update(_PREVIEW_HEADERS)
+    return response
+
+
+@app.get("/preview/<path:artifact>")
+def preview_artifact(artifact):
+    """Render a DXF (or pass an SVG) to SVG for in-browser preview."""
+    # patch 012a: decide the type from the *requested name* before touching the
+    # disk, so the endpoint cannot be used to probe which other files exist.
+    if Path(artifact).is_absolute() or ".." in Path(artifact.replace("\\", "/")).parts:
+        return jsonify(error="Artifact is outside the allowed output roots.", code="OUTSIDE_ROOT"), 400
+    suffix = Path(artifact).suffix.lower()
+    if suffix not in _PREVIEW_TYPES:
+        return jsonify({"error": f"unsupported artifact type {suffix!r}",
+                        "code": "UNSUPPORTED"}), 415
+    path = _resolve_artifact(artifact)
+    if path is None:
+        return jsonify({"error": "artifact not found", "code": "NOT_FOUND"}), 404
+    if suffix in (".svg", ".pdf", ".png"):
+        mime = {".svg": "image/svg+xml", ".pdf": "application/pdf", ".png": "image/png"}[suffix]
+        response = send_file(str(path), mimetype=mime)
+        response.headers.update(_PREVIEW_HEADERS)
+        return response
+
+    key = str(path)
+    stat = path.stat()
+    mtime = stat.st_mtime
+    with _PREVIEW_CACHE_LOCK:
+        hit = _PREVIEW_CACHE.get(key)
+    if hit and hit[0] == mtime:
+        return _svg_response(hit[1])
+    if stat.st_size > _PREVIEW_MAX_BYTES:
+        return jsonify({"error": "drawing is too large to preview; download it instead",
+                        "code": "TOO_LARGE"}), 413
+    try:
+        svg = _dxf_to_svg(path)
+    except ImportError as exc:
+        return jsonify({"error": f"DXF preview dependency unavailable: {exc}",
+                        "code": "EZ_DXF_UNAVAILABLE"}), 503
+    except Exception as exc:
+        app.logger.exception("preview failed for %s", path)
+        return jsonify({"error": str(exc), "code": "RENDER_FAILED"}), 500
+    with _PREVIEW_CACHE_LOCK:
+        if key not in _PREVIEW_CACHE and len(_PREVIEW_CACHE) >= _PREVIEW_CACHE_MAX:
+            _PREVIEW_CACHE.pop(next(iter(_PREVIEW_CACHE)), None)
+        _PREVIEW_CACHE[key] = (mtime, svg)
+    return _svg_response(svg)
+
+
 @app.route("/status")
 def status():
     pdfs = {
@@ -1193,7 +1206,7 @@ def api_solver():
     verdict = solver_status.availability()
     return jsonify(status="ready" if data["live_ready"] else "unavailable",
                    reasons=data["blocking_reasons"], struds_exe=data["struds_exe"],
-                   state=verdict["state"], code=verdict["code"],
+                   state=verdict["state"], staad=verdict["staad"], code=verdict["code"],
                    code_name=verdict["code_name"],
                    remediation=verdict["remediation"], lock=verdict["lock"],
                    last_receipt=verdict["last_receipt"])

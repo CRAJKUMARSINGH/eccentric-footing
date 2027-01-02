@@ -1,3 +1,10 @@
+> Integration record, 2027-01-02: this uploaded note describes the earlier
+> ea9798c proposal. The integrated implementation targets cc253e3, preserves
+> its PEB and engineering changes, and leaves accepted ADR 0009 unchanged.
+> React freeze is ADR 0010. Current verification is recorded separately in
+> CODE-JUNCTION/integrated-patch-012-verification.md. Historical counts and
+> proposed verification statements below are not results of this integration.
+
 # Patch 012 — the residual gaps from the patch-011 §9 list
 
 - **Base commit:** `ea9798c` (patch 011, "the honest solver state", 2026-12-28)
@@ -6,9 +13,8 @@
   §9.9 (untrack generated output) and §9.10 (freeze the React cutover).
 
 Patch 011 ended with an honest list of what still stood between the repo and
-"enterprise grade, one operator" (§9, lines 1971–1985 of the patch-011 spec —
-applied and now removed from `CODE-JUNCTION/` as redundant, recoverable from
-git history). This patch closes everything on that list that can be
+"enterprise grade, one operator" (`CODE-JUNCTION/patch-011-honest-solver-state.md`
+§9, lines 1971–1985). This patch closes everything on that list that can be
 closed offline, plus §9.2's test-data noise. The one item it cannot close —
 §9.1, proving the delegated lane on real hardware — stays open on purpose: it
 needs a STRUDS machine, not more code.

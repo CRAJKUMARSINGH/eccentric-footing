@@ -10,6 +10,7 @@
 // it asks the server to run the default (preflight-only) lane.
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { SOLVER_BADGE } from '../solver.js'
 
 const STATUS_CLASS = {
   RUNNING: 'b-running', WAITING: 'b-waiting', COMPLETED: 'b-completed',
@@ -20,10 +21,6 @@ const dash = (v) => (v === null || v === undefined || v === '') ? '—' : String
 const Badge = ({ status }) => (
   <span className={`badge ${STATUS_CLASS[status] || 'b-waiting'}`}>{status || 'WAITING'}</span>
 )
-// Patch 011 E5 — the solver verdict maps onto the existing badge classes.
-const SOLVER_BADGE = {
-  READY: 'b-completed', BUSY: 'b-running', UNPINNED: 'b-blocked', UNAVAILABLE: 'b-failed',
-}
 
 export default function Automation() {
   const [state, setState] = useState(null)
@@ -51,8 +48,8 @@ export default function Automation() {
       <h1>STRUDS automation — execution dashboard</h1>
       <p className="lede">
         Execution-stage indicator, live log and deliverables browser for the
-        strudwin.exe pipeline. Status is derived from
-        <code> output/pipeline_run.jsonl</code>.
+        strudwin.exe pipeline. Status comes from the durable contract run state
+        when present, with the desktop event log as fallback.
       </p>
       <hr className="rule" />
 

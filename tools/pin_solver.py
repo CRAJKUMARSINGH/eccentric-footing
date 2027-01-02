@@ -10,12 +10,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
 import struds_preflight as pf
 
-PINS = Path("solver_pins.json")
+REPO_ROOT = Path(os.environ.get("ECC_REPO_ROOT") or Path(__file__).resolve().parents[1]).resolve()
+PINS = Path(os.environ.get("STRUDS_PIN_FILE") or REPO_ROOT / "solver_pins.json")
 
 
 def _sha256(path: Path) -> str:

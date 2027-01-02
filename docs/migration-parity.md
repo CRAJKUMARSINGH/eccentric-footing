@@ -325,3 +325,12 @@ ten files has been deleted, so the gate is correctly **not** in the suite.
   (components / intake / console) are now real ports and are marked
   `PORTED (partial)` above — full 1:1 parity is **not** claimed, and each
   section lists the specific endpoint/input gaps that remain.
+
+## Integrated patch (2027-01-02)
+
+The legacy pages remain served; no deletion or final cutover is attempted (ADR 0010).
+The existing A-Z register stays at `/app/intake`; the workbook form is added at
+`/app/projects/new`. The current live console is preserved in the Live monitor tab.
+PEB optimization and purlins from current main remain alongside the drawing viewer.
+Drafting and deploy pages are included without removing their legacy counterparts.
+The nav/router coverage tests verify reachability, not complete legacy parity.

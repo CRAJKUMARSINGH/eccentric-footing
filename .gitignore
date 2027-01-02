@@ -95,3 +95,6 @@ scratch/
 # Jinalaya import pipeline state
 design-projects/rajat-villa/jinalaya/.snapshots/
 design-projects/rajat-villa/jinalaya/import_ledger.json
+
+# Generated output: retained and backed up outside source control (docs/OUTPUT-RETENTION.md).
+/output/

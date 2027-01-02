@@ -29,7 +29,7 @@ def _fake_solver(monkeypatch, tmp_path):
     monkeypatch.setattr(struds_session, "DEFAULT_LOCK", tmp_path / "session.lock")
     exe = tmp_path / "strudwin.exe"
     exe.write_bytes(b"MZ" + b"\x00" * 62)
-    monkeypatch.setattr(pf, "resolve_exe", lambda override=None: (exe, [str(exe)]))
+    monkeypatch.setattr(pf, "resolve_exe", lambda override=None, **kw: (exe, [str(exe)]))
     monkeypatch.setattr(
         pf, "check_binary",
         lambda path, **kw: pf.Result(pf.Code.OK, "PF-03", "pinned"))
@@ -37,6 +37,7 @@ def _fake_solver(monkeypatch, tmp_path):
 
 
 def test_lane_entry_delegated_constructs_real_driver(tmp_path, monkeypatch):
+    monkeypatch.setenv("ECC_REPO_ROOT", str(tmp_path))
     monkeypatch.chdir(tmp_path)
     _fake_solver(monkeypatch, tmp_path)
     monkeypatch.setenv("ECC_LANE", "delegated")
@@ -59,6 +60,7 @@ def test_lane_entry_delegated_constructs_real_driver(tmp_path, monkeypatch):
 
 
 def test_lane_entry_default_is_preflight_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("ECC_REPO_ROOT", str(tmp_path))
     monkeypatch.chdir(tmp_path)
     _fake_solver(monkeypatch, tmp_path)
     intake = tmp_path / "intake.json"

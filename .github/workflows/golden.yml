@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.11"   # pymupdf==1.24.10 (pinned for the drawing references) has no 3.13 wheel
       - name: Install the root layer
         run: pip install -e ".[ci]"
       - name: Golden contract gate

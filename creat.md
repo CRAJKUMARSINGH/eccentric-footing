@@ -1,4 +1,12 @@
-﻿# Session action log — due closures + full retest (2027-01-01)
+## Integrated patch continuation — 2027-01-02 05:18 UTC
+
+Current main is cc253e3. Preserve its PEB, engineering and inbox-triage changes.
+All 25 verification phases pass with fetched GitHub history; 12 React tests pass.
+Real browser checks pass for PEB, exports, drawing/drafting and retained screens.
+STRUDS live execution is unavailable on this Linux machine. No GitHub write yet.
+Generated-output untracking remains a separate operation.
+
+# Session action log — due closures + full retest (2027-01-01)
 **Last updated:** 2027-01-01
 
 ### S8 closed — offline distribution decision
