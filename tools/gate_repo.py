@@ -370,11 +370,11 @@ def r23():
 
 
 def r24():
-    """R24: the drawing catalogue renders — every entry resolves, none pending.
+    """R24: the drawing catalogue renders — every entry resolves and is drawn.
 
     ``peb.drawing_catalog`` builds its entries from ``peb.drawings``
     attributes, so a missing sheet body fails the import here rather than
-    inside a run.  Pending slugs must stay out of the selectable catalogue.
+    inside a run.  Every catalogue entry must list a real, screening sheet.
     """
     try:
         from peb import drawing_catalog as catalog
@@ -386,17 +386,13 @@ def r24():
         owner = getattr(entry.fn, "__module__", "")
         if not owner.startswith("peb.drawings"):
             problems.append(f"{entry.slug}: fn from {owner or 'unknown'}")
-    pending = {slug for slug, _ in catalog.PENDING}
-    overlap = sorted(pending & set(catalog.BY_SLUG))
-    if overlap:
-        problems.append(f"pending slugs also selectable: {overlap}")
     if not catalog.CORE or "sheet_register" not in catalog.CORE:
         problems.append("core set missing or has no register sheet")
     register = getattr(drawings, "sheet_register", None)
     if register is None or len(register([])) < 200:
         problems.append("register sheet missing or empty")
     return _p(not problems, "; ".join(problems) or
-              f"{len(catalog.CATALOG)} entries, {len(pending)} pending")
+              f"{len(catalog.CATALOG)} entries, {len(catalog.CORE)} core")
 
 
 GATES = (

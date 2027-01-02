@@ -160,9 +160,12 @@ def test_staad_inputs_cli(tmp_path):
 
 
 def test_drawing_sheets_are_screening_svg():
-    from peb.drawing_catalog import CORE, CATALOG
-    sheets = all_sheets(validate({}))
-    assert len(sheets) == len(CATALOG) == len({s["slug"] for s in sheets})
+    from peb.drawing_catalog import CORE, CATALOG, resolve_selection
+    p = validate({})
+    sheets = all_sheets(p)
+    chosen, _skipped, _unknown = resolve_selection(p, "all")
+    assert {s["slug"] for s in sheets} == {d.slug for d in chosen}
+    assert len(sheets) == len({s["slug"] for s in sheets}) <= len(CATALOG)
     assert len(CORE) <= len(sheets)
     assert all(s["svg"].startswith("<svg") and "VERIFY IN STAAD" in s["svg"] for s in sheets)
     assert any(s["slug"] == "sheet_register" for s in sheets)

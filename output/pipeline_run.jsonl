@@ -670,3 +670,9 @@
 {"ts": 1798862292.8220718, "iso": "2027-01-02T09:28:12", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
 {"ts": 1798862292.8227255, "iso": "2027-01-02T09:28:12", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": -1}
 {"ts": 1798862311.1598947, "iso": "2027-01-02T09:28:31", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1798863461.9172974, "iso": "2027-01-02T09:47:41", "phase": "PHASE_3__ANALYSE", "action": "start"}
+{"ts": 1798863461.9197438, "iso": "2027-01-02T09:47:41", "phase": "PHASE_3_ANALYSE", "action": "start", "esr_bytes": -1}
+{"ts": 1798863462.7330515, "iso": "2027-01-02T09:47:42", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}
+{"ts": 1798863509.7194338, "iso": "2027-01-02T09:48:29", "phase": "PHASE_4__RCC_DESIGN", "action": "start"}
+{"ts": 1798863509.7201734, "iso": "2027-01-02T09:48:29", "phase": "PHASE_4_RCC_DESIGN", "action": "start", "fds_bytes": -1}
+{"ts": 1798863528.0225353, "iso": "2027-01-02T09:48:48", "phase": "PHASE_1__LAUNCH_+_OPEN", "action": "start"}

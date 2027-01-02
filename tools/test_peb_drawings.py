@@ -66,7 +66,9 @@ def check_project(m):
         for bad in ("Traceback", "AttributeError", "KeyError", "TypeError", "NameError"):
             if bad in svg:
                 errors.append(f"{tag}: exception text in SVG: {bad}")
-        bad_nums = re.findall(r"(?:nan|inf)", svg, re.IGNORECASE)
+        # Standalone tokens only — a bare `(?:nan|inf)` also trips the
+        # substring inside legitimate words like "Reinforcement".
+        bad_nums = re.findall(r"\b(?:nan|inf(?:inity)?)\b", svg, re.IGNORECASE)
         if bad_nums:
             errors.append(f"{tag}: NaN/inf in SVG ({len(bad_nums)} occurrences)")
         open_tags = svg.count("<svg")

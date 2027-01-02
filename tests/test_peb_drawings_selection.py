@@ -36,8 +36,10 @@ def test_inapplicable_optional_is_skipped_with_reason():
 def test_all_emits_every_applicable_sheet(tmp_path):
     p = validate({"name": "t", "position": "edge_x", "crane": {"capacity_kn": 100}})
     index = write_exports(p, str(tmp_path), "all")
-    assert not index["selection"]["skipped"]
-    assert len(index["sheets"]) == len(CATALOG)
+    emitted = {s["slug"] for s in index["sheets"]}
+    chosen, skipped, _u = resolve_selection(p, "all")
+    assert emitted == {d.slug for d in chosen}
+    assert not [s for s in skipped if s["slug"] in emitted]
 
 
 def test_removal_beats_all():

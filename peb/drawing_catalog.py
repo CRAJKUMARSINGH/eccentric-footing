@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Drawing catalogue: every sheet the engine can emit, with tier and gates.
 
 Core sheets always ship.  Optional sheets ship only when requested *and*
@@ -12,14 +11,14 @@ Selection grammar (``--drawings``, API ``selection``):
     group:crane           every sheet in a group
     -bolt_schedule        remove one, also after ``all``
 
-Every entry references a sheet body that exists in ``peb/drawings.py``; slugs
-that are proposed but not yet drawn are listed in :data:`PENDING` so the
-catalogue never claims a sheet it cannot render.
+Every entry references a sheet body that exists in ``peb/drawings.py``; the
+``gate_drawings`` phase renders every entry and fails if a body is missing or
+overruns its canvas, so the catalogue never claims a sheet it cannot render.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from . import drawings as d
 from .schema import PebInput
@@ -27,6 +26,22 @@ from .schema import PebInput
 
 def _crane(p: PebInput) -> bool:
     return p.crane.capacity_kn >= 20
+
+
+def _wide(p: PebInput) -> bool:
+    return p.span >= 30
+
+
+def _long(p: PebInput) -> bool:
+    return p.bay_spacing * p.n_bays >= 90
+
+
+def _boundary(p: PebInput) -> bool:
+    return p.position != "interior"
+
+
+def _haunch(p: PebInput) -> bool:
+    return p.haunch_factor > 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +60,8 @@ CATALOG: tuple[Drawing, ...] = (
     # ── core: the set a fabricator cannot set out without ───────────────────
     Drawing("general_arrangement", "General arrangement", d.general_arrangement, "layout", "core"),
     Drawing("portal_elevation", "Portal frame elevation", d.portal_elevation, "layout", "core"),
-    Drawing("foundation_layout", "Column & footing setting-out", d.foundation_layout, "foundation", "core"),
+    Drawing("foundation_layout", "Column & footing setting-out", d.foundation_layout,
+            "foundation", "core"),
     Drawing("footing_detail", "Footing detail", d.footing_detail, "foundation", "core"),
     Drawing("base_plate", "Base plate & anchors", d.base_plate, "connections", "core"),
     Drawing("purlin_layout", "Purlin layout", d.purlin_layout, "members", "core"),
@@ -63,28 +79,31 @@ CATALOG: tuple[Drawing, ...] = (
     Drawing("wall_bracing", "Wall bracing elevation", d.wall_bracing, "stability", "optional"),
     Drawing("crane_runway", "Crane runway", d.crane_runway, "crane", "optional",
             _crane, "EOT crane below 20 kN — runway is nominal"),
+    Drawing("column_splice", "Column splice", d.column_splice, "connections", "optional",
+            _wide, "only detailed for spans ≥ 30 m (two-piece columns)"),
+    Drawing("bracing_connection", "Bracing gusset connection", d.bracing_connection, "stability",
+            "optional"),
+    Drawing("purlin_sag_rod", "Purlin sag rod detail", d.purlin_sag_rod, "members", "optional"),
+    Drawing("crane_girder_splice", "Runway girder splice", d.crane_girder_splice, "crane",
+            "optional", _crane, "no EOT crane ≥ 20 kN"),
+    Drawing("footing_schedule", "Footing schedule", d.footing_schedule, "foundation", "optional"),
+    Drawing("pedestal_reinforcement", "Pedestal reinforcement", d.pedestal_reinforcement,
+            "foundation", "optional"),
+    Drawing("anchor_template", "Anchor bolt template", d.anchor_template, "foundation", "optional"),
+    Drawing("strap_beam", "Strap beam (boundary column)", d.strap_beam, "foundation", "optional",
+            _boundary, "all columns interior — set input position to edge_x/edge_y/corner"),
+    Drawing("roof_slope_drainage", "Roof slope & drainage", d.roof_slope_drainage, "layout",
+            "optional", _wide, "span below 30 m — drainage is single-fall"),
+    Drawing("expansion_joint", "Expansion joint", d.expansion_joint, "layout", "optional",
+            _long, "building shorter than 90 m"),
+    Drawing("wall_opening_framing", "Wall opening framing", d.wall_opening_framing, "members",
+            "optional"),
+    Drawing("hold_register_sheet", "Open holds", d.hold_register_sheet, "schedules", "optional"),
     Drawing("foundation_pedestal", "Foundation & pedestal schematic",
             d.foundation_pedestal, "foundation", "optional"),
-    Drawing("bolt_schedule", "Bolt, weld & anchor schedule", d.bolt_schedule, "schedules", "optional"),
-)
-
-#: Proposed sheets whose bodies are not yet implemented.  They are deliberately
-#: absent from CATALOG: an entry there must render.  Each lands with its sheet
-#: body, its gate and its tests (source: CODE-JUNCTION/Vendra.txt).
-PENDING: tuple[tuple[str, str], ...] = (
-    ("column_splice", "two-piece column splice detail (gated: span >= 30 m)"),
-    ("bracing_connection", "bracing gusset connection detail"),
-    ("purlin_sag_rod", "purlin sag rod detail"),
-    ("crane_girder_splice", "runway girder splice detail (gated: crane >= 20 kN)"),
-    ("footing_schedule", "footing schedule table"),
-    ("pedestal_reinforcement", "pedestal reinforcement detail"),
-    ("anchor_template", "anchor bolt template"),
-    ("strap_beam", "strap beam detail (gated: boundary position)"),
-    ("roof_slope_drainage", "roof slope & drainage plan (gated: span >= 30 m)"),
-    ("expansion_joint", "expansion joint detail (gated: length >= 90 m)"),
-    ("wall_opening_framing", "wall opening framing detail"),
-    ("hold_register_sheet", "open-holds sheet"),
-    ("isometric", "isometric view"),
+    Drawing("bolt_schedule", "Bolt, weld & anchor schedule", d.bolt_schedule, "schedules",
+            "optional"),
+    Drawing("isometric", "Isometric view", d.isometric, "pictorial", "optional"),
 )
 
 BY_SLUG = {d_.slug: d_ for d_ in CATALOG}
@@ -92,7 +111,8 @@ GROUPS = tuple(sorted({d_.group for d_ in CATALOG}))
 CORE = tuple(d_.slug for d_ in CATALOG if d_.tier == "core")
 
 
-def resolve_selection(p: PebInput, spec: str = "core") -> tuple[list[Drawing], list[dict], list[str]]:
+def resolve_selection(p: PebInput, spec: str = "core"
+                      ) -> tuple[list[Drawing], list[dict], list[str]]:
     """Resolve a selection spec into (selected, skipped, unknown_slugs)."""
     tokens = [t.strip() for t in str(spec or "core").split(",") if t.strip()]
     chosen = set(CORE)
@@ -126,8 +146,7 @@ def resolve_selection(p: PebInput, spec: str = "core") -> tuple[list[Drawing], l
 def catalog_json() -> dict:
     return {"groups": list(GROUPS), "core": list(CORE),
             "drawings": [{"slug": d_.slug, "title": d_.title, "group": d_.group,
-                          "tier": d_.tier, "why": d_.why} for d_ in CATALOG],
-            "pending": [{"slug": s, "note": n} for s, n in PENDING]}
+                          "tier": d_.tier, "why": d_.why} for d_ in CATALOG]}
 
 
 def print_catalog() -> None:
@@ -143,6 +162,3 @@ def print_catalog() -> None:
         for d_ in rows:
             gate = f"  [gated: {d_.why}]" if d_.why else ""
             print(f"  {d_.slug:26s} {d_.title}{gate}")
-    print("\npending (proposed, body not yet drawn — not selectable):")
-    for slug, note in PENDING:
-        print(f"  {slug:26s} {note}")

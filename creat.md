@@ -2752,3 +2752,27 @@ record filled in CODE-JUNCTION/patch-011-honest-solver-state.md.
 - Ran the supplied reassess checker end to end. Early runs were invalidated by a stray Windows reserved-name file (`nul`) at the repo root aborting the temp copy, and by concurrent patch/commit churn dropping files mid-copy; the checker now skips reserved device names, copies file-by-file with retries, asserts the test-data files survived the copy, and captures full tracebacks for every failing check. Honest report: patch hygiene, readability, path collisions, instruction rejection/acceptance, folder-escape guard, CodeViolation reporting and all six design scripts pass; the duplicated `/calculator/` route failed and is fixed; live pytest and ruff pass after the fix.
 - `/calculator/` serves `footing_calculator.html` once (React app stays at `/app/`); the landing-page `brief-import` link and the duplicate-route probe are green.
 - Applied the remaining CODE-JUNCTION path: finished the PEB drawing catalogue (sheets 16 foundation_layout and 17 footing_detail, drawing register, catalogue-driven `Sheet NN of MM` numbering, `--drawings`/`?selection=` grammar, `gate-drawings` verify phase, gate_repo R24, drawing-receipt merge, portal/pedestal canvas fixes). Verified: gate_drawings OK, gate_repo 24/24, PEB tests green, 16-project full-catalogue tool test with API round-trip green, ruff clean, `peb.run --drawings all` dry-run green. Applied inbox files (patch-010, patch-012 trio, Vendra.txt) were committed for history and then removed from CODE-JUNCTION; the folder keeps README, CHANGELOG, the images, the assessment record and the patch-012 verification record.
+
+### 2027-01-02 — PEB drawing catalogue revalidated (gating + tolerant SVG probe)
+- Finished the tolerant SVG probe: `peb/svgprobe.py` `all_points` now resolves relative path commands through a new `_path_points()`, so `bracing_connection` (relative `l…` deltas) no longer trips the canvas-bounds gate with a false out-of-canvas point.
+- Realigned `peb/drawing_catalog.py` to the applied spec: 31 catalogue entries (8 core) covering every setting-out/detail sheet (`foundation_layout`, `footing_detail`, `footing_schedule`, `pedestal_reinforcement`, `anchor_template`, `strap_beam`, `column_splice`, `crane_girder_splice`, `roof_slope_drainage`, `expansion_joint`, `wall_opening_framing`, `purlin_sag_rod`, `bracing_connection`, `isometric`, `hold_register_sheet`, …), each carrying its applicability gate; the subagent's reduced 18-entry catalogue plus invented `PENDING` set was discarded.
+- Corrected two test defects that only surfaced once the full catalogue rendered: `tools/test_peb_drawings.py` NaN/inf check now matches standalone tokens (a bare `(?:nan|inf)` matched the substring inside "Reinforcement"), and the catalogue tests in `tests/test_peb.py` / `tests/test_peb_drawings_selection.py` now assert against the resolved selection (gated sheets are skipped with a reason, not emitted).
+- Verified: `tools/gate_drawings.py` OK (31 entries × 3 fixtures), `tools/gate_repo.py` 24/24, `tools/test_peb_drawings.py` all 16 projects PASS incl. Flask API round-trip, `pytest -k "peb or drawings or drawing"` 128 passed, `ruff check tools` and `peb/drawing_catalog.py` clean, `python -m peb.run --list-drawings` lists the tiered groups. Changes left uncommitted at the user's direction.
+### 2027-01-02 — Purpose tutorials started; pilot written (eccentric pad footing)
+- User: the repo has many functions (new RCC design, revision, proof check, the
+  individual RCC components, PEB) but no per-purpose "how to use" guides. Chosen
+  form: a Markdown set under `docs/tutorials/*.md`, one pilot first, with real
+  captured command output.
+- Wrote the pilot `docs/tutorials/eccentric-footing.md`: CLI `component
+  eccentric_footing` design (real output, FG9 to 2000x2450x625 mm), the boundary
+  `edge_x` failure and the strap/combined decision rule, the `check` proof-check
+  path, the typed `struds.api` path, the RAJAT batch script, a parameter table
+  and a troubleshooting table.
+- Captured two real traps while running it live: `struds` imports resolve to the
+  packaged layer unless `src/` is first on the path (`PYTHONPATH=src` or
+  `pip install -e .`); and the typed `Constraints.max_iterations` default of 40 is
+  too small for this footing, so typed `design` raises where the CLI passes
+  (raise to 200, and seed `start_L/B/D` to reproduce the CLI answer).
+- Fixed mixed line endings introduced into `creat.md` and `docs/ops/SESSION-LOG.md`
+  by the previous append (normalised to CRLF). `python -m tools.prose docs`:
+  0 findings; `python -m tools.docs --check`: links ok.

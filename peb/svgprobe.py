@@ -18,6 +18,68 @@ def _pairs(values: list[float]) -> list[tuple[float, float]]:
     return [(values[i], values[i + 1]) for i in range(0, len(values) - 1, 2)]
 
 
+_PATH_TOK = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:[eE][-+]?\d+)?")
+
+
+def _path_points(d: str | None) -> list[tuple[float, float]]:
+    """Absolute points a path `d` visits, resolving relative commands.
+
+    Line commands (M/L/H/V/Z) contribute their endpoints; curves (C/S/Q/T/A)
+    contribute only their endpoint so a control point outside the canvas does
+    not raise a false positive.
+    """
+    tokens = _PATH_TOK.findall(d or "")
+    out: list[tuple[float, float]] = []
+    cx = cy = sx = sy = 0.0
+    cmd = None
+    i = 0
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            cmd = tokens[i]
+            i += 1
+            if cmd in "Zz":
+                cx, cy = sx, sy
+                out.append((cx, cy))
+                continue
+        elif cmd is None:
+            i += 1
+            continue
+        else:
+            # implicit repeat of the previous command (M repeats as L)
+            cmd = "L" if cmd == "M" else "l" if cmd == "m" else cmd
+        nums: list[float] = []
+        while i < len(tokens) and not tokens[i].isalpha():
+            nums.append(float(tokens[i]))
+            i += 1
+        rel = cmd.islower()
+        c = cmd.upper()
+        if c in ("M", "L", "T"):
+            step = 2
+        elif c in ("H", "V"):
+            step = 1
+        elif c in ("C", "S", "Q"):
+            step = {"C": 6, "S": 4, "Q": 4}[c]
+        elif c == "A":
+            step = 7
+        else:
+            step = 2
+        for j in range(0, len(nums) - step + 1, step):
+            chunk = nums[j:j + step]
+            if c == "H":
+                cx = chunk[0] + cx if rel else chunk[0]
+            elif c == "V":
+                cy = chunk[0] + cy if rel else chunk[0]
+            else:
+                ex, ey = chunk[-2], chunk[-1]
+                if rel:
+                    ex, ey = cx + ex, cy + ey
+                cx, cy = ex, ey
+            if c == "M" and j == 0:
+                sx, sy = cx, cy
+            out.append((cx, cy))
+    return out
+
+
 def view_box(svg: str) -> tuple[float, float]:
     m = re.search(r'viewBox="([^"]+)"', svg)
     if not m:
@@ -46,7 +108,7 @@ def all_points(svg: str) -> list[tuple[float, float]]:
             r = _nums(a.get("r"))[0]
             out += [(cx - r, cy - r), (cx + r, cy + r)]
         elif tag == "path":
-            out += _pairs(_nums(a.get("d")))
+            out += _path_points(a.get("d"))
     return out
 
 
