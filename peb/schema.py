@@ -163,6 +163,7 @@ class PebInput:
     roof_slope_deg: float = 5.71   # ~1:10
     column: str = "ISMB600"
     rafter: str = "ISMB500"
+    position: str = "interior"     # interior | edge_x | edge_y | corner (boundary frame)
     loads: Loads = field(default_factory=Loads)
     seismic: Seismic = field(default_factory=Seismic)
     crane: Crane = field(default_factory=Crane)
@@ -211,6 +212,8 @@ def validate(d: dict) -> PebInput:
     if p.n_bays < 1: errs.append("n_bays must be >= 1")
     if not 3 <= p.eave_height <= 30: errs.append("eave_height must be 3..30 m")
     if not 1 <= p.roof_slope_deg <= 30: errs.append("roof_slope_deg must be 1..30")
+    if p.position not in ("interior", "edge_x", "edge_y", "corner"):
+        errs.append("position must be interior|edge_x|edge_y|corner")
     for k in ("column", "rafter"):
         if getattr(p, k) not in SECTIONS:
             errs.append(f"{k} must be one of {sorted(SECTIONS)}")

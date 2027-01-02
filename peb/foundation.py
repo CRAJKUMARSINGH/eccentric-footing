@@ -174,17 +174,18 @@ def to_design_requests(
     p: PebInput,
     support_loads: Sequence[SupportLoad],
     *,
-    position: str = "interior",
+    position: str | None = None,
     outer_overhang_mm: float = 50.0,
 ) -> list[DesignRequest]:
     """Map each compressive support load to a ``struds.api`` DesignRequest."""
     if not _HAS_API:
         raise ImportError("struds.api is required; land the typed public API first")
+    pos = position or p.position
     bx, by = _column_stub_mm(p)
     soil = _soil_from_peb(p)
     mat = _material_from_peb(p)
     col = ColumnStub(bx=bx, by=by, cover_mm=50.0)
-    cons = Constraints(position=position, outer_overhang_mm=outer_overhang_mm)
+    cons = Constraints(position=pos, outer_overhang_mm=outer_overhang_mm)
     reqs: list[DesignRequest] = []
     for sl in support_loads:
         if sl.N_kN <= 0:
@@ -205,7 +206,7 @@ def design_footings_for_peb(
     out_dir: str | None = None,
     *,
     iterate: bool = True,
-    position: str = "interior",
+    position: str | None = None,
 ) -> dict:
     """Full bridge: collect loads, map requests, design each pad.
 

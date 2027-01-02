@@ -159,6 +159,8 @@ gate-golden:  ## Footing golden fixture contract gate
 	python -m tools.gate_golden --check
 gate-tolerance:  ## Property-file tolerance citations gate
 	python -m tools.gate_tolerance
+gate-drawings:  ## PEB drawing catalogue: canvas-bounds + no-literal-newline gate
+	python -m tools.gate_drawings
 seed-goldens:  ## Rebuild footing golden expected blocks from the engine
 	python -m tools.seed_goldens --write
 golden-audit:  ## Expected-vs-actual table for every footing golden
