@@ -96,13 +96,13 @@ export default function Console() {
 
       <h2>Trigger</h2>
       <div className="row">
-        <button className="btn-primary" onClick={trigger}>Run full chain</button>
+        <button className="btn-primary" onClick={trigger}>Aggregate latest output</button>
         <a className="dl" href={api.automationDiag()}>Download diagnostics (.zip)</a>
         {note && <span className="muted">{note}</span>}
       </div>
       <p className="muted">
-        The trigger opens a run record; STRUDS phases still require the elevated
-        desktop session. The diagnostics zip is an anchor — the browser streams it.
+        This refreshes the latest output index; it does not start STRUDS or STAAD.
+        Live STRUDS execution requires a separate delegated run and intake file.
       </p>
 
       <hr className="rule" />

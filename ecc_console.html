@@ -310,11 +310,11 @@ legend{padding:0 6px;font-weight:700}
 <div class="page" id="tab-pipeline">
   <div class="page-head">
     <h1>STRUDS PIPELINE CONSOLE</h1>
-    <p>Mandated chain: DECODE → DRAFT .std → RUN (strudwin.exe, gated) → LIST due elements → STAAD design → AGGREGATE. Every phase that can execute here runs for real; completion is judged on verified outputs, never on a button click.</p>
+    <p>Engineering sequence: DECODE → DRAFT .std → RUN (strudwin.exe, gated) → LIST due elements → STAAD design → AGGREGATE. The control below only aggregates the latest recorded outputs; it does not start STRUDS or STAAD.</p>
   </div>
 
   <div style="display:flex;gap:var(--space-3);margin-bottom:var(--space-4);flex-wrap:wrap;align-items:center">
-    <button class="btn primary" id="btn-run-chain">Run full chain</button>
+    <button class="btn primary" id="btn-run-chain">Aggregate latest output</button>
     <button class="btn" id="btn-refresh-pipeline">↺ Refresh</button>
     <span id="pipeline-status-msg" class="note"></span>
   </div>
@@ -805,7 +805,7 @@ function renderRunDetail(run){
 $('btn-refresh-pipeline').addEventListener('click', loadPipeline);
 $('btn-run-chain').addEventListener('click', async()=>{
   const msg=$('pipeline-status-msg');
-  msg.innerHTML='<span class="spin">↺</span> Submitting pipeline run…';
+  msg.innerHTML='<span class="spin">↺</span> Aggregating latest outputs…';
   try {
     const r=await fetch('/api/pipeline/run',{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify({chain:'full'})});
@@ -813,7 +813,7 @@ $('btn-run-chain').addEventListener('click', async()=>{
     msg.textContent=j.message||j.error||`Run ${j.run_id||''} started`;
     setTimeout(loadPipeline,2000);
   } catch {
-    msg.textContent='Backend offline — start the Flask server (python app_server.py) to run the pipeline.';
+    msg.textContent='Flask is offline — start it with python app_server.py to aggregate the latest outputs.';
   }
 });
 
