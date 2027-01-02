@@ -196,7 +196,8 @@ def build(version: int = 3, src_version: int = 2) -> dict:
             "Assign F1-F8 footing types to each support joint after STAAD analysis",
             "Confirm founding depth reference level (750 mm vs top-of-pad)",
             "Add IS 1893 seismic load cases before construction issue",
-            "Reduced punching perimeter for edge/corner footings not yet modelled",
+            "Reduced punching perimeter for edge/corner footings implemented "
+            "(IS 456 Cl 31.6.2; checker._punch_perimeter) — verify against pad edges",
         ],
     }
     rev_path = BASE / f"jinly{version}_revision.json"

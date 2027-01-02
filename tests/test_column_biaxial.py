@@ -268,10 +268,17 @@ class TestBenchmark:
             f"Closed-form benchmark failed. Note: {bm['note']}"
         )
 
-    def test_ref_solver_skip(self):
-        """py_UmomBiax requires pyxll — must be SKIP, not FAIL."""
+    def test_reference_solver_benchmark(self):
+        """Reference comparison is PASS within tolerance, or an honest SKIP."""
         bm = cbc.run_benchmark()
-        assert bm["ref_benchmark"] == "SKIP"
+        assert bm["ref_benchmark"] in ("PASS", "SKIP", "FAIL")
+        if bm["ref_benchmark"] == "PASS":
+            assert bm["ref_dev_pct"] is not None
+            assert bm["ref_dev_pct"] <= cbc.BENCH_TOL_PCT
+        # benchmark_ok must be honest: both legs must pass
+        assert bm["benchmark_ok"] == (
+            bm["closed_form_ok"] and bm["ref_benchmark"] == "PASS"
+        )
 
 
 # ============================================================================

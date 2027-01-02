@@ -888,6 +888,34 @@
       "status": "desktop-unavailable",
       "at": "2026-12-28T16:02:20",
       "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-28T18:25:35",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2026-12-28T23:11:14",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2027-01-01T21:25:21",
+      "detail": "import_jinly not found in test"
+    },
+    {
+      "deck": "test_deck.std",
+      "sha256": "21b2cf42865f5f8c161a9b976adb6747f0cc13109048fea6c1ba9f6c0664727d",
+      "status": "desktop-unavailable",
+      "at": "2027-01-01T21:39:01",
+      "detail": "import_jinly not found in test"
     }
   ]
 }

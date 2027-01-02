@@ -14,8 +14,9 @@ Coordinate convention
 STAAD plane frame: FY vertical.  Support reactions that push down on the
 footing are taken as compression ``N > 0``.  Moments about Z (``mz``) map to
 ``Mx`` in the footing API (bending about X produces eccentricity along Y).
-Horizontal FX is recorded on the request loads but the pad designer does not
-yet run a sliding check on it.  The pedestal is not in the steel PEB model, so
+Horizontal FX is recorded on the request loads and drives the pad sliding
+check (base friction ``mu * V`` plus any passive resistance; see
+``peb.checks.sliding_fos``).  The pedestal is not in the steel PEB model, so
 a square RC stub is derived from the column section depth (clamped) so
 punching and development have a finite column footprint.
 
@@ -61,7 +62,7 @@ class SupportLoad:
     N_kN: float          # compression positive
     Mx_kNm: float = 0.0  # moment about X
     My_kNm: float = 0.0  # moment about Y
-    Hx_kN: float = 0.0   # horizontal (recorded, sliding check still pending)
+    Hx_kN: float = 0.0   # horizontal (drives sliding check; see peb.checks)
     source: str = "unknown"
 
 

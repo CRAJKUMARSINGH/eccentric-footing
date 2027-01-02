@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
 
-from struds.struds.record import redact
+from struds.struds.record import redact, run_recording
 from struds.struds.session import RECOVERY, State
 from tools import struds_replay as r
 
@@ -77,3 +79,80 @@ def test_redaction_strips_paths_and_names():
 
 def test_redaction_leaves_plain_titles_alone():
     assert redact("Footing Design") == "Footing Design"
+
+
+# ── S2: drive_live delegates to the owner stack's phase hooks ────────────────
+class _StubOwnerStack:
+    """A ``run_struds_pipeline`` double — run_phase + PHASES, no desktop.
+
+    Mirrors the owner contract: ``run_phase`` returns a status *string* from
+    {'OK', 'INCOMPLETE', 'STALL', 'ERROR'}, never the bool the phase body returns.
+    """
+
+    def __init__(self) -> None:
+        self.calls: list[int] = []
+        self.PHASES = {i: (lambda: True) for i in range(1, 7)}
+        self.PHASE_TIMEOUT_DEFAULT = 120.0
+
+    def run_phase(self, index, fn, modal_pump=True):
+        self.calls.append(index)
+        return ("OK" if fn() else "INCOMPLETE"), None
+
+
+def test_drive_live_delegates_to_owner_phases(tmp_path, monkeypatch):
+    from struds.struds import pipeline as live
+
+    stub = _StubOwnerStack()
+    monkeypatch.setitem(sys.modules, "run_struds_pipeline", stub)
+    monkeypatch.setattr(live, "_require_desktop", lambda: None)
+
+    path = tmp_path / "drive.jsonl"
+    run_recording(path, drive=live.drive_live)
+
+    # every desktop phase was driven through the owner's run_phase seam ...
+    assert stub.calls == [1, 2, 3, 4, 5, 6]
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+    assert [row["state"] for row in rows] == [
+        "launching", "open", "repair", "open", "analyse", "design", "footing",
+        "save", "export", "done"]
+    # ... and the trace it wrote replays clean against the state machine.
+    assert r.replay(path) == []
+
+
+def test_drive_live_without_desktop_is_typed(monkeypatch):
+    from struds.struds import pipeline as live
+
+    monkeypatch.setitem(sys.modules, "struds_ui",
+                        types.SimpleNamespace(WINDOWS_AUTOMATION=False,
+                                              _IMPORT_ERROR="no pywin32"))
+    with pytest.raises(live.DriveUnavailable):
+        live.drive_live(object())
+
+
+def test_drive_live_records_failed_on_a_blocked_phase(tmp_path, monkeypatch):
+    from struds.struds import pipeline as live
+
+    stub = _StubOwnerStack()
+    stub.run_phase = lambda index, fn, modal_pump=True: ("STALL", "solver hung")
+    monkeypatch.setitem(sys.modules, "run_struds_pipeline", stub)
+    monkeypatch.setattr(live, "_require_desktop", lambda: None)
+
+    path = tmp_path / "blocked.jsonl"
+    with pytest.raises(live.DriveFailed):
+        run_recording(path, drive=live.drive_live)
+
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
+    assert rows[-1]["state"] == "failed"
+    assert r.replay(path) == []
+
+
+def test_run_recording_accepts_an_injected_drive(tmp_path):
+    def drive(rec):
+        for state in (State.LAUNCHING, State.OPEN, State.ANALYSE, State.DESIGN,
+                      State.FOOTING, State.SAVE, State.EXPORT, State.DONE):
+            title = "" if state in (State.LAUNCHING, State.DONE) else "dialog"
+            rec.transition(state, title=title)
+
+    path = tmp_path / "injected.jsonl"
+    run_recording(path, drive=drive)
+    assert r.replay(path) == []

@@ -1,0 +1,18 @@
+{
+  "run_id": "20261228T130918Z-f45573",
+  "input_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "solver": {
+    "path": "C:\\STRUDWIN\\strudwin.exe",
+    "sha256": "967b534c06b4e646c09968138e08547b6a7709318f81a68121d35b2c895e74a2"
+  },
+  "phase_index": 0,
+  "phase_state": "entered",
+  "attempts": {},
+  "artifacts": {},
+  "checkpoint_seq": 2,
+  "terminal": "DONE",
+  "last_receipt": null,
+  "updated_at": "2026-12-28T13:09:19Z",
+  "schema_version": 1,
+  "phase": "PREFLIGHT"
+}

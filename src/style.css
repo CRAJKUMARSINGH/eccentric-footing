@@ -111,8 +111,23 @@ th:last-child,td:last-child{text-align:right}
 a.dl{color:var(--link);text-decoration:none}
 a.dl:hover{text-decoration:underline}
 td.num{text-align:right}
+.best-row{background:var(--note-soft)}
 .btn-primary{background:var(--primary);color:var(--on-primary);border:0;font-weight:600}
 .btn-outline{background:transparent;color:var(--ink);border:2px solid var(--primary);font-weight:600}
 .home-list{margin:16px 0 0;padding-left:20px;display:grid;gap:8px}
 pre{background:var(--surface-soft);border:1px solid var(--hairline);padding:16px;overflow:auto;color:var(--ink-contrast);white-space:pre-wrap;word-break:break-word;max-height:360px;margin:0}
-@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.peb-layout{display:grid;grid-template-columns:220px minmax(0,1fr);border:1px solid var(--rule);margin-top:16px}
+ul.peb-sheets{list-style:none;margin:0;padding:0;background:var(--surface-soft);border-right:1px solid var(--rule)}
+.peb-sheets li button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hairline);padding:8px 14px;font-size:12px;line-height:1.4;color:var(--ink)}
+.peb-sheets li button:hover{background:var(--link-soft);color:var(--link)}
+.peb-sheets li.active button{background:var(--ink-contrast);color:var(--surface-white)}
+.peb-content{display:grid;align-content:start;min-width:0}
+.peb-head{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 16px;border-bottom:1px dotted var(--rule);font-weight:700;color:var(--ink-contrast)}
+.peb-zoom{padding:8px 16px;border-bottom:1px solid var(--hairline);background:var(--surface-soft)}
+.peb-canvas{background:var(--surface-white);overflow:auto;min-height:400px;padding:8px}
+.peb-canvas svg{display:block;width:100%;height:auto}
+.peb-all{margin-top:16px}
+.peb-block{border-bottom:1px dotted var(--rule);padding:16px 0}
+.peb-block h4{margin-bottom:8px;color:var(--ink-contrast)}
+.peb-block svg{display:block;width:100%;height:auto}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.peb-layout{grid-template-columns:1fr}ul.peb-sheets{border-right:0;border-bottom:1px solid var(--rule)}}

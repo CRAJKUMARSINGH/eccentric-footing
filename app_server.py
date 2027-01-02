@@ -28,6 +28,7 @@ Page geometry enforced in generate_final_binder.py:
   A4 landscape 297×210 mm | 15 mm margins | B&W vector
   Drawing fit: actual content extents, keep_proportion=True
 """
+import csv
 import html
 import io
 import json
@@ -45,10 +46,10 @@ from rajat_project import hold_reason, project_review
 from tools.project_paths import project_output_dir, project_root
 
 try:
-    from flask import Flask, jsonify, redirect, request, send_file, send_from_directory
+    from flask import Flask, Response, jsonify, redirect, request, send_file, send_from_directory
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "flask", "-q"])
-    from flask import Flask, jsonify, redirect, request, send_file, send_from_directory
+    from flask import Flask, Response, jsonify, redirect, request, send_file, send_from_directory
 
 BASE    = Path(__file__).parent
 OUT_DIR = project_output_dir() / "FOOTING DESIGN"
@@ -176,6 +177,113 @@ def peb_drawings_api(name, fmt=None):
         return jsonify(error=str(exc)), 500
 
 
+@app.get("/api/peb/optimize/<name>")
+@app.get("/api/peb/optimize/<name>.<fmt>")
+def peb_optimize_api(name, fmt=None):
+    """One-click PEB optimisation: lightest candidate passing the screening check."""
+    from peb.optimize import COLS, optimize
+    from peb.staad_inputs import collect_inputs, load_example
+
+    if fmt is None and "." in name:
+        name, _, fmt = name.rpartition(".")
+    model = None
+    for path in collect_inputs():
+        try:
+            m = load_example(path)
+            if m.name == name:
+                model = m
+                break
+        except (OSError, ValueError):
+            pass
+    if model is None:
+        return jsonify(error=f"Unknown PEB example: {name!r}"), 404
+
+    try:
+        res = optimize(model)
+    except Exception as exc:
+        app.logger.exception("PEB optimisation error for %s", name)
+        return jsonify(error=str(exc)), 500
+
+    if fmt == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\n")
+        w.writerow(COLS)
+        for r in res["ranked"]:
+            w.writerow([r[c] for c in COLS])
+        return send_file(io.BytesIO(buf.getvalue().encode("utf-8")), mimetype="text/csv",
+                         as_attachment=True, download_name=f"{model.name}_candidates_ranked.csv")
+    if fmt is not None:
+        return jsonify(error="Unknown PEB optimisation format"), 404
+
+    best = {k: v for k, v in res["best"].items() if k != "_p"}
+    return jsonify(project=model.name, best=best,
+                   ranked=[{c: r[c] for c in COLS} for r in res["ranked"]],
+                   n_candidates=res["n_candidates"], n_passing=res["n_passing"],
+                   utilization_limit=model.optimization.utilization_limit,
+                   disclaimer=res["disclaimer"])
+
+
+@app.get("/api/peb/purlins")
+def peb_purlins_api():
+    """Ranked SHS vs cold-formed Z purlin screening (IS 800 / IS 801).
+
+    Query params (all optional): model (portfolio preset fills span / loads),
+    span, spacing, dead, live, wind, fy_shs, fy_z, gm0, deflection_ratio, cost.
+    """
+    from peb.purlins import compare
+    from peb.generator import wind_pressure
+    from peb.staad_inputs import collect_inputs, load_example
+
+    args = request.args
+    model = None
+    if args.get("model"):
+        for path in collect_inputs():
+            try:
+                m = load_example(path)
+            except (OSError, ValueError):
+                continue
+            if m.name == args["model"]:
+                model = m
+                break
+        if model is None:
+            return jsonify(error=f"Unknown PEB example: {args['model']!r}"), 404
+
+    if model is not None:
+        L = model.loads
+        pz = wind_pressure(model)["pz"]
+        d_span, d_dead = model.bay_spacing, L.dead
+        d_live = L.live
+        d_wind = pz * abs(L.cpe_roof - L.cpi)
+    else:
+        d_span, d_dead, d_live, d_wind = 6.0, 0.15, 0.57, 1.0
+
+    def _num(key, default):
+        raw = args.get(key)
+        if raw in (None, ""):
+            return default
+        return float(raw)
+
+    try:
+        inputs = dict(
+            span_m=_num("span", d_span), spacing_m=_num("spacing", 1.5),
+            roof_dead_kpa=_num("dead", d_dead), roof_live_kpa=_num("live", d_live),
+            wind_roof_kpa=_num("wind", d_wind),
+            fy_shs_mpa=_num("fy_shs", 250.0), fy_z_mpa=_num("fy_z", 250.0),
+            gm0=_num("gm0", 1.10), deflection_ratio=_num("deflection_ratio", 180.0),
+            cost_rate_per_kg=_num("cost", 0.0),
+        )
+    except ValueError:
+        return jsonify(error="Purlin inputs must be numeric"), 400
+
+    for k in ("span_m", "spacing_m"):
+        if inputs[k] <= 0:
+            return jsonify(error="span and spacing must be positive"), 400
+
+    res = compare(**inputs)
+    res["project"] = model.name if model is not None else None
+    return jsonify(res)
+
+
 # ── Layer 1: React footing calculator ─────────────────────────────────────────
 @app.route("/app/")
 @app.route("/app/<path:subpath>")
@@ -201,12 +309,6 @@ def react_app(subpath="index.html"):
 def calculator_alias():
     """Short public name — sends users to the React calculator at /app/."""
     return redirect("/app/")
-
-
-@app.route("/calculator/")
-def calculator_page():
-    """Landing-page and Netlify target; same content as /app/."""
-    return react_app("index.html")
 
 
 @app.route("/api/basis")
@@ -838,6 +940,111 @@ def download_collection(filename):
     if filename not in COLLECTION_FILENAMES:
         return jsonify(error="Collection not found"), 404
     return send_from_directory(COLLECTIONS, filename, as_attachment=True)
+
+
+# ── Artifact preview: DXF → SVG, rendered server-side (patch-010 C2) ───────────
+# The browser never parses DXF. A DXF artifact is rendered to SVG here with the
+# ezdxf drawing add-on; PDF / PNG / SVG artifacts are passed through unchanged.
+# Only files under these roots may be requested, so a request can never read
+# outside the output tree. Tests monkeypatch this tuple to a temp directory.
+ARTIFACT_ROOTS = (BASE / "output", OUT, COLLECTIONS)
+
+# Pass-through artifact types (already browser-renderable), by suffix.
+_PREVIEW_MIMES = {
+    ".pdf": "application/pdf",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+}
+
+_RENDER_CACHE: dict = {}
+_RENDER_LOCK = threading.Lock()
+
+
+def _resolve_artifact(artifact: str):
+    """Resolve ``artifact`` under an allowed root, or ``None``.
+
+    Rejects absolute paths and any candidate that escapes its root (path
+    traversal), so ``../../etc/passwd`` yields ``None``. When the path stays
+    inside a root but the file is absent, the resolved path is still returned
+    so the caller can raise a 404 instead of a 400.
+    """
+    raw = (artifact or "").strip().replace("\\", "/")
+    if not raw or Path(raw).is_absolute():
+        return None
+    fallback = None
+    for root in ARTIFACT_ROOTS:
+        try:
+            base = Path(root).resolve()
+            resolved = (base / raw).resolve()
+            resolved.relative_to(base)
+        except (OSError, ValueError):
+            continue
+        if resolved.is_file():
+            return resolved
+        if fallback is None:
+            fallback = resolved
+    return fallback
+
+
+def _render_cache_get(src: Path):
+    """Cached SVG for ``src`` while its mtime still matches, else ``None``."""
+    with _RENDER_LOCK:
+        entry = _RENDER_CACHE.get(str(src))
+    return entry[1] if entry and entry[0] == src.stat().st_mtime_ns else None
+
+
+def _render_cache_put(src: Path, svg: str) -> None:
+    with _RENDER_LOCK:
+        _RENDER_CACHE[str(src)] = (src.stat().st_mtime_ns, svg)
+
+
+def _render_dxf_svg(src: Path) -> str:
+    """DXF → SVG string via ezdxf's drawing add-on (Frontend + RenderContext).
+
+    Black-on-white output to match the B&W binder discipline; the SVG backend
+    lives at ``ezdxf.addons.drawing.svg.SVGBackend`` and ``get_string`` takes a
+    ``layout.Page`` in ezdxf >= 1.1 (the 1.3.4 version installed here).
+    """
+    import ezdxf
+    from ezdxf.addons.drawing import Frontend, RenderContext, layout
+    from ezdxf.addons.drawing.config import BackgroundPolicy, ColorPolicy, Configuration
+    from ezdxf.addons.drawing.svg import SVGBackend
+
+    doc = ezdxf.readfile(str(src))
+    settings = Configuration(background_policy=BackgroundPolicy.WHITE,
+                             color_policy=ColorPolicy.BLACK)
+    backend = SVGBackend()
+    Frontend(RenderContext(doc), backend, config=settings).draw_layout(
+        doc.modelspace(), finalize=True)
+    page = layout.Page(297, 210, margins=layout.Margins.all(5))
+    return backend.get_string(page)
+
+
+@app.get("/preview/<path:artifact>")
+def preview_artifact(artifact):
+    """DXF/PDF artifact → SVG/PNG for the SPA viewer. Server-side render;
+    the browser never parses DXF. Cached by artifact mtime."""
+    src = _resolve_artifact(artifact)
+    if src is None:
+        return jsonify(error="Artifact is outside the allowed output roots."), 400
+    if not src.is_file():
+        return jsonify(error="Artifact not found."), 404
+    suffix = src.suffix.lower()
+    if suffix in _PREVIEW_MIMES:
+        return send_file(str(src), mimetype=_PREVIEW_MIMES[suffix])
+    if suffix != ".dxf":
+        return jsonify(error=f"Cannot preview a {suffix or 'file'} artifact."), 400
+    svg = _render_cache_get(src)
+    if svg is None:
+        try:
+            svg = _render_dxf_svg(src)
+        except ImportError:
+            return jsonify(error="Install DXF preview support with pip install ezdxf."), 503
+        except Exception as exc:
+            app.logger.exception("preview render failed for %s", src)
+            return jsonify(error=str(exc)), 422
+        _render_cache_put(src, svg)
+    return Response(svg, mimetype="image/svg+xml")
 
 
 @app.post("/calculator/dxf")

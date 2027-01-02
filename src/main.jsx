@@ -15,6 +15,9 @@ import Automation from './pages/Automation.jsx'
 import Components from './pages/Components.jsx'
 import Intake from './pages/Intake.jsx'
 import Console from './pages/Console.jsx'
+import Peb from './pages/Peb.jsx'
+import PebOptimize from './pages/PebOptimize.jsx'
+import PebPurlins from './pages/PebPurlins.jsx'
 import './style.css'
 
 const basename = import.meta.env.DEV ? '/' : '/app'
@@ -29,6 +32,9 @@ createRoot(document.getElementById('root')).render(
         <Route path="/automation" element={<Automation />} />
         <Route path="/intake" element={<Intake />} />
         <Route path="/console" element={<Console />} />
+        <Route path="/peb/drawings" element={<Peb />} />
+        <Route path="/peb/optimize" element={<PebOptimize />} />
+        <Route path="/peb/purlins" element={<PebPurlins />} />
       </Route>
     </Routes>
   </BrowserRouter>,

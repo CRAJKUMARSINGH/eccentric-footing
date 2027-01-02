@@ -48,14 +48,77 @@ def last(text):
     return rows[-1][:200] if rows else "no output"
 
 
+def tail(text, n=25):
+    rows = [r for r in text.strip().splitlines() if r.strip()]
+    return rows[-n:]
+
+
+DATA_SAMPLES = ("Makefile", "fixtures/valid.txt", "fixtures/invalid.txt",
+                "design-projects/rajat-villa/input/RAJAT.std",
+                "design-projects/rajat-villa/input/RAJAT_FIXED.std",
+                "design-projects/rajat-villa/input/RAJATFDR.html",
+                "design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html",
+                "fg_boundary_map.py", "tools/verify.py", "struds.db")
+
+
 def probe(copy, name, code):
     """Run a snippet in the copy; it must print PASS or FAIL as its last line."""
     rc, out = run([sys.executable, "-c", code], copy)
     verdict = last(out)
     if rc == 0 and verdict.startswith(("PASS", "FAIL")):
         say(verdict[:4], name, verdict[5:])
+        if verdict.startswith("FAIL"):
+            lines.extend("         " + r[:220] for r in tail(out, 20))
     else:
         say("FAIL", name, "could not run: " + verdict)
+        lines.extend("         " + r[:400] for r in tail(out, 25))
+
+
+def robust_copy(root, dst):
+    """Copy the tree file-by-file with retries; return the list of failures.
+
+    shutil.copytree aborts (or silently strands whole subtrees) when a single
+    source file is transiently locked or rewritten mid-run on this machine,
+    which produced copy runs that lost different root files each time. A manual
+    walk with per-file retries converts that into either a complete copy or an
+    explicit, itemised failure list in the report.
+    """
+    import fnmatch
+    import time as _time
+
+    failures = []
+    for folder, dirs, files in os.walk(root):
+        keep = []
+        for d in dirs:
+            if d == ".git" or d in SKIP or any(fnmatch.fnmatch(d, p) for p in SKIP):
+                continue
+            keep.append(d)
+        dirs[:] = keep
+        rel = Path(folder).relative_to(root)
+        target = dst / rel
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            failures.append(f"{rel or '.'}/ (mkdir): {exc}")
+            dirs[:] = []
+            continue
+        for f in files:
+            if f in SKIP or any(fnmatch.fnmatch(f, p) for p in SKIP):
+                continue
+            src = Path(folder, f)
+            out = target / f
+            err = None
+            for _ in range(4):
+                try:
+                    shutil.copy2(src, out)
+                    err = None
+                    break
+                except OSError as exc:
+                    err = exc
+                    _time.sleep(1.5)
+            if err is not None:
+                failures.append(f"{rel / f}: {err}")
+    return failures
 
 
 def leftovers(root):
@@ -79,7 +142,7 @@ def main():
     if not (root / "app_server.py").exists():
         sys.exit("Run this from inside the eccentric-footing project folder.")
 
-    say("INFO", "system", f"{platform.system()} {platform.release()}, Python {platform.python_version()}")
+    say("INFO", "system", f"{platform.system()} {platform.release()}, Python {platform.python_version()} at {sys.executable}")
     for label, args in [("last commit", ["git", "log", "-1", "--format=%h %ad %s", "--date=iso"]),
                         ("uncommitted files", ["git", "status", "--porcelain"])]:
         rc, out = run(args, root)
@@ -111,11 +174,13 @@ def main():
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         copy = Path(tmp, "r")
-        print("Copying the project to a temporary folder...")
-        try:
-            shutil.copytree(root, copy, symlinks=True, ignore=shutil.ignore_patterns(*SKIP))
-        except shutil.Error as exc:
-            say("FAIL", "copy the project", f"{len(exc.args[0])} files could not be copied: {exc.args[0][0][0]}")
+        print("Copying the project to a temporary folder (file-by-file, with retries)...")
+        failures = robust_copy(root, copy)
+        say("FAIL" if failures else "PASS", "copy the project",
+            f"{len(failures)} files could not be copied: " + "; ".join(failures[:15]) if failures else "")
+
+        missing = [s for s in DATA_SAMPLES if not (copy / s).exists()]
+        say("FAIL" if missing else "PASS", "copy carries the test data files", ", ".join(missing))
 
         post = ("import app_server\n"
                 "c = app_server.app.test_client()\n"
@@ -156,17 +221,21 @@ def main():
             if (copy / script).exists():
                 rc, out = run([sys.executable, script], copy)
                 say("PASS" if rc == 0 else "FAIL", f"{script} runs", "" if rc == 0 else last(out))
+                if rc != 0:
+                    lines.extend("         " + r[:400] for r in tail(out, 25))
             else:
                 say("FAIL", f"{script} runs", "file is missing")
 
         print("Running the test suite (live STRUDS tests stay off); this can take several minutes...")
-        rc, out = run([sys.executable, "-m", "pytest", "tests", "-rfE", "-p", "no:cacheprovider"],
+        rc, out = run([sys.executable, "-m", "pytest", "tests", "-rfE", "-p", "no:cacheprovider", "--tb=line"],
                       copy, timeout=1800)
         say("PASS" if rc == 0 else "FAIL", "test suite", last(out))
-        lines.extend("         " + r[:220] for r in dict.fromkeys(out.splitlines()) if r.startswith(("FAILED ", "ERROR ")))
+        lines.extend("         " + r[:400] for r in tail(out, 60))
 
         rc, out = run([sys.executable, "-m", "ruff", "check", "src/struds", "tools"], copy)
         say("PASS" if rc == 0 else "FAIL", "style check (ruff)", last(out))
+        if rc != 0:
+            lines.extend("         " + r[:400] for r in tail(out, 25))
 
     (root / "reassess_report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\nSaved reassess_report.txt - upload it in the chat.")

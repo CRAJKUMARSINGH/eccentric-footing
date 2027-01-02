@@ -1,0 +1,32 @@
+{
+  "run_id": "20261228T125843Z-5ae5d2",
+  "phase": "preflight",
+  "code": 0,
+  "code_name": "OK",
+  "check": "PF-03",
+  "ts": "2026-12-28T12:58:44Z",
+  "message": "preflight only: solver binary present; the desktop was not driven",
+  "searched": [
+    "C:\\STRUDWIN\\strudwin.exe"
+  ],
+  "evidence": {
+    "availability": {
+      "state": "UNPINNED",
+      "ready": false,
+      "code": 22,
+      "code_name": "SOLVER_UNPINNED",
+      "reasons": [
+        "no pin for strudwin.exe and --require-pin is set"
+      ],
+      "warnings": [
+        "shell is not elevated (UIPI may block High-integrity design.exe)"
+      ],
+      "remediation": "Solver build differs from the pinned hash; re-run tools/pin_solver.py after validating",
+      "struds_exe": "C:\\STRUDWIN\\strudwin.exe",
+      "lock": null,
+      "last_receipt": null
+    }
+  },
+  "warnings": [],
+  "remediation": ""
+}

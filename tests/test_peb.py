@@ -200,6 +200,20 @@ def test_peb_drawings_api(client):
     assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")
 
 
+def test_peb_optimize_api(client):
+    response = client.get("/api/peb/optimize/PEB1")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["n_candidates"] == len(data["ranked"]) > 0
+    assert data["n_passing"] == sum(1 for r in data["ranked"] if r["passed"])
+    assert data["ranked"][0]["rank"] == 1
+    assert "utilization" in data["best"] and data["best"]["name"] == data["ranked"][0]["name"]
+    assert "SIMPLIFIED" in data["disclaimer"]
+    csv = client.get("/api/peb/optimize/PEB1.csv")
+    assert csv.status_code == 200 and csv.data.startswith(b"rank,")
+    assert client.get("/api/peb/optimize/nope").status_code == 404
+
+
 
 def test_bridge_checks_and_staadfile():
     from peb.bridge import as_staad_file, check_std

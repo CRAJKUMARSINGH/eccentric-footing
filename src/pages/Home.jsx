@@ -24,6 +24,9 @@ export default function Home() {
           <li><Link to="/components">Component index</Link> — the design modules and their checks.</li>
           <li><Link to="/automation">Automation dashboard</Link> — live STRUDS pipeline status (read-only).</li>
           <li><Link to="/intake">Project intake</Link> — instruction-file workflow.</li>
+          <li><Link to="/peb/drawings">PEB drawings</Link> — screening portal-frame sheets (screening only).</li>
+          <li><Link to="/peb/optimize">PEB optimisation</Link> — lightest passing frame, ranked in one click (screening only).</li>
+          <li><Link to="/peb/purlins">PEB purlin screening</Link> — hot-rolled SHS vs cold-formed Z for roofs, by weight and cost (screening only).</li>
         </ul>
         <p className="note">
           Legacy pages remain served by Flask at their own URLs until each route

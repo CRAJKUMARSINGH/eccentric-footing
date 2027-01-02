@@ -182,9 +182,6 @@ def main():
                     win32gui.PostMessage(b, BM_CLICK, 0, 0)
                     print("CORR OK", flush=True)
         # alive?
-        alive = any(p == pid for p, _ in
-                    [win32process.GetWindowThreadProcessId(h)
-                     for h, _, _ in []])  # placeholder
         alive = False
         def cb3(h, _):
             nonlocal alive

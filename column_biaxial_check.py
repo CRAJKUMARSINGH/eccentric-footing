@@ -12,7 +12,6 @@ No third-party dependencies — stdlib + math only.
 
 import csv
 import math
-import os
 import sys
 from pathlib import Path
 
@@ -31,6 +30,12 @@ ECU     = 0.0035     # IS 456 ultimate concrete strain
 LF      = 1.5        # service → ULS load factor
 COVER_MM  = 50.0
 BAR_DIA_MM = 16.0
+# IS 456 Cl 38.1: design steel yield = fy / 1.15 (γs = 1.15) ≈ 0.87 fy.  The
+# validated in-repo reference (Rajat/src/rjly/review/biaxial.py) also uses
+# 0.87 fy, so the benchmark compares like-for-like.
+GAMMA_S      = 1.15
+FY_DESIGN    = 0.87  # design-yield ratio applied to the characteristic fy
+BENCH_TOL_PCT = 2.0  # accepted solver-vs-reference deviation for the benchmark (%)
 OUTPUT_DIR = _ROOT / "design-projects/rajat-villa/input" / "COLUMN BIAXIAL CHECK"
 
 
@@ -224,15 +229,18 @@ def _brentq(f, a, b, tol=1e-9, max_iter=200):
 
 def _bar_stress(eps, fy, Es=ES_MPA):
     """
-    Bilinear steel stress-strain (IS 456 / SP-16).
+    Bilinear steel stress-strain (IS 456 Cl 38.1 / SP-16).
+    Yields at the **design** yield stress 0.87 fy (fy / gamma_s), consistent
+    with the limit-state design values used throughout the check.
     eps  : strain (positive = tension)
     Returns stress in N/mm² (positive = tension).
     """
-    eps_y = fy / Es
+    f_yd  = FY_DESIGN * fy
+    eps_y = f_yd / Es
     if eps >= eps_y:
-        return fy
+        return f_yd
     if eps <= -eps_y:
-        return -fy
+        return -f_yd
     return Es * eps
 
 
@@ -449,14 +457,46 @@ def biaxial_check(section, P_kN, Mux_kNm, Muy_kNm):
 # 4.  BENCHMARK
 # ============================================================================
 
+def _is456_singly_mu(b_mm, d_mm, As_mm2, fck, fy):
+    """IS 456 Cl 38.1 singly-reinforced rectangular Mu (kN.m)."""
+    xu = 0.87 * fy * As_mm2 / (0.36 * fck * b_mm)
+    return 0.87 * fy * As_mm2 * (d_mm - 0.42 * xu) / 1e6
+
+
+def _load_reference():
+    """
+    Import the validated in-repo biaxial reference solver.
+
+    ``Rajat/src/rjly/review/biaxial.py`` is a fibre-grid strain-compatibility
+    solver that self-checks against the IS 456 singly-reinforced Mu (ADR 0007
+    "oracles over parallel calculators").  Returns the module, or ``None`` when
+    it (or numpy) is unavailable.
+    """
+    ref_dir = _ROOT / "Rajat" / "src"
+    if ref_dir.is_dir() and str(ref_dir) not in sys.path:
+        sys.path.insert(0, str(ref_dir))
+    try:
+        from rjly.review import biaxial as ref
+        return ref
+    except Exception:
+        return None
+
+
 def run_benchmark():
     """
     Benchmark the solver against:
-      (a) IS 456 balanced-section closed-form limit
-      (b) py_UmomBiax reference solver (SKIP if not importable)
+      (a) the IS 456 singly-reinforced closed-form Mu (Cl 38.1), and
+      (b) the validated in-repo reference solver
+          ``Rajat/src/rjly/review/biaxial.py`` (fibre-grid strain compatibility).
+
+    ``benchmark_ok`` is True only when BOTH the closed-form reduction and the
+    reference comparison agree within ``BENCH_TOL_PCT``.  The reference is not
+    silently skipped: when it cannot be imported the reference verdict is
+    ``SKIP`` and ``benchmark_ok`` stays False (honest "pending", never a fake
+    pass).
 
     Returns dict: closed_form_ok, closed_form_dev_pct, ref_benchmark,
-                  ref_dev_pct, benchmark_ok.
+                  ref_dev_pct, benchmark_ok, note.
     """
     report = {
         "closed_form_ok":    False,
@@ -467,57 +507,80 @@ def run_benchmark():
         "note":              "",
     }
 
-    # --- (a) Closed-form uniaxial case --------------------------------------
-    # 300×450 mm, 6×T16 (pt=0.89% → valid), P=0, x-axis.
-    # Reference: IS 456 Cl G-1 balanced-section limit Mu,lim = 0.138*fck*b*d²
-    # A lightly-reinforced section will be BELOW Mu,lim (balanced limit is for
-    # maximum reinforcement that just yields at balance strain).  Accept any
-    # positive result that is at least 5% of Mu,lim — the section is real and
-    # well below the balanced limit.
-    b_mm   = 300.0
-    d_mm   = 450.0
-    sec = build_section("BENCH", b_mm/1000, d_mm/1000, 0.050, 16, 6, fck=20, fy=415)
+    # --- (a) IS 456 singly-reinforced closed form ---------------------------
+    # 300 wide x 500 deep, effective depth d = 450 mm, 4-T20 at d, M25/Fe415.
+    b_mm, D_mm, d_mm = 300.0, 500.0, 450.0
+    n_bars, dia = 4, 20.0
+    fck, fy = 25.0, 415.0
+    As = n_bars * math.pi * dia ** 2 / 4.0
+    sec = build_section("BENCH", b_mm / 1000.0, D_mm / 1000.0, 0.050, dia, n_bars, fck, fy)
+    sec["bars_x"] = [d_mm] * n_bars          # singly-reinforced: bars at effective depth
     result = uniaxial_capacity(sec, P_kN=0.0, axis='x')
-    Mu_ref = 0.138 * 20.0 * b_mm * d_mm**2 / 1e6   # kNm  — balanced limit
+    Mu_ref = _is456_singly_mu(b_mm, d_mm, As, fck, fy)
 
     if result["converged"] and result["Mu_kNm"] is not None:
         dev = 100.0 * abs(result["Mu_kNm"] - Mu_ref) / Mu_ref
-        report["closed_form_dev_pct"] = round(dev, 2)
-        # Accept any positive solver result > 5% of Mu,lim
-        if result["Mu_kNm"] > 0.05 * Mu_ref:
-            report["closed_form_ok"] = True
-            report["note"] += (
-                f"Closed-form: solver={result['Mu_kNm']:.2f} kNm, "
-                f"IS 456 balanced limit={Mu_ref:.2f} kNm, dev={dev:.1f}% "
-                f"(lightly reinforced section — expected below balanced limit). "
-            )
-        else:
-            report["note"] += (
-                f"Closed-form FAIL: solver={result['Mu_kNm']:.2f} kNm << "
-                f"5% of IS 456 lim={Mu_ref:.2f} kNm. "
-            )
+        report["closed_form_dev_pct"] = round(dev, 3)
+        report["closed_form_ok"] = dev <= BENCH_TOL_PCT
+        report["note"] += (
+            f"IS 456 closed-form: solver={result['Mu_kNm']:.3f} kNm vs "
+            f"Mu={Mu_ref:.3f} kNm, dev={dev:+.3f}% (tol {BENCH_TOL_PCT:.1f}%) -> "
+            f"{'OK' if report['closed_form_ok'] else 'FAIL'}. "
+        )
     else:
-        report["note"] += f"Closed-form solver did not converge: {result['note']}. "
+        report["note"] += (
+            f"IS 456 closed-form: solver did not converge ({result['note']}). "
+        )
 
-    # --- (b) Reference solver benchmark ------------------------------------
-    try:
-        # The reference package needs pyxll, win32com and numpy — it will
-        # almost certainly fail on a plain Python install.
-        from py_RC_Design_pkg.RC_design import py_UmomBiax  # noqa: F401
-        # If we get here, try a minimal call
+    # --- (b) validated in-repo reference solver -----------------------------
+    ref = _load_reference()
+    if ref is None:
         report["ref_benchmark"] = "SKIP"
-        report["note"] += "py_UmomBiax imported but not called (pyxll Excel interface required). "
-    except Exception as exc:
-        report["ref_benchmark"] = "SKIP"
-        report["note"] += f"py_UmomBiax not importable ({type(exc).__name__}: {exc}); benchmark skipped. "
+        report["note"] += (
+            "Reference solver Rajat/src/rjly/review/biaxial.py not importable "
+            "(missing path or numpy); reference benchmark pending. "
+        )
+    else:
+        # Column sections from the AGENTS.md schedule (P = 0, pure uniaxial
+        # flexure) — symmetric or singly-reinforced layouts, so both solvers
+        # must agree.  (b, D, n_bars, bar_dia) in mm.
+        cases = [
+            (300.0, 450.0, 6, 16.0),
+            (380.0, 450.0, 7, 16.0),
+            (230.0, 300.0, 4, 16.0),
+            (230.0, 450.0, 4, 20.0),
+            (305.0, 525.0, 7, 16.0),
+        ]
+        max_dev = 0.0
+        n_ok = 0
+        for cb, cd, cn, cdia in cases:
+            csec = build_section("B", cb / 1000.0, cd / 1000.0, 0.050, cdia, cn,
+                                 fck=20, fy=415)
+            if not csec["valid"]:
+                continue
+            c_cap = uniaxial_capacity(csec, 0.0, 'x')["Mu_kNm"]
+            if c_cap is None:
+                continue
+            area = math.pi * cdia ** 2 / 4.0
+            cx = cb / 2.0
+            # reference y is from the BOTTOM face; our bars_x is from the top
+            bars = [(cx, cd - yt, area) for yt in csec["bars_x"]]
+            rsec = ref.Section(b=cb, D=cd, fck=csec["fck"], fy=csec["fy"], bars=bars)
+            r_cap = ref.uniaxial_capacity(rsec, 'x')["capacity_kNm"]
+            if r_cap:
+                max_dev = max(max_dev, abs(100.0 * (c_cap - r_cap) / r_cap))
+            n_ok += 1
+        report["ref_dev_pct"] = round(max_dev, 3)
+        report["ref_benchmark"] = "PASS" if max_dev <= BENCH_TOL_PCT else "FAIL"
+        report["note"] += (
+            f"Reference ({n_ok} sections): max dev={max_dev:.3f}% "
+            f"(tol {BENCH_TOL_PCT:.1f}%) -> {report['ref_benchmark']}. "
+        )
 
     # --- Aggregate ----------------------------------------------------------
-    # benchmark_ok = True when closed-form passes AND ref is PASS or SKIP
     report["benchmark_ok"] = (
-        report["closed_form_ok"] and
-        report["ref_benchmark"] in ("PASS", "SKIP")
+        report["closed_form_ok"] and report["ref_benchmark"] == "PASS"
     )
-
     return report
 
 
@@ -777,7 +840,8 @@ def write_html(results, benchmark, path):
         "M20 concrete / Fe415 steel &nbsp;|&nbsp; "
         "LF=1.5 service→ULS &nbsp;|&nbsp; "
         "IS 456 Annex GG load-contour interaction &nbsp;|&nbsp; "
-        "Benchmark: py_UmomBiax SKIP (pyxll/win32 not available)"
+        "Benchmark: IS 456 singly-reinforced Mu + Rajat/rjly biaxial reference "
+        f"({benchmark['ref_benchmark']})"
         "</p>"
         "</body></html>"
     )

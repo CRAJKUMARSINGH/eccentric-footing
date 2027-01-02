@@ -590,6 +590,96 @@ class TestCheckerEccentricityEdgeCases:
 
 
 # ===========================================================================
+# GROUP 6b — Reduced (limited) punching perimeter, IS 456 Cl 31.6.2
+# ===========================================================================
+
+class TestCheckerReducedPunchPerimeter:
+    """C4 punching shear must use the reduced/limited perimeter where a pad
+    edge falls within d/2 of the column face (IS 456 Cl 31.6.2).
+
+    Hand-worked example — pad L=B=2.0 m, column 0.23 x 0.45 m, D=0.5 m,
+    cover=50 mm, 10 mm bar:
+        d_eff = 0.5 - 0.050 - 0.005 = 0.445 m ;  d/2 = 0.2225 m
+    """
+
+    def _make_ingest(self, **overrides) -> object:
+        from jinly.review.ingest import IngestResult
+
+        defaults = dict(
+            source_dir="/tmp/test",
+            project_name="test_project",
+            geometry={"L": 2.0, "B": 2.0, "D": 0.5, "b_col": 0.23, "d_col": 0.45},
+            loads={"P": 500.0, "Mx": 0.0, "My": 0.0},
+            material={"fck": 20.0, "fy": 415.0, "cover": 50.0},
+            soil={"sbc": 250.0, "Df": 0.75},
+            code="IS 456:2000",
+            assumptions=[],
+            raw_tables=[],
+            raw_text="",
+            std_path=None,
+            warnings=[],
+        )
+        defaults.update(overrides)
+        return IngestResult(**defaults)
+
+    def test_interior_uses_full_perimeter(self):
+        """Interior pad: every projection ≥ d/2 → full perimeter bo = 3.14 m."""
+        from jinly.review import checker
+
+        proj = checker._punch_projections(2.0, 2.0, 0.23, 0.45, "interior", 0.05)
+        per, box_l, box_b = checker._punch_perimeter(0.23, 0.45, 0.445, proj)
+        # bo = 2*((0.23+0.445) + (0.45+0.445)) = 3.140 m
+        assert per == pytest.approx(3.140, abs=1e-9)
+        assert box_l == pytest.approx(0.675, abs=1e-9)
+        assert box_b == pytest.approx(0.895, abs=1e-9)
+
+    def test_edge_x_limits_perimeter(self):
+        """edge_x: +X side pinned to cover → that arm limited to cover,
+        perimeter reduced to 1.90 m."""
+        from jinly.review import checker
+
+        proj = checker._punch_projections(2.0, 2.0, 0.23, 0.45, "edge_x", 0.05)
+        assert proj["xr"] == pytest.approx(0.05)
+        assert proj["xl"] == pytest.approx(1.72)
+        per, box_l, box_b = checker._punch_perimeter(0.23, 0.45, 0.445, proj)
+        # 1 arm of d/2 (0.445) + 2 half-short sides (0.2225) + 2 cover arms (0.05)
+        # = 1*(0.45+0.445) + 2*(0.23+0.2225+0.05) = 0.895 + 1.005 = 1.900 m
+        assert per == pytest.approx(1.900, abs=1e-9)
+        assert box_l == pytest.approx(0.5025, abs=1e-9)
+        assert box_b == pytest.approx(0.895, abs=1e-9)
+
+    def test_corner_limits_perimeter(self):
+        """corner: two adjacent sides pinned → perimeter 1.225 m."""
+        from jinly.review import checker
+
+        proj = checker._punch_projections(2.0, 2.0, 0.23, 0.45, "corner", 0.05)
+        per, _, _ = checker._punch_perimeter(0.23, 0.45, 0.445, proj)
+        # (0.45+0.2725) + (0.23+0.2725) = 0.7225 + 0.5025 = 1.225 m
+        assert per == pytest.approx(1.225, abs=1e-9)
+
+    def test_check_applies_reduced_perimeter(self):
+        """check() drives the reduced perimeter for a boundary pad: smaller
+        perimeter → higher τp than the interior case, note flags it."""
+        from jinly.review import checker
+
+        r_int = checker.check(self._make_ingest())
+        r_edge = checker.check(self._make_ingest(geometry={
+            "L": 2.0, "B": 2.0, "D": 0.5, "b_col": 0.23, "d_col": 0.45,
+            "position": "edge_x",
+        }))
+        c_int = next(it for it in r_int.items if it.name == "punching_shear")
+        c_edge = next(it for it in r_edge.items if it.name == "punching_shear")
+
+        assert c_edge.computed > c_int.computed, (
+            f"reduced perimeter should raise τp: interior={c_int.computed:.3f}, "
+            f"edge={c_edge.computed:.3f}"
+        )
+        assert "reduced perimeter" in c_edge.note
+        assert "full perimeter" in c_int.note
+        assert "not yet" not in c_int.note and "not yet" not in c_edge.note
+
+
+# ===========================================================================
 # GROUP 7 — H1/H2 phase watchdog + modal pump (run_struds_pipeline.run_phase)
 # ===========================================================================
 

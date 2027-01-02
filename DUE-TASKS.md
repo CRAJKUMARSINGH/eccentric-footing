@@ -246,3 +246,88 @@ canonical prompt (refreshed 2026-12-19).
 D-03/D-04 STRUDS native export & installed-version record; the live desktop phases
 3–6 run on jinly2s; D-10 Netlify deploy confirmation (needs login); the Astro→FastAPI
 landing (deferred until the AGENTS.md Flask decision changes).
+
+---
+
+## Closure pass — 2027-01-01
+
+Sweep of this register; repo-side acceptance evidence re-checked this run.
+
+- D-01, D-02, D-05, D-06, D-07, D-08, D-09, D-11 re-verified — supporting files
+  present and their cited tests green (`tests/test_project_components.py`,
+  `tests/test_components.py`, `tests/test_statement_diagnostics.py`,
+  `tests/test_intake_endpoints.py`).
+- Stale due list `output/due_audit.txt` / `output/due_pytest.txt` (10 failures)
+  re-run this pass and now **green** — retired as stale; no open test due remains.
+
+Still open — **user-only, cannot be closed from this repo**:
+
+- D-03 (Week-1) / D-04 — STRUDS native export + installed-version record (needs the
+  STRUDWIN desktop).
+- D-10 — Netlify deploy confirmation (needs the Netlify login).
+- "Also open" — connect the Astro landing to FastAPI (deferred until the AGENTS.md
+  Flask / plain-HTML decision changes).
+- Jinalaya live phases 3–6 for jinly3s.bld (needs the desktop).
+
+No repo-side item remains open in the original D-01…D-11 set.
+
+---
+
+## Code sweep — 2027-01-01 (every-bit-of-code due audit)
+
+Grep sweep of all source (`*.py / *.js / *.jsx / *.html / *.css / *.md`) for
+`TODO` / `FIXME` / `placeholder` / `"not yet"` / `pending` / `stub` markers.
+Classified by how each can be closed. Only the **CLOSED** row was mutated.
+
+| # | Location | Marker | Status |
+|---|---|---|---|
+| S1 | `design-projects/rajat-villa/jinalaya/import_capture.py` | dead `# placeholder` liveness expression (built over an empty list, then overwritten) | **CLOSED** — dead line removed |
+| S2 | `src/struds/struds/pipeline.py` `drive_live()` | `TODO(week 16)` — raises `RuntimeError`; wiring to `run_struds_pipeline` deferred | **CLOSED** — `drive_live()` delegates to `run_struds_pipeline.PHASES` via `rsp.run_phase()` (State to phase map: OPEN ph1 … SAVE ph6), with typed `DriveUnavailable` (no Win32 automation) and `DriveFailed`; lazy imports keep replay/CI Win32-free; the `TODO(week 16)` removed. `tests/test_struds_replay.py` green (4 new offline tests, injected drive) |
+| S3 | `src/pages/{Intake,Console,Components}.jsx` | "NOT YET PORTED" migration placeholders | **CLOSED** — three pages ported to real React ports rendering the server answers (Components: `GET /components`, `POST /component/<name>`; Intake: `GET /api/basis`, `GET/POST /api/workflow`; Console: `GET /api/automation/state`, `GET /api/automation/diagnostics` anchor, `POST /api/pipeline/run`, `GET /api/runs`, `GET /api/review`); `npm run build` green |
+| S4 | `docs/migration-parity.md` | referenced by `src/pages/Components.jsx`, `CODE-JUNCTION/patch-010-full-react.md`, logs — but **missing** | **CLOSED** — checklist produced: per-page legacy file → React route → APIs consumed → legacy inputs, plus every-input / every-endpoint / every-link checkboxes and a status for all 11 rows (the ten legacy pages + the already-React calculator). The three formerly-placeholder pages are honestly recorded as `PORTED (partial)` |
+| S5 | `app_server.py` | `/preview/<artifact>` DXF→SVG endpoint not added (patch-010 C2) | **CLOSED** — endpoint added (`_resolve_artifact` root-traversal guard, PDF/PNG/SVG pass-through, ezdxf `Frontend`+`RenderContext`+`SVGBackend` render, mtime-keyed cache); `tests/test_preview_endpoint.py` green (DXF→SVG, traversal 400, missing 404) |
+| S6 | route-coverage gate + legacy-HTML deletion (patch-010 C5.2/C5.3) | must land together | OPEN — point of no return |
+| S7 | Vitest component smoke (patch-010 C6) | not added | OPEN |
+| S8 | C4 offline-distribution decision (Flask-served vs serverless wrapper) | open question | **CLOSED** — decision: **Flask-served** (user, 2027-01-01). `app_server` serves `dist/` and the API on one origin; no serverless wrapper for the tool (serverless stays for the static Netlify front door only); a no-terminal install, if ever needed, is an Electron/Tauri wrapper around the same Flask server, not a serverless rewrite. Recorded as ADR 0009 (`docs/adr/0009-offline-distribution.md`) |
+| S9 | `…/jinalaya/src/jinly/review/checker.py`, `revise3.py` | edge/corner reduced punching perimeter "not yet implemented" | **CLOSED** — reduced/limited perimeter implemented (`checker._punch_projections` + `checker._punch_perimeter`, an exact mirror of `foundation.punch_perimeter`, IS 456 Cl 31.6.2); C4 uses the limited `bo` (βc = short/long column side, Cl 31.6.3) and reports which perimeter was used. The four "not yet implemented/modelled" notes in `checker.py`, `revise3.py`, `tools/reissue_receipts.py`, `tools/close_run_receipts.py` reworded. `tests/test_pipeline_hangs.py::TestCheckerReducedPunchPerimeter` green (interior bo=3.140 m, edge_x 1.900 m, corner 1.225 m) |
+| S10 | `column_biaxial_check.py` | biaxial benchmark `PASS (benchmark-pending)` | **CLOSED** — benchmark rewritten to a real solver-vs-reference comparison: (a) IS 456 singly-reinforced closed form (Cl 38.1) and (b) the validated in-repo fibre-grid solver `Rajat/src/rjly/review/biaxial.py` (ADR 0007 oracle). Steel law corrected to design yield 0.87 fy (fy/1.15). `benchmark_ok=True` honestly — closed-form dev 0.177 %, reference dev 0.039 % (tol 2.0 %); FG4/FG5 flip PASS→FAIL under the corrected steel law. `tests/test_column_biaxial.py` green (36) |
+| S11 | `footing_sheet_a4p.py` | 750 mm founding reference level "pending confirmation" | OPEN — user confirmation |
+| S12 | `peb/foundation.py` | `sliding check still pending` | **CLOSED** — `peb.checks.sliding_fos` (base friction μ·V + optional passive/other resistance vs the horizontal resultant, 1.5 min FOS) wired into `_check_foundation`; μ reconciled to the repo convention **0.30** (was a hard-coded 0.45); the soil hold surfaces `fos_sliding` and the `peb/foundation.py` "sliding check still pending" notes reworded. `tests/test_peb_foundation_bridge.py` green (numerics, wiring, failure flag) |
+| S13 | `STATE.md` (`## TODO (in order)`, `STILL TODO`) | superseded by later "STRUCTURE COMPLETE & SAVED" sections | **CLOSED** — non-destructive dated notes added at the three stale markers (L122, L180, L273) pointing to the superseding "## STRUCTURE COMPLETE & SAVED" sections |
+
+Intentional / benign (not a due): `tools/gate_units.py` TODO-reason default;
+`peb/{optimize,generator}.py` documented placeholder constants; `_quarantine/**`
+demoted modules; `tests/oracles/two_column.py`; form `placeholder=` attributes.
+
+---
+
+## Retest — 2027-01-01 (after every closure above)
+
+Mandated end-to-end retest of the combined changes (S1–S13 plus the register).
+
+- Full suite `python -m pytest tests/ -q`: **exit 0, no failures** (desktop STRUDS
+  tests skip where `strudwin.exe` is absent).
+- `tools/verify.py` gate phases (19 selected: lint, docs, codes-doc, docs-links,
+  prose, repo, runbook, design, gate-api, gate-units, gate-golden, gate-tolerance,
+  pragma, session, matrix, changelog, pack-sync, nav, gate-footing): **all rc=0**.
+- `npm run build`: **exit 0**.
+- **One regression found and fixed**: a React-migration edit had dropped the
+  `/calculator` → `/app/` redirect, failing
+  `tests/test_checker_fail_closed.py::test_calculator_short_name_redirects_to_the_react_app`.
+  The alias was restored in `app_server.py`; the suite then passed.
+- `design-projects/rajat-villa/jinalaya/review_runner.py`: unchanged rollup
+  **NOT OK**, blocking members [38, 44, 53, 58, 59, 63, 65, 164, 165] — pre-existing
+  and unrelated to these fixes.
+
+Behavior changes to note (genuine corrections, not regressions):
+
+- **S10** corrected the biaxial steel law to design yield 0.87 fy → FG4/FG5 flip
+  PASS→FAIL; footing sets now read PASS 3 / FAIL 7 / SKIP 0.
+- **S12** reconciled the PEB base-friction coefficient μ from a hard-coded 0.45 to
+  the repo convention **0.30**.
+
+Still open — user-only / decision-gated: S6 (route-coverage gate + legacy-HTML
+deletion, the patch-010 point of no return), S7 (Vitest smoke), S11 (750 mm
+founding reference level), and the desktop-only items (D-03/D-04 STRUDS export,
+Jinalaya phases 3–6, D-10 Netlify). S8 closed this pass: **Flask-served**,
+recorded as ADR 0009.

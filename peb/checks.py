@@ -48,6 +48,11 @@ BOLT_GRADES = {
 E_MPA = 205000.0
 STEEL_KN_M3 = 78.5
 CONC_KN_M3 = 25.0
+# Sliding resistance of the pad on soil (IS 456 / IS 1904 practice).  The
+# friction coefficient mu = 0.30 for concrete cast on soil is the repository
+# convention (AGENTS.md); 1.5 is the minimum factor of safety against sliding.
+FRICTION_MU = 0.30
+SLIDING_FOS_MIN = 1.5
 
 
 def _geom_props(section_name: str) -> dict:
@@ -559,6 +564,25 @@ def _check_anchors(p: PebInput, forces: dict) -> dict:
     }
 
 
+def sliding_fos(vertical_kN: float, horizontal_kN: float,
+                *, mu: float = FRICTION_MU, passive_kN: float = 0.0) -> tuple:
+    """Factor of safety against sliding of the pad on soil.
+
+    Resisting force = base friction ``mu * vertical`` plus any passive / other
+    resistance (``passive_kN``); driving force = the horizontal resultant.
+    Passive resistance is only mobilised where a plinth / backfill is detailed,
+    so it defaults to zero (conservative).
+
+    Returns ``(fos, resisting_kN)``.  A negligible horizontal resultant gives
+    the ``99.0`` sentinel (matching the uplift convention).
+    """
+    drive = abs(horizontal_kN)
+    resist = mu * max(vertical_kN, 0.0) + max(passive_kN, 0.0)
+    if drive <= 1e-9:
+        return 99.0, resist
+    return resist / drive, resist
+
+
 def _check_foundation(p: PebInput, forces: dict) -> dict:
     """Soil / foundation gate.
 
@@ -605,7 +629,8 @@ def _check_foundation(p: PebInput, forces: dict) -> dict:
     q_check = q_net if fn.sbc_basis == "net" else q_max
     q_t = round(q_check / 9.81, 2)
     fos_ot = ((p_serv + w_sw) * side / 2.0) / max(m_base, 1e-6)
-    fos_sl = (0.45 * (p_serv + w_sw)) / max(v_serv, 1e-6)
+    # Sliding: friction (mu * vertical) + passive resistance vs horizontal.
+    fos_sl, sl_resist = sliding_fos(p_serv + w_sw, v_serv)
     fos_up = w_sw / max(u_serv, 1e-6) if u_serv > 0 else 99.0
 
     fails = []
@@ -616,8 +641,11 @@ def _check_foundation(p: PebInput, forces: dict) -> dict:
         )
     if fos_ot < 1.5:
         fails.append(f"overturning FOS {fos_ot:.2f} < 1.5")
-    if fos_sl < 1.5:
-        fails.append(f"sliding FOS {fos_sl:.2f} < 1.5")
+    if fos_sl < SLIDING_FOS_MIN:
+        fails.append(
+            f"sliding FOS {fos_sl:.2f} < {SLIDING_FOS_MIN} "
+            f"(resistance {sl_resist:.1f} kN = {FRICTION_MU}*V vs H={abs(v_serv):.1f} kN)"
+        )
     # Uplift counterweight check: for PEB with verified anchor bolts in tension
     # the anchor hold carries net uplift — flag as a note, not a failure.
     uplift_note = None

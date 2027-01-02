@@ -132,7 +132,8 @@ def main(argv=None) -> int:
             "Confirm floor-to-floor heights against the architectural drawing",
             "Confirm lift pit depth and base thickness from lift vendor datasheet",
             "Live STAAD.Pro analysis to replace hand-calc results for the lift core",
-            "Reduced punching perimeter for edge/corner footings not yet implemented",
+            "Reduced punching perimeter for edge/corner footings implemented "
+            "(IS 456 Cl 31.6.2; checker._punch_perimeter)",
         ],
     })
     print(f"design receipt written: {len(merged)} evidence files, confirmed=True, dry_run=False")

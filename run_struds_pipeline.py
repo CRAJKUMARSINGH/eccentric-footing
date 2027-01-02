@@ -149,6 +149,7 @@ BM_SETCHECK  = 0x00F1
 CB_GETCOUNT  = 0x0146
 CB_GETLBTEXT = 0x0148
 CB_SETCURSEL = 0x014E
+LVM_GETITEMCOUNT = 0x1004   # 'Skeleton' Floors sheet ListView (id 1018)
 
 ID_FILE_OPEN    = 57601
 ID_FILE_SAVE    = 57603
@@ -185,11 +186,29 @@ ATTACH_SEC_STOP  = 3003
 from project_basis import REQUIRED_SECTIONS as _REQUIRED_SECTIONS
 REQUIRED_SECTIONS = _REQUIRED_SECTIONS   # {'beam': 'B230x450', 'column': 'C230x450'}
 
+# The elevated launcher redirects stdout to a cp1252 log file. A stray glyph
+# (e.g. '→' U+2192) in any log/print line would otherwise raise UnicodeEncodeError
+# and abort the whole phase (log stall_4_20270101_224009). Degrade un-encodable
+# characters to '?' instead of failing.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors='replace')
+    except Exception:
+        pass
+
 _LOG_F = None
 def log(msg):
     global _LOG_F
     line = "[%s] %s" % (time.strftime('%H:%M:%S'), msg)
-    print(line, flush=True)
+    try:
+        print(line, flush=True)
+    except UnicodeEncodeError:
+        # stdout may be a cp1252 console / log redirection (the elevated
+        # RUN_STRUDS_ROBOT_ELEVATED.bat redirects to live-*.log). A glyph such
+        # as '→' (U+2192) is not in cp1252; replace it rather than letting the
+        # print abort the whole phase (log stall_4_20270101_224009).
+        enc = getattr(sys.stdout, 'encoding', None) or 'ascii'
+        print(line.encode(enc, 'replace').decode(enc, 'replace'), flush=True)
     try:
         if _LOG_F is None:
             _LOG_F = open(LOG, 'a', encoding='utf-8')
@@ -368,7 +387,7 @@ def sections_already_ok(std_path: str = "") -> bool:
     need = {v.upper() for v in REQUIRED_SECTIONS.values()}
     ok = need.issubset(names)
     log(f"  .std sections present: {sorted(names) or '(none)'}")
-    log(f"  required: {sorted(need)} → {'OK — skip GUI attach' if ok else 'MISSING — will attach'}")
+    log(f"  required: {sorted(need)} -> {'OK — skip GUI attach' if ok else 'MISSING — will attach'}")
     return ok
 
 
@@ -438,6 +457,12 @@ KNOWN_DIALOGS = (
     ('are you sure', (3002, 2, 1), 'ask'),
     ('save changes', (3002, 2), 'ask'),
     ('select floor', (1000,), 'custom'),
+    # 'Skeleton' sheet = STRUDS's Floors definition (Modify/Delete/Copy/
+    # Add Level/Autogenerate + floor ListView). It has no OK, only Close
+    # (id=1). It is normally closed by phase3_analyse(); listing it here means
+    # a copy that phase 3 failed to close is dismissed rather than aborting the
+    # phase with UnknownDialog (log stall_3_20260101_223200).
+    ('skeleton', (1,), 'custom'),
     ('analysis options', (1,), 'custom'),
     ('design parameter', (1,), 'custom'),
     ('footing', (1,), 'custom'),
@@ -455,6 +480,34 @@ def match_dialog(title):
         if signature in low:
             return signature, buttons, action
     return None
+
+
+def _is_progress_window(dlg):
+    """True for a modeless STRUDS progress window (progress bar, no buttons).
+
+    STRUDS shows these while it works — e.g. 'Establishing node - element
+    connectivity f…' (blank title) or 'Performing Spaceframe Analysis' — and
+    they close themselves when the operation finishes. They carry a
+    msctls_progress32 child and no buttons, so dismiss() must leave them alone
+    rather than raise UnknownDialog and abort the phase
+    (log stall_3_20270102_092811).
+    """
+    has_bar = False
+    has_button = False
+
+    def _cb(ch, _):
+        nonlocal has_bar, has_button
+        try:
+            cls = win32gui.GetClassName(ch)
+        except Exception:
+            return
+        if cls == 'msctls_progress32':
+            has_bar = True
+        elif cls == 'Button' and win32gui.IsWindowVisible(ch):
+            has_button = True
+
+    win32gui.EnumChildWindows(dlg, _cb, None)
+    return has_bar and not has_button
 
 
 def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
@@ -485,6 +538,11 @@ def dismiss(n=8, prefer=None, stop_unknown=True, exclude=None):
                 continue
             if any(k in dt.lower() for k in ASSERT_TITLES):
                 continue                       # already handled above
+            # Modeless progress window (no buttons, closes itself): leave it
+            # alone — raising UnknownDialog here aborts the phase while STRUDS
+            # is still working (log stall_3_20270102_092811).
+            if _is_progress_window(dh):
+                continue
             # Cap repeated dismissals of the same persistent modeless dialog
             # (e.g. the Export options dialog that re-appears immediately
             # after Cancel).  Two dismissals is generous; more would starve
@@ -1301,9 +1359,61 @@ def phase3_analyse():
                            win32gui.GetWindowText(c))
                           for c in _skel_kids_raw]
             log(f'    Skeleton dialog controls: {_skel_kids}')
-            # Click OK (id=1) to accept default floor levels
-            click_ctrl(_skel_dlg, 1, 0.5)
-            log(f'    Skeleton dialog OK clicked — waiting for floor files')
+            # STRUDS shows one of two sheets titled 'Skeleton':
+            #   (a) the Floors-definition sheet — Modify/Delete/Copy/Add Level/
+            #       Autogenerate/Add + a floor ListView (id 1018), closed with
+            #       id=1 'Close' (there is NO 'OK'); and
+            #   (b) a simple accept-defaults sheet whose affirmative is id=1.
+            # Blindly clicking id=1 on (a) hits 'Close' and leaves the sheet
+            # open, which a later dismiss() then trips on -> UnknownDialog ->
+            # BLOCKED (log stall_3_20260101_223200).  Foreground first (a
+            # coordinate click on a busy desktop lands on whatever overlaps the
+            # button), (re)generate floors only when the list is empty so an
+            # existing floor set is never overwritten, then verify the sheet is
+            # really gone.
+            foreground(_skel_dlg, 0.3)
+            _floors_variant = any(
+                str(t).strip().lower() in ('autogenerate', 'add level')
+                for _, cl, t in _skel_kids if cl == 'Button')
+            if _floors_variant:
+                _lv = ctrl(_skel_dlg, 1018)
+                _n_floor = -1
+                if _lv:
+                    try:
+                        _n_floor = int(win32gui.SendMessage(
+                            _lv, LVM_GETITEMCOUNT, 0, 0))
+                    except Exception:
+                        _n_floor = -1
+                log(f'    Skeleton = Floors sheet ({_n_floor} floor row(s))')
+                if _n_floor <= 0:
+                    # No floor rows — Autogenerate the floor topology from the
+                    # imported joint grid (button id 2153).
+                    log('    Floors empty — clicking Autogenerate')
+                    click_ctrl(_skel_dlg, 2153, 2.0)
+                # Close the sheet (id=1 == 'Close' on this variant).
+                click_ctrl(_skel_dlg, 1, 0.5)
+                log('    Skeleton Floors sheet Close clicked')
+            else:
+                # Simple accept-defaults sheet — OK is id=1.
+                click_ctrl(_skel_dlg, 1, 0.5)
+                log('    Skeleton dialog OK clicked — waiting for floor files')
+            # Verify the sheet actually closed; a swallowed coordinate click is
+            # the observed failure mode.  Fall back to a label BM_CLICK.
+            _skel_closed = False
+            for _ in range(12):
+                if not win32gui.IsWindow(_skel_dlg):
+                    _skel_closed = True
+                    break
+                time.sleep(0.25)
+            if not _skel_closed:
+                try:
+                    from struds_dialogs import click_button_by_label as _cbl
+                    _cbl(_skel_dlg, ('close', 'ok'))
+                except Exception:
+                    pass
+                time.sleep(0.5)
+                _skel_closed = not win32gui.IsWindow(_skel_dlg)
+            log(f'    Skeleton dialog closed={_skel_closed}')
         else:
             log('    No Skeleton dialog found — trying direct OK on any open dialog')
             for _dh, _dt, _ in struds_dialogs():
@@ -1866,7 +1976,7 @@ def rcc_window(timeout=60):
         while time.monotonic() - _t_poll < 60.0:
             _state = _ct2.windll.user32.GetMenuState(_mode_sub, 2, 0x400)
             if not bool(_state & 1):   # not grayed — click NOW
-                log(f'  rcc_window: Mode→RCC enabled at {time.monotonic()-_t_poll:.1f}s — clicking immediately')
+                log(f'  rcc_window: Mode->RCC enabled at {time.monotonic()-_t_poll:.1f}s — clicking immediately')
                 try:
                     _app_win2.menu_select("Mode->RCC Design")
                     log('  rcc_window: pywinauto menu_select ok')
@@ -1878,7 +1988,7 @@ def rcc_window(timeout=60):
                 break
             time.sleep(0.2)
         else:
-            log('  rcc_window: Mode→RCC still disabled after 60 s — SendMessage anyway')
+            log('  rcc_window: Mode->RCC still disabled after 60 s — SendMessage anyway')
             win32gui.SendMessage(main, WM_COMMAND, ID_MODE_RCC, 0)
             _mode_clicked = True
     except Exception as _pe:
@@ -2851,15 +2961,28 @@ def run_phase(phase, func, modal_pump=True):
     worker = threading.Thread(target=_worker, daemon=True,
                               name='struds-phase%d' % phase)
     worker.start()
+    _hung_streak = 0
     while worker.is_alive():
         left = timeout - (time.monotonic() - started)
         if left <= 0:
             break
         worker.join(min(2.0, left))
-        if worker.is_alive() and _hung_now(phase):
-            log('PHASE %s: solver window not responding (IsHungAppWindow)'
-                % PHASE_NAMES.get(phase, str(phase)))
+        if not worker.is_alive():
             break
+        # IsHungAppWindow reports 'not responding' transiently while STRUDS is
+        # busy — e.g. switching to RCC Design mode / loading the legacy Excel
+        # driver reports hung for ~5 s, then the phase proceeds normally (log
+        # stall_4_20270101_224327, and the phase-1 cold-start stall). Require a
+        # SUSTAINED non-response (~12 s) before giving up so a slow-but-alive
+        # solver is never abandoned.
+        if _hung_now(phase):
+            _hung_streak += 1
+            if _hung_streak >= 6:
+                log('PHASE %s: solver window not responding (IsHungAppWindow)'
+                    % PHASE_NAMES.get(phase, str(phase)))
+                break
+        else:
+            _hung_streak = 0
     elapsed = time.monotonic() - started
     if pump is not None:
         try:

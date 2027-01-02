@@ -11,6 +11,9 @@ const ROUTES = [
   ['/automation', 'Automation'],
   ['/intake', 'Intake'],
   ['/console', 'Console'],
+  ['/peb/drawings', 'PEB drawings'],
+  ['/peb/optimize', 'PEB optimise'],
+  ['/peb/purlins', 'PEB purlins'],
 ]
 
 // Flask still serves these at the repo root while the migration is partial.

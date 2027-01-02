@@ -255,25 +255,79 @@ def _c3_one_way_shear(
     )
 
 
+def _punch_projections(L: float, B: float, b_col: float, d_col: float,
+                       position: str = "interior", cover: float = 0.050) -> dict:
+    """Pad projections (m) beyond each column face (shared boundary-pad rule).
+
+    Returns ``{"xl","xr","zb","zt"}`` — the -X/+X (along ``L``) and -Z/+Z
+    (along ``B``) projections.  A boundary side is pinned to *cover* and the
+    inward projection takes the remainder (same convention as
+    ``foundation.py::projections``).
+    """
+    pos = str(position or "interior").lower()
+    ov = float(cover)
+    xl = xr = (L - b_col) / 2.0
+    zb = zt = (B - d_col) / 2.0
+    if pos in ("edge_x", "corner"):
+        xr = ov
+        xl = L - b_col - ov
+    if pos in ("edge_z", "corner"):
+        zt = ov
+        zb = B - d_col - ov
+    return {"xl": xl, "xr": xr, "zb": zb, "zt": zt}
+
+
+def _punch_perimeter(col_x: float, col_z: float, d: float, proj: dict) -> tuple:
+    """Reduced (limited) punching perimeter, IS 456 Cl 31.6.2.
+
+    The critical section sits ``d/2`` from the column face, but where a side's
+    projection is less than ``d/2`` (an edge/corner pad whose edge falls within
+    the critical distance) the perimeter is limited by the pad edge.
+
+    ``col_x``/``col_z`` are the column dimensions along X / Z, ``d`` the
+    effective depth, ``proj`` the pad projections (m).  Returns ``(perimeter,
+    box_l, box_b)`` in metres — identical to ``foundation.py::punch_perimeter``.
+    """
+    half = d / 2.0
+    ax = (min(half, max(0.0, proj["xl"])), min(half, max(0.0, proj["xr"])))
+    az = (min(half, max(0.0, proj["zb"])), min(half, max(0.0, proj["zt"])))
+    n_x = (proj["xl"] >= half) + (proj["xr"] >= half)
+    n_z = (proj["zb"] >= half) + (proj["zt"] >= half)
+    per = n_x * (col_z + az[0] + az[1]) + n_z * (col_x + ax[0] + ax[1])
+    return per, col_x + ax[0] + ax[1], col_z + az[0] + az[1]
+
+
 def _c4_punching_shear(
     P: float, q_max: float,
     b_col: float, d_col: float,
-    D: float, cover: float, fck: float
+    D: float, cover: float, fck: float,
+    proj: dict | None = None,
 ) -> CheckItem:
-    """C4 — Two-way (punching) shear (IS 456 Cl 31.6)."""
+    """C4 — Two-way (punching) shear (IS 456 Cl 31.6.1 / 31.6.3).
+
+    The critical perimeter is taken at ``d/2`` from the column face but limited
+    to the pad edge where the projection is smaller (edge/corner footings) —
+    ``_punch_perimeter`` (IS 456 Cl 31.6.2).  ``proj`` supplies the four pad
+    projections; when omitted the pad is treated as centred/interior.
+    """
     bar_dia_m = 0.010
     d_eff = D - cover / 1000.0 - bar_dia_m / 2.0
 
-    bo = 2.0 * ((b_col + d_eff) + (d_col + d_eff))  # perimeter at d/2 from face
-    Ap = (b_col + d_eff) * (d_col + d_eff)
-    Vp = P - q_max * Ap  # kN
+    if proj is None:
+        proj = {"xl": d_eff, "xr": d_eff, "zb": d_eff, "zt": d_eff}
+
+    bo, box_l, box_b = _punch_perimeter(b_col, d_col, d_eff, proj)  # m
+    reduced = any(proj[k] < d_eff / 2.0 for k in ("xl", "xr", "zb", "zt"))
+
+    Ap = box_l * box_b          # m² — area inside the (limited) critical section
+    Vp = P - q_max * Ap         # kN
     if Vp < 0:
         Vp = 0.0
 
     tau_p = (Vp * 1000.0) / (bo * 1000.0 * d_eff * 1000.0)  # N/mm²
 
-    # ks factor (IS 456 Cl 31.6.3)
-    beta_c = b_col / d_col if d_col > 0 else 1.0
+    # ks factor (IS 456 Cl 31.6.3); βc = short/long column side (≤ 1)
+    beta_c = min(b_col, d_col) / max(b_col, d_col) if max(b_col, d_col) > 0 else 1.0
     ks = min(1.0, 0.5 + beta_c)
     tau_c_punching = ks * 0.25 * math.sqrt(fck)  # N/mm²
 
@@ -291,11 +345,14 @@ def _c4_punching_shear(
             "increase D or footing plan size"
         )
 
-    # Note on reduced perimeter for edge/corner (not yet implemented)
-    note += (
-        "; NOTE: full perimeter used — edge/corner footings require "
-        "reduced perimeter per IS 456 Cl 31.6"
-    )
+    # Report which perimeter was used (IS 456 Cl 31.6.2 reduced/limited rule)
+    if reduced:
+        note += (
+            f"; reduced perimeter bo={bo:.3f} m — pad edge within d/2 of the "
+            "column face (IS 456 Cl 31.6.2 limited critical section)"
+        )
+    else:
+        note += f"; full perimeter bo={bo:.3f} m (all projections ≥ d/2)"
 
     return CheckItem(
         name="punching_shear",
@@ -544,9 +601,13 @@ def check(ingest) -> CheckResult:
     except ZeroDivisionError:
         warnings.append("C3 one-way shear: division by zero; check geometry")
 
-    # C4 — Punching shear
+    # C4 — Punching shear (reduced/limited perimeter for edge/corner pads)
     try:
-        items.append(_c4_punching_shear(P, q_max, b_col, d_col, D, cover, fck))
+        position = str(geom.get("position", "interior"))
+        proj = _punch_projections(L, B, b_col, d_col, position, cover / 1000.0)
+        items.append(
+            _c4_punching_shear(P, q_max, b_col, d_col, D, cover, fck, proj)
+        )
     except ZeroDivisionError:
         warnings.append("C4 punching shear: division by zero; check geometry")
 

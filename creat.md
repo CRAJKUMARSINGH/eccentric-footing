@@ -1,4 +1,85 @@
-﻿# Session action log — CODE-JUNCTION patch applied + full pipeline run (2026-12-24)
+﻿# Session action log — due closures + full retest (2027-01-01)
+**Last updated:** 2027-01-01
+
+### S8 closed — offline distribution decision
+
+User decision: **Flask-served**. `app_server` serves `dist/` and the API on one
+origin; no serverless wrapper for the tool (static Netlify hosting stays for the
+public front door only). A no-terminal install, if ever needed, is an
+Electron/Tauri wrapper around the same Flask server, not a serverless rewrite.
+Recorded as ADR 0009 (`docs/adr/0009-offline-distribution.md`); DUE-TASKS S8
+flipped to CLOSED; the patch-010 C4 open question marked resolved.
+
+### Dues closed this pass
+
+- React migration gaps: ported `src/pages/Components.jsx`, `Intake.jsx`, `Console.jsx`
+  to server-backed pages; added the `/preview/<artifact>` DXF to SVG endpoint in
+  `app_server.py`; wrote `docs/migration-parity.md`; `npm run build` green.
+- Engineering dues: the Jinalaya C4 check now uses the reduced/limited punching
+  perimeter (IS 456 Cl 31.6.2, `checker._punch_projections` and
+  `checker._punch_perimeter`); the biaxial benchmark in `column_biaxial_check.py`
+  became a solver-vs-reference check with the design-yield steel law (0.87 fy).
+  Under that correction FG4 and FG5 move PASS to FAIL, so the sets now read
+  PASS 3, FAIL 7, SKIP 0.
+- Deferred wiring: `struds.struds.pipeline.drive_live()` delegates to
+  `run_struds_pipeline.PHASES` through `rsp.run_phase()`, with typed
+  `DriveUnavailable` and `DriveFailed`; four offline tests added.
+- Housekeeping: removed a dead placeholder line in
+  `design-projects/rajat-villa/jinalaya/import_capture.py`; marked the stale
+  `STATE.md` TODO sections superseded.
+
+### Retest after the closures
+
+- Full suite `python -m pytest tests/ -q`: exit 0, no failures. Desktop STRUDS
+  tests skip where `strudwin.exe` is absent.
+- `tools/verify.py` gate phases (19 selected: lint, docs, codes-doc, docs-links,
+  prose, repo, runbook, design, gate-api, gate-units, gate-golden, gate-tolerance,
+  pragma, session, matrix, changelog, pack-sync, nav, gate-footing): all rc=0.
+- `npm run build`: exit 0.
+- One regression found and fixed: a migration edit had dropped the `/calculator`
+  to `/app/` redirect, which failed
+  `tests/test_checker_fail_closed.py::test_calculator_short_name_redirects_to_the_react_app`.
+  The alias was restored and the suite then passed.
+- Jinalaya engineering review unchanged: rolled-up NOT OK, blocking members
+  [38, 44, 53, 58, 59, 63, 65, 164, 165]. Pre-existing and unrelated to these
+  fixes.
+
+### Still open — user-only or decision-gated
+
+- Route-coverage gate and legacy-HTML deletion (patch-010 point of no return).
+- Vitest component smoke; 750 mm founding reference-level confirmation.
+- Desktop-only: STRUDS native export, Jinalaya live phases 3 to 6, Netlify deploy
+  confirmation.
+
+---
+
+# Session action log — due-matter closure pass (2027-01-01)
+**Last updated:** 2027-01-01
+
+## Session: close pending due matters (DUE-TASKS register + open pipeline runs)
+
+- Verified DUE-TASKS.md repo-side items (D-01, D-02, D-05…D-09, D-11): supporting
+  files present and cited tests green (`tests/test_project_components.py`,
+  `tests/test_components.py`, `tests/test_statement_diagnostics.py`,
+  `tests/test_intake_endpoints.py`).
+- Confirmed the stale due list `output/due_audit.txt` / `output/due_pytest.txt`
+  (10 failures) now passes — retired as stale; no open test due remains.
+- Appended a dated "Closure pass — 2027-01-01" section to `DUE-TASKS.md`; remaining
+  open items are user-only (STRUDS desktop export, Netlify login, Astro→FastAPI
+  deferral, Jinalaya live phases 3–6).
+- Reconciled 8 opened-but-unclosed runs in the `STATE.md` run log (status=blocked):
+  20261221T011250Z, 20261221T164526Z, 20261221T164618Z, 20261221T230155Z,
+  20261222T041056Z, 20261225T073521Z, 20261227T142436Z, 20261228T093938Z. These
+  carry no stage receipts, so green run-status is not honestly reachable.
+- Re-swept every source file for due markers (`TODO` / `FIXME` / placeholder /
+  "not yet" / pending): 13 locations logged in `DUE-TASKS.md` → "Code sweep —
+  2027-01-01". One dead `# placeholder` expression removed
+  (`…/jinalaya/import_capture.py`); the rest are engineering/user-owned or the
+  deliberate patch-010 React migration gaps.
+
+---
+
+# Session action log — CODE-JUNCTION patch applied + full pipeline run (2026-12-24)
 **Last updated:** 2026-12-24
 
 ## Session: CODE-JUNCTION A4 portrait patch + full pipeline (2026-12-24)

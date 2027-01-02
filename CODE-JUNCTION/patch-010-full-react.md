@@ -70,6 +70,12 @@ export const DownloadLink = ({ name, children }) => (
 
 `deploy_pack.html` exists to assemble offline deliverables. Under 100% React it becomes a route over the same API; if `make_pack.py` needs a UI at all it gets `/deploy` + a POST endpoint. **Decision required (the one open question from 009 R7):** offline distribution must be Flask-served (`app_server` on the machine) — `file://` breaks same-origin fetch and is not supported by this design. Confirm that before cutover; if a truly serverless distribution is required, that is a different architecture conversation (Electron/Tauri wrapper), not a patch.
 
+> **Resolved 2027-01-01 (ADR 0009): Flask-served confirmed.** `app_server` serves
+> `dist/` and the API on one origin; no serverless wrapper for the tool (static
+> Netlify hosting stays for the public front door only). A no-terminal install,
+> if ever needed, is an Electron/Tauri wrapper around the same Flask server.
+> Closes DUE-TASKS S8 and clears the way for the C5 cutover (S6).
+
 ## C5 — Cutover protocol: parity, then delete
 
 1. **Parity checklist per page** (the discipline that prevents silent feature loss): for each legacy HTML, list every input, every endpoint call, every link. The React route is "done" only when every line is checked off. Template goes in `docs/migration-parity.md`; the application record links it.
@@ -151,8 +157,8 @@ repo still uses.
 
 ### Gaps carried to the next patch
 
-1. Port `/components`, `/intake`, `/console` (or produce the parity checklist that justifies leaving them legacy).
-2. Add the `/preview/<artifact>` DXF→SVG endpoint (C2) and the React viewers.
-3. Produce `docs/migration-parity.md`; add the C5.2 route gate **only** in the C5.3 deletion commit.
-4. Resolve the C4 offline-distribution decision (Flask-served vs serverless wrapper).
-5. Vitest smoke for the four stateful pages.
+1. Port `/components`, `/intake`, `/console`. — **DONE** (2027-01-01); see `docs/migration-parity.md`.
+2. Add the `/preview/<artifact>` DXF→SVG endpoint (C2) and the React viewers. — endpoint **DONE** (S5); React viewers still pending.
+3. Produce `docs/migration-parity.md`; add the C5.2 route gate **only** in the C5.3 deletion commit. — parity doc **DONE**; route gate pending with S6.
+4. Resolve the C4 offline-distribution decision (Flask-served vs serverless wrapper). — **DONE** (2027-01-01): **Flask-served**, ADR 0009.
+5. Vitest smoke for the four stateful pages. — OPEN (S7).

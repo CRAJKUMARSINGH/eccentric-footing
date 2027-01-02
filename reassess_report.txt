@@ -1,103 +1,73 @@
-[INFO] system -- Windows 10, Python 3.13.17
-[INFO] last commit -- 6fd7f4d 2026-12-28 10:06:40 +0530 fix(reliability): apply eccentric-footing-patch.md Part A, reconcile Part B
-[INFO] uncommitted files -- 113
-         D "ATTACHED ASSETS/1.txt"
-          D "ATTACHED ASSETS/EXCEL ECCENTRIC PREVIEW.pdf"
-          D "ATTACHED ASSETS/Eccentric.txt"
-          D "ATTACHED ASSETS/preview_pages/page_1.png"
-          D "ATTACHED ASSETS/preview_pages/page_10.png"
-          D "ATTACHED ASSETS/preview_pages/page_2.png"
-          D "ATTACHED ASSETS/preview_pages/page_3.png"
-          D "ATTACHED ASSETS/preview_pages/page_4.png"
-          D "ATTACHED ASSETS/preview_pages/page_5.png"
-          D "ATTACHED ASSETS/preview_pages/page_6.png"
-          D "ATTACHED ASSETS/preview_pages/page_7.png"
-          D "ATTACHED ASSETS/preview_pages/page_8.png"
-          D "ATTACHED ASSETS/preview_pages/page_9.png"
-          D "CODE-JUNCTION/26 week.txt"
-          M CODE-JUNCTION/grok.txt
-          D CODE-JUNCTION/gw.txt
-          M README.md
-          M Rajat/04_review/RAJT0.REV.json
-          M STATE.md
+[INFO] system -- Windows 10, Python 3.13.17 at C:\Users\Rajkumar\AppData\Local\Programs\Python\Python313\python.exe
+[INFO] last commit -- ea9798c 2026-12-28 18:38:57 +0530 feat: land CODE-JUNCTION patch-011 — honest solver state
+[INFO] uncommitted files -- 7
+         M Rajat/04_review/RAJT0.REV.json
           M app_server.py
-          M automation_state.py
-          M creat.md
           M design-projects/rajat-villa/jinalaya/import_ledger.json
-          M design-projects/rajat-villa/jinalaya/jinly0.err.report.json
-          M design-projects/rajat-villa/jinalaya/jinly4.lint.json
-          M design-projects/rajat-villa/jinalaya/jinly4_compare.json
-          M design-projects/rajat-villa/jinalaya/jinly_review.json
-          M design-projects/rajat-villa/jinalaya/jinly_verdict.json
-          M design-projects/rajat-villa/jinalaya/jinly_verdict_enriched.json
-          M docs/ops/SESSION-LOG.md
-          M drawings.py
-          M footing_drafting.py
-          M footing_sheet.py
-          M footing_sheet_a4p.py
-          M install.ps1
-          M lift_drafting.py
-          M output/envelope/manifest.json
-          M output/pipeline_run.jsonl
-          M pipeline.py
-          M pipeline_phases.py
-          M pipeline_state.py
-          M pyproject.toml
-          M run_struds_pipeline.py
-          M scripts/_finalize_gen_gg.py
-          M staad_assess.py
-          M struds_dialogs.py
-          M struds_driver.py
-          M struds_session.py
-          M tests/conftest.py
-          M tests/test_pipeline_hangs.py
-          M tests/test_runbook_gate.py
-          M tests/test_verify.py
-          M tests/test_workflow.py
-          M tools/run_tests.py
-          M tools/runbook_gate.py
-          M tools/verify.py
-         ?? "CODE-JUNCTION/ASSESSMENT AFTER PATCH APPLICATION 1512.txt"
-         ?? CODE-JUNCTION/patch-001-readme-solver-hardening.md
-         ?? CODE-JUNCTION/patch-002-accurate.md
-         ?? CODE-JUNCTION/patch-003-delegation-and-proofs.md
-         ?? CODE-JUNCTION/patch-004-round3-fixes.md
-         ?? CODE-JUNCTION/patch-005-gate-and-proofs.md
-         ?? CODE-JUNCTION/patch-006-consolidated.md
-         ?? CODE-JUNCTION/patch-007-path-to-a.md
-         ?? CODE-JUNCTION/patch-008-production-seam.md
-         ?? CODE-JUNCTION/patch-009-react-vite.md
-         ?? CODE-JUNCTION/patch-010-full-react.md
-         ?? _check_mode_menu.py
-         ?? _probe_facade.py
-         ?? baseline_run.txt
-         ?? collect.txt
-         ?? docs/RULEBOOK.md
-         ?? failrun.txt
-         ?? output/runs/20261227T142436Z/
-         ?? output/runs/20261228T034911Z/
-         ?? output/runs/20261228T040902Z/
-         ?? output/runs/20261228T093938Z/
-         ?? raw.txt
-         ?? reassess_check.py
-         ?? reassess_report.txt
+          M reassess_check.py
+          M reassess_report.txt
+         ?? output/runs/20261228T125843Z-5ae5d2/
+         ?? output/runs/20261228T130918Z-f45573/
 [PASS] no half-applied patches
 [PASS] all Python files are readable
 [PASS] no file names that collide on Windows
-[FAIL] nonsense instruction is rejected -- could not run: ModuleNotFoundError: No module named 'rajat_project'
-[FAIL] correct instruction is accepted -- could not run: ModuleNotFoundError: No module named 'rajat_project'
-[FAIL] beam on a missing column is rejected -- could not run: ModuleNotFoundError: No module named 'rajat_project'
-[FAIL] project name cannot write outside the output folder -- could not run: ModuleNotFoundError: No module named 'rajat_project'
-[FAIL] home page calculator link works -- could not run: ModuleNotFoundError: No module named 'rajat_project'
-[FAIL] no web address is defined twice -- could not run: ModuleNotFoundError: No module named 'rajat_project'
+[FAIL] copy carries the test data files -- Makefile, fixtures/valid.txt, fixtures/invalid.txt, design-projects/rajat-villa/input/RAJAT.std, design-projects/rajat-villa/input/RAJAT_FIXED.std, design-projects/rajat-villa/input/RAJATFDR.html, design-projects/rajat-villa/input/DETAILED FOOTING DESIGN.html, fg_boundary_map.py
+[FAIL] nonsense instruction is rejected -- could not run: ModuleNotFoundError: No module named 'app_server'
+         Traceback (most recent call last):
+           File "<string>", line 1, in <module>
+             import app_server
+         ModuleNotFoundError: No module named 'app_server'
+[FAIL] correct instruction is accepted -- could not run: ModuleNotFoundError: No module named 'app_server'
+         Traceback (most recent call last):
+           File "<string>", line 1, in <module>
+             import app_server
+         ModuleNotFoundError: No module named 'app_server'
+[FAIL] beam on a missing column is rejected -- could not run: ModuleNotFoundError: No module named 'app_server'
+         Traceback (most recent call last):
+           File "<string>", line 1, in <module>
+             import app_server
+         ModuleNotFoundError: No module named 'app_server'
+[FAIL] project name cannot write outside the output folder -- could not run: ModuleNotFoundError: No module named 'app_server'
+         Traceback (most recent call last):
+           File "<string>", line 1, in <module>
+             import app_server, pathlib
+         ModuleNotFoundError: No module named 'app_server'
+[FAIL] home page calculator link works -- could not run: ModuleNotFoundError: No module named 'app_server'
+         Traceback (most recent call last):
+           File "<string>", line 1, in <module>
+             import app_server
+         ModuleNotFoundError: No module named 'app_server'
+[FAIL] no web address is defined twice -- could not run: ModuleNotFoundError: No module named 'app_server'
+         Traceback (most recent call last):
+           File "<string>", line 1, in <module>
+             import app_server, collections
+         ModuleNotFoundError: No module named 'app_server'
 [PASS] a rejected design can report its reason
 [FAIL] shear_wall_design.py runs -- ModuleNotFoundError: No module named 'project_components'
+         Traceback (most recent call last):
+           File "C:\Users\Rajkumar\AppData\Local\Temp\tmpn_j4e4iu\r\shear_wall_design.py", line 36, in <module>
+             import project_components  # noqa: E402
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+         ModuleNotFoundError: No module named 'project_components'
 [FAIL] staircase_design.py runs -- ModuleNotFoundError: No module named 'design_pdf'
+         Traceback (most recent call last):
+           File "C:\Users\Rajkumar\AppData\Local\Temp\tmpn_j4e4iu\r\staircase_design.py", line 26, in <module>
+             from design_pdf import (View, Footer, build_doc, schedule_table,  # noqa: E402
+                                     H2, NOTE, GREY, mm, PageBreak, Paragraph, Spacer)
+         ModuleNotFoundError: No module named 'design_pdf'
 [FAIL] lintel_design.py runs -- file is missing
 [FAIL] sunshade_design.py runs -- ModuleNotFoundError: No module named 'project_components'
+         Traceback (most recent call last):
+           File "C:\Users\Rajkumar\AppData\Local\Temp\tmpn_j4e4iu\r\sunshade_design.py", line 33, in <module>
+             import project_components  # noqa: E402
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+         ModuleNotFoundError: No module named 'project_components'
 [FAIL] plinth_beam_design.py runs -- file is missing
 [FAIL] lift_design.py runs -- file is missing
-[FAIL] test suite -- =============== 20 deselected, 46 warnings, 54 errors in 33.20s ===============
+[FAIL] test suite -- ========= 20 deselected, 46 warnings, 55 errors in 100.83s (0:01:40) ==========
+             pytestmark = pytest.mark.offline
+         -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+         =========================== short test summary info ===========================
          ERROR tests/test_afr_regressions.py
          ERROR tests/test_automation_dashboard.py
          ERROR tests/test_beam_grouping.py
@@ -137,6 +107,7 @@
          ERROR tests/test_nav_contract.py
          ERROR tests/test_new_building.py
          ERROR tests/test_parser_acceptance.py - FileNotFoundError: [Errno 2] No such ...
+         ERROR tests/test_patch011_solver_state.py
          ERROR tests/test_peb.py
          ERROR tests/test_peb_foundation_bridge.py
          ERROR tests/test_peb_golden.py
@@ -152,4 +123,31 @@
          ERROR tests/test_strap_check.py
          ERROR tests/test_strap_check_props.py
          ERROR tests/test_workflow.py
+         !!!!!!!!!!!!!!!!!! Interrupted: 55 errors during collection !!!!!!!!!!!!!!!!!!!
+         ========= 20 deselected, 46 warnings, 55 errors in 100.83s (0:01:40) ==========
 [FAIL] style check (ruff) -- [*] 100 fixable with `--fix` (74 unsafe fixes available with `--fix --unsafe-fixes`).
+         141 |             assert b"PEB Detailed Drawings" in rp.data, "/peb/drawings missing page title"
+         142 |         print("  Flask API: PASS")
+         143 |     except Exception as exc:
+             |            ^^^^^^^^^
+         144 |         print(f"  Flask API: FAIL — {exc}")
+         145 |         fail_count += 1
+             |
+         PLW1510 `subprocess.run` without explicit `check` argument
+           --> tools\verify.py:91:12
+            |
+         90 | def run(name, cmd, cwd):
+         91 |     proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+            |            ^^^^^^^^^^^^^^
+         92 |     return name, proc.returncode, proc.stdout + proc.stderr
+            |
+         help: Add explicit `check=False`
+            |
+         90 | def run(name, cmd, cwd):
+            -     proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+         91 +     proc = subprocess.run(cmd, check=False, capture_output=True, text=True, cwd=cwd)
+         92 |     return name, proc.returncode, proc.stdout + proc.stderr
+            |
+         note: This suggestion may be incorrect or produce invalid syntax. It requires manual review and cannot be applied automatically
+         Found 249 errors.
+         [*] 100 fixable with `--fix` (74 unsafe fixes available with `--fix --unsafe-fixes`).
