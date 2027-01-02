@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {
     "docs": ROOT / "docs",
     "notes": ROOT / "docs" / "notes",
+    "tutorials": ROOT / "docs" / "tutorials",
 }
 OUT = ROOT / os.environ.get("BUILD", "build") / "docs"
 

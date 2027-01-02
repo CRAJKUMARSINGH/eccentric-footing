@@ -57,6 +57,7 @@ BASE    = Path(__file__).parent
 OUT_DIR = project_output_dir() / "FOOTING DESIGN"
 DIST    = BASE / "dist"           # React build output
 SRC_DIR = BASE / "src"            # React src/ for reference
+TUTORIALS_DIR = BASE / "docs" / "tutorials"   # how-to guides, served as plain text
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Base directory for the Phase G new-building pipeline (monkeypatch target for tests).
@@ -700,6 +701,18 @@ def statements_correct():
 @app.route("/design/")
 def design_page():
     return send_from_directory(str(BASE), "components.html")
+
+
+@app.route("/tutorials")
+@app.route("/tutorials/")
+def tutorials_page():
+    return send_from_directory(str(BASE), "tutorials.html")
+
+
+@app.route("/tutorials/<path:name>")
+def tutorial_doc(name):
+    """Serve one guide from docs/tutorials/ as readable plain text."""
+    return send_from_directory(TUTORIALS_DIR, name, mimetype="text/plain")
 
 
 @app.route("/components")
@@ -1605,6 +1618,7 @@ if __name__ == "__main__":
     print("  /generate/*  -> PDF binders")
     print("  /status      -> list PDFs")
     print("  /binder      -> component binder PDFs")
+    print("  /tutorials   -> how-to guides for each job")
     print("  /healthz     -> dependency and output check")
     print("  /deploy-pack -> offline deploy pack (copy make_pack.py, run it)")
     print()

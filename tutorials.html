@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorials | StructCalc</title>
+<meta name="description" content="Step-by-step guides for each job this repository does: new RCC building, revision, proof check, RCC components and PEB. Offline, no build step.">
+<style>
+/* ── PlanetScale design tokens (DESIGN.md) ───────────────────────────────── */
+:root{
+  --primary:#f35815;--on-primary:#ffffff;--canvas:#fafafa;--ink:#414141;--ink-contrast:#000000;
+  --ink-muted:#737373;--hairline:#c1c1c1;--rule:#414141;--field-line:#818181;
+  --surface-white:#ffffff;--surface-soft:#ebebeb;--link:#0b6ec5;--link-soft:#ddf2ff;
+  --note-soft:#f3fbff;--success:#13862e;--warn:#000000;--warn-soft:#fbca00;
+  --bad:#000000;--bad-soft:#fbca00;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:18px;--space-5:26px;--space-6:38px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+h1,h2,h3,p{margin:0}
+a{color:var(--link)}
+.announce{background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--rule)}
+.announce div{max-width:1088px;margin:auto;padding:6px var(--space-5);font-size:14px}
+header{background:var(--canvas);border-bottom:1px solid var(--hairline)}
+.top{max-width:1088px;margin:auto;padding:0 var(--space-5);display:flex;align-items:center;gap:var(--space-3);min-height:96px;font-weight:700;color:var(--ink-contrast)}
+.top small{display:block;font-weight:400;color:var(--ink-muted);margin-top:2px}
+.top a.logo{display:grid;place-items:center;font-size:20px;background:var(--surface-soft);width:36px;height:36px;color:var(--ink);text-decoration:none;border:1px solid var(--rule)}
+main{max-width:1088px;margin:auto;padding:0 var(--space-5) var(--space-6)}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--space-3);margin:var(--space-5) 0 var(--space-4);padding-bottom:var(--space-4);border-bottom:1px dotted var(--rule);flex-wrap:wrap}
+.intro p{margin-top:5px;color:var(--ink-muted)}
+h1{font-size:16px;font-weight:700;line-height:1.5;color:var(--ink-contrast);border-left:2px solid var(--primary);padding-left:16px}
+h2{font-size:16px;font-weight:700;line-height:1.5;margin:var(--space-6) 0 var(--space-3);padding-top:var(--space-4);border-top:1px dotted var(--rule)}
+section:first-of-type h2{margin-top:0;padding-top:0;border-top:0}
+h3{font-size:16px;font-weight:600}
+p.note{color:var(--ink-muted);margin-top:var(--space-2)}
+table{width:100%;border-collapse:collapse;margin-top:var(--space-3)}
+th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--hairline);vertical-align:top}
+th{color:var(--ink-contrast);border-bottom:1px solid var(--rule)}
+td.goal{color:var(--ink)}
+td a{font-weight:700}
+.kind{padding:2px 6px;border:1px solid var(--rule);background:var(--note-soft);color:var(--success);font-weight:700;white-space:nowrap}
+.kind.desk{background:var(--warn-soft);color:var(--warn)}
+ul{margin:var(--space-2) 0 0;padding-left:22px}
+li{margin:3px 0}
+code{background:var(--surface-soft);border:1px solid var(--hairline);padding:1px 4px}
+footer{max-width:1088px;margin:auto;padding:var(--space-4) var(--space-5);color:var(--ink-muted);border-top:1px dashed var(--rule)}
+@media(max-width:760px){.top,main,footer,.announce div{padding-inline:var(--space-3)}}
+</style>
+</head>
+<body>
+<div class="announce"><div>Every command on these pages was run in this repository. Steps that need the STRUDWIN 2009 or STAAD desktop are marked desktop-only.</div></div>
+<header>
+  <div class="top">
+    <a class="logo" href="/" aria-label="Back to landing page">&#8862;</a>
+    <div>Tutorials<small>how to use this repository &mdash; one guide per job</small></div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <div>
+      <h1>Tutorials &mdash; how to use this repository</h1>
+      <p>This repository designs and checks RCC buildings, designs individual RCC components, and designs pre-engineered steel buildings. Each guide below is one worked, runnable job.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>Which guide do you need?</h2>
+    <table>
+      <thead>
+        <tr><th>I want to &hellip;</th><th>Guide</th><th>Runs</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="goal">Start here &mdash; setup, PYTHONPATH, the three ports, which guide to pick</td><td><a href="/tutorials/README.md">README</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design a brand-new RCC building (frame, schedules, footings, report)</td><td><a href="/tutorials/new-rcc-building.md">new-rcc-building</a></td><td><span class="kind">offline + desktop</span></td></tr>
+        <tr><td class="goal">Revise a design that already exists</td><td><a href="/tutorials/revision.md">revision</a></td><td><span class="kind">offline + desktop</span></td></tr>
+        <tr><td class="goal">Independently proof-check someone else's design</td><td><a href="/tutorials/proof-check.md">proof-check</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design an eccentric / strap / combined pad footing</td><td><a href="/tutorials/eccentric-footing.md">eccentric-footing</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design a dog-legged RCC staircase</td><td><a href="/tutorials/staircase.md">staircase</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design a rectangular shear wall</td><td><a href="/tutorials/shear-wall.md">shear-wall</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design a cantilever sunshade (chhajja)</td><td><a href="/tutorials/sunshade.md">sunshade</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design an RCC lintel over an opening</td><td><a href="/tutorials/lintel.md">lintel</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design a plinth tie beam</td><td><a href="/tutorials/plinth-beam.md">plinth-beam</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design an RCC lift well (shaft walls + pit)</td><td><a href="/tutorials/lift.md">lift</a></td><td><span class="kind">offline</span></td></tr>
+        <tr><td class="goal">Design a pre-engineered steel building (portal-frame shed)</td><td><a href="/tutorials/peb.md">peb</a></td><td><span class="kind">offline + desktop</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Before you start</h2>
+    <p class="note">Run everything from the repository root. Two things trip people up.</p>
+    <ul>
+      <li>The engine lives under <code>src/</code>, but a bare <code>import struds</code> can resolve to the packaged copy instead. Put <code>src/</code> first: <code>$env:PYTHONPATH='src'</code> (PowerShell) or <code>export PYTHONPATH=src</code> (macOS / Linux). <code>pip install -e .</code> also works.</li>
+      <li>There are three separate apps on three ports with no cross-dependency: <code>python app_server.py</code> (Flask, <a href="/">:5000</a>), <code>python -m struds.web.app</code> (packaged console, :8000), and the React footing calculator built into <code>dist/</code> and served by Flask at <a href="/app/">/app/</a>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How the guides are arranged</h2>
+    <p class="note">Each guide follows the same shape, so you can skim any of them:</p>
+    <ul>
+      <li><strong>Goal</strong> and <strong>engine</strong> &mdash; what the guide does and which file implements it.</li>
+      <li><strong>Before you start</strong> &mdash; inputs you must have, and any path setup.</li>
+      <li><strong>Quick start</strong> &mdash; one command, with the real output.</li>
+      <li><strong>Reading the result</strong> &mdash; what each field means.</li>
+      <li><strong>Variations</strong> &mdash; the common changes and their effect.</li>
+      <li><strong>Desktop-only steps</strong> &mdash; clearly marked, not run here.</li>
+      <li><strong>Troubleshooting</strong> and <strong>related</strong> links.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Two kinds of work</h2>
+    <p class="note"><span class="kind">offline</span> The RCC component engine, the new-building driver, the review engine and the PEB engine all run on any platform with no solver. These commands were run and checked here.</p>
+    <p class="note"><span class="kind desk">desktop</span> Building the STRUDWIN model, the live RCC design pass and the STAAD confirmation need Windows, STRUDS 2009 (<code>strudwin.exe</code>) and STAAD.Pro. The procedure is the <a href="https://github.com/CRAJKUMARSINGH/eccentric-footing/blob/main/STRUDS-RUNBOOK.md">desktop runbook</a>; the tutorials quote it and mark those steps desktop-only.</p>
+  </section>
+</main>
+
+<footer>StructCalc &middot; tutorials &middot; no build step, works offline &mdash; source pages in <code>docs/tutorials/</code></footer>
+</body>
+</html>

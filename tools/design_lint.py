@@ -46,6 +46,7 @@ TARGETS = (
     "footing_calculator.html",
     "structcalc_landing.html",
     "automation.html",
+    "tutorials.html",
     "site/index.html",
     "site/landing.html",
     "src/style.css",
