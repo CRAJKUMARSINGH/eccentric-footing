@@ -28,7 +28,10 @@ desktop = [
     "PyAutoGUI; sys_platform == 'win32'",
     "pywinauto; sys_platform == 'win32'",
     "pytesseract>=0.3.13; sys_platform == 'win32'",
-    "winsdk>=1.0.0b10; sys_platform=='win32'",
+    "winrt-Windows.Media.Ocr>=4.0.0; sys_platform == 'win32'",
+    "winrt-Windows.Globalization>=4.0.0; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging>=4.0.0; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams>=4.0.0; sys_platform == 'win32'",
 ]
 plan = ["pymupdf>=1.24.10", "pytesseract>=0.3.13"]
 

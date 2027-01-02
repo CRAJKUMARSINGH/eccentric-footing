@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""OCR backend abstraction — WinRT (preferred) or Tesseract.
+"""OCR backend abstraction — PyWinRT (preferred) or Tesseract.
 
-WinRT ships with Windows 10+ and needs no binary; ``winsdk`` is in the
-``desktop`` optional extra. Tesseract needs the system binary and
+Windows OCR uses the PyWinRT projections listed in the ``desktop`` optional
+extra; no separate OCR binary is needed. Tesseract needs the system binary and
 ``pytesseract``; both live in the ``plan`` extra.
 
 ``Windows.Media.Ocr`` exposes no per-word confidence; do not fake one.
@@ -10,6 +10,7 @@ Confidence comes from the dual-pass cross-check in ``plan_intake``.
 """
 from __future__ import annotations
 
+import importlib
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,19 +27,28 @@ class NoBackend(RuntimeError):
     """Neither WinRT nor Tesseract is available.
 
     Install one of:
-      Windows (preferred): ``pip install winsdk``
+      Windows (preferred): ``python -m pip install -e ".[desktop]"``
       Any platform:        ``pip install pytesseract`` + Tesseract binary
     """
 
 
+_WINRT_MODULES = (
+    "winrt.windows.media.ocr",
+    "winrt.windows.globalization",
+    "winrt.windows.storage.streams",
+    "winrt.windows.graphics.imaging",
+)
+
+
 def winrt_available() -> bool:
-    """True if the winsdk package is importable on this platform."""
+    """True when every PyWinRT namespace used by the OCR path is importable."""
     if sys.platform != "win32":
         return False
     try:
-        import winsdk  # noqa: F401
+        for module_name in _WINRT_MODULES:
+            importlib.import_module(module_name)
         return True
-    except ImportError:
+    except (ImportError, OSError):
         return False
 
 
@@ -60,18 +70,19 @@ def pick() -> str:
         return "tesseract"
     raise NoBackend(
         "No OCR backend available. "
-        "Windows: pip install winsdk. "
+        "Windows: install the project desktop extra (PyWinRT). "
         "Any platform: pip install pytesseract + install Tesseract binary."
     )
 
 
 def _ocr_winrt(png: Path, lang: str = "en") -> list[Word]:
-    """OCR via Windows.Media.Ocr (winsdk). No per-word confidence."""
+    """OCR via Windows.Media.Ocr (PyWinRT). No per-word confidence."""
     import asyncio
-    import winsdk.windows.media.ocr as ocr
-    import winsdk.windows.globalization as glob
-    import winsdk.windows.storage.streams as streams
-    import winsdk.windows.graphics.imaging as imaging
+
+    ocr = importlib.import_module("winrt.windows.media.ocr")
+    glob = importlib.import_module("winrt.windows.globalization")
+    streams = importlib.import_module("winrt.windows.storage.streams")
+    imaging = importlib.import_module("winrt.windows.graphics.imaging")
 
     async def _run():
         language = glob.Language(lang)

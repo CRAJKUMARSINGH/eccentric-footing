@@ -90,7 +90,7 @@ def report() -> dict:
     exe = find_struds_exe()
     design_exe = find_design_exe(exe)
     elevated = is_elevated()
-    live_ready = is_windows and not missing and bool(exe)
+    live_ready = is_windows and not missing and bool(exe) and elevated is True
     reasons = []
     warnings = []
     if not is_windows:
@@ -99,8 +99,15 @@ def report() -> dict:
         reasons.append("missing modules: " + ", ".join(missing))
     if not exe:
         reasons.append(f"{STRUDS_EXE} not found (set STRUDS_EXE or add to PATH)")
-    if is_windows and exe and elevated is False:
-        warnings.append("shell is not elevated (UIPI may block High-integrity design.exe)")
+    if is_windows and exe and elevated is not True:
+        detail = (
+            "shell is not elevated"
+            if elevated is False
+            else "elevation could not be confirmed"
+        )
+        reasons.append(
+            f"{detail}; run PowerShell as Administrator before starting a live STRUDS run"
+        )
     if exe and not design_exe:
         warnings.append(
             f"{DESIGN_EXE} not found next to {exe} "
@@ -126,8 +133,8 @@ def require_live() -> dict:
     if data["live_ready"]:
         return data
     print(
-        "live STRUDS phase requires Windows + STRUDS 2009 (strudwin.exe) + "
-        "pywin32/pywinauto/pyautogui.\n  blocked by: "
+        "live STRUDS phase requires Windows + an elevated Administrator shell + "
+        "STRUDS 2009 (strudwin.exe) + pywin32/pywinauto/pyautogui.\n  blocked by: "
         + "; ".join(data["blocking_reasons"])
         + "\n  dry-run mode works on any platform. See AGENTS.md quickstart.",
         file=sys.stderr,

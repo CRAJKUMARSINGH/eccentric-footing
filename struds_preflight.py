@@ -10,8 +10,8 @@ import ctypes
 import hashlib
 import json
 import os
-import subprocess
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -80,8 +80,9 @@ REMEDIATION = {
                           "start a fresh run",
     Code.DESIGN_FAIL: "Design or check phase reported failure; "
                       "inspect check_report.json",
-    Code.ACCESS_DENIED: "Grant write access to the project directory; "
-                        "avoid Program Files as a work root",
+    Code.ACCESS_DENIED: "Run the live desktop automation from an elevated "
+                        "Administrator shell and grant write access to the "
+                        "project directory; avoid Program Files as a work root",
     Code.INSTANCE_BUSY: "Another run holds the machine lock, or an orphan "
                         "process is alive; see --force-unlock",
     Code.INTERNAL: "Preflight itself failed; attach the receipt and stderr",

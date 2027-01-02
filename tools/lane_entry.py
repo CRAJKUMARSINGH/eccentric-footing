@@ -105,6 +105,21 @@ def main(argv=None) -> int:
             "no intake payload: pass --intake to --execute "
             "(project/building resolution is not inferred here)"))
 
+    if live:
+        from tools.preflight import is_elevated
+
+        elevated = is_elevated()
+        if elevated is not True:
+            detail = (
+                "shell is not elevated"
+                if elevated is False
+                else "elevation could not be confirmed"
+            )
+            return refuse(pf.Result(
+                pf.Code.ACCESS_DENIED, "PF-09",
+                f"{detail}; start Flask from PowerShell opened as Administrator, then retry",
+                evidence={"elevated": elevated}))
+
     # Whatever the dashboard's probe (tools.preflight) can find, the lane must
     # find too: its answer goes in as the first candidate.
     from tools.preflight import find_struds_exe

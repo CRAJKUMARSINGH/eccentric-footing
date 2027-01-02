@@ -69,6 +69,21 @@ STRUDS writes the report HTML (`DETAILED FOOTING DESIGN.html` is cp1252-encoded;
 schedules and the binders. DXF and PDF are outputs — they are never sent back
 into STRUDS.
 
+### Delegated-run intake JSON
+
+`python tools/lane_entry.py --execute` takes a separate JSON intake file. It is
+not the native `.std`, an OCR result, or a generated handoff. The required
+fields are `member_schedule.beam_section` and
+`member_schedule.column_section`; use only section names verified against the
+intended STRUDS model. `project`, `building` and `version` may identify the
+model when available. The file may be saved anywhere on the Windows machine;
+pass its full path with `--intake`.
+
+The committed `output/STRUDS Five Storey Sandbox Handoff.json` is project
+geometry, not a lane intake, because it does not contain `member_schedule`.
+There is no committed `intake.json` template with verified member sections, so
+do not use test section names or guessed values for a live run.
+
 ## Rules
 
 - **Never** plan a STRUDS workflow that begins with "import the DXF". There is no

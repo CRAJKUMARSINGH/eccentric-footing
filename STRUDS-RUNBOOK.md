@@ -18,9 +18,11 @@ Use the [mandatory design register](docs/DESIGN-WORKFLOW.md) at /workflow. Link 
 python tools/preflight.py --json
 ```
 
-`live_ready: true` is required for any section from §4 onward. If false, read
-`blocking_reasons` and satisfy them (§2). A dry run (§3) is allowed on any
-platform; a **live run is not**, and a dry run never closes a live stage.
+`live_ready: true` is required for any section from §4 onward and requires an
+Administrator-elevated PowerShell session. If false, read `blocking_reasons` and
+satisfy them (§2). A dry run (§3) is allowed on any platform; a **live run is
+not**, and a dry run never closes a live stage. When the Flask app launches a
+delegated run, start Flask from the elevated PowerShell window too.
 
 ## 1. Open the run (attestation)
 
@@ -38,14 +40,18 @@ python tools/run_state.py log "$RUN_ID" run opened
 
 ## 2. Environment (Windows box only)
 
-**(confirmed)** The desktop chain needs Windows, STRUDS 2009 and three Python
-packages. Install the packages before launching anything:
+**(confirmed)** The desktop chain needs Windows, STRUDS 2009 and the project
+extras. Install them before launching anything:
 
 ```powershell
-make rebootstrap                 # clean venv, then:
-pip install pywin32 pywinauto pyautogui
-python tools/preflight.py        # must print live-ready: true
+python -m pip install -e ".[desktop,collections]"
+python tools/preflight.py --json  # live_ready must be true
 ```
+
+The desktop extra uses the current PyWinRT OCR projections rather than the
+legacy `winsdk` wheel. If `live_ready` is false because elevation is missing,
+close this shell and reopen PowerShell with **Run as administrator**; do not
+start Flask or the live lane from the unelevated shell.
 
 **(confirmed)** `strudwin.exe` must be on `PATH`. If `preflight` still reports
 it missing, add the STRUDS 2009 `BIN` directory to `PATH` for the session and

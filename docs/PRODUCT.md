@@ -63,10 +63,10 @@ preflight receipt. It is read-only: it never starts the solver.
 
 | state | code | meaning |
 |---|---|---|
-| READY | 0 | Windows, automation modules, `strudwin.exe` present and pinned, desktop idle |
+| READY | 0 | Windows, automation modules, `strudwin.exe` present and pinned, desktop idle, and the process is Administrator-elevated |
 | BUSY | 19 | a live process holds `struds_session.lock` |
 | UNPINNED | 22 | solver present, hash absent from or different to `solver_pins.json` |
-| UNAVAILABLE | 10 | wrong platform, missing modules, or no solver executable |
+| UNAVAILABLE | 10 | wrong platform, missing modules, no solver executable, or elevation not confirmed |
 
 The tool has one operator. `POST /api/pipeline/run` refuses a second trigger
 while the first is running (409), refuses the delegated lane unless the state

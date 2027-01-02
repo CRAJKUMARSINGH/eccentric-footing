@@ -7,7 +7,6 @@ desktop or a real STRUDS install — all paths are tmp_path fixtures.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -102,15 +101,35 @@ class TestFindDesignExe:
         assert preflight.find_design_exe() == str(design)
 
 
+@pytest.mark.parametrize("elevated", [False, None])
+def test_report_blocks_live_readiness_without_confirmed_elevation(tmp_path, monkeypatch, elevated):
+    exe = tmp_path / "strudwin.exe"
+    exe.write_bytes(b"MZ" + b"\0" * 100)
+    monkeypatch.setattr(preflight.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(preflight, "missing_modules", lambda: [])
+    monkeypatch.setattr(preflight, "find_struds_exe", lambda: str(exe))
+    monkeypatch.setattr(preflight, "find_design_exe", lambda _exe: None)
+    monkeypatch.setattr(preflight, "is_elevated", lambda: elevated)
+
+    data = preflight.report()
+
+    assert data["elevated"] is elevated
+    assert data["live_ready"] is False
+    assert any("PowerShell as Administrator" in reason
+               for reason in data["blocking_reasons"])
+
+
 @windows_only
 class TestReport:
-    def test_report_shape_includes_design_exe(self, fake_install):
+    def test_report_shape_includes_design_exe(self, fake_install, monkeypatch):
+        monkeypatch.setattr(preflight, "is_elevated", lambda: True)
         data = preflight.report()
         assert "design_exe" in data
         assert data["struds_exe"] == str(fake_install / "strudwin.exe")
         assert data["live_ready"] is True
 
-    def test_report_warns_when_design_missing(self, fake_install):
+    def test_report_warns_when_design_missing(self, fake_install, monkeypatch):
+        monkeypatch.setattr(preflight, "is_elevated", lambda: True)
         data = preflight.report()
         assert any("design.exe" in w for w in data["warnings"])
 
