@@ -83,6 +83,9 @@ _*.txt
 pytest_out.txt
 verify_*.txt
 
+# Per-run debug dumps (stall_*/windows.txt + screenshots) — regenerated, never committed
+logs/
+
 # Windows NUL artifact (reserved name, breaks checkout)
 /nul
 
