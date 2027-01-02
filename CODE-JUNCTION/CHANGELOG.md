@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### CODE-JUNCTION inbox triage — 2027-01-02 (re-check)
+
+- Re-ran the inbox: nothing newly applied or deleted. `peb-purlins-patch.zip` is already removed (staged); `eccentric-footing-patch-012-combined-v2.zip` still fails `git apply --check` (`app_server.py`, `src/api.js`, `src/main.jsx`, `docs/migration-parity.md` already exists) → left pending. No commit.
+
+### CODE-JUNCTION inbox triage — 2027-01-02 (follow-up sweep)
+
+- **Removed as already applied** (`git rm`, recoverable from git history):
+  `peb-purlins-patch.zip` — its whole change set is present in the tree
+  (`peb/purlins.py`, `tests/test_purlins.py`, `src/pages/PebPurlins.jsx`,
+  `src/pages/{Peb,PebOptimize}.jsx`, `src/{api.js,main.jsx,style.css}`,
+  `src/pages/{Home,Shell}.jsx`, `tests/test_peb.py`, and `/api/peb/purlins` +
+  `/api/peb/optimize` in `app_server.py`), so `git apply --check` only reports
+  "already exists".
+- **Left pending (not force-merged):** `eccentric-footing-patch-012-combined-v2.zip`
+  — `git apply --check` fails on `app_server.py`, `src/api.js`, `src/main.jsx`,
+  `src/pages/Components.jsx` and `docs/migration-parity.md` (already exists).
+- **Kept, change set not in the tree (still pending):** `patch-012-residual-gaps.md`,
+  `0009-react-cutover-freeze.md`, `OUTPUT-RETENTION.md`, `migration-parity.md`;
+  plus protected `patch-010-full-react.md` and non-patch assets `README.md`,
+  `ASSESSMENT AFTER PATCH APPLICATION 1512.txt`, `IMG_8740.PNG`, `IMG_8741.PNG`.
+- **Applied this run:** none. **Committed:** no.
+
 ### CODE-JUNCTION inbox triage — 2027-01-02 (standing order)
 
 - **Applied (was due, clean):** `peb-purlins-patch.zip` → new `peb/purlins.py`,
